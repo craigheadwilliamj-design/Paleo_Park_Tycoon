@@ -563,11 +563,163 @@ def chute(kind, down):      # a steel hatch in the wall with a tray for the food
     return c.im
 
 
+# ---------- sea walls: the pen is a raised tank ----------
+# A thin white rim with the water filled up to it, and along the front one long window into the water. Whether a run
+# across is the front (window) or the back (rim only) depends on which side the pen is on, which the renderer knows,
+# half a tile at a time. Columns 0-15: front, by neighbours; 16-31: back; 32-34: gate in a front run, a back run and
+# one down the map; 35-37: chute the same three ways, drawn over the plain cell. Rows as in the other sheets.
+PALE = [rgb(c) for c in ("#8d9296", "#b4b9bb", "#d3d7d7", "#e9ecea", "#fbfcf9")]
+PLINTH = [rgb(c) for c in ("#363d45", "#4d565f", "#98a3aa")]
+SAND = [rgb("#cdbd8c"), rgb("#e6d9ab")]
+TANK_OL, FOAM, WEED = rgb("#10202c"), rgb("#f3fbfc"), rgb("#3e8454")
+TANKS = {"aquarium": (20, (110, 212, 226), (20, 112, 150)), "lagoon": (28, (60, 150, 190), (9, 42, 78))}      # height, water at the top and the bottom
+mix = lambda a, b, t: tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+RIM_W, TANK_GY = 7, 13
+
+
+def lay(c, x, y, col, a=255):      # set a see-through pixel
+    if 0 <= x < 16 and 0 <= y + BASE < H: c.p[x, y + BASE] = tuple(round(v) for v in col) + (round(a),)
+
+
+def tank(kind, mask, vx, vy, back, cond, pick):
+    h, T0, T1 = TANKS[kind]; big = h > 24; gy = TANK_GY; top = gy - h
+    c = Cell(); n, e, s, w = mask & N, mask & E, mask & So, mask & W
+    across = e or w or not (n or s); x0, x1 = 0 if w else 5, 16 if e else 11; a = 5
+    def rim(i, k):      # i across it from the outer (lit) side, k along it
+        if i in (0, RIM_W - 1): return TANK_OL
+        v = 4 if i == 1 else 3 if i < RIM_W - 2 else 1
+        if cond != "good" and math.sin(k * math.pi / 8 + pick * 2.1) + .7 * math.sin(k * math.pi / 4 + pick) - (RIM_W - 2 - i) * .42 > (.0 if cond == "worn" else -.35): return mix(PALE[max(0, v - 1)], ALGAE, .5)      # patches creeping up from the water side
+        return PALE[v]
+    def side(y0, y1):
+        for y in range(y0, y1):
+            for i in range(RIM_W): c.put(a + i, y + top - 8 + 3, tuple(round(q) for q in rim(i, y + 16 * vy)))
+    if n: side(0, 8)
+    if across and not back:
+        base, r0 = 4, top + 6
+        for y in range(r0, gy + 1):
+            for x in range(x0, x1):
+                X = x + 16 * vx; t = (y - r0) / (gy - base - r0); edge = (x == x0 and not w) or (x == x1 - 1 and not e)
+                if y > gy - base: c.put(x, y, TANK_OL if y == gy or edge else PLINTH[2] if y == gy - base + 1 else PLINTH[1]); continue
+                if edge: c.put(x, y, TANK_OL); continue
+                col, al = mix(T0, T1, min(1, t * 1.05)), 150 + 75 * t
+                ray = (X + y * .6) % 32      # light shafts from the surface
+                if (3 < ray < 7 or 14 < ray < 16.5 or 22 < ray < 25) and t < .72: col = mix(col, (205, 245, 250), .34 * (1 - t / .75))
+                if y == r0: col, al = FOAM, 235
+                elif y == r0 + 1: col, al = mix(T0, FOAM, .45), 215
+                floor = 1.5 + math.sin(X * math.pi / 16) * 1.1 + (1 if big else .4)
+                if gy - base - y < floor: col, al = mix(SAND[1 if gy - base - y >= floor - 1 else 0], T1, .45 if big else .22), 255
+                if cond != "good" and y > r0 + 1:      # algae: up from the floor and out from the pillars
+                    film = 2.2 + 1.6 * math.sin(X * math.pi / 8 + pick * 2) + (2 if big else 0) + (2 if (X + 4) % 32 in range(8, 17) else 0)
+                    if gy - base - y < film + 1.5: col, al = mix(col, ALGAE, .6), max(al, 215)
+                    elif (X * 7 + y * 5 + pick) % 17 == 0: col = mix(col, ALGAE, .5)
+                lay(c, x, y, col, al)
+        if w and e:      # weeds and bubbles
+            for q, (px, ln) in enumerate(((4, 9 if big else 5), (6, 6 if big else 3), (12, 7 if big else 0)) if vx else ((10, 8), (12, 5))):
+                for j in range(ln): lay(c, px + round(math.sin(j * .8 + q) * .9), gy - base - 2 - j, mix(WEED, T1, .35 if big else .1))
+            if not vx:
+                for k in range(3): lay(c, 4 + k % 2, gy - base - 6 - k * 4, FOAM, 210)
+        if cond != "good":
+            glassy = lambda x, y: x0 < x < x1 - 1 and r0 < y <= gy - base
+            sx, sy = ((13, 3, 14)[pick] if not vx else (8, 5, 10)[pick]), r0 + (5 if big else 3) + pick % 2
+            arms = ((1, -1, 3), (-1, 1, 3)) if cond == "worn" else ((1, -1, 5), (-1, -1, 4), (1, 1, 5), (-1, 1, 5), (0, 1, 5), (1, 0, 4), (-1, 0, 4))
+            if cond == "damaged" or pick != 1:
+                for dx, dy, ln in arms:
+                    for k in range(ln):
+                        x, y = sx + dx * k + (1 if k > 2 and not dx else 0), sy + dy * k + (1 if k > 2 and not dy else 0)
+                        if glassy(x, y): lay(c, x, y, FOAM, 240)
+        if not vx or not (e and w):      # pillars
+            p = 3 if big else 2
+            for y in range(r0, gy + 1):
+                for i in range(-p, p + 1): c.put(8 + i, y, TANK_OL if abs(i) == p or y == gy else PALE[4 if i == 1 - p else 3 if i < p - 1 else 1])
+    if across and back:
+        for x in range(x0, x1): lay(c, x, top + 7, TANK_OL, 70); lay(c, x, top + 8, TANK_OL, 35)
+    if across:
+        for x in range(x0, x1):
+            for i in range(RIM_W): c.put(x, top + i, TANK_OL if (x == x0 and not w) or (x == x1 - 1 and not e) else tuple(round(q) for q in rim(i, x + 16 * vx)))
+    if s: side(8, 16)
+    if (n or s) and across:
+        for i in range(1, RIM_W - 1):
+            for k in range(1, RIM_W - 1): c.put(a + i, top + k, PALE[3])
+    if across and not back:
+        for x in range(x0, x1): lay(c, x, 14, (20, 24, 10), 80); lay(c, x, 15, (20, 24, 10), 40)
+    if cond == "damaged":
+        sx = (13, 3, 14)[pick] if not vx else (8, 5, 10)[pick]
+        if across and not back and x0 < sx - 1 and sx + 1 < x1 - 1:      # a jet from the crack, and a puddle on the path side
+            sy = top + 6 + (5 if big else 3) + pick % 2
+            for y in range(sy, 15):
+                q = (y - sy) / 6; d = round(q * q) if q < 2 else 3
+                X = sx + (d if pick != 0 else -d)
+                lay(c, X, y, FOAM, 245); lay(c, X + 1, y, mix(T0, FOAM, .35), 235)
+            for y in (13, 14, 15):
+                for x in range(16):
+                    if abs(x - sx) < (4, 6, 5)[y - 13]: lay(c, x, y, mix(T0, FOAM, .55) if (x + y * 2) % 5 == 0 else T0, 220)
+        # a piece out of the rim, water through the gap, cracks beside it
+        if across and back and not (n or s):
+            m = (11, 5, 9)[pick] if vx else (4, 12, 3)[pick]
+            for x in range(m - 2, m + 3):
+                if x0 < x < x1 - 1:
+                    for i in range(RIM_W):
+                        lay(c, x, top + i, TANK_OL if abs(x - m) + (i % 3 == 1) >= 2 else FOAM if i == 0 else mix(T0, T1, .3))
+            for k in range(4): c.put(m + 3 + k, top + 2 + (k + pick) % 3, TANK_OL if k % 2 else PALE[0])
+        elif not across and pick != 1:
+            m = (5, 9, 12)[pick]
+            for y in range(m - 2, m + 3):
+                for i in range(RIM_W): lay(c, a + i, y + top - 5, TANK_OL if abs(y - m) + (i % 3 == 1) >= 2 else FOAM if y == m and i % 4 == 0 else mix(T0, T1, .3))
+    return c.im
+
+
+def tank_gate(kind, way, cond):      # way 0: a steel door in the front window; 1, 2: a gangway plate over the rim
+    h = TANKS[kind][0]; gy = TANK_GY; top = gy - h; c = Cell(); rusty = lambda k: cond != "good" and k % 7 < (1 if cond == "worn" else 3)
+    paint = lambda x, y, v: (RUST if v and rusty(x // 3 * 2 + y // 4 * 5 + 40) else STEEL)[v]
+    if way == 0:
+        c.im.paste(tank(kind, E | W, 1, 0, False, "good" if cond == "good" else "worn", 1)); c.p = c.im.load()
+        for y in range(top + 6, gy + 1):
+            for x in range(1, 15):
+                if x in (1, 14, 3, 12) or y == gy: col = TANK_OL
+                elif x in (2, 13): col = PALE[4 if x == 2 else 1]
+                else: col = paint(x, y, 3 if x == 4 else 1 if (y - top) % 6 == 0 else 2)
+                c.put(x, y, col)
+        m = (top + 6 + gy) // 2      # a wheel to open it
+        for i, j in ((0, -2), (1, -2), (-1, -1), (2, -1), (-1, 0), (2, 0), (0, 1), (1, 1)): c.put(7 + i, m + j, CREAM[2 if j < 0 else 0])
+        for i, j in ((0, -1), (1, -1), (0, 0), (1, 0)): c.put(7 + i, m + j, TANK_OL)
+    else:
+        c.im.paste(tank(kind, E | W if way == 1 else N | So, 1, 0, True, "good" if cond == "good" else "worn", 1)); c.p = c.im.load()
+        X0, X1, Y0, Y1 = (3, 12, top - 2, top + 9) if way == 1 else (2, 14, top - 1, top + 8)
+        for y in range(Y0, Y1):
+            for x in range(X0, X1 + 1):
+                step = (y - Y0) % 3 if way == 1 else (x - X0) % 3
+                c.put(x, y, TANK_OL if x in (X0, X1) or y in (Y0, Y1 - 1) else CREAM[1] if (x in (X0 + 1, X1 - 1) if way == 1 else y in (Y0 + 1, Y1 - 2)) else paint(x, y, 1 if step == 0 else 3 if step == 1 else 2))
+    return c.im
+
+
+def tank_chute(kind, way):      # a steel hopper sitting on the rim
+    top = TANK_GY - TANKS[kind][0]; c = Cell()
+    for y in range(top - 2, top + 9):
+        for x in range(3, 14):
+            edge = x in (3, 13) or y in (top - 2, top + 8)
+            c.put(x, y, OL if edge else (18, 14, 16) if 5 <= x <= 11 and top <= y <= top + 4 else IRON[3] if y == top - 1 or x == 4 else IRON[1] if x == 12 else IRON[2])
+    return c.im
+
+
+def tank_sheet(kind):
+    a = Image.new("RGBA", (16 * 38, H * 36))
+    for r in range(9):
+        cond, pick = ("good", "worn", "damaged")[r // 3], r % 3
+        for v in range(4):
+            y = (r * 4 + v) * H
+            for m in range(16):
+                for b in (0, 1): a.paste(tank(kind, m, v & 1, v >> 1, b, cond, pick), ((m + 16 * b) * 16, y))
+            for k in range(3): a.paste(tank_gate(kind, k, cond), ((32 + k) * 16, y)); a.paste(tank_chute(kind, k), ((35 + k) * 16, y))
+    return a
+
+
+ALGAE = rgb("#4f7f3f")
 ART = {"hedge": hedge, "palisade": palisade, "glass": glass, "stone": stone, "concrete": concrete, "electric": electric,
        "electric-off": lambda *a: electric(*a, live=False)}      # drawn while the park's power is off
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    for name in TANKS: tank_sheet(name).save(OUT + name + ".png")
     for name, fn in ART.items():
         kind = name.split("-")[0]
         a = Image.new("RGBA", (16 * 22, H * 36))

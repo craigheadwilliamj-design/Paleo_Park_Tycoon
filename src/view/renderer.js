@@ -63,6 +63,12 @@ export function draw(ctx, world, cam, ui) {
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
   const isFence = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.struct[y * g.w + x] === S_FENCE;
   const fallen = (x, y) => condition(g.cond[y * g.w + x]) === "damaged" && !(g.flags[y * g.w + x] & F_GATE) && !isFence(x, y - 1) && !isFence(x, y + 1);
+  // What lies under a tile that isn't fence, for running it in under the fence beside it: the pen's water or ground, or null outside pens.
+  const floorAt = (x, y) => {
+    if (x < 0 || y < 0 || x >= g.w || y >= g.h || isFence(x, y)) return null;
+    const i = y * g.w + x, b = biomeOf(i);
+    return b && (g.water[i] === W_NONE ? b.ground : b.water[g.water[i] === W_DEEP ? 1 : 0]);
+  };
   const walls = [];
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = y * g.w + x;
@@ -74,9 +80,8 @@ export function draw(ctx, world, cam, ui) {
       walls.push({ k: "f", m: { x, y: y + (g.flags[i] & F_GATE ? 0.3 : 0.6) }, ty: y, art, c });
       // The ground of a pen beside it runs in under the fence, a quarter tile at a time.
       for (const [dx, dy] of QUARTERS) {
-        const at = (X, Y) => (X >= 0 && Y >= 0 && X < g.w && Y < g.h && !isFence(X, Y) ? biomeOf(Y * g.w + X) : null);
-        const b = at(x + dx, y) || at(x, y + dy) || at(x + dx, y + dy);
-        if (b) { const h = Math.ceil(T / 2); ctx.fillStyle = b.ground; ctx.fillRect(dx > 0 ? px + T - h : px, dy > 0 ? py + T - h : py, h, h); }
+        const col = floorAt(x + dx, y) || floorAt(x, y + dy) || floorAt(x + dx, y + dy);
+        if (col) { const h = Math.ceil(T / 2); ctx.fillStyle = col; ctx.fillRect(dx > 0 ? px + T - h : px, dy > 0 ? py + T - h : py, h, h); }
       }
       continue;
     }
@@ -108,6 +113,7 @@ export function draw(ctx, world, cam, ui) {
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c } of walkers) {
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot); continue; }
+    if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
@@ -155,6 +161,30 @@ function drawFence(ctx, im, px, py, T, z, x, y, cond, isFence, flags, damaged) {
     if (e && !damaged(x + 1, y)) cell(21);
   }
   if (flags & F_CHUTE) cell(18 + down);
+}
+
+// One tile of a sea wall. The pen is drawn as a raised tank: a rim at the wall's height with the pen's water up to it,
+// and along the front a window. Each half of the tile is front or back depending on which side its pen is. Where a
+// wall of another height joins one running down the map, that half shows it running in behind this one.
+function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
+  const i = y * g.w + x, id = fenceId(g, i), me = FENCES[id], [cw, ch] = FENCE_CELL, half = Math.floor(T / 2), flags = g.flags[i];
+  const n = isFence(x, y - 1), s = isFence(x, y + 1), row = ((cond === "damaged" ? 24 : cond === "worn" ? 12 : 0) + 4 * Math.floor(hash(x, y) * 3) + (x & 1) + 2 * (y & 1)) * ch;
+  const sides = [-1, 1].map(d => {
+    const f = isFence(x + d, y) ? FENCES[fenceId(g, i + d)] : null;
+    return { d, joined: f === me, other: (n || s) && f && f !== me && f.tank ? f : null, on: !!f, below: f && (s ? floorAt(x + d, y + 1) : floorAt(x, y + 1) || floorAt(x + d, y + 1)) };
+  });
+  const [w, e] = sides, mask = (n ? 1 : 0) + (e.joined || (e.on && !e.other) ? 2 : 0) + (s ? 4 : 0) + (w.joined || (w.on && !w.other) ? 8 : 0);
+  // Halves left to right: a half with nothing beside it follows the other one.
+  const part = (im, col, r, k) => im && ctx.drawImage(im, col * cw + k * 8, r, 8, ch, px + k * half, py + T - Math.round(ch * z), k ? T - half : half, Math.round(ch * z));
+  const down = (n || s) && !(e.on && w.on) ? 1 : 0;
+  for (const k of [0, 1]) {
+    const it = sides[k], floor = it.on ? it.below : sides[1 - k].below, kind = it.other || me, rise = Math.round((kind.tank - 16) * z);
+    if (it.on && floor) { ctx.fillStyle = floor; ctx.fillRect(px + k * half, py - rise, k ? T - half : half, T + rise); }
+    if (it.other) part(spriteImg(kind.sprite), floor ? 26 : 10, row % (12 * ch), k);
+  }
+  const im = spriteImg(me.sprite), backs = [0, 1].map(k => !!(sides[k].on ? sides[k].below : sides[1 - k].below));
+  for (const k of [0, 1]) part(im, flags & F_GATE ? (down ? 34 : backs[k] ? 33 : 32) : mask + (backs[k] ? 16 : 0), row, k);
+  if (flags & F_CHUTE) for (const k of [0, 1]) part(im, down ? 37 : backs[k] ? 36 : 35, row, k);
 }
 
 // Placeholder crate: a wooden box seen from the front and above, size px wide, top left at px, py.

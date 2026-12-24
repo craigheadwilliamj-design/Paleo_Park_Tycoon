@@ -2,6 +2,7 @@
 
 // Fence types. tier: security against an animal's danger (electric is the only 6).
 // wear: multiplier on WEAR.perDay. holds: what water the wall keeps (land fences keep fresh water painted inside).
+// tank: drawn as a raised tank this many px high, water up to its rim (sheet layout in tools/sprites/fences.py).
 // tech: the research step that unlocks it (none: available from the start).
 export const FENCES = {
   hedge:    { name: "Hedge",        tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a", sprite: "art/fences/hedge.png" },
@@ -10,8 +11,8 @@ export const FENCES = {
   stone:    { name: "Stone Wall",   tier: 4, price: 150, wear: 0.8, tech: "stone", color: "#8b8a82", sprite: "art/fences/stone.png" },
   concrete: { name: "Concrete",     tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6", sprite: "art/fences/concrete.png" },
   electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, tech: "electric", color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
-  aquarium: { name: "Aquarium Wall", tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow" },
-  lagoon:   { name: "Lagoon Wall",  tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep" },
+  aquarium: { name: "Aquarium Wall", tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 20 },
+  lagoon:   { name: "Lagoon Wall",  tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 28 },
 };
 export const FENCE_IDS = Object.keys(FENCES);
 
