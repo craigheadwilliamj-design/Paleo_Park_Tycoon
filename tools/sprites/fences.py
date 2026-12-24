@@ -343,6 +343,155 @@ def glass_gate(down, cond):
     return c.im
 
 
+# ---------- concrete: plain poured slabs ----------
+SLAB_OL = rgb("#26262a")
+SLAB = [rgb(c) for c in ("#5c5a58", "#7d7a75", "#9a968e", "#b5b1a6", "#cfcbbf")]
+STAIN = [rgb("#6e5a48"), rgb("#8a7058")]
+_q = random.Random(3); PITS = {(_q.randrange(32), _q.randrange(32)) for _ in range(26)}
+
+
+def chunk(c, cx, gy, w, h):      # a broken lump of slab: square, one corner gone
+    x0 = cx - w // 2
+    for j in range(h):
+        for i in range(w):
+            if i + j < 1 or (i == w - 1 and j == 0): continue
+            edge = i in (0, w - 1) or j in (0, h - 1) or i + j == 1
+            c.put(x0 + i, gy - h + 1 + j, SLAB_OL if edge else SLAB[4 if j <= h // 2 - 1 else 2 if i < w - 2 else 1])
+
+
+def concrete(mask, vx, vy, cond, pick=0, end=0):
+    c = Cell(); f = block(mask, 2, 3); full = 14; Q = random.Random(vx * 5 + vy * 11 + pick * 101 + 60)
+    across, down = mask & (E | W), mask & (N | So); fell = cond == "damaged" and not (across and down)
+    ragged = ((0, 2, 1, -1), (1, -1, 2, 0), (-1, 1, 0, 2))[pick]
+    def tall(x, y):
+        if not fell: return full
+        if end: return full if (x if end == 1 else 15 - x) < 2 else 5
+        return 5 if down else 5 + ragged[x // 4]      # snapped off in blocks
+    for y in range(16):
+        for x in range(16):
+            if not f(x, y): continue
+            X, Y, h = x + 16 * vx, y + 16 * vy, tall(x, y); side = not f(x - 1, y) or not f(x + 1, y)
+            for d in range(1, h + 1):
+                e = d + full - h      # rows counted from the whole wall's top, so what's left keeps its marks
+                v = 0 if d == 1 else 1 if e > full - 3 or d == 2 else 2
+                if (X * 7 + e * 3) % 23 == 0 and e > 3: v = 1
+                if X % 16 == 0 and across: v = 0
+                if X % 16 == 1 and across and d > 1: v = 3
+                if X % 16 in (4, 12) and e in (5, 11): v = 0
+                col = SLAB[v]
+                if cond != "good" and X % 16 in (4, 12) and 5 < e < (9 if X % 32 > 15 else 11) and e != 11: col = STAIN[1 if e > 7 else 0]      # rust run down from the tie holes
+                c.put(x, y - h + d, SLAB_OL if side or (d == h and not f(x, y + 1)) else col)
+            v = 2 if (X, Y) in PITS or not f(x + 2, y) or not f(x, y + 2) else 4 if not f(x - 2, y) or not f(x, y - 2) else 3
+            if (across and not down and X % 16 == 0) or (down and not across and Y % 16 == 0): v = 1
+            if fell and not end and v > 2 and (X * 5 + Y * 3) % 7 == 0: v = 2
+            edge = side or not f(x, y - 1) or (end and h == full and tall(x + (1 if end == 1 else -1), y) < h)
+            c.put(x, y - h, SLAB_OL if edge else SLAB[v])
+    if end: return c.im
+    if cond != "good" and not fell:
+        hit = lambda x, y: c.solid(x, y) and c.p[x, y + BASE][:3] != SLAB_OL
+        def crack(x, y, path):
+            for dx, dy in path:
+                if not hit(x, y): return
+                c.put(x, y, rgb("#3a3836"))
+                if dy and hit(x + 1, y): c.put(x + 1, y, SLAB[4 if y < 3 else 3])
+                x += dx; y += dy
+        ZIG = [(0, 1), (0, 1), (1, 0), (0, 1), (1, 0), (0, 1), (0, 1), (-1, 0), (0, 1), (-1, 0), (0, 1), (0, 1), (1, 0), (1, 0), (0, 1), (0, 1)]
+        flip = lambda path: [(-a, b) for a, b in path]
+        if (across or not down) and (pick != 1 or cond == "damaged"): crack((6, 9, 10)[pick], -10, ZIG if vx else flip(ZIG))
+        if down and (pick != 2 or cond == "damaged"): crack(4 if vy else 11, -8 + 3 * pick, [(1, 0), (1, 0), (0, 1), (1, 0), (0, 1), (1, 0), (1, 0), (0, 1)] if vy else [(-1, 0), (-1, 0), (0, 1), (-1, 0), (0, 1), (-1, 0), (-1, 0)])
+        if pick == 1 or cond == "damaged":      # weeds in a joint
+            x, y = 5 + 4 * vx, -5
+            for i, j, m in ((0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, -1, 1), (1, -1, 0), (-1, -2, 1), (1, -2, 1)):
+                if hit(x + i, y + j): c.put(x + i, y + j, MOSS[m])
+    if fell:      # bent steel rods standing out of the break, and lumps of slab
+        for k, x in enumerate((4 + pick, 11 + pick) if not down else (5, 10)):
+            y0 = (6 if not down else 4 + 6 * k) - 5; lean = Q.choice((-1, 0, 1)); n = Q.choice((5, 6, 8))
+            for j in range(n):
+                X = x + (lean if j > 2 else 0) + (lean if j > 5 else 0)
+                c.put(X, y0 - j, RUST[2 if j % 4 else 1]); c.put(X + 1, y0 - j, SLAB_OL)
+        L = [(5, 13, 7, 5), (12, 15, 5, 4)] if not down else [(5 + 5 * vy, 9, 6, 5), (14 - 13 * vy, 12, 5, 4)]
+        for cx, gy, w, h in L: chunk(c, (cx + 3 * pick) % 14 + 1 if not down else cx, gy, w, h)
+    shadow(c, f); return c.im
+
+
+# ---------- electric: steel posts and bare wires ----------
+WARN = [rgb("#a87a22"), rgb("#d9a62e"), rgb("#f2cc55")]; INK = rgb("#2a2826")
+WIRE_H = 22
+
+
+def electric(mask, vx, vy, cond, pick=0, live=True):
+    c = Cell(); n, e, s, w = mask & N, mask & E, mask & So, mask & W; gy, top = 11, 11 - WIRE_H
+    across = e or w or not (n or s); live = live and cond != "damaged"      # a broken fence is a dead one
+    post = not ((n and s and not (e or w) and vy) or (e and w and not (n or s) and vx))
+    rusty = lambda k: cond != "good" and (k * 5 + pick * 3 + vy) % 7 < (2 if cond == "worn" else 4)
+    hot = lambda x: (WARN[1] if x % 8 < 5 else WARN[2]) if live else (STEEL[1] if x % 8 < 5 else STEEL[2])
+    wires = (top + 3, top + 8, top + 13, top + 18); x0, x1 = 0 if w else 8, 16 if e else 9
+    slack = {"good": (), "worn": ((1,), (2,), (0,))[pick], "damaged": ()}[cond]
+    cut = ((0, 1, 2), (0, 2, 3), (1, 2, 3))[pick] if cond == "damaged" else ()
+    def lines(a, b):      # running down the map: a wire on each arm, and the top one
+        for y in range(a, b):
+            for x, z in ((4, 20), (11, 20), (8, 22)):
+                if cond == "damaged" and x == (4, 11)[pick % 2] and 2 < y < 13: continue
+                sag = 1 if cond == "worn" and x == (4, 11)[pick % 2] and 4 < y < 12 else 0
+                c.put(x + (sag if x < 8 else -sag), y - z, STEEL[3] if x == 8 else WARN[1] if live else STEEL[1])
+                tint(c, x + 1, y - z, (20, 24, 26), 130)
+    if n: lines(0, 8)
+    if across:
+        for k, y in enumerate(wires):
+            for x in range(x0, x1):
+                Y = y
+                if k in slack: Y += round(2.6 * math.sin(math.pi * x / 15))
+                if k in cut:      # snapped: both ends hang
+                    g = min(x, 15 - x)
+                    if g > 5 - k % 2: continue
+                    Y += round(g * g / 5)
+                c.put(x, Y, hot(x + 16 * vx)); tint(c, x, Y + 1, (20, 24, 26), 150)
+    if s: lines(8, 16)
+    if post:
+        if n or s:
+            for x in range(3, 14):
+                for k, v in enumerate((0, 3, 0)): c.put(x, 8 - 21 + k, (RUST if v and rusty(x // 3) else STEEL)[v])
+        steel_post(c, 6, 5, top, gy, rusty)
+        if across:      # white insulators
+            for y in wires:
+                for i in (5, 11):
+                    if (w if i < 8 else e):
+                        for j, v in ((0, 2), (1, 0), (-1, 1)): c.put(i, y + j, CREAM[v])
+        lamp = (WARN[2], rgb("#fff3b0"), WARN[1]) if live else (IRON[1], IRON[2], IRON[0])
+        for i, j, col in ((1, 0, OL), (2, 0, OL), (3, 0, OL), (1, -1, lamp[0]), (2, -1, lamp[1]), (3, -1, lamp[2]), (2, -2, lamp[0])): c.put(6 + i, top + j, col)
+    if across and vx and e and w and not (n or s):      # warning sign; hanging by one corner once broken
+        drop = 3 if cond == "damaged" else 0
+        for j in range(7):
+            for i in range(7):
+                c.put(4 + i, top + 7 + j + (drop + i // 2 if drop else 0), SLAB_OL if i in (0, 6) or j in (0, 6) else INK if (i, j) in ((4, 1), (3, 2), (3, 3), (2, 3), (4, 3), (3, 4), (2, 5)) else (RUST[3] if cond != "good" and (i + j * 2 + pick) % 9 == 0 else WARN[2 if j < 2 else 1]))
+    shadow(c, lambda x, y: (6 <= x <= 10 and y == gy and post) or (across and y == gy and x % 3 == 0 and x0 <= x < x1)); return c.im
+
+
+def steel_gate(kind, down, cond):      # a ribbed steel door; the electric one wears a warning band
+    c = Cell(); thick = kind == "concrete"; gy = 13 if thick else 11; band = not thick
+    rusty = lambda k: cond != "good" and k % 7 < (1 if cond == "worn" else 3)
+    paint = lambda k, v: (RUST if v and rusty(k) else STEEL)[v]
+    if not down:
+        for y in range(gy - 15, gy):
+            for x in range(3, 13):
+                col = STEEL[0] if y in (gy - 15, gy - 1) else paint(x // 3 * 2 + y // 4 * 5 + 40, 3 if x == 3 or y == gy - 14 else 2 if (x - 3) % 4 else 1)
+                if band and gy - 9 <= y <= gy - 6: col = WARN[1] if (x + y) % 6 < 3 else INK
+                if cond == "damaged" and (x, y - gy) in ((5, -12), (6, -12), (6, -11), (7, -11), (8, -4), (7, -4), (8, -3), (9, -3)): col = STEEL[0]      # dents
+                c.put(x, y, col)
+        for y in (gy - 5, gy - 4): c.put(10, y, CREAM[2])
+        steel_post(c, 0, 4, gy - 19, gy, rusty); steel_post(c, 12, 4, gy - 19, gy, rusty)
+        shadow(c, lambda x, y: y == gy)
+    else:
+        z = 14 if thick else 19; a, w = (2, 12) if thick else (4, 9)
+        steel_post(c, a, w, -z - 5, 1 - z, rusty)
+        for y in range(2 - z, 12 - z):
+            for i in range(w - 2):
+                c.put(a + 1 + i, y, STEEL[0] if i in (0, w - 3) else (WARN[1] if (i + y) % 6 < 3 else INK) if band else paint(i // 3 * 2 + y // 4 * 5 + 40, 3 if i == 1 else 1 if y % 4 == 0 else 2))
+        steel_post(c, a, w, 11 - z, 15 if thick else 16 - z, rusty)
+        shadow(c, lambda x, y: a <= x < a + w)
+    return c.im
+
+
 def broken_end(kind, vx, vy, pick, east):
     im = Image.new("RGBA", (16, H))
     if kind in THICK:
@@ -351,7 +500,7 @@ def broken_end(kind, vx, vy, pick, east):
     return im
 
 
-THICK = {"stone": stone, "hedge": hedge}      # cave in when damaged
+THICK = {"stone": stone, "hedge": hedge, "concrete": concrete}      # cave in when damaged
 
 
 # ---------- gates and chutes ----------
@@ -367,6 +516,7 @@ def post(c, kind, x0, w, top, gy, cond):
 
 def gate(kind, down, cond):
     if kind == "glass": return glass_gate(down, cond)
+    if kind in ("concrete", "electric"): return steel_gate(kind, down, cond)
     c = Cell(); wood = OLD if cond != "good" else WOOD; gy = 10 if kind == "palisade" else 12
     if not down:      # a plank door between two posts
         for y in range(gy - 14, gy):
@@ -395,7 +545,7 @@ def gate(kind, down, cond):
 
 
 def chute(kind, down):      # a steel hatch in the wall with a tray for the food
-    c = Cell(); thin = kind in ("palisade", "glass"); top = -5 if thin else 1
+    c = Cell(); thin = kind in ("palisade", "glass", "electric"); top = -5 if thin else 1
     if not down:
         for y in range(top - 1, top + 9):
             for x in range(3, 13):
@@ -404,7 +554,7 @@ def chute(kind, down):      # a steel hatch in the wall with a tray for the food
                 if not edge and 4 < x < 11 and top < y < top + 5: col = (18, 14, 16)
                 c.put(x, y, col)
     else:
-        z = -8 if kind == "glass" else 0 if thin else -2
+        z = -8 if kind in ("glass", "electric") else 0 if thin else -2
         for y in range(z - 8, z + 2):
             for x in range(3, 14 if thin else 13):
                 r = 13 if thin else 12
@@ -413,15 +563,19 @@ def chute(kind, down):      # a steel hatch in the wall with a tray for the food
     return c.im
 
 
+ART = {"hedge": hedge, "palisade": palisade, "glass": glass, "stone": stone, "concrete": concrete, "electric": electric,
+       "electric-off": lambda *a: electric(*a, live=False)}      # drawn while the park's power is off
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, fn in (("hedge", hedge), ("palisade", palisade), ("glass", glass), ("stone", stone)):
+    for name, fn in ART.items():
+        kind = name.split("-")[0]
         a = Image.new("RGBA", (16 * 22, H * 36))
         for r in range(9):
             for v in range(4):
                 y = (r * 4 + v) * H; cond, pick = ("good", "worn", "damaged")[r // 3], r % 3
                 for m in range(16): a.paste(fn(m, v & 1, v >> 1, cond, pick), (m * 16, y))
                 if cond == "damaged":
-                    for k in (0, 1): a.paste(broken_end(name, v & 1, v >> 1, pick, k), ((20 + k) * 16, y))
-                for k in (0, 1): a.paste(gate(name, k, cond), ((16 + k) * 16, y)); a.paste(chute(name, k), ((18 + k) * 16, y))
+                    for k in (0, 1): a.paste(broken_end(kind, v & 1, v >> 1, pick, k), ((20 + k) * 16, y))
+                for k in (0, 1): a.paste(gate(kind, k, cond), ((16 + k) * 16, y)); a.paste(chute(kind, k), ((18 + k) * 16, y))
         a.save(OUT + name + ".png")

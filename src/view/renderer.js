@@ -68,9 +68,10 @@ export function draw(ctx, world, cam, ui) {
     const i = y * g.w + x;
     if (g.struct[i] !== S_FENCE) continue;
     const f = FENCES[fenceId(g, i)], c = condition(g.cond[i]), px = sx(x), py = sy(y);
-    if (f.sprite && spriteImg(f.sprite)) {
+    const art = f.power && !state.power.on ? f.spriteOff : f.sprite;
+    if (art && spriteImg(art)) {
       // A gate sorts from its tile's back edge, so staff passing through stay in front of it.
-      walls.push({ k: "f", m: { x, y: y + (g.flags[i] & F_GATE ? 0.3 : 0.6) }, ty: y, f, c });
+      walls.push({ k: "f", m: { x, y: y + (g.flags[i] & F_GATE ? 0.3 : 0.6) }, ty: y, art, c });
       // The ground of a pen beside it runs in under the fence, a quarter tile at a time.
       for (const [dx, dy] of QUARTERS) {
         const at = (X, Y) => (X >= 0 && Y >= 0 && X < g.w && Y < g.h && !isFence(X, Y) ? biomeOf(Y * g.w + X) : null);
@@ -105,9 +106,9 @@ export function draw(ctx, world, cam, ui) {
     ...walls, ...state.buildings.filter(b => b.id !== movingId).map(b => ({ k: "b", m: b })),
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
-  for (const { k, m, ty, f, c } of walkers) {
+  for (const { k, m, ty, art, c } of walkers) {
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot); continue; }
-    if (k === "f") { drawFence(ctx, spriteImg(f.sprite), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
+    if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
     else if (k === "c") { drawCrate(ctx, fx - T * 0.4, fy - T * 0.55, T * 0.8, z); if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - T * 0.5, fy - T * 0.65, T, T); } }

@@ -8,8 +8,8 @@ export const FENCES = {
   palisade: { name: "Log Palisade", tier: 2, price: 40,  wear: 1.2, color: "#7a5532", sprite: "art/fences/palisade.png" },
   glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, tech: "glass", color: "#9cc9cf", sprite: "art/fences/glass.png" },
   stone:    { name: "Stone Wall",   tier: 4, price: 150, wear: 0.8, tech: "stone", color: "#8b8a82", sprite: "art/fences/stone.png" },
-  concrete: { name: "Concrete",     tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6" },
-  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, tech: "electric", color: "#d9b84a", power: true },
+  concrete: { name: "Concrete",     tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6", sprite: "art/fences/concrete.png" },
+  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, tech: "electric", color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
   aquarium: { name: "Aquarium Wall", tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow" },
   lagoon:   { name: "Lagoon Wall",  tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep" },
 };
