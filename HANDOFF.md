@@ -47,6 +47,7 @@ Recent merges set the context for what's fresh and most likely to need follow-up
 - ✅ The published Artifact can only be updated from a Claude Code session (`CLAUDE.md` "Publish").
 - ✅ 2026-12-24: everything through `74940d6` (all 10 animals animated and cleaned) is merged into `main` and published to the preview Artifact (every one of its 187 files matches the repo). This overrides older "not merged or published" notes in this file.
 - ✅ 2026-12-24: all 8 fences have art, approved by the user, merged into `main` and published at `54a3ece`: clipped hedge, sharpened stakes (palisade), steel-framed glass, mossy boulders (stone), plain concrete slabs, steel posts with bare wires (electric, with a power-off sheet, `spriteOff`), and the aquarium hall for both sea walls (a raised tank with a window along the front, `drawTank`). Each has gates, chutes, worn and damaged versions (`tools/sprites/fences.py`, `art/fences/`). Offered, not answered: animals showing through the sea walls' front window.
+- In progress: people art (guests and staff are still colored blocks, `drawPerson`). Three hand-drawn styles shown to the user in a park scene, waiting for a pick: natural proportions, big heads, soft colored outlines. After the pick: front, back and side views with recolored skin, hair and clothes, then the walk, shown as a GIF for a yes before it is committed.
 
 ## Next steps (as documented)
 No prioritized task list is written down. What the docs point to:
