@@ -100,7 +100,7 @@ test("guests use restrooms and buy souvenirs", () => {
   w.setBiome(e.id, "desert");
   for (let k = 0; k < 4; k++) assert.equal(w.buyAnimal("lyst", e.id), "");
   assert.equal(w.place("restroom", ex + 1, 46), "");
-  assert.equal(w.place("gift", ex - 2, 46), "");
+  assert.equal(w.place("gift", ex - 4, 46), "");
   w.advance(200);
   const s = w.state, shops0 = s.books.today.shops;
   const gst = s.guests.find(x => x.plan !== "leave" && s.clock < x.until - 60);   // one with time left, not on its way out
@@ -237,7 +237,7 @@ test("bulldoze takes what's on the tiles and gives a share back", () => {
   const shed = w.state.buildings.find(b => b.type === "shed");
   const plan = w.bulldozePlan([[shed.x + 1, shed.y + 1]]);
   assert.equal(plan.ask, "Bulldoze Food Shed?", "the shed asks first");
-  assert.equal(w.planTiles(plan).length, 4);
+  assert.equal(w.planTiles(plan).length, 16);
   assert.equal(w.bulldoze([[shed.x + 1, shed.y + 1]]), "");
   assert.ok(!w.state.buildings.includes(shed));
   assert.equal(g.struct[idx(g, shed.x, shed.y)], 0);
@@ -285,7 +285,7 @@ test("move takes a building to a new spot for free and keeps what it holds", () 
   assert.equal(shed.stock.meat, 77);
   assert.equal(w.moveBuilding(shed.id, ex + 6, 45), "", "it can overlap where it stood");
   assert.equal(w.moveBuilding(shed.id, ex, 44), "Something is in the way.", "not onto a path");
-  assert.equal(w.moveBuilding(shed.id, ex - 12, 33), "Not inside an exhibit.");
+  assert.equal(w.moveBuilding(shed.id, ex - 14, 34), "Not inside an exhibit.");
   const feeder = w.state.buildings.find(b => b.type === "feeder");
   assert.equal(w.moveBuilding(feeder.id, ex - 15, 36), "");
   assert.equal(w.derived.ex.get(e.id).feeders.length, 1, "still the pen's feeder");
@@ -845,12 +845,12 @@ test("a destination changed during a haul leaves the animal crated and reports w
 test("a building is used only from its front; left unturned it faces a path beside it", () => {
   const w = newPark(7), g = w.state.grid, ex = Math.floor(g.w / 2);
   assert.equal(w.paint("path", line(ex, 30, ex, g.h - 3)), "");
-  assert.equal(w.place("snack", ex - 2, 40), "");   // the path runs down its east side
+  assert.equal(w.place("snack", ex - 4, 40), "");   // the path runs down its east side
   const snack = w.state.buildings.at(-1);
   assert.equal(snack.rot, 3, "faces east, onto the path");
-  assert.deepEqual(pathsBeside(w.state, snack), [idx(g, ex, 40), idx(g, ex, 41)]);
-  assert.equal(w.frontProblem("snack", ex - 2, 40, 3), "");
-  assert.equal(w.frontProblem("snack", ex - 2, 40, 0), "No path at the front.");
+  assert.deepEqual(pathsBeside(w.state, snack), [40, 41, 42, 43].map(y => idx(g, ex, y)));
+  assert.equal(w.frontProblem("snack", ex - 4, 40, 3), "");
+  assert.equal(w.frontProblem("snack", ex - 4, 40, 0), "No path at the front.");
   // Turned away from the path, guests can't buy from it.
   assert.equal(w.rotateBuilding(snack.id), "");
   assert.equal(snack.rot, 0);
@@ -871,18 +871,18 @@ test("a building is used only from its front; left unturned it faces a path besi
 
 test("turning a building swaps its footprint and refuses where the turn won't fit", () => {
   const w = newPark(7), g = w.state.grid;
-  assert.equal(w.place("research", 10, 10, 1), "");   // 4 x 3, turned to face west: 3 wide, 4 tall
+  assert.equal(w.place("research", 10, 10, 1), "");   // 7 x 5, turned to face west: 5 wide, 7 tall
   const lab = w.state.buildings.at(-1);
   const tiles = [];
   for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === lab.id) tiles.push(i);
-  assert.equal(tiles.length, 12);
-  assert.ok(tiles.every(i => i % g.w >= 10 && i % g.w <= 12 && ((i / g.w) | 0) >= 10 && ((i / g.w) | 0) <= 13));
-  assert.deepEqual(frontTiles(g, lab.x, lab.y, BUILDINGS.research, lab.rot), [10, 11, 12, 13].map(y => idx(g, 9, y)));
+  assert.equal(tiles.length, 35);
+  assert.ok(tiles.every(i => i % g.w >= 10 && i % g.w <= 14 && ((i / g.w) | 0) >= 10 && ((i / g.w) | 0) <= 16));
+  assert.deepEqual(frontTiles(g, lab.x, lab.y, BUILDINGS.research, lab.rot), [10, 11, 12, 13, 14, 15, 16].map(y => idx(g, 9, y)));
   // Moving keeps the way it faces.
   assert.equal(w.moveBuilding(lab.id, 20, 10), "");
   assert.equal(lab.rot, 1);
   // Something in the way of the turned footprint: refused, and it stays as it was.
-  assert.equal(w.paint("path", [[19, 11]]), "");   // the turn about its middle puts the 4 x 3 at 19..22, 10..12
+  assert.equal(w.paint("path", [[19, 12]]), "");   // the turn about its middle puts the 7 x 5 at 19..25, 11..15
   assert.equal(w.rotateBuilding(lab.id), "Something is in the way.");
   assert.equal(lab.rot, 1);
   assert.equal(w.rotateBuilding(w.state.buildings[0].id), "Can't turn that.", "the entrance stays");
@@ -895,7 +895,7 @@ test("feeders and props work from any side; a shed's keeper fetches only at its 
   assert.equal(frontTiles(g, feeder.x, feeder.y, BUILDINGS.feeder, feeder.rot).length, 4);
   assert.equal(shed.rot, 0, "open ground to the south");
   // A fence across the shed's front: blocked, so the feeder stays empty though its sides are open.
-  assert.equal(w.paint("fence:palisade", line(shed.x, shed.y + 2, shed.x + 1, shed.y + 2)), "");
+  assert.equal(w.paint("fence:palisade", line(shed.x, shed.y + 4, shed.x + 3, shed.y + 4)), "");
   assert.equal(w.frontProblem("shed", shed.x, shed.y, shed.rot), "Front is blocked.");
   w.setBiome(e.id, "desert"); w.buyAnimal("lyst", e.id); w.hire("keeper");
   w.advance(180);
@@ -927,15 +927,62 @@ test("staff paths: staff walk them, guests never do, and they aren't viewing spo
   assert.equal(g.struct[i], 0);
   // A snack stand facing only a staff path is no use to guests.
   assert.equal(w.paint("staffpath", line(ex - 8, 50, ex - 3, 50)), "");
-  assert.equal(w.place("snack", ex - 6, 48, 0), "");
-  assert.equal(w.frontProblem("snack", ex - 6, 48, 0), "No path at the front.");
+  assert.equal(w.place("snack", ex - 8, 46, 0), "");
+  assert.equal(w.frontProblem("snack", ex - 8, 46, 0), "No path at the front.");
   assert.deepEqual(pathsBeside(w.state, w.state.buildings.at(-1)), []);
+});
+
+// Stand a building the size it was before version 5.
+function oldPlace(w, type, x, y, bw, bh, rot = 0) {
+  const b = { id: w.state.nextId++, type, x, y, rot }, g = w.state.grid;
+  if (type === "shed") b.stock = { greens: 5, meat: 77, fish: 5, bugs: 5 };
+  for (let yy = y; yy < y + bh; yy++) for (let xx = x; xx < x + bw; xx++) { g.struct[idx(g, xx, yy)] = S_BUILDING; g.bld[idx(g, xx, yy)] = b.id; }
+  w.state.buildings.push(b); return b;
+}
+
+test("version 4 saves: buildings grow into the nearest free spot, still facing their path", () => {
+  const { w, e, ex } = buildPark();
+  const g = w.state.grid, ent = w.state.buildings.find(b => b.type === "entrance"), shed0 = w.state.buildings.find(b => b.type === "shed");
+  w.bulldoze([[shed0.x, shed0.y]]);
+  for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === ent.id && (i % g.w < ex - 1 || i % g.w > ex + 1)) { g.bld[i] = 0; g.struct[i] = 0; }
+  ent.x = ex - 1;   // the old three-tile entrance
+  const snack = oldPlace(w, "snack", ex - 2, 44, 2, 2, 3), shed = oldPlace(w, "shed", ex + 2, 42, 2, 2), gift = oldPlace(w, "gift", ex - 10, 41, 2, 2, 2);
+  const lab = oldPlace(w, "research", 5, 5, 4, 3);
+  w.setBiome(e.id, "desert"); w.buyAnimal("lyst", e.id); w.hire("keeper"); w.hire("mechanic");
+  const path = [...g.struct].filter(s => s === S_PATH).length, money = w.state.money;
+  w.state.version = 4;
+  const w2 = new World(deserialize(serialize(w.state))), s = w2.state;
+  assert.equal(s.version, SAVE_VERSION);
+  for (const b of s.buildings) {
+    const def = BUILDINGS[b.type], tiles = [...s.grid.bld].filter(id => id === b.id).length;
+    assert.equal(tiles, def.w * def.h, `${b.type} fills its new footprint`);
+    if (def.serves) assert.ok(pathsBeside(s, b).length, `${b.type} still opens on a path`);
+  }
+  const now = id => s.buildings.find(b => b.id === id);
+  assert.deepEqual([now(snack.id).x, now(snack.id).y], [ex - 4, 43], "grew away from the path");
+  assert.equal(now(shed.id).stock.meat, 77, "keeps its stock");
+  assert.ok(now(gift.id) && now(lab.id));
+  assert.equal([...s.grid.struct].filter(x => x === S_PATH).length, path, "no path lost");
+  assert.equal(s.money, money);
+  w2.advance(DAY_MIN);
+  assert.ok(Object.values(s.exhibits[0].food).some(n => n > 0), "the keeper still feeds from the moved shed");
+});
+
+test("version 4 saves: a building with no room for its new size is paid back", () => {
+  const w = newPark(7), g = w.state.grid;
+  const b = oldPlace(w, "gift", 10, 10, 2, 2);
+  for (let i = 0; i < g.struct.length; i++) if (!g.struct[i]) g.water[i] = 1;
+  const money = w.state.money; w.state.version = 4;
+  const s = new World(deserialize(serialize(w.state))).state;
+  assert.ok(!s.buildings.some(x => x.id === b.id) && ![...s.grid.bld].includes(b.id));
+  assert.equal(s.money, money + BUILDINGS.gift.price);
+  assert.equal(s.bell[0].text, "No room for the bigger Gift Stand. Refunded.");
 });
 
 test("version 2 saves: buildings face a path they already had", () => {
   const w = newPark(7), g = w.state.grid, ex = Math.floor(g.w / 2);
   w.paint("path", line(ex, 30, ex, g.h - 3));
-  w.place("snack", ex + 1, 40); w.place("restroom", ex - 2, 44); w.place("shed", 10, 10);
+  oldPlace(w, "snack", ex + 1, 40, 2, 2); oldPlace(w, "restroom", ex - 2, 44, 2, 2); oldPlace(w, "shed", 10, 10, 2, 2);
   w.state.version = 2;
   for (const b of w.state.buildings) delete b.rot;
   const w2 = new World(deserialize(serialize(w.state)));

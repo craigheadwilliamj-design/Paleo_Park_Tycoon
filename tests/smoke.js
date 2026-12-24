@@ -176,7 +176,7 @@ const labs = await page.evaluate(async () => {
   const { world: w, ui } = window.__ppt, out = {};
   out.keep = ui.selectedEx;
   w.state.money += 100000;
-  const spots = { research: [4, 4], timetravel: [10, 4], genetics: [16, 4] };
+  const spots = { research: [4, 10], timetravel: [12, 10], genetics: [20, 10] };
   for (const [type, [x, y]] of Object.entries(spots)) {
     out[type + "Placed"] = w.place(type, x, y);
     ui.click([x + 1, y + 1], "click"); ui.lastPanel = ""; ui.refresh();
@@ -184,12 +184,12 @@ const labs = await page.evaluate(async () => {
     out[type + "Full"] = document.getElementById("side").classList.contains("full");
   }
   // Research: hire one and start the Exhibits track's next step from its row.
-  ui.click([5, 5], "click"); ui.lastPanel = ""; ui.refresh();
+  ui.click([5, 11], "click"); ui.lastPanel = ""; ui.refresh();
   document.querySelector('#side [data-hire-crew="researcher"]').click();
   document.querySelector('#side [data-assign="exhibits"]').click();
   out.onTrack = w.state.science.crew.filter(c => c.track === "exhibits").length;
   out.bay = /Research bays \(1 of 1 busy\)/.test(document.getElementById("side").textContent);
-  ui.click([11, 5], "click"); ui.lastPanel = ""; ui.refresh();
+  ui.click([13, 11], "click"); ui.lastPanel = ""; ui.refresh();
   const { uAt, EPOCHS } = await import("/src/sim/science.js");
   const cis = EPOCHS.find(e => e.name === "Cisuralian"), r = document.querySelector("#side .gt-track").getBoundingClientRect();
   out.dragX = r.left + r.width * uAt(Math.sqrt(cis.from * cis.to)); out.dragY = r.top + r.height / 2;

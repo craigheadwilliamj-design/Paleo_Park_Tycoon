@@ -107,23 +107,23 @@ export const SPECIES = {
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
 
-// Buildings. w and h in tiles, facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
+// Buildings. w and h in tiles (sized against people, who are 28 px tall: a stand's eaves sit just over a head), facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
 // People use a building only from the tiles in front of it; anySide: from any side (feeders and props).
 // fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits).
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night.
 export const BUILDINGS = {
-  entrance: { name: "Entrance",   w: 3, h: 2, price: 0, fixed: true, color: "#c9a16a" },
-  shed:     { name: "Food Shed",  w: 2, h: 2, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
+  entrance: { name: "Entrance",   w: 5, h: 2, price: 0, fixed: true, color: "#c9a16a" },
+  shed:     { name: "Food Shed",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
   feeder:   { name: "Feeder",     w: 1, h: 1, price: 300, inside: true, anySide: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
   log:      { name: "Enrichment Log", w: 1, h: 1, price: 200, inside: true, anySide: true, enrich: 1, menu: "exhibits", tip: "Goes inside an exhibit. Animals play with it when they're bored.", color: "#7a5a3a" },
-  research: { name: "Research Lab", w: 4, h: 3, price: 9000, upkeep: 120, unique: true, lab: "research", ask: true, menu: "science", tip: "Researchers work down the research tracks here.", color: "#5a4a8c" },
-  timetravel: { name: "Time Travel Lab", w: 4, h: 3, price: 15000, upkeep: 200, unique: true, lab: "timetravel", ask: true, menu: "science", tip: "Drones scout fossil sites and bring back genomes. Comes with one drone.", color: "#2f7a7e" },
-  genetics: { name: "Genetics Lab", w: 4, h: 3, price: 12000, upkeep: 160, unique: true, lab: "genetics", ask: true, menu: "science", tip: "Geneticists clone animals with a complete genome.", color: "#8e3a46" },
-  snack:    { name: "Snack Stand", sprite: "art/buildings/snack.png", spriteBack: "art/buildings/snack-back.png", spriteSide: "art/buildings/snack-side.png", w: 2, h: 2, price: 1500, serves: "hunger", sale: 6, cost: 2, menu: "guest", tip: "Feeds hungry guests. Put it beside a path.", color: "#bd714c" },
-  restroom: { name: "Restroom", sprite: "art/buildings/restroom.png", spriteBack: "art/buildings/restroom-back.png", spriteSide: "art/buildings/restroom-side.png",   w: 2, h: 2, price: 1200, serves: "bladder", sale: 0, cost: 1, upkeep: 15, menu: "guest", tip: "Guests relieve themselves here. Put it beside a path.", color: "#6f8fa8" },
+  research: { name: "Research Lab", w: 7, h: 5, price: 9000, upkeep: 120, unique: true, lab: "research", ask: true, menu: "science", tip: "Researchers work down the research tracks here.", color: "#5a4a8c" },
+  timetravel: { name: "Time Travel Lab", w: 7, h: 5, price: 15000, upkeep: 200, unique: true, lab: "timetravel", ask: true, menu: "science", tip: "Drones scout fossil sites and bring back genomes. Comes with one drone.", color: "#2f7a7e" },
+  genetics: { name: "Genetics Lab", w: 7, h: 5, price: 12000, upkeep: 160, unique: true, lab: "genetics", ask: true, menu: "science", tip: "Geneticists clone animals with a complete genome.", color: "#8e3a46" },
+  snack:    { name: "Snack Stand", sprite: "art/buildings/snack.png", spriteBack: "art/buildings/snack-back.png", spriteSide: "art/buildings/snack-side.png", w: 4, h: 4, price: 1500, serves: "hunger", sale: 6, cost: 2, menu: "guest", tip: "Feeds hungry guests. Put it beside a path.", color: "#bd714c" },
+  restroom: { name: "Restroom", sprite: "art/buildings/restroom.png", spriteBack: "art/buildings/restroom-back.png", spriteSide: "art/buildings/restroom-side.png",   w: 4, h: 4, price: 1200, serves: "bladder", sale: 0, cost: 1, upkeep: 15, menu: "guest", tip: "Guests relieve themselves here. Put it beside a path.", color: "#6f8fa8" },
   bench:    { name: "Bench", sprite: "art/buildings/bench.png", spriteBack: "art/buildings/bench-back.png", spriteSide: "art/buildings/bench-side.png", sideFill: true, w: 2, h: 1, price: 150, serves: "tired", stay: 14, sale: 0, cost: 0, menu: "guest", tip: "Tired guests sit here. Put it beside a path.", color: "#9a7448" },
   bin:      { name: "Trash Bin", sprite: "art/buildings/bin.png", spriteBack: "art/buildings/bin-plain.png", spriteSide: "art/buildings/bin-plain.png",  w: 1, h: 1, price: 80, serves: "litter", stay: 1, sale: 0, cost: 0, menu: "guest", tip: "Guests bin their rubbish. Without one it ends up on the path. Put it beside a path.", color: "#5f6b66" },
-  gift:     { name: "Gift Stand", sprite: "art/buildings/gift.png", spriteBack: "art/buildings/gift-back.png", spriteSide: "art/buildings/gift-side.png", w: 2, h: 2, price: 2000, serves: "gift", sale: 14, cost: 4, menu: "guest", tip: "Guests who've seen something buy a souvenir. Put it beside a path.", color: "#85516f" },
+  gift:     { name: "Gift Stand", sprite: "art/buildings/gift.png", spriteBack: "art/buildings/gift-back.png", spriteSide: "art/buildings/gift-side.png", w: 4, h: 4, price: 2000, serves: "gift", sale: 14, cost: 4, menu: "guest", tip: "Guests who've seen something buy a souvenir. Put it beside a path.", color: "#85516f" },
 };
 
 // ---- Science (science.js) ----

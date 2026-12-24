@@ -1,11 +1,12 @@
 // Saving: the state as JSON, typed-array grid layers as base64. Derived data is rebuilt on load.
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { SAVE_VERSION } from "./config.js";
-import { newGrid, autoRot, bldTiles } from "./grid.js";
+import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, idx } from "./grid.js";
 import { newScience } from "./science.js";
 import { crateBeside } from "./animals.js";
 import { FENCES, FENCE_IDS, BUILDINGS } from "./data.js";
-import { S_BUILDING } from "./config.js";
+import { S_BUILDING, S_PATH } from "./config.js";
+import { rebuildExhibits } from "./exhibits.js";
 
 const LAYERS = { water: Uint8Array, struct: Uint8Array, fence: Uint8Array, cond: Uint8Array, flags: Uint8Array, bld: Int32Array, ex: Int32Array };
 
@@ -63,12 +64,46 @@ export function migrate(s) {
     if (a.stress === undefined) a.stress = 0;
     if (a.health === undefined) a.health = 100;
   }
-  for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map
-  for (const b of s.buildings || []) if (b.rot === undefined) b.rot = autoRot(s.grid, b.x, b.y, BUILDINGS[b.type]);   // v2 -> v3: buildings face a path they already had
+  for (const b of s.buildings || []) if (b.rot === undefined) b.rot = autoRot(s.grid, b.x, b.y, oldDef(b.type));   // v2 -> v3: buildings face a path they already had
   if (s.version < 4) for (const b of s.buildings || []) {   // v3 -> v4: benches are two tiles long; stamp the new one where it is free
     if (b.type !== "bench") continue;
     for (const i of bldTiles(s.grid, b.x, b.y, BUILDINGS.bench, b.rot || 0)) if (s.grid.struct[i] === 0 && !s.grid.water[i]) { s.grid.struct[i] = S_BUILDING; s.grid.bld[i] = b.id; }
   }
+  if (s.version < 5) growBuildings(s);
+  for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map
   s.version = SAVE_VERSION;
   return s;
+}
+
+// v4 -> v5: buildings grew to fit the people. Each goes to the nearest spot its new size fits, facing the same way and
+// still with a usable front; one with no room anywhere is paid back in full.
+const OLD_SIZE = { entrance: [3, 2], shed: [2, 2], research: [4, 3], timetravel: [4, 3], genetics: [4, 3], snack: [2, 2], restroom: [2, 2], gift: [2, 2] };
+const oldDef = type => (OLD_SIZE[type] ? { ...BUILDINGS[type], w: OLD_SIZE[type][0], h: OLD_SIZE[type][1] } : BUILDINGS[type]);
+function growBuildings(s) {
+  const g = s.grid, derived = {}, lost = [];
+  rebuildExhibits(s, derived);
+  const busy = new Set([...s.animals, ...s.staff].filter(m => !m.carried).map(m => idx(g, Math.floor(m.x), Math.floor(m.y))));
+  const free = i => !g.struct[i] && !g.water[i] && !derived.exOf[i] && !busy.has(i);
+  const stamp = (b, tiles) => { for (const i of tiles) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; } };
+  for (const b of s.buildings) {
+    if (!OLD_SIZE[b.type]) continue;
+    const def = BUILDINGS[b.type], rot = b.rot || 0, [ow, oh] = bldSize(oldDef(b.type), rot), [w, h] = bldSize(def, rot);
+    for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === b.id) { g.bld[i] = 0; g.struct[i] = 0; }
+    if (def.fixed) { b.x -= (w - ow) >> 1; stamp(b, bldTiles(g, b.x, b.y, def, rot).filter(free)); continue; }   // the entrance widens where it stands
+    const useful = i => (def.serves ? g.struct[i] === S_PATH : walkable(g, i, "staff"));
+    let best = null;
+    for (let y = 0; y + h <= g.h; y++) for (let x = 0; x + w <= g.w; x++) {
+      if (!bldTiles(g, x, y, def, rot).every(free)) continue;
+      const far = Math.hypot(x + w / 2 - b.x - ow / 2, y + h / 2 - b.y - oh / 2) + (frontTiles(g, x, y, def, rot).some(useful) ? 0 : 1000);
+      if (!best || far < best.far) best = { x, y, far };
+    }
+    if (!best) { s.money += def.price; lost.push(b); s.bell.unshift({ text: `No room for the bigger ${def.name}. Refunded.`, day: s.day, clock: s.clock, urgent: true }); continue; }
+    b.x = best.x; b.y = best.y; stamp(b, bldTiles(g, b.x, b.y, def, rot));
+  }
+  s.buildings = s.buildings.filter(b => !lost.includes(b));
+  // Everyone picks a new way: old routes may run through a wall.
+  for (const m of s.guests) { m.path = []; m.plan = ""; m.t = 0; }
+  for (const m of s.staff) { m.path = []; m.job = 0; m.t = 0; }
+  for (const j of s.jobs) j.by = 0;
+  for (const a of s.animals) if (a.escaped) a.path = [];
 }

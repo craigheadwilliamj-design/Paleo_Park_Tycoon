@@ -205,7 +205,7 @@ function drawCrate(ctx, px, py, size, z) {
 // Missing directions keep the placeholder. It marks its front: a door in the wall facing the camera, a door on
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
 function drawBuilding(ctx, def, px, py, T, z, rot = 0) {
-  const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(h * 0.4);
+  const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
   const path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;
   const im = path && spriteImg(path);
   if (im) {
@@ -225,7 +225,7 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0) {
   ctx.fillStyle = shade(def.color, -0.3); ctx.fillRect(px, py + h - front, w, front);
   ctx.fillStyle = def.color; ctx.fillRect(px, py - front * 0.3, w, h - front * 0.7);
   if (!def.anySide) {
-    const dw = Math.max(2, Math.round(Math.min(w, h) * 0.3)), u = Math.max(1, Math.round(z)), step = Math.round(T * 0.25);
+    const dw = Math.round(T * (def.fixed ? 2 : 1)), u = Math.max(1, Math.round(z)), step = Math.round(T * 0.25);
     ctx.fillStyle = shade(def.color, -0.6);
     if (rot === 0) ctx.fillRect(px + (w - dw) / 2, py + h - front * 0.85, dw, front * 0.85);
     else if (rot === 2) { ctx.fillStyle = shade(def.color, 0.35); ctx.fillRect(px, py - front * 0.3, w, 2 * u); }
