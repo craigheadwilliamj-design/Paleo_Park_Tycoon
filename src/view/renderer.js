@@ -59,11 +59,25 @@ export function draw(ctx, world, cam, ui) {
     }
   }
 
-  // Fences: a top and a short front face, both tinted by condition. Gates and chutes are marked.
+  // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
+  // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
+  const isFence = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.struct[y * g.w + x] === S_FENCE;
+  const walls = [];
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = y * g.w + x;
     if (g.struct[i] !== S_FENCE) continue;
     const f = FENCES[fenceId(g, i)], c = condition(g.cond[i]), px = sx(x), py = sy(y);
+    if (f.sprite && spriteImg(f.sprite)) {
+      // A gate sorts from its tile's back edge, so staff passing through stay in front of it.
+      walls.push({ k: "f", m: { x, y: y + (g.flags[i] & F_GATE ? 0.3 : 0.6) }, ty: y, f, c });
+      // The ground of a pen beside it runs in under the fence, a quarter tile at a time.
+      for (const [dx, dy] of QUARTERS) {
+        const at = (X, Y) => (X >= 0 && Y >= 0 && X < g.w && Y < g.h && !isFence(X, Y) ? biomeOf(Y * g.w + X) : null);
+        const b = at(x + dx, y) || at(x, y + dy) || at(x + dx, y + dy);
+        if (b) { const h = Math.ceil(T / 2); ctx.fillStyle = b.ground; ctx.fillRect(dx > 0 ? px + T - h : px, dy > 0 ? py + T - h : py, h, h); }
+      }
+      continue;
+    }
     let col = f.color;
     if (c === "worn") col = shade(col, -0.18); else if (c === "damaged") col = shade(col, -0.4);
     if (f.power && !state.power.on) col = shade(col, -0.3);
@@ -75,11 +89,6 @@ export function draw(ctx, world, cam, ui) {
     if (g.flags[i] & F_CHUTE) { ctx.fillStyle = "#3b2a1a"; ctx.fillRect(px + T * 0.3, py - front + T * 0.35, T * 0.4, T * 0.3); }
   }
 
-  // Buildings.
-  // The one being moved draws only as the ghost.
-  const movingId = ui.ghost && ui.ghost.id;
-  for (const b of state.buildings) if (b.id !== movingId) drawBuilding(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot);
-
   // Where each ordered move is headed: a faint crate outline.
   for (const j of state.jobs) if (j.kind === "haul") {
     const px = sx(j.tile % g.w), py = sy((j.tile / g.w) | 0);
@@ -87,11 +96,17 @@ export function draw(ctx, world, cam, ui) {
     ctx.strokeRect(px + T * 0.15, py + T * 0.15, T * 0.7, T * 0.7); ctx.setLineDash([]);
   }
 
-  // Walkers and crates, sorted by their feet so nearer ones draw on top. A carried crate rides on its keeper.
+  // Fences, buildings, walkers and crates, sorted by their feet so nearer ones draw on top. A carried crate rides on
+  // its keeper. A building sorts from its back edge: guests on a bench or at a counter stay in front of it.
+  // The building being moved draws only as the ghost.
+  const movingId = ui.ghost && ui.ghost.id;
   const walkers = [
+    ...walls, ...state.buildings.filter(b => b.id !== movingId).map(b => ({ k: "b", m: b })),
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
-  for (const { k, m } of walkers) {
+  for (const { k, m, ty, f, c } of walkers) {
+    if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot); continue; }
+    if (k === "f") { drawFence(ctx, spriteImg(f.sprite), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x]); continue; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
     else if (k === "c") { drawCrate(ctx, fx - T * 0.4, fy - T * 0.55, T * 0.8, z); if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - T * 0.5, fy - T * 0.65, T, T); } }
@@ -122,6 +137,18 @@ export function draw(ctx, world, cam, ui) {
       if (t.weakest >= 0 && danger > t.security) {   // mark the tile that will give way
         ctx.strokeStyle = "#ff5a3a"; ctx.lineWidth = 2; ctx.strokeRect(sx(t.weakest % g.w) + 1, sy((t.weakest / g.w) | 0) + 1, T - 2, T - 2); } }
   }
+}
+
+// One fence tile from its sheet (laid out in tools/sprites/fences.py): the cell follows which neighbours are fence,
+// the row its condition and one of four variants. A gate has its own cell; a chute goes over the wall.
+const QUARTERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]], FENCE_CELL = [16, 40];
+function drawFence(ctx, im, px, py, T, z, x, y, cond, isFence, flags) {
+  const n = isFence(x, y - 1), e = isFence(x + 1, y), s = isFence(x, y + 1), w = isFence(x - 1, y), [cw, ch] = FENCE_CELL;
+  const row = (cond === "damaged" ? 8 : cond === "worn" ? 4 : 0) + (x & 1) + 2 * (y & 1), down = (n || s) && !(e && w) ? 1 : 0;
+  const cell = col => ctx.drawImage(im, col * cw, row * ch, cw, ch, px, py + T - Math.round(ch * z), T, Math.round(ch * z));
+  if (flags & F_GATE) return cell(16 + down);
+  cell((n ? 1 : 0) + (e ? 2 : 0) + (s ? 4 : 0) + (w ? 8 : 0));
+  if (flags & F_CHUTE) cell(18 + down);
 }
 
 // Placeholder crate: a wooden box seen from the front and above, size px wide, top left at px, py.
