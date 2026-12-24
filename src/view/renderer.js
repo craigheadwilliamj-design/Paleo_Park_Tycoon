@@ -62,6 +62,7 @@ export function draw(ctx, world, cam, ui) {
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
   const isFence = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.struct[y * g.w + x] === S_FENCE;
+  const fallen = (x, y) => condition(g.cond[y * g.w + x]) === "damaged" && !(g.flags[y * g.w + x] & F_GATE) && !isFence(x, y - 1) && !isFence(x, y + 1);
   const walls = [];
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = y * g.w + x;
@@ -106,7 +107,7 @@ export function draw(ctx, world, cam, ui) {
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, f, c } of walkers) {
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot); continue; }
-    if (k === "f") { drawFence(ctx, spriteImg(f.sprite), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x]); continue; }
+    if (k === "f") { drawFence(ctx, spriteImg(f.sprite), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
     else if (k === "c") { drawCrate(ctx, fx - T * 0.4, fy - T * 0.55, T * 0.8, z); if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - T * 0.5, fy - T * 0.65, T, T); } }
@@ -140,14 +141,18 @@ export function draw(ctx, world, cam, ui) {
 }
 
 // One fence tile from its sheet (laid out in tools/sprites/fences.py): the cell follows which neighbours are fence,
-// the row its condition and one of four variants. A gate has its own cell; a chute goes over the wall.
+// the row its condition and where the tile is. A gate has its own cell; a chute goes over the wall.
 const QUARTERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]], FENCE_CELL = [16, 40];
-function drawFence(ctx, im, px, py, T, z, x, y, cond, isFence, flags) {
+function drawFence(ctx, im, px, py, T, z, x, y, cond, isFence, flags, damaged) {
   const n = isFence(x, y - 1), e = isFence(x + 1, y), s = isFence(x, y + 1), w = isFence(x - 1, y), [cw, ch] = FENCE_CELL;
-  const row = (cond === "damaged" ? 8 : cond === "worn" ? 4 : 0) + (x & 1) + 2 * (y & 1), down = (n || s) && !(e && w) ? 1 : 0;
+  const row = (cond === "damaged" ? 24 : cond === "worn" ? 12 : 0) + 4 * Math.floor(hash(x, y) * 3) + (x & 1) + 2 * (y & 1), down = (n || s) && !(e && w) ? 1 : 0;
   const cell = col => ctx.drawImage(im, col * cw, row * ch, cw, ch, px, py + T - Math.round(ch * z), T, Math.round(ch * z));
   if (flags & F_GATE) return cell(16 + down);
   cell((n ? 1 : 0) + (e ? 2 : 0) + (s ? 4 : 0) + (w ? 8 : 0));
+  if (cond === "damaged" && !n && !s) {   // broken ends against what still stands
+    if (w && !damaged(x - 1, y)) cell(20);
+    if (e && !damaged(x + 1, y)) cell(21);
+  }
   if (flags & F_CHUTE) cell(18 + down);
 }
 
