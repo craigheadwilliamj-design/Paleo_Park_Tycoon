@@ -1,0 +1,202 @@
+"""Guests and staff, drawn by rule: art/people/guests.png and art/people/staff.png.
+
+A sheet has one row a person and 27 columns of 24 x 36 px: side (facing east; the game mirrors it for west), front and
+back, each a standing frame and then 8 walking frames. Feet stand on row 34, the middle of the cell. In the side view a
+foot on the ground moves back 10 px in half a cycle, so a cycle covers 20 px (1.25 tiles). Every person is the same body
+put together from parts (legs, arms, head, hair or hat, bag, what they carry), so a change here changes everybody.
+staff.png rows: keeper, keeper with a feed pail, mechanic, guard.
+
+  python3 tools/sprites/people.py
+"""
+import math, os, random
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "art", "people")
+W, H, TOP, STRIDE = 24, 36, 7, 5
+hx = lambda s: tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
+dk = lambda c, f: tuple(int(v * f) for v in c)
+
+
+def palette(skin, hair, top, leg, shoe="#3a2f2a", hat="#c9a86a", bag="#a8583a"):
+    p = {}
+    for k, c, f in (("s", skin, .8), ("h", hair, .72), ("t", top, .76), ("p", leg, .76), ("b", shoe, .7), ("k", hat, .76), ("g", bag, .74)):
+        p[k] = hx(c); p[k.upper()] = dk(hx(c), f)
+    p.update(o=hx("#1c1512"), e=hx("#1c1512"), w=hx("#f4efe2"), m=hx("#8b9298"), M=hx("#5c646b"), r=hx("#b0584a"), R=hx("#7c3a30"), y=hx("#e8c24a"), Y=hx("#b8862c"))
+    return p
+
+
+# Heads (rows 0 to 8) and bodies (from row 9), 14 wide; the front ones are left halves, mirrored.
+both = lambda rows: [r + r[::-1] for r in rows]
+HEAD_F = both(["....ooo", "...ohhh", "..ohhhh", "..ohhhh", "..ohsss", "..osses", "..ossss", "...osss", "...ooss"])
+HEAD_B = HEAD_F[:4] + ["..ohhhhhhhho.."] * 3 + ["...ohhhhhho...", "...oossssoo..."]
+HEAD_S = [".....oooo.....", "....ohhhho....", "...ohhhhhho...", "...ohhhhhho...", "...ohhhssso...", "...ohhsseso...", "...ohhsssso...", "....ohssso....", ".....osso....."]
+BODY_F = both(["..otttt", "..otttt"] + ["...ottt"] * 6)
+BODY_S = ["....ottto....."] + ["...ottttto...."] * 7
+LONG_F = ["..oh......ho.."] * 3 + ["..ohh....hho..", "..ohho..ohho..", ".oohho..ohhoo."]
+LONG_B = ["..ohhhhhhhho.."] * 4 + ["..ohhhhhhhho..", "..oohhhhhhoo..", "...oooooooo..."]
+LONG_S = ["...ohh........", "..ohhhho......", "..ohhhho......", "..ohhho.......", "...ooo........"]
+CURLY_F = ["...oooooooo...", "..ohhhhhhhho..", ".ohhhhhhhhhho.", ".ohhhhhhhhhho.", ".ohhhhhhhhhho.", ".ohho....ohho.", ".oho......oho.", "..oo......oo.."]
+CURLY_B = CURLY_F[:4] + [".ohhhhhhhhhho."] * 3 + ["..ohhhhhhhho..", "...oooooooo..."]
+CURLY_S = ["....oooooo....", "...ohhhhhho...", "..ohhhhhhhho..", "..ohhhhhhhho..", "..ohhhhhhh....", "..ohhhhh......", "..ohhhho......", "...oooo......."]
+HAT = ["....oooooo....", "...okkkkkko...", "...okkkkkko...", "...okKKKKko...", ".ookkkkkkkkoo.", "okkkkkkkkkkkko", ".oooooooooooo."]
+CAP_F = ["....oooooo....", "...okkkkkko...", "..okkkkkkkko..", "..okKKKKKKko..", "..oooooooooo.."]
+CAP_B = CAP_F[:3] + ["..okkkkkkkko..", "..oooooooooo.."]
+CAP_S = ["....oooooo....", "...okkkkkko...", "...okkkkkkko..", "...okKKKKKKoo.", "...ooooookkko.", ".........ooo.."]
+BAG_S = ["ooo..", "oggoo", "oggggo", "ogGGgo", "oggggo", "ogGGgo", "oggggo", ".oooo"]
+BAG_F = ["...g......g..."] * 4
+BAG_B = ["...oooooooo...", "...oggggggo...", "...oggggggo...", "...ogGGGGgo...", "...oggggggo...", "...oggggggo...", "...oooooooo..."]
+PAIL = ["...o...", "..o.o..", ".o...o.", "ooooooo", "oryrRro", "ommmmMo", "ommmmMo", ".omMMo.", ".ooooo."]
+BOX = ["..ooo..", "ooo.ooo", "orrrrRo", "orrrrRo", "oRRRRRo", "ooooooo"]
+
+
+def shade(rows):      # the right end of each run of cloth, skin or hair is in shade
+    out = []
+    for r in rows:
+        r = list(r); i = 0
+        while i < len(r):
+            j = i
+            while j < len(r) and r[j] == r[i]: j += 1
+            if r[i] in "tpkhsbg":
+                n = j - i
+                for x in range(j - (1 if 3 <= n <= 5 else n // 4 if n > 5 else 0), j): r[x] = r[x].upper()
+            i = j
+        out.append("".join(r))
+    return out
+
+
+class Cell:
+    def __init__(self, pal): self.im = Image.new("RGBA", (W, H)); self.p = self.im.load(); self.pal = pal
+    def put(self, x, y, ch):
+        if 0 <= x < W and 0 <= y < H: self.p[x, y] = self.pal[ch] + (255,)
+    def rows(self, rows, x0, y0):
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch != ".": self.put(x0 + x, y0 + y, ch)
+    def part(self, px):      # a limb: its pixels with an outline round them
+        for (x, y) in px:
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if (x + a, y + b) not in px: self.put(x + a, y + b, "o")
+        for (x, y), ch in px.items(): self.put(x, y, ch)
+
+
+def side_leg(phase, far, bob, still=False):
+    """One leg seen from the side, as pixels: hip at row 24, foot on row 34 while it carries the weight."""
+    hip = (11, TOP + 17 + bob)
+    if still: fx, lift, knee = 0, 0, 0
+    elif phase < .5: fx, lift, knee = STRIDE - 4 * STRIDE * phase, 0, .4
+    else:
+        t = (phase - .5) * 2; fx, lift, knee = -STRIDE + 2 * STRIDE * t, 2.6 * math.sin(math.pi * min(1, t * 1.15)), 2.4 * math.sin(math.pi * t)
+    foot = TOP + 26 - round(lift); px = {}; n = foot - hip[1]
+    for k in range(n):
+        t = k / max(1, n - 1); x = round(hip[0] + fx * t + knee * math.sin(math.pi * t))
+        for i in range(3): px[x - 1 + i, hip[1] + k] = "P" if far or i == 2 else "p"
+    x = round(hip[0] + fx)
+    for i in range(4):
+        px[x - 1 + i, foot] = "B" if far else "b"
+        if i < 3 or lift < 1: px[x - 1 + i, foot + 1] = "B"
+    if lift < 1: px = {k: v for k, v in px.items() if k[1] <= TOP + 27}
+    return px
+
+
+def side_arm(swing, far, bob):
+    px = {}; y0 = TOP + 10 + bob
+    for k in range(7):
+        x = round(10.6 + swing * (k / 6) ** 1.2)
+        for i in range(2): px[x + i, y0 + k] = ("S" if far else "s") if k > 4 else "T"
+    return px
+
+
+def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
+    pal, extra = look["pal"], look["extra"]; c = Cell(pal); X = 5
+    walking = frame > 0; ph = (frame - 1) / 8
+    s = lambda rows: shade(rows)
+    if view == "side":
+        bob = -1 if walking and (frame - 1) % 4 in (1, 2) else 0
+        swing = -3.4 * math.cos(2 * math.pi * ph) if walking else 0
+        if walking: c.part(side_arm(-swing, True, bob))
+        if "bag" in extra: c.rows(s(BAG_S), X - 2, TOP + 10 + bob)
+        c.part(side_leg((ph + .5) % 1, True, bob, not walking)); c.part(side_leg(ph, False, bob, not walking))
+        c.rows(s(BODY_S), X, TOP + 9 + bob); c.rows(s(HEAD_S), X, TOP + bob)
+        for name, rows, y in (("long", LONG_S, 7), ("curly", CURLY_S, 0), ("cap", CAP_S, 0), ("hat", HAT, -2)):
+            if name in extra: c.rows(s(rows), X, TOP + y + bob)
+        arm = side_arm(swing, False, bob); hand = max(arm, key=lambda q: (q[1], q[0]))
+        body = {(x, y) for y in range(TOP + 10 + bob, TOP + 17 + bob) for x in range(X + 4, X + 9)}
+        for (x, y) in arm:      # outlined only where it leaves the body, a dark edge along its front inside it
+            for a, b in ((1, 0), (-1, 0), (0, 1)):
+                q = (x + a, y + b)
+                if q not in arm and (q not in body or a == 1 and y > TOP + 11 + bob): c.put(*q, "o")
+        for q, ch in arm.items(): c.put(*q, ch)
+        for name, art in (("pail", PAIL), ("box", BOX)):
+            if name in extra: c.rows(art, hand[0] - 4, hand[1])
+        if "badge" in extra: c.put(X + 8, TOP + 11 + bob, "y")
+        return c.im
+    # Front and back: the feet lift in turn, the arms swing the other way.
+    l = [0, 1, 2, 1, 0, 0, 0, 0][frame - 1] if walking else 0; r = [0, 0, 0, 0, 0, 1, 2, 1][frame - 1] if walking else 0
+    bob = -1 if walking and max(l, r) == 2 else 0
+    for x0, lift in ((9, l), (13, r)):
+        px = {}; foot = TOP + 26 - lift
+        for y in range(TOP + 17 + bob, foot):
+            for i in range(2): px[x0 + i, y] = "P" if (x0 > 10 and i) or lift == 2 and y > foot - 4 else "p"
+        for i in range(2): px[x0 + i, foot] = "b"; px[x0 + i, foot + 1] = "B"
+        px[x0 - 1 if x0 < 10 else x0 + 2, foot + 1] = "B"
+        c.part({k: v for k, v in px.items()})
+    c.rows(["...oppPppPpo..."[:14]], X, TOP + 17 + bob)
+    c.rows(["...opppppPPo.."[:14]], X, TOP + 17 + bob)
+    for x, d in ((X + 2, r - l), (X + 11, l - r)):      # arms, 1 px and an outline
+        d = max(-1, min(1, d)); n = 7 - (d < 0) + (d > 0)
+        c.part({(x, TOP + 10 + bob + k): "s" if k >= n - 2 else "t" if x < 12 else "T" for k in range(n)})
+    c.rows(s(BODY_F), X, TOP + 9 + bob)
+    back = view == "back"
+    if "badge" in extra and not back: c.rows(["yy", "yY"], X + 8, TOP + 11 + bob)
+    if "bag" in extra: c.rows(s(BAG_B if back else BAG_F), X, TOP + 9 + bob)
+    c.rows(s(HEAD_B if back else HEAD_F), X, TOP + bob)
+    for name, f, b, y in (("long", LONG_F, LONG_B, 4), ("curly", CURLY_F, CURLY_B, 0), ("cap", CAP_F, CAP_B, 0), ("hat", HAT, HAT, -2)):
+        if name in extra: c.rows(s(b if back else f), X, TOP + y + bob)
+    for name, art in (("pail", PAIL), ("box", BOX)):
+        if name in extra: c.rows(art, X - 2 if back else X + 9, TOP + 16 + bob + max(-1, min(1, l - r if not back else r - l)))
+    return c.im
+
+
+SKIN = ["#f0c39a", "#e8b088", "#c98d5e", "#a8714a", "#8a5a3a", "#6b4430"]
+HAIR = ["#241a18", "#2f211c", "#4a3226", "#6b4226", "#8c4a2a", "#c8893c", "#e0b85a", "#9a948c"]
+TOPS = ["#c0504d", "#4f81bd", "#7fa650", "#8064a2", "#e07a3c", "#e0a83c", "#4bacc6", "#d0607c", "#e4dcc8", "#3f7a72"]
+LEGS = ["#4a6078", "#3f5a6e", "#5a4a78", "#b09468", "#56616b", "#8a7456", "#6e4a3c"]
+HATS = ["#c8443c", "#3c6ea8", "#d8d4c8", "#c9a86a", "#4a7a4a"]
+BAGS = ["#a8583a", "#4a6a8a", "#c49a3a", "#6a7a4a"]
+
+
+far = lambda a, b: sum(abs(x - y) for x, y in zip(hx(a), hx(b)))      # how different two colors are
+
+
+def guests(n=40):
+    R = random.Random(12); out = []
+    for i in range(n):
+        skin = SKIN[i % 6]; hair = R.choice([h for h in (HAIR[:4] + HAIR[7:] if i % 6 > 1 else HAIR) if far(h, skin) > 110])
+        extra = [("short", "long", "curly", "short", "long")[i % 5]]
+        r = R.random()
+        if r < .24: extra.append("cap")
+        elif r < .34: extra.append("hat")
+        if "cap" in extra or "hat" in extra: extra = [e for e in extra if e != "curly"]
+        if R.random() < .3: extra.append("bag")
+        top = TOPS[(i * 3 + i // 10) % 10]
+        out.append(dict(pal=palette(skin, hair, top, R.choice(LEGS), R.choice(("#3a2f2a", "#5a4030", "#54585e")), R.choice([h for h in HATS if far(h, top) > 130]), R.choice([b for b in BAGS if far(b, top) > 130])), extra=extra))
+    return out
+
+
+KEEPER = palette(SKIN[2], "#4a3226", "#5a8a48", "#b89c6a", "#5a4030", "#c8ae72")
+STAFF = [dict(pal=KEEPER, extra=["hat"]), dict(pal=KEEPER, extra=["hat", "pail"]),
+         dict(pal=palette(SKIN[0], "#6b4226", "#d98a34", "#41597c", "#3a2f2a", "#e0b83c"), extra=["cap", "box"]),
+         dict(pal=palette(SKIN[4], "#241a18", "#8fa6c4", "#39415a", "#26221f", "#39415a"), extra=["cap", "badge"])]
+
+
+def sheet(looks):
+    a = Image.new("RGBA", (W * 27, H * len(looks)))
+    for y, k in enumerate(looks):
+        for v, view in enumerate(("side", "front", "back")):
+            for f in range(9): a.paste(person(view, f, k), ((v * 9 + f) * W, y * H))
+    return a
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    sheet(guests()).save(os.path.join(OUT, "guests.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))

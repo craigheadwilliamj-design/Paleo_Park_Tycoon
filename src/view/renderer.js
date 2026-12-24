@@ -1,7 +1,7 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
 import { TILE, displayPx, personPx } from "./display.js";
-import { S_PATH, S_STAFF, S_FENCE, W_NONE, W_DEEP, F_GATE, F_CHUTE } from "../sim/config.js";
+import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE } from "../sim/config.js";
 import { FENCES, BIOMES, BUILDINGS, SPECIES, PARK_GROUND, PARK_WATER } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
@@ -118,8 +118,9 @@ export function draw(ctx, world, cam, ui) {
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
     else if (k === "c") { drawCrate(ctx, fx - T * 0.4, fy - T * 0.55, T * 0.8, z); if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - T * 0.5, fy - T * 0.65, T, T); } }
-    else if (m.carry && m.carry.crate) { drawPerson(ctx, fx, fy, z, "#3f6b3a"); drawCrate(ctx, fx - T * 0.3, fy - personPx() * z - T * 0.5, T * 0.6, z); }
-    else drawPerson(ctx, fx, fy, z, k === "s" ? ({ keeper: "#3f6b3a", mechanic: "#4a5f86", guard: "#2f2f38" }[m.role] || "#555") : guestColor(m.id));
+    else if (m.carry && m.carry.crate) { drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeper); drawCrate(ctx, fx - T * 0.3, fy - personPx() * z - T * 0.5, T * 0.6, z); }
+    else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW[m.carry ? m.role + "Full" : m.role] ?? STAFF_ROW[m.role]);
+    else drawPerson(ctx, m, fx, fy, z, "guests", m.id * 7 % GUEST_LOOKS, watchDir(state, derived, m));
   }
 
   // Tool preview and hover.
@@ -238,8 +239,6 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0) {
   if (z >= 2 && bw > 1) { ctx.fillStyle = "#fff8"; ctx.font = `${6 * z}px sans-serif`; ctx.fillText(def.name, px + 2 * z, py + 7 * z); }
 }
 
-const GUEST_COLORS = ["#c0504d", "#4f81bd", "#9bbb59", "#8064a2", "#f79646", "#d9a441", "#4bacc6"];
-const guestColor = id => GUEST_COLORS[id % GUEST_COLORS.length];
 
 // Animal sprites: art/animals/<name>-walk-<facing>.png (a strip of `frames` frames, each `frame` px
 // square or [w, h]) and <name>-stand-<facing>.png, with the animal's feet at `anchor`. Facings follow the
@@ -351,9 +350,34 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
   for (const lx of [0.15, 0.7]) ctx.fillRect(x + len * lx, y + h * 0.8, Math.max(z, len * 0.1), h * 0.2);  // legs
   if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(x - 2, y - 2, len + 4, h + 4); }
 }
-function drawPerson(ctx, fx, fy, z, color) {
-  const h = personPx() * z, w = 8 * z;
-  ctx.fillStyle = "#00000033"; ctx.fillRect(fx - w, fy - z / 2, w * 2, z);
-  ctx.fillStyle = color; ctx.fillRect(fx - w / 2, fy - h * 0.7, w, h * 0.7);
-  ctx.fillStyle = "#e8c39e"; ctx.fillRect(fx - w / 2, fy - h, w, h * 0.3);
+// People: art/people/guests.png and staff.png (tools/sprites/people.py), one row a look and 27 columns: side (east; west
+// mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
+const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 }, GUEST_LOOKS = 40;
+const STAFF_ROW = { keeper: 0, keeperFull: 1, mechanic: 2, guard: 3 };
+const steps = new WeakMap();
+function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
+  let w = steps.get(m);
+  if (!w) steps.set(m, w = { x: m.x, y: m.y, d: 0 });
+  w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
+  const moving = m.path && m.path.length > 0, [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
+  const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / PERSON.cycle) * PERSON.frames) % PERSON.frames : 0;
+  ctx.fillStyle = "#00000033"; ctx.fillRect(fx - 6 * z, fy - z, 12 * z, 2 * z);
+  const im = spriteImg(`art/people/${sheet}.png`);
+  if (!im) return;
+  ctx.save(); ctx.translate(fx, fy);
+  if (dx < 0) ctx.scale(-1, 1);
+  ctx.drawImage(im, (view * 9 + f) * PERSON.w, row * PERSON.h, PERSON.w, PERSON.h, -PERSON.w / 2 * z, -PERSON.foot * z, PERSON.w * z, PERSON.h * z);
+  ctx.restore();
 }
+// Which way a guest who has stopped looks: at the exhibit it watches, or the building it uses; otherwise wherever it last walked.
+function watchDir(state, derived, gst) {
+  if ((gst.path && gst.path.length) || (gst.plan !== "watch" && gst.plan !== "use")) return null;
+  const g = state.grid, x = Math.floor(gst.x), y = Math.floor(gst.y);
+  const hit = ([dx, dy]) => {
+    const X = x + dx, Y = y + dy;
+    if (X < 0 || Y < 0 || X >= g.w || Y >= g.h) return false;
+    return gst.plan === "use" ? g.struct[Y * g.w + X] === S_BUILDING : isWall(g, X, Y) && derived.exOf[(Y + dy) * g.w + X + dx] === gst.at;
+  };
+  return [[0, -1], [1, 0], [-1, 0], [0, 1]].find(hit) || null;
+}
+const isWall = (g, x, y) => g.struct[y * g.w + x] === S_FENCE;
