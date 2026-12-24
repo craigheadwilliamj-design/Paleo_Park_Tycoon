@@ -195,12 +195,163 @@ def stone(mask, vx, vy, cond, pick=0, end=0):
     shadow(c, foot); return c.im
 
 
+# ---------- hedge: clipped, flat on top ----------
+LEAF_OL = rgb("#16240f")
+LEAF = [rgb(c) for c in ("#233d1a", "#335726", "#467433", "#5e9240", "#83b354")]
+DRY = [rgb(c) for c in ("#3b2c18", "#5a4322", "#7d5f2e", "#a07e3f", "#bf9e58")]
+
+
+def leaves(seed, n, w, h):      # small leaf clusters, lit from the top left
+    ids = voronoi(seed, n, w, h, 1.15, 1, 4); R = random.Random(seed); tone = [R.choice((0, 0, 1, -1)) for _ in range(n)]
+    v = lambda x, y: 1 if ids[(y + 1) % h][x] != ids[y][x] else 4 if ids[(y - 1) % h][x] != ids[y][x] or ids[y][(x - 1) % w] != ids[y][x] else 3
+    return [[max(0, min(4, v(x, y) + min(0, tone[ids[y][x]]))) for x in range(w)] for y in range(h)]
+
+
+LEAF_TOP, LEAF_FACE = leaves(4, 95, 32, 32), leaves(9, 42, 32, 14)
+
+
+def block(mask, mx, my):      # the ground a thick wall stands on
+    def f(x, y):
+        ix, iy = mx <= x < 16 - mx, my <= y < 16 - my
+        return (ix and iy) or (ix and ((y < my and mask & N) or (y >= 16 - my and mask & So))) or (iy and ((x < mx and mask & W) or (x >= 16 - mx and mask & E)))
+    return f
+
+
+def hedge(mask, vx, vy, cond, pick=0, end=0):
+    c = Cell(); f = block(mask, 2, 3); full = 12; Q = random.Random(vx * 5 + vy * 11 + pick * 101 + mask + 8)
+    across, down = mask & (E | W), mask & (N | So)
+    fell = cond == "damaged" and not (across and down)      # trampled down and dying; corners only wither
+    def tall(x, y):
+        if not fell: return full
+        if end: return full if (x if end == 1 else 15 - x) < 2 else 4
+        return 5 if down else 5 + round(1.3 * math.sin((x + 16 * vx) * math.pi / 8 + pick * 2))
+    # dry patches: soft-edged blobs, one or two a tile when worn, nearly everything when damaged
+    blobs = {"good": [], "worn": [(4 + 7 * (pick % 2), (3, 8, 12)[pick], 4.2)] + ([(12, 13 - 3 * vy, 3)] if pick != 1 else []), "damaged": [(8, 8, 30)]}[cond]
+    def dry(x, y): return any(math.hypot(x - a, (y - b) * .9) + (LEAF_TOP[(y * 3) % 32][(x * 3 + 16 * vx) % 32] - 2) * .7 < q for a, b, q in blobs)
+    live = lambda x, y: fell and LEAF_TOP[(y // 2 + 9 * pick) % 32][(x // 2 + 8 * vx) % 32] == 4      # a few green leaves left
+    for y in range(16):
+        for x in range(16):
+            if not f(x, y): continue
+            X, Y, h = x + 16 * vx, y + 16 * vy, tall(x, y); side = not f(x - 1, y) or not f(x + 1, y)
+            for d in range(1, h + 1):
+                v = max(0, LEAF_FACE[(full - h + d) % 14][X % 32] - (2 if d > 1 else 3) - (1 if d > h - 4 else 0))
+                ramp = DRY if dry(x, y - h + d + 11) and not live(x, y + d) else LEAF
+                c.put(x, y - h + d, LEAF_OL if side or (d == h and not f(x, y + 1)) else ramp[v])
+            v = min(4, LEAF_TOP[Y % 32][X % 32] + (1 if not f(x - 2, y) or not f(x, y - 2) else 0))
+            edge = side or not f(x, y - 1) or (end and h == full and tall(x + (1 if end == 1 else -1), y) < h)
+            c.put(x, y - h, LEAF_OL if edge else (DRY if dry(x, y) and not live(x, y) else LEAF)[v])
+    if end: return c.im
+    if cond == "worn":      # sprigs nobody has clipped, sticking out of the top
+        for k in range(2):
+            x = 3 + (5 * k + 4 * pick + 3 * vx) % 10; y0 = 3 - full if not mask & N else 4 - full + 4 * k
+            for i, j, v in ((0, 0, 2), (0, -1, 3), (0, -2, 3), (-1, -3, 4), (1, -2, 4), (1, -1, 2)): c.put(x + i, y0 + j, LEAF[v])
+    if fell:      # snapped twigs poking up, leaves on the ground
+        for k in range(3):
+            x = 2 + (5 * k + 3 * pick + 2 * vx) % 12; y0 = (3 if across or not down else 2 + 5 * k) - 5; lean = Q.choice((-1, 1))
+            for j in range(Q.choice((4, 5, 6))): c.put(x + (lean if j > 2 else 0), y0 - j, DRY[1 if j < 3 else 2])
+            c.put(x - lean, y0 - 2, DRY[2])
+        for k in range(4):
+            x, y = (Q.randrange(16), Q.choice((14, 15))) if not down else (Q.choice((0, 1, 14, 15)), Q.randrange(16))
+            c.put(x, y, DRY[Q.choice((2, 3, 4))])
+    shadow(c, f); return c.im
+
+
+# ---------- glass wall: clear panes in a steel frame ----------
+STEEL = [rgb(c) for c in ("#1d2126", "#46525a", "#6b7a83", "#a9b6bd")]      # outline, then dark to light
+RUST = [rgb("#1d2126"), rgb("#6b3a22"), rgb("#94532d"), rgb("#b9774a")]
+GLASS, SHINE, GRIME, RIM = (150, 208, 220), (236, 250, 252), (104, 120, 70), (222, 243, 247)
+GLASS_H, GLASS_GY = 19, 11
+
+
+def tint(c, x, y, col, a):      # see-through: animals behind the wall show
+    if not (0 <= x < 16 and 0 <= y + BASE < H): return
+    p = c.p[x, y + BASE]
+    c.p[x, y + BASE] = tuple(round(col[i] * a / 255 + p[i] * (1 - a / 255)) for i in range(3)) + (255,) if p[3] == 255 else tuple(col) + (a,)
+
+
+def glass(mask, vx, vy, cond, pick=0, end=0):
+    c = Cell(); n, e, s, w = mask & N, mask & E, mask & So, mask & W; gy, top = GLASS_GY, GLASS_GY - GLASS_H
+    across = e or w or not (n or s); Q = random.Random(vx * 5 + vy * 11 + pick * 101 + 4)
+    post = not ((n and s and not (e or w) and vy) or (e and w and not (n or s) and vx))      # every other tile, and every corner
+    rusty = lambda k: cond != "good" and (k * 7 + pick * 5 + 3 * vx + vy) % 11 < (3 if cond == "worn" else 6)
+    metal = lambda k, v: (RUST if rusty(k // 2) else STEEL)[v]
+    a, b = top + 4, gy - 4                       # the pane's top and bottom rows
+    if across:
+        x0, x1 = 0 if w else 5, 16 if e else 11
+        hole = lambda x, y: False
+        if cond == "damaged":      # smashed: jagged teeth left in the frame, more of them toward the tile's edges
+            up, dn = ((5, 2, 4), (1, 6, 2), (3, 1, 5))[pick], ((4, 7, 2), (6, 2, 5), (2, 5, 7))[pick]
+            tooth = lambda L, x: round(L[min(2, x // 5)] * (1 - abs(min(x, 14) % 5 - 2 + .4) / 2.9))
+            hole = lambda x, y: a + tooth(up, x) <= y <= b - tooth(dn, x)
+        for y in range(a, b + 1):
+            for x in range(x0, x1):
+                if hole(x, y): continue
+                if cond == "damaged": tint(c, x, y, RIM if hole(x + 1, y) else GLASS, 215 if hole(x + 1, y) else 165); continue      # a lit edge on one side
+                if (x + 16 * vx + y) % 32 in (3, 4, 5, 8): tint(c, x, y, SHINE, 150)
+                else: tint(c, x, y, GLASS, 74)
+                if cond != "good" and b - y < 2 + (1 + math.sin((x + 16 * vx) * math.pi / 8 + pick)) * 1.6: tint(c, x, y, GRIME, 120)      # algae creeping up
+        if cond == "worn" and pick != 1:      # a star crack
+            sx, sy = (4, 12)[(pick // 2 + vx) % 2], a + 4 + vy
+            for dx, dy in ((0, 0), (1, -1), (2, -2), (-1, -1), (-1, 1), (-2, 2), (1, 1), (2, 1), (0, 2), (-3, 2), (0, 3)):
+                if x0 <= sx + dx < x1 and a <= sy + dy <= b: tint(c, sx + dx, sy + dy, RIM, 235)
+        for y in (top, gy - 3):
+            for x in range(x0, x1):
+                for k, v in enumerate((0, 3, 2, 0)): c.put(x, y + k, metal((x + 16 * vx + (5 if y > top else 0)) // 3, v) if v else STEEL[0])
+    def strip(y0, y1):      # running down the map only the top rail and the pane's edge show
+        for y in range(y0, y1):
+            gone = cond == "damaged" and 3 <= (y + pick * 2) % 16 <= 12
+            for i, v in enumerate((0, 3, 0, 2, 0)):
+                c.put(6 + i, y - GLASS_H, STEEL[0] if v == 0 and i in (0, 4) else ((28, 32, 36) if gone and (y + i) % 5 else RIM if gone else (150, 170, 140) if cond == "worn" and (y + pick) % 6 < 3 else (190, 226, 232)) if i == 2 else metal(y // 3 + 4, v))
+    if n: strip(0, 8)
+    if s: strip(8, 16)
+    if post: steel_post(c, 6, 5, top - 2, gy, rusty)
+    if cond == "damaged":      # broken glass on the ground
+        for k in range(2):
+            x, y = (2 + 7 * k + Q.randrange(5), Q.choice((13, 14, 15))) if across else (Q.choice((2, 3, 12, 13)), Q.randrange(1, 15))
+            c.put(x, y, SHINE); c.put(x + 1, y, GLASS)
+    shadow(c, lambda x, y: (y == gy and ((x < 8 and w) or (x >= 8 and e) or 6 <= x <= 10)) or (6 <= x <= 10 and ((y < gy and n) or (y > 8 and s)))); return c.im
+
+
+def steel_post(c, x0, w, top, gy, rusty=lambda k: False):
+    for y in range(top, gy + 1):
+        for i in range(w): c.put(x0 + i, y, STEEL[0] if i in (0, w - 1) or y in (top, gy) else (RUST if rusty(y // 3) else STEEL)[3 if i == 1 else 2 if i < w - 2 else 1])
+
+
+def glass_gate(down, cond):
+    c = Cell(); gy = GLASS_GY; rusty = lambda k: cond != "good" and k % 4 < (1 if cond == "worn" else 3)
+    if not down:      # a glazed door with a cream handle
+        for y in range(-4, gy - 3):
+            for x in range(4, 12):
+                if cond == "damaged" and -1 <= y + (x * 5) % 3 <= 4: continue
+                tint(c, x, y, SHINE if (x + y) % 16 in (3, 4) else GLASS, 150 if (x + y) % 16 in (3, 4) else 90)
+        for x in range(3, 13):
+            for y0 in (-7, gy - 4):
+                for k, v in enumerate((0, 3, 2, 0)): c.put(x, y0 + k, (RUST if v and rusty(x // 2) else STEEL)[v])
+        for y in range(-5, gy - 2):
+            for x in (4, 11): c.put(x, y, STEEL[2])
+        for y in (0, 1, 2): c.put(9, y, CREAM[2 if y == 0 else 1])
+        steel_post(c, 0, 4, -10, gy, rusty); steel_post(c, 12, 4, -10, gy, rusty)
+        shadow(c, lambda x, y: y == gy)
+    else:
+        steel_post(c, 4, 9, -24, -18, rusty)      # a collar at each end, the door's top edge between them
+        for y in range(-17, -7):
+            for i in range(7):
+                col = STEEL[0] if i in (0, 6) else CREAM[2 if i == 2 else 1] if y in (-13, -12) and i in (2, 3) else (RUST if rusty(y // 2) else STEEL)[3 if i == 1 else 1 if i == 5 else 2]
+                c.put(5 + i, y, (28, 32, 36) if cond == "damaged" and i == 3 and y > -11 else col)
+        steel_post(c, 4, 9, -8, -3, rusty)
+        shadow(c, lambda x, y: 6 <= x <= 10)
+    return c.im
+
+
 def broken_end(kind, vx, vy, pick, east):
     im = Image.new("RGBA", (16, H))
-    if kind == "stone":
+    if kind in THICK:
         w = 2; box = (16 - w, 0, 16, H) if east else (0, 0, w, H)
-        im.paste(stone(E | W, vx, vy, "damaged", pick, 2 if east else 1).crop(box), box[:2])
+        im.paste(THICK[kind](E | W, vx, vy, "damaged", pick, 2 if east else 1).crop(box), box[:2])
     return im
+
+
+THICK = {"stone": stone, "hedge": hedge}      # cave in when damaged
 
 
 # ---------- gates and chutes ----------
@@ -209,12 +360,13 @@ def post(c, kind, x0, w, top, gy, cond):
     for y in range(top, gy + 1):
         for i in range(w):
             if i in (0, w - 1) or y in (top, gy): col = OL
-            elif kind == "palisade": col = CREAM[2 if y == top + 1 else 1] if y <= top + 2 else wood[0] if y == top + 3 else wood[4 if i == 1 else 2 if i < w - 2 else 1]
+            elif kind != "stone": col = CREAM[2 if y == top + 1 else 1] if y <= top + 2 else wood[0] if y == top + 3 else wood[4 if i == 1 else 2 if i < w - 2 else 1]
             else: col = GREY[4 if y <= top + 2 else 0 if y == top + 3 or (y - top) % 5 == 3 else 3 if i == 1 else 2 if i < w - 2 else 1]
             c.put(x0 + i, y, col)
 
 
 def gate(kind, down, cond):
+    if kind == "glass": return glass_gate(down, cond)
     c = Cell(); wood = OLD if cond != "good" else WOOD; gy = 10 if kind == "palisade" else 12
     if not down:      # a plank door between two posts
         for y in range(gy - 14, gy):
@@ -243,7 +395,7 @@ def gate(kind, down, cond):
 
 
 def chute(kind, down):      # a steel hatch in the wall with a tray for the food
-    c = Cell(); top = -5 if kind == "palisade" else 1
+    c = Cell(); thin = kind in ("palisade", "glass"); top = -5 if thin else 1
     if not down:
         for y in range(top - 1, top + 9):
             for x in range(3, 13):
@@ -252,10 +404,10 @@ def chute(kind, down):      # a steel hatch in the wall with a tray for the food
                 if not edge and 4 < x < 11 and top < y < top + 5: col = (18, 14, 16)
                 c.put(x, y, col)
     else:
-        z = 0 if kind == "palisade" else -2
+        z = -8 if kind == "glass" else 0 if thin else -2
         for y in range(z - 8, z + 2):
-            for x in range(3, 14 if kind == "palisade" else 13):
-                r = 13 if kind == "palisade" else 12
+            for x in range(3, 14 if thin else 13):
+                r = 13 if thin else 12
                 edge = x in (3, r) or y in (z - 8, z + 1)
                 c.put(x, y, OL if edge else (18, 14, 16) if 5 < x < r - 2 and z - 6 < y < z - 1 else IRON[3] if y == z - 7 or x == 4 else IRON[2 if y < z else 1])
     return c.im
@@ -263,7 +415,7 @@ def chute(kind, down):      # a steel hatch in the wall with a tray for the food
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, fn in (("palisade", palisade), ("stone", stone)):
+    for name, fn in (("hedge", hedge), ("palisade", palisade), ("glass", glass), ("stone", stone)):
         a = Image.new("RGBA", (16 * 22, H * 36))
         for r in range(9):
             for v in range(4):

@@ -4,9 +4,9 @@
 // wear: multiplier on WEAR.perDay. holds: what water the wall keeps (land fences keep fresh water painted inside).
 // tech: the research step that unlocks it (none: available from the start).
 export const FENCES = {
-  hedge:    { name: "Hedge",        tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a" },
+  hedge:    { name: "Hedge",        tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a", sprite: "art/fences/hedge.png" },
   palisade: { name: "Log Palisade", tier: 2, price: 40,  wear: 1.2, color: "#7a5532", sprite: "art/fences/palisade.png" },
-  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, tech: "glass", color: "#9cc9cf" },
+  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, tech: "glass", color: "#9cc9cf", sprite: "art/fences/glass.png" },
   stone:    { name: "Stone Wall",   tier: 4, price: 150, wear: 0.8, tech: "stone", color: "#8b8a82", sprite: "art/fences/stone.png" },
   concrete: { name: "Concrete",     tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6" },
   electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, tech: "electric", color: "#d9b84a", power: true },
