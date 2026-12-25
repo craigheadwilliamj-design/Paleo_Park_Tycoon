@@ -56,8 +56,11 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
 src/view/             drawing and UI. Reads the sim; changes it only through World commands
   renderer.js         canvas drawing of ground, water, fences, buildings, walkers, sprites and animation state
   display.js          TILE size and the size curve displayPx(meters)
-  ui.js               HUD, tools, side panels (exhibit/animal), status bar; esc()
-  menu.js             build menu (TOOL_KIND, categories, trays)
+  ui.js               top bar, tools, input, what's open on the right
+  panels.js           the boards' HTML (exhibit, animal, staff, money, messages, labs list, park)
+  overlay.js          over the map: staff faces, thought bubbles, the ring around an animal
+  menu.js             the dock and its shelves of cards (TOOL_KIND)
+  icons.js            icons and sprite cut-outs as HTML; esc()
   labs.js             Research / Time Travel / Genetics full-size panels
 tests/sim.test.js     node:test unit tests of the sim (no browser)
 tests/smoke.js        headless Chromium: serves the repo, builds a park via world commands, drives the UI, checks for errors
@@ -79,7 +82,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
   ```bash
   python3 -m http.server 8000
   ```
-  then open http://localhost:8000/index.html. The save is in localStorage; the HUD has a New Park button and a Sandbox toggle (unlimited money, instant labs) for testing.
+  then open http://localhost:8000/index.html. The save is in localStorage; the gear has New park and a Sandbox money switch (unlimited money, instant labs) for testing.
 - **Tests:** `npm test` runs `node --test tests/sim.test.js && node tests/smoke.js`.
   - `tests/sim.test.js` needs only Node.
   - `tests/smoke.js` needs Playwright and a Chromium it can launch. It does `require("playwright")` but Playwright is **not** in `package.json` (deliberately: no dependencies). Claude Code's cloud container has it preinstalled globally. Elsewhere, make it resolvable without committing it (e.g. install it globally or in a scratch location on `NODE_PATH`) and install a Chromium for it. Do not add it to `package.json` or commit `node_modules/` without the user's say-so.

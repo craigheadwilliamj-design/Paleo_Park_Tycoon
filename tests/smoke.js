@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const root = fileURLToPath(new URL("..", import.meta.url));
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2" };
 
 const server = createServer(async (req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
@@ -77,7 +77,7 @@ const fern = await page.evaluate(async () => {
   const { placedDecor } = await import("./src/sim/decor.js");
   const { ui, world: w, cam } = window.__ppt, g = w.state.grid, x = Math.floor(g.w / 2) + 19, y = 41, c = document.getElementById("view");
   document.querySelector('[data-cat="land"]').click();
-  document.querySelector('[data-tool="decor:fern"]').closest(".sitem").querySelector(".head").click();
+  document.querySelector(`[data-shelf="${document.querySelector('[data-tool="decor:fern"]').closest(".cards").dataset.page}"]`).click();
   document.querySelector('[data-tool="decor:fern"]').click();
   const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const at = { clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true };
@@ -108,7 +108,7 @@ const stand = await page.evaluate(async () => {
   ui.setTool("select"); c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at)); ui.refresh();
   const side = document.getElementById("side"), out = { text: side.innerText, full: side.classList.contains("full") };
   ui.closePanel();
-  const hrefs = [...new Set([...document.querySelectorAll("#build image")].map(i => i.getAttribute("href")))];
+  const hrefs = [...new Set([...document.querySelectorAll("#build image, #build img")].map(i => i.getAttribute("href") || i.getAttribute("src")))];
   out.pictures = hrefs.length; out.missing = (await Promise.all(hrefs.map(async h => (await fetch(h)).ok ? "" : h))).filter(Boolean);
   return out;
 });
@@ -150,7 +150,7 @@ const turned = await page.evaluate(() => {
   document.querySelector('[data-tool="staffpath"]').click(); out.staffTool = ui.tool === "staffpath";
   c.dispatchEvent(new PointerEvent("pointerdown", at(4, 8))); c.dispatchEvent(new PointerEvent("pointermove", at(6, 8))); c.dispatchEvent(new PointerEvent("pointerup", at(6, 8)));
   out.painted = [4, 5, 6].filter(x => g.struct[8 * g.w + x] === 4).length;
-  document.querySelector('[data-tray="paths"] [data-close="a"]').click();
+  document.querySelector('[data-cat="paths"]').click();
   return out;
 });
 if (!turned.tapTurned || !turned.back || !turned.rightMove || !turned.rightBack || !turned.rightPans || !turned.rightCarry || !turned.rightPlace || !turned.keyTurned || !turned.shiftBack || !turned.buttonTurned || !turned.buttonGone || !turned.staffTool || turned.painted !== 3)
@@ -160,11 +160,13 @@ const herd = await page.evaluate(async () => {
   const { bodyBox } = await import("./src/view/renderer.js");
   const { world: w, ui, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const at = (x, y) => ({ clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true });
-  const press = sel => { const b = document.querySelector("#side " + sel); if (!b) return false; b.click(); return true; };
+  const press = sel => { const b = document.querySelector("#ring " + sel); if (!b) return false; b.click(); return true; };
   const [pa, pb] = w.state.exhibits, a = w.state.animals.filter(x => x.sp === "lyst").sort((p, q) => q.y - p.y)[0], out = {};
   const [l, t, e, b] = bodyBox(a), nose = at((a.face > 0 ? e - 2 : l + 2) / 16 - 0.5, (t + b) / 32 - 0.5);   // tapped on its nose, away from its feet
   c.dispatchEvent(new PointerEvent("pointerdown", nose)); c.dispatchEvent(new PointerEvent("pointerup", nose)); ui.lastPanel = ""; ui.refresh();
-  out.panel = ui.selected === a && /Sell \$1,750/.test(document.getElementById("side").textContent);
+  out.panel = ui.selected === a && /Lystrosaurus/.test(document.querySelector('#side [data-pick-animal][aria-pressed="true"]').getAttribute("aria-label"));
+  out.info = press("[data-info]") && /Permian|Triassic/.test(document.getElementById("side").textContent); press("[data-info]");
+  out.sell = press("[data-sell]") && /Sell for \$1,750/.test(document.getElementById("ring").textContent) && press("[data-sell-no]") && w.state.animals.includes(a);
   out.crated = press("[data-crate]") && a.crated; ui.refresh();
   out.uncrated = press("[data-uncrate]") && !a.crated; ui.refresh();
   press("[data-drop]");
@@ -180,7 +182,7 @@ const herd = await page.evaluate(async () => {
   ui.selected = null; ui.selectedEx = pa.id; ui.lastPanel = ""; ui.refresh();
   return out;
 });
-if (!herd.panel || !herd.crated || !herd.uncrated || herd.tool !== "crate" || !herd.ghost || !herd.ordered || !herd.moved) fails.push("moving an animal: " + JSON.stringify(herd));
+if (!herd.panel || !herd.info || !herd.sell || !herd.crated || !herd.uncrated || herd.tool !== "crate" || !herd.ghost || !herd.ordered || !herd.moved) fails.push("moving an animal: " + JSON.stringify(herd));
 // An animal that goes while its crate is being placed drops the tool, and the game keeps drawing.
 const vanished = await page.evaluate(async () => {
   const { world: w, ui } = window.__ppt, wait = () => new Promise(r => setTimeout(r, 400)), a = w.spawn("lyst", w.state.exhibits[1].id);
@@ -190,27 +192,48 @@ const vanished = await page.evaluate(async () => {
   return { tool: ui.tool, ghost: ui.ghost, running: w.state.clock !== clock };
 });
 if (vanished.tool !== "select" || vanished.ghost || !vanished.running) fails.push("placing an animal that's gone: " + JSON.stringify(vanished));
-// The build menu: a category opens its tray, a list head opens its bar above, a tool in it picks that tool; Esc backs out.
+// The build menu: a dock button opens its shelf, a tab shows its cards, a card picks its tool; Esc puts the tool down, then closes.
 const menu = await page.evaluate(() => {
   const { ui } = window.__ppt, q = s => document.querySelector(s), shown = el => !!el && el.getClientRects().length > 0;
   const esc = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   q('[data-cat="exhibits"]').click();
-  const tray = shown(q('[data-tray="exhibits"]')), barBefore = shown(q('[data-tool="fence:stone"]'));
-  q('[data-tray="exhibits"] .srow.head').click();
-  const bar = shown(q('[data-tool="fence:stone"]'));
+  const shelf = shown(q('[data-tool="fence:stone"]')), gateBefore = shown(q('[data-tool="gate"]'));
   q('[data-tool="fence:stone"]').click();
   const picked = ui.tool, pressed = q('[data-tool="fence:stone"]').getAttribute("aria-pressed");
-  esc(); const afterEsc1 = ui.tool, trayStill = shown(q('[data-tray="exhibits"]'));
+  esc(); const afterEsc1 = ui.tool, shelfStill = shown(q('[data-tray="exhibits"]'));
   esc(); const closed = !shown(q('[data-tray="exhibits"]'));
-  // Select is the default: a tray tool lasts only while its menu is open; closing the tray (or switching category) drops it.
-  q('[data-cat="exhibits"]').click(); q('[data-tool="gate"]').click(); const gateOn = ui.tool === "gate", crossCursor = q("#view").style.cursor === "crosshair";
-  q('[data-tray="exhibits"] [data-close="a"]').click(); const dropOnClose = ui.tool === "select" && q("#view").style.cursor === "default";
-  q('[data-cat="exhibits"]').click(); q('[data-tool="gate"]').click(); q('[data-cat="paths"]').click(); const dropOnSwitch = ui.tool === "select";
+  // Select is the default: a shelf's tool lasts only while its card is on screen.
+  q('[data-cat="exhibits"]').click(); q('[data-shelf="exhibits-1"]').click(); q('[data-tool="gate"]').click(); const gateOn = ui.tool === "gate", crossCursor = q("#view").style.cursor === "crosshair";
+  q('[data-shelf="exhibits-0"]').click(); const dropOnTab = ui.tool === "select" && q("#view").style.cursor === "default";
+  q('[data-tool="fence:stone"]').click(); q('[data-cat="exhibits"]').click(); const dropOnClose = ui.tool === "select";
+  q('[data-cat="exhibits"]').click(); q('[data-tool="fence:stone"]').click(); q('[data-cat="paths"]').click(); const dropOnSwitch = ui.tool === "select";
   q('[data-cat="paths"]').click();
   q('[data-cat="build"]').click(); const shopPrice = q('[data-tray="build"]').textContent.includes("$1,500");
   q('[data-cat="build"]').click();
-  return { tray, barBefore, bar, picked, pressed, afterEsc1, trayStill, closed, shopPrice, gateOn, crossCursor, dropOnClose, dropOnSwitch };
+  return { shelf, gateBefore, picked, pressed, afterEsc1, shelfStill, closed, shopPrice, gateOn, crossCursor, dropOnTab, dropOnClose, dropOnSwitch };
 });
+// The boards: hire and let go through the Staff shelf and board, set the ticket, buy an animal both ways, flip a switch; a face per member of staff.
+const boards = await page.evaluate(() => {
+  const { world: w, ui } = window.__ppt, s = w.state, q = x => document.querySelector(x), side = q("#side"), out = {}, keep = s.exhibits[0].id;
+  s.money += 50000;
+  q('[data-cat="staff"]').click(); const n = s.staff.length; q('[data-hire="guard"]').click(); out.hired = s.staff.length === n + 1 && /Guard/.test(side.textContent);
+  out.faces = document.querySelectorAll("#faces [data-staff]").length === s.staff.length;
+  const id = s.staff.at(-1).id; q(`[data-fire-ask="${id}"]`).click(); out.asks = s.staff.length === n + 1; q(`[data-fire-yes="${id}"]`).click(); out.fired = s.staff.length === n;
+  q('[data-cat="staff"]').click(); out.staffClosed = side.innerHTML === "";
+  const t = s.ticket; q('[data-board="money"]').click(); q('[data-ticket="5"]').click(); out.ticket = s.ticket === t + 5; w.setTicket(t);
+  q('[data-money-day="last"]').click(); out.books = /Profit|Loss/.test(side.textContent) && !/NaN|undefined/.test(side.textContent);
+  q('[data-board="messages"]').click(); out.messages = /Day/.test(side.textContent);
+  q('[data-board="labs"]').click(); out.labs = side.querySelectorAll("[data-place]").length === 3;
+  q('[data-board="park"]').click(); q("[data-sandbox]").click(); out.sandbox = s.sandbox; q("[data-sandbox]").click(); q("[data-new]").click(); out.newAsks = !!q("[data-new-yes]"); q("[data-new-no]").click(); q("#side [data-close]").click();
+  const pen = s.exhibits[1], heads = () => s.animals.filter(a => a.sp === "lyst").length, h = heads();
+  ui.selectedEx = pen.id; ui.refresh(); q("[data-add]").click(); q('[data-tool="buy:lyst"]').click(); out.addAnimal = heads() === h + 1 && ui.tool === "select";
+  ui.closePanel(); q('[data-tool="buy:lyst"]').click(); const i = w.derived.ex.get(pen.id).tiles[0]; ui.click([i % s.grid.w, (i / s.grid.w) | 0], "buy"); out.buyTool = heads() === h + 2;
+  q('[data-cat="animals"]').click();
+  ui.selectedEx = pen.id; ui.refresh(); q('[data-view="biome"]').click(); q('[data-biome="temperate"]').click(); out.biome = pen.biome === "temperate"; w.setBiome(pen.id, "grassland"); ui.closePanel();
+  ui.selectedEx = keep; ui.refresh();
+  return out;
+});
+for (const [k, ok] of Object.entries(boards)) if (!ok) fails.push("boards: " + k);
 // The labs: each opens its panel when tapped, full size; the Time Travel Lab's slider, chips and buttons work through the page.
 const labs = await page.evaluate(async () => {
   const { world: w, ui } = window.__ppt, out = {};
@@ -276,7 +299,7 @@ if (labs.out !== 1 || !labs.droneCard) fails.push(`scout button sent ${labs.out}
 if (labs.reports !== 1 || !labs.reportShown || labs.reportsAfter !== 0) fails.push(`trip reports: ${labs.reports} made, shown ${labs.reportShown}, ${labs.reportsAfter} after Done`);
 if (!labs.closed) fails.push("the lab panel's close button left it open");
 if (!labs.stoneLocked) fails.push("locked fences not greyed out in the menu");
-const okMenu = menu.tray && !menu.barBefore && menu.bar && menu.picked === "fence:stone" && menu.pressed === "true" && menu.afterEsc1 === "select" && menu.trayStill && menu.closed && menu.shopPrice && menu.gateOn && menu.crossCursor && menu.dropOnClose && menu.dropOnSwitch;
+const okMenu = menu.shelf && !menu.gateBefore && menu.picked === "fence:stone" && menu.pressed === "true" && menu.afterEsc1 === "select" && menu.shelfStill && menu.closed && menu.shopPrice && menu.gateOn && menu.crossCursor && menu.dropOnTab && menu.dropOnClose && menu.dropOnSwitch;
 if (!okMenu) fails.push("build menu: " + JSON.stringify(menu));
 const panel = await page.textContent("#side");
 if (!/Exhibit/.test(panel || "")) fails.push("exhibit panel did not open: " + (panel || "").slice(0, 200));

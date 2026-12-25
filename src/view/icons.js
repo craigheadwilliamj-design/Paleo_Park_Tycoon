@@ -1,0 +1,30 @@
+// Pictures for the UI as HTML: icons from art/ui/icons.png (tools/sprites/icons.py), and animals and people cut from the
+// game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
+import { SPECIES } from "../sim/data.js";
+
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
+
+// The sheet's cells, left to right.
+export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health".split(" ");
+export const ico = (name, px = 24, cls = "") => `<i class="ic ${cls}" style="width:${px}px;height:${px}px;background-size:${ICONS.length * px}px ${px}px;background-position:-${ICONS.indexOf(name) * px}px 0"></i>`;
+
+// Five little pictures, as many lit as the share (0 to 1) fills: never none lit while something is left.
+export const pips = (icon, share, px = 24) => {
+  const on = Math.min(5, Math.ceil(Math.max(0, share) * 5 - 0.05));
+  return `<span class="pips" role="img" aria-label="${Math.round(Math.max(0, Math.min(1, share)) * 100)}%">${[0, 1, 2, 3, 4].map(k => ico(icon, px, k < on ? "" : "off")).join("")}</span>`;
+};
+
+// A species standing side-on, fitted into w x h in whole pixels where it can. k: never bigger than this many px a map pixel;
+// exact: just that big, to stand beside something else.
+export function animalPic(sp, w, h, k = 2, exact = false) {
+  const s = SPECIES[sp].sprite, [FW, FH] = Array.isArray(s.frame) ? s.frame : [s.frame, s.frame], [l, t, r, b] = s.box.east;
+  const bw = r - l, bh = b - t, fit = Math.min(w / bw, h / bh, k * (s.scale || 1)), z = fit > 1 && !exact ? Math.floor(fit) : fit;
+  return `<svg class="pic" width="${Math.round(bw * z)}" height="${Math.round(bh * z)}" viewBox="${l} ${t} ${bw} ${bh}" aria-hidden="true"><image href="art/animals/${s.name}-stand-east.png" width="${FW}" height="${FH}"/></svg>`;
+}
+
+// Staff, front on, from art/people/staff.png (24 x 36 cells, 27 across): the whole person, or head and shoulders.
+const STAFF_ROW = { keeper: 0, mechanic: 2, guard: 3 };
+const staffCut = (role, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${STAFF_ROW[role] * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/staff.png" width="648" height="180"/></svg>`;
+export const person = (role, k = 2) => staffCut(role, k, [2, 2, 20, 34]);
+export const face = role => staffCut(role, 3, [4, 4, 16, 16]);

@@ -1,0 +1,157 @@
+// The boards on the right: a pen, an animal's own page, a building, the crew, the money, messages, the labs' doors and the park's
+// switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
+import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
+import { STAFF, ANIMAL, FOOD } from "../sim/config.js";
+import { habitatScore, minRoom } from "../sim/habitat.js";
+import { animalsIn, needsOf } from "../sim/animals.js";
+import { condition } from "../sim/exhibits.js";
+import { crewOf } from "../sim/science.js";
+import { esc, fmtMoney, ico, pips, animalPic, person } from "./icons.js";
+import { jobOf } from "./overlay.js";
+
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const X = `<button class="x" data-close aria-label="Close">X</button>`;
+const title = (t, extra = "") => `<header><h2>${esc(t)}</h2>${extra}${X}</header>`;
+const row = (k, v) => `<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+const need = (label, icon, share) => `<div class="row"><span>${label}</span>${pips(icon, share)}</div>`;
+const flag = why => `<span class="flag">${esc(why)}</span>`;
+
+// What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
+const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", play: "Playing",
+  maul: "Attacking the fence", wander: "Wandering", wait: "Waiting for a turn", idle: "Standing", held: "Held" };
+const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
+// What's wrong with an animal, worst first, a word each.
+export function troubles(a) {
+  const H = ANIMAL.health, n = a.need, out = [];
+  if (n.hunger >= H.starveFrom) out.push("Starving"); else if (n.hunger >= 80) out.push("Hungry");
+  if (SPECIES[a.sp].moves !== "swim") { if (n.thirst >= H.starveFrom) out.push("Parched"); else if (n.thirst >= 80) out.push("Thirsty"); }
+  if (a.health < H.weak) out.push("Sickly");
+  if (a.cramped) out.push("Cramped");
+  if (n.enrich >= ANIMAL.boredAt) out.push("Bored");
+  if (a.stress >= H.stressFrom) out.push("Stressed");
+  return out;
+}
+const mood = a => a.escaped ? "Escaped" : troubles(a)[0] || (a.happy >= 75 ? "Happy" : a.happy >= 40 ? "Content" : "Unhappy");
+const moodIcon = a => a.escaped ? "alert" : troubles(a).length || a.happy < 40 ? "meh" : "happy";
+const NEED = { hunger: ["Food", "meat"], thirst: ["Water", "drop"], enrich: ["Play", "ball"] };
+
+// A little view of a biome: its ground, and clutter from its row of the ground sheet.
+const BIOME_IDS = Object.keys(BIOMES);
+const tuft = (biome, look, x, y) => `<svg class="tuft" style="left:${x}%;top:${y}%" width="64" height="64" viewBox="${look * 32} ${(BIOME_IDS.indexOf(biome) + 1) * 32} 32 32" aria-hidden="true"><image href="art/ground/details.png" width="384" height="320"/></svg>`;
+const scene = (biome, inner) => `<div class="scene" style="background-color:${BIOMES[biome].ground}">${tuft(biome, 0, 4, 8)}${tuft(biome, 2, 76, 52)}${tuft(biome, 4, 30, 0)}${tuft(biome, 1, 2, 60)}${inner}</div>`;
+
+export function exhibitPanel(ui, e) {
+  const w = ui.world, s = w.state, t = w.derived.ex.get(e.id), here = animalsIn(s, e.id);
+  if (!t) return "";
+  const crates = s.animals.filter(a => a.crated && !a.carried && a.ex === e.id), a = here.includes(ui.selected) ? ui.selected : here[0];
+  const wrong = [];
+  if (e.biome === "none") wrong.push("No biome.");
+  if (!t.gates.length) wrong.push("No keeper gate.");
+  if (here.length && !t.feeders.length) wrong.push("No feeder.");
+  if (!t.viewing.length) wrong.push("No viewing.");
+  if (Math.max(0, ...here.map(a => SPECIES[a.sp].danger)) > t.security) wrong.push("Fence too weak.");
+  for (const sp of new Set(here.map(a => a.sp))) {
+    const n = here.filter(a => a.sp === sp).length, [lo, hi] = SPECIES[sp].group;
+    if (n < lo) wrong.push(`Too few ${SPECIES[sp].name}.`); else if (n > hi) wrong.push(`Too many ${SPECIES[sp].name}.`);
+  }
+  for (const j of s.jobs) if (j.ex === e.id && j.why) wrong.push(j.why);
+  const flags = [...new Set(wrong)].map(flag).join("");
+  const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";
+  let body;
+  if (ui.exView === "biome") {
+    body = `<div class="biomes">${BIOME_IDS.filter(id => id !== "none").map(id => `<button class="card" data-biome="${id}" data-ex="${e.id}" aria-pressed="${id === e.biome}"><span class="swatch" style="background-color:${BIOMES[id].ground}">${tuft(id, 0, 8, 0)}${tuft(id, 2, 50, 0)}</span>${esc(BIOMES[id].name)}</button>`).join("")}</div>`;
+  } else if (ui.exView === "pen") {
+    const food = Object.entries(e.food || {}).filter(([, n]) => n > 0).map(([k, n]) => `${cap(k)} ${Math.round(n)}`).join(", ") || "None";
+    body = `<div class="in">${row("Size", `${t.tiles.length} tiles`)}${row("Water", `${Math.round(100 * (t.shallow + t.deep) / Math.max(1, t.tiles.length))}%`)}${row("Security", `Tier ${t.security}${weak && weak !== "good" ? ", " + weak : ""}`)}${row("Food", food)}</div>`
+      + [...new Set(here.map(a => a.sp))].map(sp => {
+        const h = habitatScore(s, sp, t, here.filter(a => a.sp === sp).length);
+        return `<div class="in"><h3>${esc(SPECIES[sp].name)}</h3>${need("Biome", "leaf", h.biome)}${need("Space", "fence", h.space)}${need("Water", "drop", h.water)}${need("Group", "paw", h.group)}</div>`;
+      }).join("");
+  } else {
+    body = (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(SPECIES[x.sp].name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(SPECIES[x.sp].name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
+      + (a ? `<div class="in">${needsOf(SPECIES[a.sp]).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
+  }
+  return title(e.name, `<button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`)
+    + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : `<span class="none">Empty</span>`)
+    + (flags ? `<div class="flags">${flags}</div>` : "") + body
+    + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button></footer>`;
+}
+
+// An animal's own page: a big portrait with a keeper for scale and its mood stamped across, how it is, and what it is.
+export function animalPage(ui, a) {
+  const sp = SPECIES[a.sp], s = ui.world.state, e = s.exhibits.find(e => e.id === a.ex);
+  const job = s.jobs.find(j => j.kind === "haul" && j.animal === a.id);
+  const why = job && (job.why || (!job.by && !s.staff.some(x => x.role === "keeper") ? "No keeper." : ""));
+  const where = a.carried ? "Being carried" : a.crated ? `In a crate${e ? ", " + e.name : ""}` : a.escaped ? "Escaped" : e ? e.name : "Nowhere";
+  // One scale for both, so the keeper really is as big beside it as on the map: 34 px of person.
+  const box = sp.sprite.box.east, k = sp.sprite.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
+  const t = troubles(a);
+  return title(sp.name)
+    + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person("keeper", z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`
+    + (why || t.length > 1 ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).map(x => flag(x + ".")).join("")}</div>` : "")
+    + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}</div>`
+    + `<div class="in">${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
+}
+
+// A guest building's trade, or the food shed's stock.
+export function buildingPanel(ui, b) {
+  const def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), net = (def.sale || 0) - (def.cost || 0);
+  const body = b.stock
+    ? Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / FOOD.shedCap)}</div>`).join("")
+    : (def.sale ? row("Price", fmtMoney(def.sale)) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+      + (def.sale ? row("Profit today", fmtMoney(net * b.uses.today)) + row("Profit yesterday", fmtMoney(net * b.uses.last)) : "");
+  return title(def.name) + `<div class="scene shopfront"><img src="${def.sprite}" alt=""><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
+    + (why ? `<div class="flags">${flag(why)}</div>` : "") + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
+}
+
+const JOB_ICON = { feed: "meat", haul: "crate", repair: "hammer", catch: "paw" };
+function doing(state, s) {
+  const j = jobOf(state, s); if (!j) return ["sun", "Idle"];
+  const a = j.animal && state.animals.find(a => a.id === j.animal), pen = state.exhibits.find(e => e.id === j.ex);
+  return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? SPECIES[a.sp].name : "an animal"}`];
+}
+const wagesOf = s => STAFF.wage[s.role];
+export function staffPanel(ui) {
+  const s = ui.world.state, crew = s.staff.map(m => {
+    const [icon, what] = doing(s, m);
+    return `<div class="in member${icon === "sun" ? "" : " busy"}"><span class="mug">${person(m.role)}</span><div><h3>${esc(m.name)}</h3><span class="what">${ico(icon, 24)}${esc(what)}</span><small>${fmtMoney(wagesOf(m))} a day</small></div>
+      ${ui.fireAsk === m.id ? `<span class="two"><button class="o" data-fire-yes="${m.id}">Let go</button><button data-fire-no>Keep</button></span>` : `<button class="t" data-fire-ask="${m.id}">Let go</button>`}</div>`;
+  }).join("");
+  return title("Your crew") + (crew || `<div class="in none">Nobody yet</div>`)
+    + `<div class="row sum"><span>Wages tonight</span><b>${ico("coin", 24)}${fmtMoney(s.staff.reduce((n, m) => n + wagesOf(m), 0))}</b></div>`;
+}
+
+export function moneyPanel(ui) {
+  const s = ui.world.state, last = ui.moneyDay === "last" && s.books.last, b = last || s.books.today;
+  const lines = [["ticket", "Tickets", b.tickets, 1], ["meat", "Stands", b.shops, 1], ["crate", "Sold", b.sold],
+    ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["leaf", "Food", b.food, 1]];
+  const side = (name, list, cls) => {
+    const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
+    return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
+  };
+  const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");
+  return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>
+    <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
+    <div class="in">${a}<hr>${c}</div><div class="profit${got < spent ? " loss" : ""}"><span>${got < spent ? "Loss" : "Profit"}</span><b>${ico("coin", 36)}${fmtMoney(Math.abs(got - spent))}</b></div>`;
+}
+
+export function messagesPanel(ui) {
+  const bell = ui.world.state.bell.slice(0, 20);
+  return title("Messages") + (bell.map(n => `<div class="in note${n.urgent ? " urgent" : ""}">${ico(n.urgent ? "alert" : "bell")}<span>${esc(n.text)}<small>Day ${n.day}</small></span></div>`).join("") || `<div class="in none">Nothing yet</div>`);
+}
+
+// The three labs: a built one opens its board, one that isn't goes in hand to be placed.
+export function labsPanel(ui) {
+  const s = ui.world.state;
+  return title("Labs") + Object.entries(BUILDINGS).filter(([, d]) => d.lab).map(([type, d]) => {
+    const b = s.buildings.find(b => b.type === type), crew = type === "research" ? crewOf(s, "researcher").length : type === "genetics" ? crewOf(s, "geneticist").length : 0;
+    const sub = !b ? `${ico("coin")}${fmtMoney(d.price)}` : type === "timetravel" ? `${ico("drone")}${s.science.drones - s.science.trips.length} of ${s.science.drones} ready` : `${ico("guest")}${crew} on staff`;
+    return `<button class="card lab${b ? "" : " locked"}" ${b ? `data-lab="${b.id}"` : `data-place="${type}"`}><img src="${d.sprite}" alt=""><span><h3>${esc(d.name)}</h3><span class="what">${sub}</span></span></button>`;
+  }).join("");
+}
+
+export function parkPanel(ui) {
+  const s = ui.world.state, sw = (label, data, on) => `<div class="row"><span>${label}</span><button ${data} aria-pressed="${on}">${on ? "On" : "Off"}</button></div>`;
+  return title("Park") + `<div class="in">${sw("Fence power", "data-power", !!s.power.on)}${sw("Sandbox money", "data-sandbox", !!s.sandbox)}</div>
+    ${ui.newArmed ? `<div class="in"><h3>Start over? This park is lost.</h3><div class="days"><button class="o" data-new-yes>Start over</button><button data-new-no>Keep it</button></div></div>` : `<button data-new>New park</button>`}`;
+}

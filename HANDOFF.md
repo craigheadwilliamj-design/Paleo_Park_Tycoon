@@ -16,7 +16,13 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
-## Next step: polish
+## In progress: the new interface ("Park Lodge")
+The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. On `claude/dreamy-bardeen-go7jn1`, not merged and not in the preview.
+- ✅ Built: the park screen, dock and shelves, exhibit board, animal page, Staff, Money, Messages, Labs list and Park boards, phone and tablet layouts, pinch zoom. How it works: `docs/architecture.md` "The interface".
+- **Next:** rebuild the three lab boards to their mockups (research trails, the map with pins and a period ribbon, incubator tanks and a genome collection). For now they are the old layouts in the new colors.
+- ❓ Touch was tested in an emulated phone and tablet, not on a real one.
+
+## After that: polish
 - The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
 - The water's motion is approved as it is: calm ripples and light at the banks. The raised strip of water inside the sea walls stays still.
 - A playthrough of a fresh park (2026-12-25) gave a list. The user picked the first four, now merged (PR #46) and in the preview:
@@ -31,11 +37,10 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Reeds, cattails and lily pads: merged and in the preview.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
 - PixelLab: about 10 generations a request; 1,220 of 5,458 left on 2026-12-25.
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
-- **Stuck clone crates and the olive screen: in the preview; on `claude/laughing-lamport-dcxg9j`, not merged yet.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
+- **Stuck clone crates and the olive screen: merged (PR #51) and in the preview.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
 - Still open from that list, not picked yet:
   - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
-  - Keepers, mechanics and guards can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.
-  - No pinch zoom or zoom buttons, so a phone is stuck at one zoom; the top bar takes four rows there, and wraps at 1280 px.
+  - Exhibits can't be renamed: `World.rename` has no button.
   - A park with no animals left still gets about 15 paying guests a day. Fences reach 0 condition with no message.
 
 ## The user's taste
@@ -53,7 +58,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.
 
 ## Good to know
-- Plants are building types with `plant` and `anywhere` (Landscaping > Prehistoric Plants, Modern Plants). They block their tiles and fade while an animal, or the spot being built on, is behind them (`plantFade`). Prices are guesses the user hasn't commented on.
+- Plants are building types with `plant` and `anywhere` (Nature > Prehistoric, Modern). They block their tiles and fade while an animal, or the spot being built on, is behind them (`plantFade`). Prices are guesses the user hasn't commented on.
 - Staff walk staff paths, guest paths and open grass at the same speed. ❓ Whether staff should prefer or move faster on paths isn't decided.
 - Read `docs/architecture.md` for the system you're touching; it is long but kept current. Its "Not built yet" section lists what's missing.
 - PixelLab works only inside Claude Code's cloud proxy. `tests/smoke.js` needs Playwright and Chromium, which aren't in `package.json` (`AGENTS.md` section 3).
@@ -68,5 +73,5 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, with the animals' free spots in: `tests/sim.test.js` 69/69, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, on the interface branch: `tests/sim.test.js` 73/73, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

@@ -10,7 +10,7 @@ Shared rules for every assistant are in `AGENTS.md` (including the start/end-of-
 
 ## Layout
 - `src/sim/`: the game itself. Plain data and functions, **no DOM**, runs in node. `world.js` owns the state, the commands and the tick.
-- `src/view/`: drawing (`renderer.js`), the display size curve (`display.js`), HUD, tools and panels (`ui.js`). Reads the sim; changes it only through world commands.
+- `src/view/`: drawing (`renderer.js`), the display size curve (`display.js`), the interface (`ui.js`, `menu.js`, `panels.js`, `overlay.js`, `labs.js`). Reads the sim; changes it only through world commands.
 - `src/main.js`: boot, frame loop, autosave.
 - `tests/sim.test.js` (node, no browser) and `tests/smoke.js` (headless Chromium on index.html).
 
@@ -20,8 +20,8 @@ Shared rules for every assistant are in `AGENTS.md` (including the start/end-of-
 - Content and tuning are data: species, fences, biomes and buildings in `src/sim/data.js`, numbers in `src/sim/config.js`. Systems read fields; they never check a species or fence id.
 - Systems talk through the job board (staff) and the bus (`notify`, `breakFence`, `tilesChanged`, `dayEnded`), not by reaching into each other.
 - Randomness goes through `rng.js` (seeded from `state.seed`), never `Math.random`, so runs replay and tests stay stable.
-- Escape user text with `esc()` (ui.js) before it goes into HTML.
-- Panels follow the v1 rules: names, numbers, meters, status chips, buttons. Status says what's wrong in a few words ("No keeper gate."), never how to fix it.
+- Escape user text with `esc()` (icons.js) before it goes into HTML.
+- Panels hold names, numbers, picture meters, status flags and buttons, in the Park Lodge look (`docs/architecture.md` "The interface"). Status says what's wrong in a few words ("No keeper gate."), never how to fix it.
 - Art is placeholder blocks until the golden assets exist (see `docs/plan.md`). Draw in the renderer only.
 - Every animation goes to the user as a GIF (`tools/sprites/gifs.py`, sent with SendUserFile) and waits for their yes before it is committed, pushed or published.
 

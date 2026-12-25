@@ -16,11 +16,12 @@ function save(world) { try { localStorage.setItem(SAVE_KEY, serialize(world.stat
 
 const canvas = document.getElementById("view"), ctx = canvas.getContext("2d");
 let world = load();
-const cam = { x: 0, y: 0, zoom: 2 };
+const dpr = () => window.devicePixelRatio || 1;
+const cam = { x: 0, y: 0, zoom: Math.max(2, Math.round(2 * dpr())) };   // two screen pixels a map pixel, however dense the screen
 
 function fit() {
-  const dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
-  canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
+  const r = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.round(r.width * dpr())); canvas.height = Math.max(1, Math.round(r.height * dpr()));
   clamp();
 }
 function clamp() {
@@ -29,10 +30,10 @@ function clamp() {
   cam.y = Math.max(-vh / 2, Math.min(g.h * TILE - vh / 2, cam.y));
 }
 function zoom(dir, ev) {
-  const z0 = cam.zoom, z1 = Math.max(1, Math.min(4, z0 + dir));
+  const z0 = cam.zoom, z1 = Math.max(1, Math.min(Math.max(4, Math.round(4 * dpr())), z0 + dir));
   if (z1 === z0) return;
-  const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  const px = ev ? (ev.clientX - r.left) * dpr : canvas.width / 2, py = ev ? (ev.clientY - r.top) * dpr : canvas.height / 2;
+  const r = canvas.getBoundingClientRect();
+  const px = ev ? (ev.clientX - r.left) * dpr() : canvas.width / 2, py = ev ? (ev.clientY - r.top) * dpr() : canvas.height / 2;
   cam.x += px / z0 - px / z1; cam.y += py / z0 - py / z1; cam.zoom = z1; clamp();
 }
 function centerOnEntrance() {
@@ -41,9 +42,13 @@ function centerOnEntrance() {
   clamp();
 }
 
+// Put a spot (in map pixels) in the middle of the view; show only does when it's out of sight.
+function center(x, y) { cam.x = x - canvas.width / cam.zoom / 2; cam.y = y - canvas.height / cam.zoom / 2; clamp(); }
+function show(x, y) { const vw = canvas.width / cam.zoom, vh = canvas.height / cam.zoom; if (x < cam.x + vw * 0.08 || x > cam.x + vw * 0.7 || y < cam.y + vh * 0.12 || y > cam.y + vh * 0.8) center(x, y); }
+
 const ui = new UI(world, canvas, cam, {
-  clamp, zoom,
-  newPark() { world = newPark(Date.now() | 0); ui.world = world; ui.selected = null; ui.selectedEx = 0; save(world); centerOnEntrance(); },
+  clamp, zoom, center, show,
+  newPark() { world = newPark(Date.now() | 0); ui.world = world; save(world); centerOnEntrance(); },
 });
 window.addEventListener("resize", fit);
 fit(); centerOnEntrance(); ui.refresh();
@@ -53,7 +58,7 @@ function frame(now) {
   requestAnimationFrame(frame);   // first, so one frame's error can't stop the game for good
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (ui.speed) world.advance(dt * MIN_PER_SEC * ui.speed);
-  draw(ctx, world, cam, ui.view);
+  draw(ctx, world, cam, ui.view); ui.frame();
   if ((hudT += dt) > 0.25) { hudT = 0; ui.refresh(); }
   if ((saveT += dt) > 20) { saveT = 0; save(world); }
 }
