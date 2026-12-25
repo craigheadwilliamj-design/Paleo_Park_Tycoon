@@ -1,9 +1,10 @@
 // What floats over the map in the page rather than on the canvas: the staff's faces down the left, a thought bubble over any animal
-// with something on its mind, and the ring of buttons around the animal that's picked. refresh() says what's there, a few times a
+// with something on its mind or a damaged fence, and the ring of buttons around the animal that's picked. refresh() says what's there, a few times a
 // second; place() moves the bubbles and the ring onto their animals every frame.
 import { TILE } from "./display.js";
 import { SPECIES } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
+import { worstFence } from "../sim/exhibits.js";
 import { sellPrice } from "../sim/world.js";
 import { bodyBox } from "./renderer.js";
 import { troubles } from "./panels.js";
@@ -64,13 +65,17 @@ export class Overlay {
       ui.ringOn = !!r;
     }
     const seen = new Set();
-    for (const m of state.animals) {
-      const t = m !== a && thought(state, m); if (!t) continue;
+    const pin = (m, t, bad) => {
       seen.add(m);
       let b = this.bubbles.get(m);
-      if (!b) { b = document.createElement("div"); b.className = "bubble"; this.bubblesEl.append(b); this.bubbles.set(m, b); }
+      if (!b) { b = document.createElement("div"); b.className = bad ? "bubble bad" : "bubble"; this.bubblesEl.append(b); this.bubbles.set(m, b); }
       if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = ico(t); }
+    };
+    for (const m of state.animals) {
+      const t = m !== a && thought(state, m); if (!t) continue;
+      pin(m, t);
     }
+    for (const e of state.exhibits) { const i = worstFence(state, ui.world.derived, e.id); if (i >= 0) pin(i, "hammer", true); }   // a tile, not an animal
     for (const [m, b] of this.bubbles) if (!seen.has(m)) { b.remove(); this.bubbles.delete(m); }
     this.place();
   }
@@ -78,7 +83,7 @@ export class Overlay {
     const { cam, canvas } = this.ui, k = cam.zoom / (window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
     const at = (x, y) => [(x - cam.x) * k, (y - cam.y) * k];
     for (const [m, b] of this.bubbles) {
-      const [l, t, r] = bodyBox(m), [x, y] = at((l + r) / 2 + (m.face > 0 ? 0.2 : -0.35) * (r - l), t), on = x > -60 && x < W + 10 && y > 0 && y < H + 60;
+      const w = this.ui.world.state.grid.w, [l, t, r] = m.id ? bodyBox(m) : [m % w * TILE, Math.floor(m / w) * TILE - 14, m % w * TILE + TILE], [x, y] = at((l + r) / 2 + (m.id ? (m.face > 0 ? 0.2 : -0.35) * (r - l) : 0), t), on = x > -60 && x < W + 10 && y > 0 && y < H + 60;
       b.style.display = on ? "" : "none";
       if (on) b.style.transform = `translate(${Math.round(x)}px,${Math.round(y - 50)}px)`;
     }

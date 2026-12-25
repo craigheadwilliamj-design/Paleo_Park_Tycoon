@@ -1,12 +1,13 @@
 // The boards on the right: a pen, an animal's own page, a building, the crew, the money, messages, the labs' doors and the park's
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
-import { ANIMAL, FOOD } from "../sim/config.js";
+import { ANIMAL, FOOD, NAME_MAX } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf } from "../sim/animals.js";
-import { condition } from "../sim/exhibits.js";
+import { condition, worstFence } from "../sim/exhibits.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
+import { parkDraw } from "../sim/guests.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
 import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows } from "./icons.js";
 import { jobOf, stuck } from "./overlay.js";
@@ -52,6 +53,7 @@ export function exhibitPanel(ui, e) {
   if (here.length && !t.feeders.length) wrong.push("No feeder.");
   if (!t.viewing.length) wrong.push("No viewing.");
   if (Math.max(0, ...here.map(a => SPECIES[a.sp].danger)) > t.security) wrong.push("Fence too weak.");
+  if (worstFence(s, w.derived, e.id) >= 0) wrong.push("Damaged fence.");
   for (const sp of new Set(here.map(a => a.sp))) {
     const n = here.filter(a => a.sp === sp).length, [lo, hi] = SPECIES[sp].group;
     if (n < lo) wrong.push(`Too few ${SPECIES[sp].name}.`); else if (n > hi) wrong.push(`Too many ${SPECIES[sp].name}.`);
@@ -73,7 +75,9 @@ export function exhibitPanel(ui, e) {
     body = (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(SPECIES[x.sp].name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(SPECIES[x.sp].name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
       + (a ? `<div class="in">${needsOf(SPECIES[a.sp]).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
   }
-  return title(e.name, `<button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`)
+  const head = ui.naming === e.id ? `<header class="naming"><input id="ex-name" maxlength="${NAME_MAX}" value="${esc(e.name)}" aria-label="Exhibit name" autocomplete="off" enterkeyhint="done"><button class="x g" data-name-ok aria-label="Save name">${ico("check", 24)}</button>${X}</header>`
+    : title(e.name, `<button class="x g" data-name="${e.id}" aria-label="Rename">${ico("pencil", 24)}</button><button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`);
+  return head
     + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : `<span class="none">Empty</span>`)
     + (flags ? `<div class="flags">${flags}</div>` : "") + body
     + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button></footer>`;
@@ -154,7 +158,7 @@ export function moneyPanel(ui) {
     return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
   };
   const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");
-  return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>
+  return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>${parkDraw(s, ui.world.derived) ? "" : `<div class="flags">${flag("Nothing to see.")}</div>`}
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
     <div class="in">${a}<hr>${c}</div><div class="profit${got < spent ? " loss" : ""}"><span>${got < spent ? "Loss" : "Profit"}</span><b>${ico("coin", 36)}${fmtMoney(Math.abs(got - spent))}</b></div>`;
 }

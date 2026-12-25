@@ -387,7 +387,7 @@ export class UI {
     if (this.menu.cat === "staff") this.menu.open(null);
     this.refresh();
   }
-  clearPick() { this.sellAsk = this.fireAsk = this.person = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
+  clearPick() { this.naming = this.sellAsk = this.fireAsk = this.person = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
   // Close whatever is open (its X, Esc, or a tap on empty ground).
   closePanel() {
     this.clearPick(); this.lastPanel = null;
@@ -400,6 +400,7 @@ export class UI {
   panel() {
     const w = this.world, s = w.state, side = $("side");
     if (!this.labBound) { labBind(this, side); this.bindPanel(side); this.labBound = true; }
+    if (this.naming && this.naming === this.selectedEx && document.activeElement === $("ex-name")) return;   // a name is being typed
     if (this.holdPanel || this.pressing) { labLive(this, side); return; }   // the slider is being dragged, or a button pressed
     const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), bld = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
     const who = this.person && s.staff.find(m => m.id === this.person);
@@ -420,11 +421,18 @@ export class UI {
 
   // A button on a board, or on the ring around an animal.
   bindPanel(side) {
+    const done = keep => { const id = this.naming, box = $("ex-name"); if (!id || !box) return; this.naming = 0; const why = keep && this.world.rename(id, box.value); if (why) this.say(why); this.redraw(); };
+    side.addEventListener("keydown", ev => { if (ev.target.id === "ex-name" && !ev.isComposing && ["Enter", "Escape"].includes(ev.key)) { ev.stopPropagation(); done(ev.key === "Enter"); } });
+    side.addEventListener("focusout", ev => { if (ev.target.id === "ex-name") done(true); });
+    side.addEventListener("pointerdown", ev => { if (ev.target.closest("[data-name-ok]")) ev.preventDefault(); });
+    side.addEventListener("mousedown", ev => { if (ev.target.closest("[data-name-ok]")) ev.preventDefault(); });   // keep the box focused until the click saves it
     side.onclick = ev => {
       const b = ev.target.closest("button"); if (!b || b.disabled) return;
       const w = this.world, d = b.dataset;
       if (d.close !== undefined) { if (this.info && !this.board) this.info = false; else { this.closePanel(); return; } }
       else if (d.pickAnimal) { const a = w.state.animals.find(a => a.id === Number(d.pickAnimal)); this.selected = a || null; this.sellAsk = 0; this.exView = ""; if (a) this.hooks.show(a.x * TILE, a.y * TILE); }
+      else if (d.name) { this.naming = Number(d.name); this.lastPanel = null; this.pressing = false; this.refresh(); const box = $("ex-name"); if (box) { box.focus(); box.select(); } return; }
+      else if (d.nameOk !== undefined) { done(true); return; }
       else if (d.view) this.exView = d.now === d.view ? "" : d.view;
       else if (d.biome) { this.say(w.setBiome(Number(d.ex), d.biome)); this.exView = ""; }
       else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }

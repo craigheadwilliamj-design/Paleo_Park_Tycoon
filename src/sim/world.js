@@ -1,6 +1,6 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
-import { MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
+import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS } from "./data.js";
 import { fitProblem } from "./habitat.js";
@@ -9,7 +9,7 @@ import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutP
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
-import { rebuildExhibits } from "./exhibits.js";
+import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces } from "./people.js";
@@ -292,7 +292,12 @@ export class World {
     if (!this.spend(cost, "build")) return "Not enough money.";
     e.biome = biome; this.changed(); return "";
   }
-  rename(exId, name) { const e = this.state.exhibits.find(e => e.id === exId); if (e) e.name = String(name).slice(0, 40); }
+  rename(exId, name) {
+    const e = this.state.exhibits.find(e => e.id === exId), n = String(name).replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
+    if (!e) return "No exhibit there.";
+    if (!n) return "No name.";
+    e.name = n; return "";
+  }
 
   // Partner parks sell the starter species; the rest come from the Genetics Lab.
   buyAnimal(sp, exId) {
@@ -507,6 +512,16 @@ export class World {
   hourly() {
     rebuildExhibits(this.state, this.derived);   // fences wear and get tested, so security is rechecked each hour
     updateWellbeing(this.state, this.derived, this.bus);
+    this.checkFences();
+  }
+  // Say when a pen's fence gets damaged: once a pen, and again only after it has all been mended.
+  checkFences() {
+    const s = this.state;
+    for (const e of s.exhibits) {
+      const bad = worstFence(s, this.derived, e.id) >= 0;
+      if (bad && !e.frail) this.note(`Damaged fence in ${e.name}${s.staff.some(m => m.role === "mechanic") ? "." : ": no mechanic."}`, true);
+      e.frail = bad;
+    }
   }
   // The day rolls over: wages, the nightly food delivery, fence wear, the books.
   night() {

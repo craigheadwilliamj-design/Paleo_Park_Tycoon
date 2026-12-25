@@ -33,6 +33,7 @@ function arrivals(state, derived, dt) {
   const ent = state.buildings.find(b => b.type === "entrance");
   if (!ent) return;
   const draw = parkDraw(state, derived);
+  if (!draw) return;   // nothing to see, nobody comes
   const price = Math.max(0.2, 1.4 - state.ticket / (GUESTS.ticket * 2.5));
   const rate = GUESTS.baseRate * (0.3 + state.rating / 4) * Math.min(2.5, 0.15 + draw / 25) * price;
   state.arrivalAcc = (state.arrivalAcc || 0) + rate * gateRush(state.clock) * dt;

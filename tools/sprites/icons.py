@@ -370,6 +370,17 @@ wwwww..ww.
 .wwwwwwww.
 ..wwwwww..
 ....ww....""",
+    "pencil": """
+.......rr.
+......rrrr
+.....mmrrr
+....yymmr.
+...yyyym..
+..yyyyY...
+.yyyyY....
+.syyY.....
+.ssY......
+kk........""",
 }
 
 

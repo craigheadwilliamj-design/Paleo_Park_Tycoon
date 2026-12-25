@@ -374,6 +374,23 @@ if (ground.wet < 8 || !ground.before || ground.after || !ground.moving || !groun
 
 const shot = process.argv.indexOf("--shot");
 if (shot > 0) await page.screenshot({ path: process.argv[shot + 1] });
+// Naming an exhibit by typing, and the mark over a damaged fence.
+await page.evaluate(() => { const { ui, world: w } = window.__ppt; ui.closePanel(); ui.selectedEx = w.state.exhibits[0].id; ui.refresh(); });
+const nameOf = () => page.evaluate(() => window.__ppt.world.state.exhibits[0].name);
+const names = [];
+for (const [text, how] of [["Dawn <b>Ridge", "Enter"], ["Not this", "Escape"], ["Sail Bay", "ok"], ["Fern Gully", "away"]]) {
+  await page.click("#side [data-name]"); await page.keyboard.type(text); await page.waitForTimeout(400);   // it outlives the board's own refreshes
+  if (how === "ok") await page.click("#side [data-name-ok]"); else if (how === "away") await page.click("#side .scene"); else await page.keyboard.press(how);
+  await page.waitForTimeout(350); names.push(await nameOf(), await page.evaluate(() => document.querySelector("#side h2")?.textContent));
+}
+if (names.join("|") !== "Dawn <b>Ridge|Dawn <b>Ridge|Dawn <b>Ridge|Dawn <b>Ridge|Sail Bay|Sail Bay|Fern Gully|Fern Gully") fails.push("naming an exhibit: " + names.join("|"));
+const mark = await page.evaluate(() => {
+  const { ui, world: w } = window.__ppt, e = w.state.exhibits[0], f = w.derived.ex.get(e.id).fences[3], count = () => document.querySelectorAll("#bubbles .bad").length, was = w.state.grid.cond[f];
+  const before = count(); w.state.grid.cond[f] = 5; ui.refresh(); const during = count(), flagged = /Damaged fence/.test(document.getElementById("side").textContent);
+  w.state.grid.cond[f] = was; ui.refresh(); return [before, during, flagged, count()];
+});
+if (mark.join() !== "0,1,true,0") fails.push("damaged fence mark: " + mark);
+
 // Day and night: the same view is darker at night, the lamps are found, and the bar shows the moon.
 const sky = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, { draw } = await import("./src/view/renderer.js"), { lampsOf } = await import("./src/view/light.js"), c = document.getElementById("view"), ctx = c.getContext("2d");

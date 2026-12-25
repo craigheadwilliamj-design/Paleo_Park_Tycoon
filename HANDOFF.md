@@ -42,9 +42,8 @@ The user picked the look from a mockup of four times of day ("Build this look") 
 - PixelLab: about 10 generations a request; 1,220 of 5,458 left on 2026-12-25.
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
 - **Stuck clone crates and the olive screen: merged (PR #51) and in the preview.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
-- Still open from that list, not picked yet:
-  - Exhibits can't be renamed: `World.rename` has no button.
-  - A park with no animals left still gets about 15 paying guests a day. Fences reach 0 condition with no message.
+- **The last three from that list: built on `claude/dreamy-bardeen-go7jn1`, not in the preview, not merged.** A pencil renames an exhibit; no animals to see means no guests; a pen's fence getting Damaged gives a message, a flag and a red hammer on the map.
+- Suggested next, not picked: tapping a guest to see what they liked and what bugged them.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).

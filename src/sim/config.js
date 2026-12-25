@@ -2,6 +2,7 @@
 
 export const SAVE_VERSION = 6;
 
+export const NAME_MAX = 24;                // letters in an exhibit's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
 export const DAY_MIN = 720;              // park minutes a day, midnight to midnight (day.js turns them into clock hours)
 export const HOURS = { open: [9, 21], day: [6, 20] };   // clock hours: when guests can be here, and when day animals are up

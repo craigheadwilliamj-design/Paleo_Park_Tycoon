@@ -1481,3 +1481,36 @@ test("day animals sleep at night and night animals by day", () => {
   assert.ok(share("lystnight") > 0.7 && share("lystday") < 0.4, `Lystrosaurus: ${share("lystnight")} at night, ${share("lystday")} by day`);
   assert.ok(share("arthday") > 0.7 && share("arthnight") < 0.4, `Arthropleura: ${share("arthday")} by day, ${share("arthnight")} at night`);
 });
+
+test("an exhibit takes a name, keeps it through a save, and refuses an empty one", () => {
+  const { w, e } = buildPark();
+  assert.equal(w.rename(e.id, "  Sail   Back <Ridge>  "), "");
+  assert.equal(e.name, "Sail Back <Ridge>");
+  assert.equal(w.rename(e.id, "   "), "No name.");
+  assert.equal(w.rename(e.id, "x".repeat(99)), ""); assert.equal(e.name.length, 24);
+  w.rename(e.id, "Lizard Lawn"); w.changed();
+  assert.equal(deserialize(serialize(w.state)).exhibits.find(x => x.id === e.id).name, "Lizard Lawn");
+});
+
+test("nobody pays to see a park with no animals", () => {
+  const { w, e } = buildPark(), s = w.state;
+  w.setBiome(e.id, "desert");
+  w.advance(DAY_MIN * 2);
+  assert.equal(s.books.last.visitors + s.books.last.tickets + s.guests.length, 0);
+  w.spawn("lyst", e.id); w.hire("keeper"); w.advance(DAY_MIN);
+  assert.ok(s.books.last.visitors > 0, "one animal is something to see");
+});
+
+test("a badly worn fence is said once, and again only after it was mended", () => {
+  const { w, e } = buildPark(), s = w.state, said = () => s.bell.filter(n => /Damaged fence/.test(n.text));
+  const f = w.derived.ex.get(e.id).fences[0];
+  s.grid.cond[f] = 40; w.advance(120); assert.equal(said().length, 0, "worn is not damaged");
+  s.grid.cond[f] = 10; w.advance(180);
+  assert.deepEqual(said().map(n => n.text), [`Damaged fence in ${e.name}: no mechanic.`]);
+  const w2 = new World(deserialize(serialize(s))); w2.advance(120);
+  assert.equal(w2.state.bell.filter(n => /Damaged fence/.test(n.text)).length, 1, "not again after a reload");
+  w.hire("mechanic"); for (let k = 0; k < 30 && s.grid.cond[f] < 50; k++) w.advance(20);
+  assert.ok(s.grid.cond[f] > 50, "mended"); w.advance(60);
+  s.grid.cond[f] = 10; w.advance(1); w.checkFences();
+  assert.equal(said().length, 2); assert.equal(said()[0].text, `Damaged fence in ${e.name}.`);
+});
