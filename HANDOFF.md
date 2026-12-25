@@ -31,6 +31,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Reeds, cattails and lily pads: merged and in the preview.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
 - PixelLab: about 10 generations a request; 1,220 of 5,458 left on 2026-12-25.
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
+- **Stuck clone crates and the olive screen: fixed on `claude/laughing-lamport-dcxg9j`, not merged or in the preview yet.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
 - Still open from that list, not picked yet:
   - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
   - Keepers, mechanics and guards can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.

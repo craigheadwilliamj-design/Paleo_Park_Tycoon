@@ -2,8 +2,8 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { SPEED, WEAR, W_NONE, ANIMAL, DAY_MIN } from "./config.js";
-import { SPECIES, BUILDINGS } from "./data.js";
-import { neighbours, walkable, idx, bldTiles, S_FENCE } from "./grid.js";
+import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
+import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { habitatScore, fitProblem, roomShare } from "./habitat.js";
@@ -27,21 +27,42 @@ export const animalsIn = (state, exId) => state.animals.filter(a => a.ex === exI
 // with the keeper in a.carried. Its needs wait while it's crated.
 const crateOn = (state, i, but) => state.animals.some(b => b !== but && b.crated && !b.carried && tileOf(state.grid, b) === i);
 
-// Put a crate on the nearest free tile beside the Genetics Lab, or the entrance: where clones hatch and old saves' crates go.
+// The tiles a keeper can walk to from the entrance: through gates, but not into a pen holding something dangerous.
+function keeperReach(state) {
+  const g = state.grid, ent = state.buildings.find(b => b.type === "entrance");
+  const bad = new Set(state.animals.filter(a => a.ex && !a.escaped && !a.crated && SPECIES[a.sp].danger >= DANGEROUS).map(a => a.ex));
+  const ok = i => walkable(g, i, "staff") && !(bad.has(g.ex[i]) && g.struct[i] !== S_FENCE);
+  const seen = new Set(ent ? frontTiles(g, ent.x, ent.y, BUILDINGS.entrance, ent.rot).filter(ok) : []);
+  for (const i of seen) for (const j of neighbours(g, i)) if (!seen.has(j) && ok(j)) seen.add(j);
+  return seen;
+}
+
+// Put a crate on the nearest free tile beside the Genetics Lab, where clones hatch and old saves' crates go. It has to be
+// one a keeper can get to; a lab with none puts it at the entrance.
 export function crateBeside(state, a) {
-  const g = state.grid, b = state.buildings.find(b => BUILDINGS[b.type].lab === "genetics") || state.buildings.find(b => b.type === "entrance");
-  if (!b) return;
-  const seen = new Set(bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)), queue = [...seen];
+  const lab = state.buildings.find(b => BUILDINGS[b.type].lab === "genetics"), ent = state.buildings.find(b => b.type === "entrance"), reach = keeperReach(state);
+  return !!(lab && putBeside(state, a, lab, reach) || ent && putBeside(state, a, ent, reach) || lab && putBeside(state, a, lab) || ent && putBeside(state, a, ent));
+}
+function putBeside(state, a, b, reach) {
+  const g = state.grid, seen = new Set(bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)), queue = [...seen];
   while (queue.length) {   // out from the building over open ground, never through a fence into a pen
     const i = queue.shift();
     for (const j of neighbours(g, i)) {
       if (seen.has(j)) continue;
       seen.add(j);
       if (g.struct[j] === S_FENCE || !walkable(g, j, "staff")) continue;
-      if (!crateOn(state, j, a)) { placeAt(g, a, j); return; }
+      if ((!reach || reach.has(j)) && !crateOn(state, j, a)) { placeAt(g, a, j); return true; }
       queue.push(j);
     }
   }
+  return false;
+}
+// Crates left outside the pens where no keeper can get to them (older saves have some) go back beside the lab.
+export function freeCrates(state) {
+  const g = state.grid, out = state.animals.filter(a => a.crated && !a.carried && !a.ex);
+  if (!out.length) return;
+  const reach = keeperReach(state);
+  for (const a of out) { const i = tileOf(g, a); if (![i, ...neighbours(g, i)].some(j => reach.has(j))) crateBeside(state, a); }
 }
 
 // Into a crate where it stands.

@@ -10,7 +10,7 @@ import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutP
 import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
 import { rebuildExhibits } from "./exhibits.js";
-import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn } from "./animals.js";
+import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown } from "./staff.js";
 import { guestTick, guestsReach } from "./guests.js";
 import { Bus } from "./events.js";
@@ -36,6 +36,7 @@ export class World {
     this.bus.on("caught", ({ animal }) => this.caught(animal));
     this.bus.on("animalDied", ({ animal }) => this.died(animal));
     this.changed();
+    freeCrates(this.state);
   }
 
   // ---- after any grid change ----

@@ -172,7 +172,13 @@ export class UI {
     this.tool = "select"; this.setTool("crate"); this.dropId = id;
     $("stat").textContent = "Pick a spot.";
   }
+  // The animal being placed can go while the tool is on (sold, dead, a new park): back to Select.
+  dropGone() {
+    if (this.tool !== "crate" || this.world.state.animals.some(a => a.id === this.dropId)) return false;
+    this.setTool("select"); return true;
+  }
   dropGhost(t) {
+    if (this.dropGone()) return;
     if (!t) { this.ghost = null; return; }
     const why = this.world.dropProblem(this.dropId, t[0], t[1]);
     this.ghost = { crate: this.dropId, x: t[0], y: t[1], ok: !why };
@@ -267,6 +273,7 @@ export class UI {
   }
 
   drop([x, y]) {
+    if (this.dropGone()) return;
     const why = this.world.moveAnimal(this.dropId, x, y);
     if (why) { this.say(why); this.dropGhost([x, y]); return; }
     this.setTool("select"); this.lastPanel = null;
@@ -321,6 +328,8 @@ export class UI {
       + (s.bell.slice(0, 20).map(n => `<div class="${n.urgent ? "urgent" : ""}">Day ${n.day} · ${esc(n.text)}</div>`).join("") || `<div class="muted">No messages.</div>`);
     if (bell !== this.lastBell) { $("bell").innerHTML = bell; this.lastBell = bell; }
     this.menu.refresh(s);
+    this.dropGone();
+    if (this.selected && !s.animals.includes(this.selected)) this.selected = null;
     this.panel();
   }
 

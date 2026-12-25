@@ -968,6 +968,31 @@ test("a clone's crate appears beside the Genetics Lab and a keeper delivers it",
   assert.ok(!a.crated && a.ex === e.id);
 });
 
+test("a clone's crate never hatches where no keeper can reach it, and a loaded save frees one that did", () => {
+  const { w, ex } = buildPark(), g = w.state.grid;
+  w.state.sandbox = true;
+  assert.equal(w.place("genetics", 20, 10), "");
+  // A strip one tile wide down the lab's west side, closed off from the park.
+  assert.equal(w.paint("fence:palisade", [...line(18, 8, 18, 16), ...line(19, 8, 19, 9), ...line(19, 15, 19, 16)]), "");
+  const cut = [19, 12];
+  w.hireCrew("geneticist"); w.state.science.genome.dunk = 100;
+  assert.equal(w.clone("dunk"), "");
+  const a = w.state.animals.find(x => x.sp === "dunk");
+  w.hire("keeper");
+  const haul = (w, a) => {
+    assert.equal(w.moveAnimal(a.id, ex + 6, 38), "");
+    for (let n = 0; n < 400 && w.state.jobs.some(j => j.animal === a.id); n++) w.advance(1);
+    assert.equal(Math.floor(a.x), ex + 6); assert.equal(Math.floor(a.y), 38);
+  };
+  assert.notEqual(Math.floor(a.x), cut[0], "not in the closed strip");
+  haul(w, a);
+  a.x = cut[0] + 0.5; a.y = cut[1] + 0.5; w.changed(); a.ex = 0;   // stuck, as in an older save
+  assert.equal(w.moveAnimal(a.id, ex + 8, 38), ""); w.advance(5);
+  assert.ok(w.state.jobs.some(j => j.why === "Can't reach the crate."));
+  const w2 = new World(deserialize(serialize(w.state)));
+  haul(w2, w2.state.animals.find(x => x.id === a.id));
+});
+
 test("old saves' off-map crates land on the map", () => {
   const { w } = buildPark();
   w.place("genetics", 5, 5);
