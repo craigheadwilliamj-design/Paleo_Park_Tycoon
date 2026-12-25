@@ -1545,6 +1545,7 @@ test("a low score names what went wrong, a high one what they loved", () => {
   assert.ok(suits(id, "dime") && suits(id, "trex") && !suits(id, "lyst"));
   assert.ok(funOf(id, [{ sp: "dime", happy: 100 }]) > 7, "more fun from what they came for");
   assert.equal(review(s, base).about, "loved"); assert.match(words(review(s, base)), /Dimetrodon/);
+  assert.equal(review(s, { ...base, saw: [{ ex: 2, sp: "coty", how: "heart" }, ...base.saw] }).sp, "dime", "their own kind of animal comes first");
   assert.equal(review(s, { ...base, fun: 5, bladder: 100, miss: ["bladder far"] }).about, "bladder far");
   assert.equal(grumbleInfo("bladder far").text, "Can't reach a restroom.");
   assert.equal(visitStars(s, { ...base, panic: true }), 0.5); assert.equal(review(s, { ...base, panic: true }).about, "loose");

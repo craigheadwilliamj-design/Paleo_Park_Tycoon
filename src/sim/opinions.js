@@ -48,7 +48,7 @@ export function visitStars(state, gst) {
   return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.bladder) - off(gst.tired) - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
 }
 export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "upset";
-const bestSaw = gst => gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];
+const bestSaw = gst => gst.saw.find(x => x.how === "heart" && suits(gst.id, x.sp)) || gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];
 export const favorite = gst => bestSaw(gst) || null;
 
 // What they'd say: a low score names what went wrong, a good one what they loved. A review keeps { id, stars, about, sp }.
