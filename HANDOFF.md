@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log (use `git log` and the PRs for history). Protocol: `AGENTS.md` section 0.
 
-**Last updated:** 2026-12-25. Everything below is on `main` and in the preview Artifact (published up to PR #48) unless it says otherwise.
+**Last updated:** 2026-12-25. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 ## Goal: a beta
@@ -26,11 +26,11 @@ The user set this finish line so the project stops feeling endless: the 10 curre
   - Selected exhibits and buildings get corner marks instead of the white wash.
 - **Fences and hitboxes: built and approved from the GIF, merged (PR #47); ❓ not checked whether the preview has it.** Bodies in tiles (`body`, data.js; `src/sim/body.js`), whole body inside the side fences, head to food and water, taps on the whole picture, minimum room 4x the body (sick below it) and a full Space meter at 8x. No minimum width rule: the user turned it down.
 - **Animals no longer stop on top of each other: merged (PR #48) and in the preview.** They take free spots, wait for a turn at a full feeder or bank, and squeeze in when close to starving (`docs/architecture.md` "Bodies"). On the same branch: overcrowding kills by disease and stress, as the user asked, thinning the pen until the rest have room.
-- **Placeable clutter: merged; not in the preview yet.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
-- **14 more plants: merged; not in the preview yet** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
-- **Reeds, cattails and lily pads: merged; not in the preview yet.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
+- **Placeable clutter: merged and in the preview.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
+- **14 more plants: merged and in the preview** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
+- **Reeds, cattails and lily pads: merged and in the preview.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
 - PixelLab: about 10 generations a request; 1,220 of 5,458 left on 2026-12-25.
-- **Big rocks: 8 built on `claude/beautiful-hawking-fff3tj`, not merged or in the preview yet.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
+- **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
 - Still open from that list, not picked yet:
   - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
   - Keepers, mechanics and guards can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.
