@@ -1,0 +1,70 @@
+// What guests think: who each one is, how they liked what they saw, what they went without, and the stars and words that come of it.
+// The park keeps the day's tally and the latest reviews in state.opinion.
+import { GUESTS, DAY_MIN } from "./config.js";
+import { SPECIES, NAMES, TASTES, GRUMBLES, SAYS, BUILDINGS } from "./data.js";
+
+const emptyDay = () => ({ happy: 0, fine: 0, upset: 0, loved: {}, grumbles: {} });
+export const newOpinion = () => ({ today: emptyDay(), last: null, reviews: [] });
+export function opinionNight(state) { const o = state.opinion; o.last = o.today; o.today = emptyDay(); }
+
+// A guest's name and taste follow from their id, so nothing about who they are is saved or drawn from the park's luck.
+const mix = (id, k) => { let h = Math.imul(id + k * 7919, 2654435761); h = Math.imul(h ^ (h >>> 15), 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+const from = (list, id, k) => list[mix(id, k) % list.length];
+export const guestName = id => from(NAMES, id, 1);
+export const tasteOf = id => from(Object.keys(TASTES), id, 2);
+// Is this species their thing? A taste's numbers are a range, anything else a list.
+export const suits = (id, sp) => Object.entries(TASTES[tasteOf(id)].fits).every(([k, v]) => typeof v[0] === "number" ? SPECIES[sp][k] >= v[0] && SPECIES[sp][k] <= v[1] : v.includes(SPECIES[sp][k]));
+
+// How much fun these animals are for this guest: appeal scaled by how happy the animal is, more for what they came to see.
+export const funOf = (id, animals) => animals.reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * GUESTS.taste[suits(id, a.sp) ? 0 : 1], 0);
+
+// A guest has watched a pen: remember what stood out there, and how it was (heart, happy or meh).
+export function watched(state, gst, exId, animals) {
+  if (!animals.length) return;
+  const kinds = [...new Set(animals.map(a => a.sp))].map(sp => [sp, funOf(gst.id, animals.filter(a => a.sp === sp))]).sort((a, b) => suits(gst.id, b[0]) - suits(gst.id, a[0]) || b[1] - a[1]), [sp, fun] = kinds[0];   // their own kind of animal first
+  const mood = animals.filter(a => a.sp === sp).reduce((n, a) => n + a.happy, 0) / animals.filter(a => a.sp === sp).length;
+  const how = mood < GUESTS.sadUnder ? "meh" : suits(gst.id, sp) || fun >= GUESTS.wow ? "heart" : "happy";
+  gst.saw.push({ ex: exId, sp, how });
+  const day = state.opinion.today;
+  if (how === "heart") day.loved[sp] = (day.loved[sp] || 0) + 1;
+  if (how === "meh") grumble(state, gst, "sad");
+}
+// Something bugged them: counted once a guest. far: there is one, but they can't get to it.
+export function grumble(state, gst, what, far = false) {
+  const key = far ? what + " far" : what;
+  if (gst.miss.includes(key)) return;
+  gst.miss = [...gst.miss.filter(k => k.split(" ")[0] !== what), key];
+  const day = state.opinion.today; day.grumbles[key] = (day.grumbles[key] || 0) + 1;
+}
+export const settled = (gst, what) => { gst.miss = gst.miss.filter(k => k.split(" ")[0] !== what); };
+// A grumble as the boards show it.
+export function grumbleInfo(key) { const [what, far] = key.split(" "), g = GRUMBLES[what], def = Object.values(BUILDINGS).find(b => b.serves === what); return { text: far ? g.far : g.text, icon: g.icon, art: def && def.sprite }; }
+
+// Fun had against what the ticket cost, and the stars that makes less what they went without: 0.5 to 5.
+const worth = (state, gst) => gst.fun / Math.max(10, state.ticket * 0.8);
+export function visitStars(state, gst) {
+  if (gst.panic) return 0.5;
+  const off = n => n > 80 ? 0.5 : 0;
+  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.bladder) - off(gst.tired) - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
+}
+export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "upset";
+const bestSaw = gst => gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];
+export const favorite = gst => bestSaw(gst) || null;
+
+// What they'd say: a low score names what went wrong, a good one what they loved. A review keeps { id, stars, about, sp }.
+export function review(state, gst) {
+  const stars = visitStars(state, gst), best = bestSaw(gst), bad = gst.panic ? "loose" : gst.miss.includes("sad") ? "sad" : gst.miss[0];
+  const about = bad && (stars < 3 || !best || best.how !== "heart") ? bad : best && best.how !== "meh" ? (best.how === "heart" ? "loved" : "liked") : gst.saw.length ? "fine" : "new";
+  return { id: gst.id, stars, about, sp: best ? best.sp : "" };
+}
+export const words = r => from(SAYS[r.about] || GRUMBLES[r.about.split(" ")[0]].say, r.id, 3).replace("{a}", r.sp ? SPECIES[r.sp].name : "");
+
+// Going home: count them, and now and then keep what they said.
+export function wentHome(state, gst) {
+  const w = worth(state, gst), o = state.opinion;
+  if (!gst.panic && w < GUESTS.poorValue) grumble(state, gst, state.ticket > GUESTS.ticket * 1.2 ? "price" : "few");
+  const r = review(state, gst), now = state.day * DAY_MIN + state.clock;
+  o.today[moodOf(r.stars)]++;
+  if (!o.reviews.length || now - o.reviews[0].at >= GUESTS.reviewEvery) { o.reviews.unshift({ ...r, at: now }); o.reviews.length = Math.min(o.reviews.length, 6); }
+  return r.stars;
+}

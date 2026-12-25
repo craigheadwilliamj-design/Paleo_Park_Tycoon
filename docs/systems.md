@@ -87,6 +87,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Behavior is the same utility picker:** a pressing need sends them to the nearest service. Otherwise they head to the most appealing viewing spot they haven't used yet, and they leave when they're tired, broke or done.
 - **Watching:** a guest at a viewing spot gains fun from the exhibit as a whole: its animals' appeal and how happy they are. Where the animals stand doesn't matter.
 - **Money:** ticket at the gate, spending at shops. Shops just work: always stocked, with a cost per sale. No restocking. Litter becomes custodian jobs.
+- **Tastes and opinions:** each guest came for a kind of animal (big hunters, giants, little oddballs, gentle, water, crawly) and has more fun with it. Tapping one shows what they've seen, liked and gone without; the Guests board adds it up with reviews from people going home.
 - **Rating:** satisfaction on the way out feeds the park rating, and the rating feeds arrivals.
 - **Fear:** an escaped animal nearby makes guests run for the exit and drops the rating.
 - **Attractions:** buildings with a queue, a capacity, a ride time, a ticket price you set, an appeal that feeds guest fun, upkeep, and breakdowns that post mechanic jobs. Flat rides only for v2.0 (fossil dig pit, dino carousel, 4D theater, a drop ride...), unlocked on the Guests research track. Tour rides that pass the pens come later.

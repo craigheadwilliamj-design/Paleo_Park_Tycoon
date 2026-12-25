@@ -37,7 +37,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // space: tiles per animal. group: [min, max]. food: units a day of foodType. appeal: guest draw.
 // moves: "land", "swim" or "both". sea: lives in sea water (needs a sea exhibit). cruise: keeps swimming while it wanders instead of stopping at each spot.
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
-// active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
+// legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
 // stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs.
 // sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facings east and west, plus optionally
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
@@ -51,7 +51,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // None: a placeholder block.
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
 export const SPECIES = {
-  arth: { name: "Arthropleura", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
+  arth: { name: "Arthropleura", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
           body: [5, 1], group: [1, 6], foodType: "greens", food: 4, appeal: 4, price: 5000, moves: "land", color: "#5a3b2a",
           sprite: { name: "arthropleura", frame: [96, 32], frames: 8, anchor: [48, 28], cycle: 0.5,
                     idle: { frames: 12, s: 3.0 }, lie: { frames: 9, min: 4 }, rest: { frames: 8, s: 3.6 }, eat: { frames: 12, s: 2.4 },
@@ -73,7 +73,7 @@ export const SPECIES = {
                     idle: { frames: 8, s: 3.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 8, s: 4.4 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 8, s: 1.4 },
                     box: { east: [4, 21, 89, 50], west: [7, 21, 92, 50] } } },
-  anom: { name: "Anomalocaris", size: 1, active: "day", period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+  anom: { name: "Anomalocaris", legs: "many", size: 1, active: "day", period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], group: [1, 3], foodType: "fish", food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, cruise: true, color: "#c46a4a",
           sprite: { name: "anomalocaris", frame: [96, 40], frames: 8, anchor: [48, 39], scale: 0.5, cycle: 0.6,
                     idle: { frames: 8, s: 2.0 }, lie: { frames: 8, min: 4 }, rest: { frames: 8, s: 2.8 }, eat: { frames: 18, s: 1.8 },
@@ -301,3 +301,32 @@ export const TRAITS = {
 };
 export const NAMES = ("Ada Alma Amir Bea Bo Bruno Cleo Dev Dot Eli Emi Enzo Fern Finn Gus Hana Hugo Ida Ines Iris Ivo Jade Jonah June Kai Kit Leo Lena Lola Lou "
   + "Mabel Marco Maya Milo Mina Moss Nadia Nell Nico Noor Olive Omar Oscar Otis Pearl Pip Priya Quinn Rafa Remy Rosa Ruth Sam Sana Silas Sol Tess Theo Uma Vera Walt Wes Yuki Zara Zeke").split(" ");
+
+// What a guest came to see: species whose fields all fit (a range of numbers, or a list).
+export const TASTES = {
+  hunters: { name: "Big hunters", fits: { danger: [3, 5] } },
+  giants: { name: "Giants", fits: { size: [4, 5] } },
+  little: { name: "Little oddballs", fits: { size: [1, 2] } },
+  gentle: { name: "Gentle animals", fits: { danger: [1, 2] } },
+  water: { name: "Water animals", fits: { moves: ["swim", "both"] } },
+  crawly: { name: "Creepy crawlies", fits: { legs: ["many"] } },
+};
+// What can bug a guest. The first five are the needs buildings serve; far: there is one, out of reach. say: what they say of it.
+export const GRUMBLES = {
+  hunger: { text: "No snack stand.", far: "Can't reach the snacks.", icon: "meat", say: ["I'm starving and there's no food.", "Bring your own lunch."] },
+  bladder: { text: "No restroom.", far: "Can't reach a restroom.", icon: "toilet", say: ["Where are the restrooms?!", "Great animals. No restroom."] },
+  tired: { text: "Nowhere to sit.", far: "Can't reach a bench.", icon: "seat", say: ["My feet are killing me.", "Not a bench in sight."] },
+  litter: { text: "No bins.", far: "Can't reach a bin.", icon: "meh", say: ["I carried a wrapper all day.", "Not a bin in sight."] },
+  gift: { text: "No gift stand.", far: "Can't reach the gifts.", icon: "bag", say: ["I wanted a souvenir.", "Nothing to take home for the kids."] },
+  sad: { text: "Unhappy animals.", icon: "meh", say: ["Those poor animals.", "The animals looked miserable."] },
+  few: { text: "Not much to see.", icon: "meh", say: ["Is that all of it?", "I'd seen it all in no time."] },
+  price: { text: "Pricey tickets.", icon: "ticket", say: ["They want how much for this?", "Not worth the ticket."] },
+  loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
+};
+// Everything else they say. {a}: the animal they liked best.
+export const SAYS = {
+  loved: ["I could watch the {a} all day!", "The {a} was the best part.", "Worth it for the {a} alone.", "Did you SEE the {a}?!", "I'm telling everyone about the {a}."],
+  liked: ["The {a} was pretty neat.", "Never seen a {a} before.", "A nice day out."],
+  fine: ["It was all right.", "A nice walk, anyway."],
+  new: ["Just got here!", "Where should I go first?", "What's that smell?"],
+};

@@ -9,6 +9,7 @@ import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutP
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
+import { newOpinion, opinionNight } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
@@ -23,7 +24,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, hr: newHr(seed),
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed),
   };
 }
 
@@ -545,7 +546,7 @@ export class World {
     }
     for (const x of s.buildings) if (x.uses) x.uses = { today: 0, last: x.uses.today };
     s.litter = 0;   // swept up overnight until custodians exist
-    s.books.last = b; s.books.today = emptyBooks(); s.day++;
+    s.books.last = b; s.books.today = emptyBooks(); opinionNight(s); s.day++;
     freshFaces(s);
     this.changed();
     this.bus.emit("dayEnded", { day: s.day });

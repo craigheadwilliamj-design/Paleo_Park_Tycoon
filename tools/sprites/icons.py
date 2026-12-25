@@ -381,6 +381,50 @@ wwwww..ww.
 .syyY.....
 .ssY......
 kk........""",
+    "toilet": """
+bbb.......
+bbb.......
+bbb.......
+bbb.......
+bwwwwwwww.
+bwwwwwwwm.
+.wwwwwwm..
+..wwwmm...
+..wwwm....
+.wwwwmm...""",
+    "seat": """
+..........
+..........
+.nn....nn.
+.nnnnnnnn.
+.nnnnnnnn.
+.nNNNNNNn.
+nnnnnnnnnn
+NNNNNNNNNN
+.NN....NN.
+.NN....NN.""",
+    "bag": """
+..yy..yy..
+.y..yy..y.
+..yyyyyy..
+rrrryyrrrr
+rrrryyrrrR
+RRRRYYRRRR
+.rrryyrrR.
+.rrryyrrR.
+.rrryyrrR.
+.RRRYYRRR.""",
+    "sad": """
+..rrrrrr..
+.rrrrrrrr.
+rrrrrrrrrr
+rrkrrrrkrr
+rrkrrrrkrr
+rrrrrrrrrr
+rrrkkkkrrr
+rrkrrrrkrR
+.rrrrrrrR.
+..RRRRRR..""",
 }
 
 

@@ -11,3 +11,6 @@ export const personPx = () => PERSON_PX;
 const STAFF_ART = ["keeper", "keeperFull", "keeperPush", "mechanic", "guard"], FACES = 10;
 export const STAFF_SHEET = [648, STAFF_ART.length * FACES * 36];
 export const staffRow = (role, look = 0, pose = "") => Math.max(STAFF_ART.indexOf(role + pose), STAFF_ART.indexOf(role)) * FACES + look;
+// The row of art/people/guests.png a guest wears.
+export const GUEST_LOOKS = 40;
+export const guestLook = id => id * 7 % GUEST_LOOKS;

@@ -391,6 +391,22 @@ const mark = await page.evaluate(() => {
 });
 if (mark.join() !== "0,1,true,0") fails.push("damaged fence mark: " + mark);
 
+// Tap a guest for their page, tap the stars for what guests think, and thoughts over the crowd.
+const crowd = await page.evaluate(() => {
+  const { ui, world: w, cam } = window.__ppt, s = w.state, side = document.getElementById("side"), out = {}, speed = ui.speed; ui.speed = 0; ui.closePanel(); ui.setTool("select");
+  w.advance((420 - s.clock + 720) % 720); const m = s.guests.find(x => x.saw.length), c = ui.canvas, r = c.getBoundingClientRect(), k = cam.zoom / (window.devicePixelRatio || 1);
+  if (!m) return { none: true };
+  const was = [m.x, m.y]; [m.x, m.y] = [6.5, 6.5]; cam.x = -40; cam.y = -80;   // alone in the corner
+  const at = { clientX: r.left + (m.x * 16 - cam.x) * k, clientY: r.top + (m.y * 16 - 14 - cam.y) * k, pointerId: 1, bubbles: true };
+  c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at));
+  out.page = ui.guest === m.id && /Visit so far/.test(side.textContent) && side.querySelectorAll("[data-see]").length > 0; out.text = side.textContent.slice(0, 80);
+  side.querySelector("[data-see]").click(); out.sees = ui.selectedEx === m.saw[0].ex; [m.x, m.y] = was;
+  document.getElementById("h-stars").closest("button").click(); out.board = /Loved/.test(side.textContent) && /Yesterday/.test(side.textContent);
+  ui.closePanel(); ui.openGuest(m.id); s.guests = s.guests.filter(x => x !== m); ui.refresh(); out.goneHome = side.innerHTML === "";
+  const x = s.guests[0]; cam.x = x.x * 16 - 300; cam.y = x.y * 16 - 200; ui.refresh(); out.bubbles = document.querySelectorAll("#bubbles .sm").length; ui.speed = speed; return out;
+});
+if (!crowd.page || !crowd.sees || !crowd.board || !crowd.goneHome || !crowd.bubbles) fails.push("guests: " + JSON.stringify(crowd));
+
 // Day and night: the same view is darker at night, the lamps are found, and the bar shows the moon.
 const sky = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, { draw } = await import("./src/view/renderer.js"), { lampsOf } = await import("./src/view/light.js"), c = document.getElementById("view"), ctx = c.getContext("2d");

@@ -8,6 +8,7 @@ import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
+import { funOf, watched, grumble, settled, wentHome } from "./opinions.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
 // Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
@@ -42,7 +43,7 @@ function arrivals(state, derived, dt) {
     const spots = pathsBeside(state, ent);
     if (!spots.length) return;
     const gst = { id: state.nextId++, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], plan: "arrive", t: 0, fun: 0, hunger: range(state, 0, 40),
-                  bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], until: Math.min(state.clock + range(state, ...GUESTS.stay), minuteAt(HOURS.open[1]) - GUESTS.wrapUp), at: 0 };
+                  bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], saw: [], miss: [], until: Math.min(state.clock + range(state, ...GUESTS.stay), minuteAt(HOURS.open[1]) - GUESTS.wrapUp), at: 0 };
     placeAt(state.grid, gst, spots[Math.floor(rand(state) * spots.length)]);
     state.guests.push(gst);
     state.money += state.ticket; state.books.today.tickets += state.ticket;
@@ -57,12 +58,13 @@ function decide(state, derived, gst) {
     const stands = state.buildings.filter(b => BUILDINGS[b.type].serves === serves);
     const p = stands.length && route(g, here, stands.flatMap(b => pathsBeside(state, b)), "guest");
     if (p) { gst.path = p; gst.plan = "use"; gst.use = serves; gst.t = Object.values(BUILDINGS).find(d => d.serves === serves).stay ?? 4; return; }
+    grumble(state, gst, serves, stands.length > 0);
     if (serves === "gift") gst.gift = false;   // no stand to reach: stop wanting one
     if (serves === "litter") { gst.litter = 0; state.litter = (state.litter || 0) + 1; }   // no bin to reach: it goes on the path
   }
   if (open && state.clock < gst.until) {
     const options = state.exhibits.filter(e => !gst.seen.includes(e.id) && derived.ex.get(e.id)?.viewing.length && exhibitDraw(state, e.id) > 0)
-      .map(e => [e, exhibitDraw(state, e.id) * (0.6 + rand(state) * 0.8)]).sort((a, b) => b[1] - a[1]);
+      .map(e => [e, funOf(gst.id, animalsIn(state, e.id)) * (0.6 + rand(state) * 0.8)]).sort((a, b) => b[1] - a[1]);
     for (const [e] of options) {
       const p = route(g, here, derived.ex.get(e.id).viewing, "guest");
       if (p) { gst.path = p; gst.plan = "watch"; gst.at = e.id; gst.t = range(state, ...GUESTS.watchMin); return; }
@@ -90,10 +92,12 @@ export function guestTick(state, derived, bus, dt) {
     if (!walk(g, gst, SPEED.guest, dt)) continue;
     if ((gst.t -= dt) > 0) continue;
     if (gst.plan === "watch") {
-      gst.fun += exhibitDraw(state, gst.at); gst.seen.push(gst.at);
+      const here = animalsIn(state, gst.at);
+      gst.fun += funOf(gst.id, here); gst.seen.push(gst.at); watched(state, gst, gst.at, here);
     } else if (gst.plan === "use") {
       const def = Object.values(BUILDINGS).find(d => d.serves === gst.use), net = def.sale - def.cost;
       if (gst.use === "gift") gst.gift = false; else gst[gst.use] = 0;
+      settled(gst, gst.use);
       state.money += net; state.books.today.shops += net;
       const at = tileOf(g, gst), b = state.buildings.find(b => BUILDINGS[b.type] === def && pathsBeside(state, b).includes(at));
       if (b) b.uses.today++;
@@ -104,10 +108,9 @@ export function guestTick(state, derived, bus, dt) {
   for (const gst of gone) leave(state, gst);
 }
 
-// A guest going home rates the visit: fun had against what the ticket cost.
+// A guest going home rates the visit (opinions.js).
 function leave(state, gst) {
-  const worth = gst.fun / Math.max(10, state.ticket * 0.8);
-  const stars = gst.panic ? 0.5 : Math.max(0.5, Math.min(5, 1 + worth * 2.5 - (gst.hunger > 80 ? 0.5 : 0) - (gst.bladder > 80 ? 0.5 : 0) - (gst.tired > 80 ? 0.5 : 0) - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
+  const stars = wentHome(state, gst);
   state.rating = state.rating * 0.97 + stars * 0.03;
   state.books.today.visitors++;
   state.guests = state.guests.filter(x => x !== gst);
