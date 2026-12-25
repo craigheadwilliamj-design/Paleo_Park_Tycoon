@@ -219,6 +219,98 @@ def stand(kind, name):
     for suffix, q in (("", f), ("-back", b), ("-side", s)): q.im.save(os.path.join(DIR, "buildings", name + suffix + ".png"))
 
 
+# ---------- exhibit props and animal crates ----------
+FEED = {"greens": ([".....l..l...", "..l.lL.Ll...", ".lLllLlLgLl.", ".gLlLgLllLgl", "lLgLlLlgLlLg", "lgLlLlgLlLll"], {"l": hx("#5f9a44"), "L": hx("#8cc460"), "g": hx("#3d6e34")}),
+        "meat": (["......ww....", "...rrrwrr...", "..rRRrrRPr..", ".rRPRrRPRRrw", "rRRRrrrRRrww", "rrRrrRRrrRrr"], {"r": hx("#8e2f2c"), "R": hx("#c4504a"), "P": hx("#e8968a"), "w": hx("#fff0d8")}),
+        "fish": ([".s....s.....", ".ssS..ss.s..", "..sSWsSSss..", ".sSSoSSWSSs.", "sSWSSsSSoWSs", "ssSSssSWSssS"], {"s": hx("#4a6f8a"), "S": hx("#7fa8c0"), "W": hx("#d4e6ea"), "o": hx("#1c2830")}),
+        "bugs": (["....b...b...", "...bGb.bBb..", ".bbBb.bGbb..", ".bGBbbBBbGb.", "bBbbGBbbBBbb", "bbGBbbGBbbGb"], {"b": hx("#27243a"), "B": hx("#4c4a78"), "G": hx("#7f9fd0")})}
+
+
+def feeders():
+    """A plank trough on stone feet, 16 x 18 a frame: empty, then half and full of each food (greens, meat, fish, bugs)."""
+    sheet = Image.new("RGBA", (16 * 9, 18))
+    for n in range(9):
+        a = Art(Image.new("RGBA", (16, 18)))
+        for x0 in (1, 11): a.box(x0, 13, x0 + 3, 17, STONE[2]); a.put(x0 + 1, 14, STONE[4]); a.put(x0 + 2, 14, STONE[4])
+        a.box(0, 5, 15, 15, WOOD[2])
+        for x in range(1, 15): a.put(x, 6, WOOD[3]); a.put(x, 9, OL); a.put(x, 10, WOOD[3]); a.put(x, 12, WOOD[1]); a.put(x, 14, WOOD[1])
+        for y in (7, 8):
+            for x in range(2, 14): a.put(x, y, DARK if y == 7 else (74, 48, 32))
+        for x in (3, 12):      # iron straps
+            for y in range(10, 15): a.put(x, y, IRON)
+        if n:
+            rows, key = list(FEED.values())[(n - 1) // 2]
+            a.rows(rows if n % 2 == 0 else rows[4:], 2, 3 if n % 2 == 0 else 7, key)
+        sheet.paste(a.im, (16 * n, 0))
+    sheet.save(os.path.join(DIR, "buildings", "feeder.png"))
+
+
+def logs():
+    """A fallen hollow log to scratch and nose at: lying across the tile, and end on. 16 x 14 and 16 x 18."""
+    BARK = [hx(c) for c in ("#3e2a1c", "#5a3e28", "#76543a", "#93704e")]; CUT = [hx(c) for c in ("#a8804c", "#d0a86c", "#ecd09a")]
+    a = Art(Image.new("RGBA", (16, 14)))
+    for y in range(3, 14):
+        for x in range(2, 16):
+            if x == 15 and y in (3, 13): continue
+            e = y in (3, 13) or x == 15
+            a.put(x, y, OL if e else BARK[3 if y < 6 else 2 if y < 9 else 1 if y < 12 else 0])
+    for x, y in ((8, 7), (9, 7), (12, 8), (13, 8), (9, 11), (10, 11), (13, 11)): a.put(x, y, BARK[0])
+    for x in (9, 11, 13):      # claw marks
+        for k in range(3): a.put(x + (k == 2), 8 + k, CUT[1])
+    def end(cx, cy, rx, ry):      # the cut face: dark rim, pale wood, hollow heart
+        d = lambda x, y: ((x - cx) / (rx + .4)) ** 2 + ((y - cy) / (ry + .4)) ** 2
+        for y in range(cy - ry, cy + ry + 1):
+            for x in range(cx - rx, cx + rx + 1):
+                if d(x, y) > 1: continue
+                rim = any(d(x + i, y + j) > 1 for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                a.put(x, y, OL if rim else DARK if d(x, y) < .26 else CUT[2] if y < cy and d(x, y) > .4 else CUT[1] if d(x, y) > .4 else CUT[0])
+    end(3, 8, 3, 5)
+    a.rows([".gGg...gG.", "gGgGg.gGgg", ".g..g..g.."], 5, 2, {"g": LEAF[0], "G": LEAF[1]})
+    a.im.save(os.path.join(DIR, "buildings", "log.png"))
+    a = Art(Image.new("RGBA", (16, 18)))
+    for y in range(0, 12):
+        for x in range(2, 14):
+            if y == 0 and x in (2, 13): continue
+            a.put(x, y, OL if x in (2, 13) or y == 0 else BARK[2 if x < 5 else 3 if x < 9 else 2 if x < 11 else 1])
+    for x, y in ((5, 3), (5, 4), (9, 2), (9, 3), (11, 5), (7, 5)): a.put(x, y, BARK[0])
+    end(8, 12, 6, 5)
+    a.rows(["gG...", "GgG..", ".gGg.", "..g.."], 3, 1, {"g": LEAF[0], "G": LEAF[1]})
+    a.im.save(os.path.join(DIR, "buildings", "log-side.png"))
+
+
+CRATES = ((12, 12), (16, 15), (22, 20))      # width and height for tiny and small, medium, large and huge animals
+
+
+def crates():
+    """Transport crates in a sheet of 24 x 24 cells, standing on the bottom edge: slatted timber in steel corners, and below
+    it the glass tanks for swimmers. Columns are the three sizes."""
+    sheet = Image.new("RGBA", (72, 48)); T = [hx(c) for c in ("#1f4a50", "#2f666a", "#458486", "#64a09c")]
+    for row in (0, 1):
+        for i, (w, h) in enumerate(CRATES):
+            a = Art(Image.new("RGBA", (24, 24))); x0 = 12 - w // 2; x1 = x0 + w - 1; y0 = 24 - h; lid = 3 + i
+            a.box(x0, y0, x1, 23, WOOD[2])
+            for y in range(y0 + 1, y0 + lid):      # the lid from above
+                for x in range(x0 + 1, x1): a.put(x, y, WOOD[3] if y < y0 + lid - 1 else WOOD[1])
+            for x in range(x0 + 1, x1): a.put(x, y0 + lid, OL)
+            for y in range(y0 + lid + 1, 23):
+                k = (y - y0 - lid - 1) % 3
+                for x in range(x0 + 1, x1):
+                    if row == 0: a.put(x, y, DARK if k == 2 and y < 22 else PLANK[3 if k == 0 else 2])
+                    else: a.put(x, y, hx("#bfe6e4") if y == y0 + lid + 1 else hx("#8fd0dc") if (x + y) % 9 == 0 else hx("#4f9ab0") if y < 19 else hx("#3a7f98"))
+            for x in (x0, x1 - 1):      # steel corner posts
+                for y in range(y0 + lid + 1, 23): a.put(x, y, OL if x == x0 else IRON); a.put(x + 1, y, IRON if x == x0 else OL)
+            if row == 0:                # a facility label
+                lw, lh = ((4, 3), (6, 4), (8, 5))[i]; lx, ly = 12 - lw // 2, y0 + lid + 2 + i // 2
+                for y in range(ly, ly + lh):
+                    for x in range(lx, lx + lw): a.put(x, y, T[2] if y == ly else CREAM[3])
+                for x in range(lx + 1, lx + lw - 1): a.put(x, ly + 2, OL)
+            else:
+                for x in range(x0 + 1, x1): a.put(x, 22, IRON)
+                if i: a.put(x0 + 4, y0 + lid + 5, CREAM[3]); a.put(x0 + 5, y0 + lid + 7, hx("#d4f2f4"))
+            sheet.paste(a.im, (24 * i, 24 * row))
+    sheet.save(os.path.join(DIR, "buildings", "crates.png"))
+
+
 def bins():
     """A plank barrel on a stone foot under a shingled lid; the back and sides have no slot. 16 x 23."""
     for name, front in (("bin", True), ("bin-plain", False)):
@@ -323,5 +415,5 @@ def entrance():
 
 
 if __name__ == "__main__":
-    shed(); entrance(); bins()
+    shed(); entrance(); bins(); feeders(); logs(); crates()
     for k in PAINT: stand(k, k)

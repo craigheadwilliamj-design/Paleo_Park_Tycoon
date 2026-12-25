@@ -50,7 +50,7 @@ Recent merges set the context for what's fresh and most likely to need follow-up
 - ✅ 2026-12-24: people art and building sizes, approved by the user, merged into `main` and published. People: the natural style (slim, dark outline), 40 guests, keeper (with and without a feed pail), mechanic and guard, 8-frame walk (`tools/sprites/people.py`, `art/people/`). Buildings: stands and food shed 4 x 4, labs 7 x 5, entrance 5 x 2, taller restroom doors, `SAVE_VERSION` 5 with a conversion for old saves (`growBuildings`). Still placeholder blocks: labs, feeder, log, crates. No sitting pose for the bench yet.
 - ✅ 2026-12-25: entrance gate, food shed, snack stand, gift stand and restroom (`tools/sprites/buildings.py`), approved by the user, merged into `main` and published. New hires walk in through the gate and wait clear of it (`walkIn`, staff.js).
 - ✅ 2026-12-25: trash bin and the three labs (`tools/sprites/labs.py`: Research greenhouse, Time Travel control center, Genetics clean lab, all sides), approved by the user, merged into `main` and published. The user wants modern naturalist architecture with a dash of official facility sterility, nothing kooky.
-- In progress: art for the feeder, enrichment log and animal crates (the last placeholder blocks). After that: plants, then ground, paths and water.
+- On the working branch, not merged or published: feeder (shows its food and how full it is), enrichment log, crates and swimmers' tanks, shown to the user, awaiting a yes. After that: plants, then ground, paths and water.
 
 ## Next steps (as documented)
 No prioritized task list is written down. What the docs point to:

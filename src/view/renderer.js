@@ -1,8 +1,8 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
 import { TILE, displayPx, personPx } from "./display.js";
-import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE } from "../sim/config.js";
-import { FENCES, BIOMES, BUILDINGS, SPECIES, PARK_GROUND, PARK_WATER } from "../sim/data.js";
+import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
+import { FENCES, BIOMES, BUILDINGS, SPECIES, FOOD_TYPES, PARK_GROUND, PARK_WATER } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
@@ -112,13 +112,16 @@ export function draw(ctx, world, cam, ui) {
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c } of walkers) {
-    if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot); continue; }
+    if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
-    else if (k === "c") { drawCrate(ctx, fx - T * 0.4, fy - T * 0.55, T * 0.8, z); if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - T * 0.5, fy - T * 0.65, T, T); } }
-    else if (m.carry && m.carry.crate) { drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeper); drawCrate(ctx, fx - T * 0.3, fy - personPx() * z - T * 0.5, T * 0.6, z); }
+    else if (k === "c") {
+      const [w, h] = drawCrate(ctx, SPECIES[m.sp], fx, fy + T * 0.25, z);
+      if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
+    }
+    else if (m.carry && m.carry.crate) { drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeper); drawCrate(ctx, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy - (personPx() - 3) * z, z, true); }
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW[m.carry ? m.role + "Full" : m.role] ?? STAFF_ROW[m.role]);
     else drawPerson(ctx, m, fx, fy, z, "guests", m.id * 7 % GUEST_LOOKS, watchDir(state, derived, m));
   }
@@ -129,7 +132,7 @@ export function draw(ctx, world, cam, ui) {
   if (ui.ghost && ui.ghost.crate) {   // moving an animal: a see-through crate on the tile
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
-    ctx.save(); ctx.globalAlpha = 0.6; drawCrate(ctx, px + T * 0.1, py + T * 0.05, T * 0.8, z); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.6; drawCrate(ctx, SPECIES[state.animals.find(a => a.id === gh.crate).sp], px + T / 2, py + T * 0.75, z); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
   } else if (ui.ghost) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);
@@ -188,27 +191,37 @@ function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
   if (flags & F_CHUTE) for (const k of [0, 1]) part(im, down ? 37 : backs[k] ? 36 : 35, row, k);
 }
 
-// Placeholder crate: a wooden box seen from the front and above, size px wide, top left at px, py.
-function drawCrate(ctx, px, py, size, z) {
-  const top = Math.round(size * 0.3), u = Math.max(1, Math.round(size / 10));
-  ctx.fillStyle = "#00000033"; ctx.fillRect(px - u, py + size - u, size + 2 * u, 2 * u);   // shadow
-  ctx.fillStyle = "#c8995a"; ctx.fillRect(px, py, size, top);                               // lid
-  ctx.fillStyle = "#9c6e3a"; ctx.fillRect(px, py + top, size, size - top);                  // front
-  ctx.fillStyle = "#6e4a24";
-  ctx.fillRect(px, py + top, size, u); ctx.fillRect(px, py + size - u, size, u);            // slats
-  ctx.fillRect(px, py + top, u, size - top); ctx.fillRect(px + size - u, py + top, u, size - top);
-  ctx.save(); ctx.beginPath(); ctx.rect(px, py + top, size, size - top); ctx.clip();       // cross brace
-  ctx.strokeStyle = "#6e4a24"; ctx.lineWidth = u; ctx.beginPath(); ctx.moveTo(px, py + top); ctx.lineTo(px + size, py + size); ctx.stroke(); ctx.restore();
+// An animal's crate, standing on fx, fy: timber, or a glass tank for one that lives in water, in three sizes by its size
+// class. Returns its width and height on screen.
+const CRATE = { cell: 24, sizes: [[12, 12], [16, 15], [22, 20]] };
+function drawCrate(ctx, spec, fx, fy, z, held) {
+  const n = spec.size <= 2 ? 0 : spec.size === 3 ? 1 : 2, [w, h] = CRATE.sizes[n], c = CRATE.cell, im = spriteImg("art/buildings/crates.png");
+  if (!held) { ctx.fillStyle = "#00000033"; ctx.fillRect(Math.round(fx - (w / 2 + 1) * z), Math.round(fy - z), Math.round((w + 2) * z), Math.round(2 * z)); }
+  if (im) ctx.drawImage(im, n * c, spec.water > 0.5 ? c : 0, c, c, Math.round(fx - c / 2 * z), Math.round(fy - c * z), Math.round(c * z), Math.round(c * z));
+  else { ctx.fillStyle = "#9c6e3a"; ctx.fillRect(fx - w / 2 * z, fy - h * z, w * z, h * z); }
+  return [w * z, h * z];
+}
+
+// Which picture of the feeder strip to show: 0 empty, then half and full of the food its exhibit has most of.
+function feederFrame(state, derived, b) {
+  const id = derived.exOf[b.y * state.grid.w + b.x], e = state.exhibits.find(q => q.id === id), t = derived.ex.get(id);
+  if (!e || !t) return 0;
+  const have = FOOD_TYPES.map(k => e.food[k] || 0), most = Math.max(...have);
+  return most < 1 ? 0 : 1 + have.indexOf(most) * 2 + (most > t.feeders.length * FOOD.feederCap * 0.5 ? 1 : 0);
 }
 
 // Building sprites share the footprint width and sit on its bottom edge; other buildings keep placeholders.
 // Buildings select their front, back or shared side sprite by rot (grid.js); east mirrors the west side.
 // Missing directions keep the placeholder. It marks its front: a door in the wall facing the camera, a door on
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
-function drawBuilding(ctx, def, px, py, T, z, rot = 0) {
+function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
   const path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;
   const im = path && spriteImg(path);
+  if (im && def.frames) {
+    const sw = im.naturalWidth / def.frames, height = Math.round(w * im.naturalHeight / sw);
+    ctx.drawImage(im, frame * sw, 0, sw, im.naturalHeight, px, py + h - height, w, height); return;
+  }
   if (im) {
     if (def.sideFill && rot & 1) {   // a long side view (the bench): scaled to the footprint's length, centred across it
       const sh = h, sw = Math.round(sh * im.naturalWidth / im.naturalHeight), dx = px + Math.round((w - sw) / 2);
