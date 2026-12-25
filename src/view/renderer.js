@@ -2,9 +2,9 @@
 // Approved sprites replace placeholders as artwork becomes available.
 import { TILE, displayPx, personPx } from "./display.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
-import { hash } from "../sim/decor.js";
+import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
-import { FENCES, BUILDINGS, SPECIES, FOOD_TYPES } from "../sim/data.js";
+import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
@@ -77,11 +77,18 @@ export function draw(ctx, world, cam, ui) {
   // its keeper. A building sorts from its back edge: guests on a bench or at a counter stay in front of it.
   // The building being moved draws only as the ghost.
   const movingId = ui.ghost && ui.ghost.id;
+  const stands = [];   // water plants (clutter with its own sprite), a little past the view because they're bigger than a tile
+  for (let y = y0; y < Math.min(g.h, y1 + 4); y++) for (let x = Math.max(0, x0 - 2); x < Math.min(g.w, x1 + 2); x++) {
+    const own = placedDecor(g, y * g.w + x), d = own && DECOR[own.type];
+    if (!d || !d.sprites) continue;
+    if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z, false); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
+  }
   const walkers = [
-    ...walls, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + 0.9 }, b } : { k: "b", m: b }),
+    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + 0.9 }, b } : { k: "b", m: b }),
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
-  for (const { k, m, ty, art, c, b } of walkers) {
+  for (const { k, m, ty, art, c, b, own } of walkers) {
+    if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z, !g.water[b.y * g.w + b.x]); ctx.globalAlpha = 1; continue; }
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
@@ -108,7 +115,7 @@ export function draw(ctx, world, cam, ui) {
   } else if (ui.ghost && ui.ghost.decor) {   // clutter
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
-    ctx.save(); ctx.globalAlpha = 0.7; drawDecor(ctx, gh.decor, gh.look, px, py, z); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.7; (DECOR[gh.decor].sprites ? drawStand(ctx, gh.decor, gh.look, px, py, T, z, false) : drawDecor(ctx, gh.decor, gh.look, px, py, z)); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
   } else if (ui.ghost) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);
@@ -226,8 +233,8 @@ function feederFrame(state, derived, b) {
 
 // How solid a plant draws: it fades while an animal is behind it, or the spot a tool is over, so neither gets lost. Eases over a few frames.
 const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
-function plantFade(state, ui, b) {
-  const def = BUILDINGS[b.type], im = spriteImg(def.sprite); if (!im) return 1;
+function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
+  const im = spriteImg(def.sprite); if (!im) return 1;
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
   const behind = (x, y) => Math.abs(x - cx) < w && y < b.y + 0.9 && y > top + 0.4;
   const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
@@ -236,13 +243,26 @@ function plantFade(state, ui, b) {
   fades.set(b, next); return next;
 }
 // A plant at its own size, its middle over its footprint's and its foot just above the bottom edge, with a patch of shade under it. Odd turns flip it.
-function drawPlant(ctx, def, px, py, T, z, rot = 0) {
+function drawPlant(ctx, def, px, py, T, z, rot = 0, shade = true) {
   const im = spriteImg(def.sprite), fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T - 2 * z);
   if (!im) { ctx.fillStyle = def.color; ctx.fillRect(px, py, def.w * T, def.h * T); return; }
   const w = im.naturalWidth * z, h = im.naturalHeight * z, half = Math.max(w * 0.27, def.w * T * 0.48);
   ctx.fillStyle = "#00000033";
-  for (let r = -3; r < 3; r++) { const s = Math.round(half * Math.sqrt(1 - ((r + 0.5) / 3) ** 2)); ctx.fillRect(fx - s, Math.round(fy + (r - 1) * z), 2 * s, Math.round(fy + r * z) - Math.round(fy + (r - 1) * z)); }
+  if (shade) for (let r = -3; r < 3; r++) { const s = Math.round(half * Math.sqrt(1 - ((r + 0.5) / 3) ** 2)); ctx.fillRect(fx - s, Math.round(fy + (r - 1) * z), 2 * s, Math.round(fy + r * z) - Math.round(fy + (r - 1) * z)); }
   ctx.save(); ctx.translate(fx, fy - h); if (rot & 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
+}
+
+// Water plants: clutter with its own sprite, drawn like a plant one tile wide. A flat one lies centred on its tile.
+const standDefs = new Map(), spots = new Map();
+function standDef(type, look) {
+  const d = DECOR[type], k = type + look, n = d.sprites.length;
+  if (!standDefs.has(k)) standDefs.set(k, { sprite: d.sprites[look % n], color: d.color, w: 1, h: 1, flip: look >= n ? 1 : 0 });
+  return standDefs.get(k);
+}
+const standAt = (x, y) => { const k = x + "," + y; if (!spots.has(k)) spots.set(k, { x, y }); return spots.get(k); };   // the same object every frame, for plantFade
+function drawStand(ctx, type, look, px, py, T, z, shade) {
+  const def = standDef(type, look), im = DECOR[type].flat && spriteImg(def.sprite);
+  drawPlant(ctx, def, px, py + (im ? Math.round((im.naturalHeight - TILE) / 2 + 2) * z : 0), T, z, def.flip, shade);
 }
 
 // Building sprites share the footprint width and sit on its bottom edge; other buildings keep placeholders.

@@ -75,7 +75,7 @@ function paint(m, world) {
   if (details.ready) for (let i = 0; i < g.struct.length; i++) {
     if (g.struct[i] || g.water[i]) continue;
     const X = (i % g.w) * TILE, Y = ((i / g.w) | 0) * TILE, own = placedDecor(g, i);
-    if (own) { drawDecor(ctx, own.type, own.look, X, Y, 1); continue; }
+    if (own) { if (DECOR[own.type].from) drawDecor(ctx, own.type, own.look, X, Y, 1); continue; }   // the rest stand up (renderer.js)
     const look = wildDecor(g, exOf, i);
     if (look >= 0) drawDetail(ctx, kindOf.get(exOf[i]) || 0, look, X, Y, 1);
   }

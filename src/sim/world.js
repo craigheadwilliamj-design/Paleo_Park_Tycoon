@@ -4,7 +4,7 @@ import { MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, S_PATH, S_STAFF, S_BUILDI
          F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, STAFF, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS } from "./data.js";
 import { fitProblem } from "./habitat.js";
-import { CLEARED, decorCode, placedDecor, wildDecor } from "./decor.js";
+import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
 import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, scoutCost,
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, frontTiles, autoRot } from "./grid.js";
@@ -40,8 +40,9 @@ export class World {
 
   // ---- after any grid change ----
   changed() {
-    const g = this.state.grid;   // building or digging on clutter takes it away for good
-    for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && (g.struct[i] || g.water[i])) g.decor[i] = 0;
+    const g = this.state.grid;   // clutter goes for good where it can't be any more: built on, dug up, drained
+    const fits = i => { const own = placedDecor(g, i); return own ? !decorSpot(g, own.type, i) : !g.struct[i] && !g.water[i]; };
+    for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && !fits(i)) g.decor[i] = 0;
     rebuildExhibits(this.state, this.derived);
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
@@ -102,14 +103,15 @@ export class World {
   }
 
   // What bulldozing these tiles would take, and what it gives back. Read only, so the view can show it first.
-  // A single tile on a gate or chute takes just that, and leaves the fence; otherwise everything on the tiles goes,
+  // A single tile on a gate, chute or water plant takes just that, and leaves the fence or water; otherwise everything on the tiles goes,
   // whole buildings included. ask is set when it needs a yes first: a pen with animals would open, or a building asks.
   bulldozePlan(tiles) {
     const g = this.state.grid, plan = { clear: [], flags: [], water: [], decor: [], blds: [], refund: 0, ask: "", why: "" };
     const blds = new Set();
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
-      const i = idx(g, x, y), s = g.struct[i], fl = g.flags[i] & (F_GATE | F_CHUTE);
+      const i = idx(g, x, y), s = g.struct[i], own = placedDecor(g, i), fl = g.flags[i] & (F_GATE | F_CHUTE);
+      if (own) { plan.decor.push(i); plan.refund += decorPrice(own.type); if (tiles.length === 1) continue; }   // one tap leaves the water under it
       if (s === S_BUILDING) {
         const b = this.state.buildings.find(b => b.id === g.bld[i]);
         if (b && BUILDINGS[b.type].fixed) plan.why = "Can't remove that."; else if (b) blds.add(b);
@@ -118,7 +120,6 @@ export class World {
       else if (s === S_PATH) { plan.clear.push(i); plan.refund += PRICE.path; }
       else if (s === S_STAFF) { plan.clear.push(i); plan.refund += PRICE.staffpath; }
       else if (g.water[i]) { plan.water.push(i); plan.refund += PRICE.water; }
-      else if (placedDecor(g, i)) { plan.decor.push(i); plan.refund += PRICE.decor; }
       else if (wildDecor(g, this.derived.exOf, i) >= 0) plan.decor.push(i);   // grew there by itself: nothing back
     }
     plan.blds = [...blds];
@@ -131,7 +132,7 @@ export class World {
   }
   // Every tile a plan takes, for the view to mark.
   planTiles(plan) {
-    const g = this.state.grid, out = [...plan.clear, ...plan.flags, ...plan.water, ...plan.decor];
+    const g = this.state.grid, out = [...plan.clear, ...plan.flags, ...plan.water, ...plan.decor.filter(i => !plan.water.includes(i))];
     for (const b of plan.blds) out.push(...bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot));
     return out.map(i => xy(g, i));
   }
@@ -171,7 +172,7 @@ export class World {
   decorate(type, x, y, look = 0) {
     const why = this.decorProblem(type, x, y, look), g = this.state.grid;
     if (why) return why;
-    if (!this.spend(PRICE.decor, "build")) return "Not enough money.";
+    if (!this.spend(decorPrice(type), "build")) return "Not enough money.";
     g.decor[idx(g, x, y)] = decorCode(type, look);
     this.bus.emit("tilesChanged");
     return "";
@@ -182,10 +183,10 @@ export class World {
     if (!Object.hasOwn(DECOR, type) || !(look in DECOR[type].looks)) return "No such clutter.";
     if (!inside(g, x, y)) return "Off the map.";
     const i = idx(g, x, y);
-    if (g.struct[i]) return "Something is in the way.";
-    if (g.water[i]) return "Not on water.";
+    const why = decorSpot(g, type, i);
+    if (why) return why;
     if (g.decor[i] === decorCode(type, look)) return "Already there.";
-    return afford(this.state, PRICE.decor) ? "" : "Not enough money.";
+    return afford(this.state, decorPrice(type)) ? "" : "Not enough money.";
   }
 
   // rot: which way it faces (grid.js FACING); left out, it faces a path beside it (autoRot).

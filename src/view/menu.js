@@ -38,7 +38,7 @@ const ICON = {
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: f => wall(f, [10, 10]),
   building: b => b.frames ? box(crop(b.sprite, 16 * b.frames, 18, 32, 0, 16, 18, 4, 2, 32)) : `<image href="${b.sprite}" width="24" height="24"/>`,
-  decor: d => box(crop("art/ground/details.png", 384, 320, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
+  decor: d => d.sprites ? ICON.building({ sprite: d.sprites[0] }) : box(crop("art/ground/details.png", 384, 320, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
   // the four categories
   build: '<path d="M3 11l9-7 9 7M5 10v10h14V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6" fill="currentColor"/>',
   land: '<g transform="translate(12 12) rotate(40) scale(1.2) translate(-12 -12)"><path d="M9 1.5h6v3.5H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 5h2v9h-2z" fill="currentColor"/><path d="M7.5 13.5h9v4.5c0 2.5-2 4-4.5 5-2.5-1-4.5-2.5-4.5-5z" fill="currentColor"/></g>',
@@ -56,7 +56,7 @@ const fenceTools = () => Object.entries(FENCES).map(([id, f]) => ({ tool: `fence
 const buildingTools = group => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed)
   .map(([id, b]) => ({ tool: `place:${id}`, label: b.name, cost: b.price, icon: ICON.building(b), tip: b.tip }));
 const decorTools = group => Object.entries(DECOR).filter(([, d]) => d.menu === group)
-  .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: PRICE.decor, icon: ICON.decor(d), tip: "Looks only. Goes on bare ground, in a pen or out." }));
+  .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: d.price ?? PRICE.decor, icon: ICON.decor(d), tip: d.tip || "Looks only. Goes on bare ground, in a pen or out." }));
 const asList = (label, list, icon) => ({ label, list, icon: icon || list[0].icon });
 const GROUPS = [["guest", "Guest"], ["staff", "Staff"], ["science", "Science"]];
 // Steps by id, for the "Research: ..." tooltip on a locked tool.
@@ -65,7 +65,7 @@ const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.i
 function categories() {
   return [
     { id: "build", label: "Buildings", items: GROUPS.map(([g, label]) => buildingTools(g).length && asList(label, buildingTools(g))).filter(Boolean) },
-    { id: "land", label: "Landscaping", items: [asList("Prehistoric Plants", buildingTools("plants")), asList("Modern Plants", buildingTools("modern")), asList("Grasses", decorTools("grass")), asList("Ferns & Leaves", decorTools("leaves")), asList("Rocks & Sticks", decorTools("rocks")), asList("Water", [
+    { id: "land", label: "Landscaping", items: [asList("Prehistoric Plants", buildingTools("plants")), asList("Modern Plants", buildingTools("modern")), asList("Water Plants", decorTools("water")), asList("Grasses", decorTools("grass")), asList("Ferns & Leaves", decorTools("leaves")), asList("Rocks & Sticks", decorTools("rocks")), asList("Water", [
       { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: "/tile", icon: ICON.shallow, tip: "Animals wade and drink." },
       { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: "/tile", icon: ICON.deep, tip: "Swimmers only. Staff can't cross it." },
     ])] },
