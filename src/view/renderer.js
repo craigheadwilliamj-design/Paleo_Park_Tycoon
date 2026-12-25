@@ -112,7 +112,7 @@ export function draw(ctx, world, cam, ui) {
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c, b } of walkers) {
-    if (k === "p") { drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); continue; }
+    if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
@@ -229,6 +229,17 @@ function feederFrame(state, derived, b) {
   return most < 1 ? 0 : 1 + have.indexOf(most) * 2 + (most > t.feeders.length * FOOD.feederCap * 0.5 ? 1 : 0);
 }
 
+// How solid a plant draws: it fades while an animal is behind it, or the spot a tool is over, so neither gets lost. Eases over a few frames.
+const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
+function plantFade(state, ui, b) {
+  const def = BUILDINGS[b.type], im = spriteImg(def.sprite); if (!im) return 1;
+  const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
+  const behind = (x, y) => Math.abs(x - cx) < w && y < b.y + 0.9 && y > top + 0.4;
+  const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
+  const want = tool || state.animals.some(a => !a.carried && behind(a.x, a.y)) ? FADE.to : 1, now = fades.get(b) ?? want;
+  const next = now < want ? Math.min(want, now + FADE.step) : Math.max(want, now - FADE.step);
+  fades.set(b, next); return next;
+}
 // A plant at its own size, its middle over its footprint's and its foot just above the bottom edge, with a patch of shade under it. Odd turns flip it.
 function drawPlant(ctx, def, px, py, T, z, rot = 0) {
   const im = spriteImg(def.sprite), fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T - 2 * z);
