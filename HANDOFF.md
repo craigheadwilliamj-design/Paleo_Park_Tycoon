@@ -65,7 +65,7 @@ The user asked for it ahead of the beta list, approved every GIF ("Storm looks a
 
 ## In progress: the animals' lives
 The user wants the animals to have lives and experiences, and to "start small".
-- Names and traits: built on `claude/quirky-gates-egutsc`, not merged or published. Every animal has an editable name (pencil on its page; "Lystrosaurus 1" and so on by default, as the user asked) and one or two of eight traits. How it works: `docs/architecture.md` "Animals" (`quirks.js`). ❓ The list of traits and their strengths are guesses the user hasn't commented on.
+- Names and traits: merged and in the preview. Every animal has an editable name (pencil on its page; "Lystrosaurus 1" and so on by default, as the user asked) and one or two of eight traits. How it works: `docs/architecture.md` "Animals" (`quirks.js`). ❓ The list of traits and their strengths are guesses the user hasn't commented on.
 - Offered, not answered: herds, pairs and reactions to a death; reacting to keepers, storms and crowds; a short life story on the page.
 
 ## The user's taste
