@@ -1,7 +1,7 @@
 // Saving: the state as JSON, typed-array grid layers as base64. Derived data is rebuilt on load.
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { SAVE_VERSION } from "./config.js";
-import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, idx } from "./grid.js";
+import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
 import { crateBeside } from "./animals.js";
 import { FENCES, FENCE_IDS, BUILDINGS } from "./data.js";
@@ -70,9 +70,36 @@ export function migrate(s) {
     for (const i of bldTiles(s.grid, b.x, b.y, BUILDINGS.bench, b.rot || 0)) if (s.grid.struct[i] === 0 && !s.grid.water[i]) { s.grid.struct[i] = S_BUILDING; s.grid.bld[i] = b.id; }
   }
   if (s.version < 5) growBuildings(s);
+  if (s.version < 6) growLogs(s);
   for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map
   s.version = SAVE_VERSION;
   return s;
+}
+
+// v5 -> v6: the enrichment log is two tiles long. Each grows onto a free tile beside it in the same exhibit, lying the way
+// it did if it can, or moves to the nearest free pair there; one with no room is paid back.
+function growLogs(s) {
+  const g = s.grid, derived = {}, def = BUILDINGS.log, lost = [];
+  rebuildExhibits(s, derived);
+  const busy = new Set([...s.animals, ...s.staff].filter(m => !m.carried).map(m => idx(g, Math.floor(m.x), Math.floor(m.y))));
+  const byGate = i => neighbours(g, i).some(j => g.flags[j]);
+  for (const b of s.buildings) {
+    if (b.type !== "log") continue;
+    const own = idx(g, b.x, b.y), ex = derived.exOf[own], turn = (b.rot || 0) & 1; let best = null;
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) for (const rot of [turn, 1 - turn]) {
+      const [w, h] = bldSize(def, rot); if (x + w > g.w || y + h > g.h) continue;
+      const tiles = bldTiles(g, x, y, def, rot);
+      if (!tiles.every(i => i === own || derived.exOf[i] === ex && !g.struct[i] && !g.water[i] && !busy.has(i) && !byGate(i))) continue;
+      const far = (tiles.includes(own) ? 0 : 10 + Math.hypot(x - b.x, y - b.y)) + (rot === turn ? 0 : 1);
+      if (!best || far < best.far) best = { x, y, rot, tiles, far };
+    }
+    g.struct[own] = 0; g.bld[own] = 0;
+    if (!best) { s.money += def.price; lost.push(b); s.bell.unshift({ text: `No room for the bigger ${def.name}. Refunded.`, day: s.day, clock: s.clock, urgent: true }); continue; }
+    b.x = best.x; b.y = best.y; b.rot = best.rot;
+    for (const i of best.tiles) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
+  }
+  s.buildings = s.buildings.filter(b => !lost.includes(b));
+  for (const a of s.animals) if (!a.crated) { a.path = []; a.act = "idle"; a.t = 0; }   // old routes may run through it
 }
 
 // v4 -> v5: buildings grew to fit the people. Each goes to the nearest spot its new size fits, facing the same way and

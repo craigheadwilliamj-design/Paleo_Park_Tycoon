@@ -246,35 +246,41 @@ def feeders():
 
 
 def logs():
-    """A fallen hollow log to scratch and nose at: lying across the tile, and end on. 16 x 14 and 16 x 18."""
+    """A fallen hollow log to scratch and nose at, two tiles long: lying across (32 x 19), and end on (16 x 40)."""
     BARK = [hx(c) for c in ("#3e2a1c", "#5a3e28", "#76543a", "#93704e")]; CUT = [hx(c) for c in ("#a8804c", "#d0a86c", "#ecd09a")]
-    a = Art(Image.new("RGBA", (16, 14)))
-    for y in range(3, 14):
-        for x in range(2, 16):
-            if x == 15 and y in (3, 13): continue
-            e = y in (3, 13) or x == 15
-            a.put(x, y, OL if e else BARK[3 if y < 6 else 2 if y < 9 else 1 if y < 12 else 0])
-    for x, y in ((8, 7), (9, 7), (12, 8), (13, 8), (9, 11), (10, 11), (13, 11)): a.put(x, y, BARK[0])
-    for x in (9, 11, 13):      # claw marks
-        for k in range(3): a.put(x + (k == 2), 8 + k, CUT[1])
-    def end(cx, cy, rx, ry):      # the cut face: dark rim, pale wood, hollow heart
+    def end(a, cx, cy, rx, ry):      # the cut face: dark rim, pale wood, hollow heart
         d = lambda x, y: ((x - cx) / (rx + .4)) ** 2 + ((y - cy) / (ry + .4)) ** 2
         for y in range(cy - ry, cy + ry + 1):
             for x in range(cx - rx, cx + rx + 1):
                 if d(x, y) > 1: continue
                 rim = any(d(x + i, y + j) > 1 for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-                a.put(x, y, OL if rim else DARK if d(x, y) < .26 else CUT[2] if y < cy and d(x, y) > .4 else CUT[1] if d(x, y) > .4 else CUT[0])
-    end(3, 8, 3, 5)
-    a.rows([".gGg...gG.", "gGgGg.gGgg", ".g..g..g.."], 5, 2, {"g": LEAF[0], "G": LEAF[1]})
+                a.put(x, y, OL if rim else DARK if d(x, y) < .3 else CUT[2] if y < cy and d(x, y) > .45 else CUT[1] if d(x, y) > .45 else CUT[0])
+    a = Art(Image.new("RGBA", (32, 19)))
+    a.box(17, 0, 22, 6, BARK[2]); a.box(18, 0, 21, 1, CUT[1])      # a broken-off branch
+    for y in range(4, 19):
+        for x in range(4, 32):
+            if x == 31 and y in (4, 5, 17, 18): continue
+            e = y in (4, 18) or x == 31 or x == 30 and y in (4, 5, 17, 18)
+            a.put(x, y, OL if e else BARK[3 if y < 8 else 2 if y < 12 else 1 if y < 16 else 0])
+    for y, runs in ((7, ((12, 15), (24, 27))), (10, ((10, 12), (27, 29))), (12, ((13, 16),)), (14, ((10, 13), (25, 28))), (16, ((15, 20),))):
+        for x0, x1 in runs:
+            for x in range(x0, x1 + 1): a.put(x, y, BARK[0])
+    for x in (18, 21, 24):      # claw marks
+        for k in range(6): a.put(x - k // 2, 8 + k, CUT[1] if k < 4 else CUT[0])
+    end(a, 5, 11, 5, 7)
+    a.rows(["..gGg........gG..", ".gGGgGg....gGGgg.", "gg.gGg.g..g.gG.g.", "....g.........g.."], 9, 3, {"g": LEAF[0], "G": LEAF[1]})
     a.im.save(os.path.join(DIR, "buildings", "log.png"))
-    a = Art(Image.new("RGBA", (16, 18)))
-    for y in range(0, 12):
-        for x in range(2, 14):
-            if y == 0 and x in (2, 13): continue
-            a.put(x, y, OL if x in (2, 13) or y == 0 else BARK[2 if x < 5 else 3 if x < 9 else 2 if x < 11 else 1])
-    for x, y in ((5, 3), (5, 4), (9, 2), (9, 3), (11, 5), (7, 5)): a.put(x, y, BARK[0])
-    end(8, 12, 6, 5)
-    a.rows(["gG...", "GgG..", ".gGg.", "..g.."], 3, 1, {"g": LEAF[0], "G": LEAF[1]})
+    a = Art(Image.new("RGBA", (16, 40)))
+    for y in range(4, 33):
+        for x in range(1, 15):
+            if y == 4 and x in (1, 14): continue
+            a.put(x, y, OL if x in (1, 14) or y == 4 else BARK[2 if x < 5 else 3 if x < 9 else 2 if x < 11 else 1])
+    for x, ys in ((4, (9, 13)), (6, (18, 22)), (9, (7, 10)), (11, (14, 19)), (4, (24, 27)), (9, (23, 26))):
+        for y in range(ys[0], ys[1] + 1): a.put(x, y, BARK[0])
+    for y in (12, 15, 18):
+        for k in range(4): a.put(6 + k, y + k // 2, CUT[1])
+    end(a, 8, 33, 7, 6)
+    a.rows([".gGg.", "gGGgg", ".gGGg", "..gG.", "...g."], 2, 5, {"g": LEAF[0], "G": LEAF[1]}); a.rows(["gG.", "GGg", "gGg", ".g."], 11, 20, {"g": LEAF[0], "G": LEAF[1]})
     a.im.save(os.path.join(DIR, "buildings", "log-side.png"))
 
 

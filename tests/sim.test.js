@@ -1052,3 +1052,20 @@ test("every building's art files exist", () => {
   for (const [type, d] of Object.entries(BUILDINGS)) for (const k of ["sprite", "spriteBack", "spriteSide"])
     if (d[k]) assert.ok(existsSync(new URL("../" + d[k], import.meta.url)), type + " " + k);
 });
+
+test("version 5 saves: a one-tile log grows onto a free tile in its exhibit, or is paid back", () => {
+  const { w, e, ex } = buildPark();
+  const tiles = w.derived.ex.get(e.id).tiles, g = w.state.grid;
+  const [x, y] = [ex - 8, 30], b = oldPlace(w, "log", x, y, 1, 1);
+  w.state.version = 5;
+  const text = serialize(w.state), s = new World(deserialize(text)).state, now = s.buildings.find(q => q.id === b.id);
+  assert.equal(s.version, SAVE_VERSION);
+  assert.equal([...s.grid.bld].filter(id => id === b.id).length, 2);
+  assert.equal(s.grid.bld[idx(g, x, y)], b.id, "still on its old tile");
+  assert.equal(s.money, w.state.money);
+  assert.ok(now);
+  for (const i of tiles) if (!g.struct[i]) g.water[i] = 1;   // the same pen flooded: nowhere to grow
+  const full = new World(deserialize(serialize(w.state))).state;
+  assert.ok(!full.buildings.some(q => q.id === b.id) && ![...full.grid.bld].includes(b.id));
+  assert.equal(full.money, w.state.money + BUILDINGS.log.price);
+});
