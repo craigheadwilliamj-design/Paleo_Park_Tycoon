@@ -1,6 +1,7 @@
 // The top bar, the word under it, the board on the right and mouse, touch and keyboard input. The build menu is menu.js, the boards' HTML
 // panels.js and labs.js, what floats over the map overlay.js. Every change goes through a world command;
 // a refused command shows its reason in the tool bar.
+import { hourOf, isDay } from "../sim/day.js";
 import { TILE } from "./display.js";
 import { BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
@@ -18,7 +19,7 @@ export { esc };
 const BOARDS = { staff: staffPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || b.stock); };
 const $ = id => document.getElementById(id);
-const fmtClock = c => { const h = Math.floor(c / 60) + 4, m = Math.floor(c % 60); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h % 24 < 12 ? "AM" : "PM"}`; };
+const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((t % 1) * 6 + 1e-6) * 10; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 export class UI {
   constructor(world, canvas, cam, hooks) {
@@ -344,7 +345,7 @@ export class UI {
   buildHud() {
     const sq = (board, icon, label) => `<button class="sq" data-board="${board}" aria-label="${label}" title="${label}">${ico(icon, 36)}</button>`;
     $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><div class="plate">${ico("star", 36)}<b id="h-stars"></b></div><div class="plate">${ico("guest", 36)}<b id="h-guests"></b></div></div>
-      <div class="plate mid">${ico("sun", 36, "sun")}<span>Day <b id="h-day"></b></span><span id="h-clock"></span>${[0, 1, 2, 4].map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
+      <div class="plate mid"><span id="h-sky"></span><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${[0, 1, 2, 4].map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
       <div class="right">${sq("labs", "flask", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
     $("hud").onclick = e => {
       const t = e.target.closest("button"); if (!t) return;
@@ -359,6 +360,7 @@ export class UI {
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
     set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.rating.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
+    const sky = isDay(s) ? "sun" : "moon"; if ($("h-sky").dataset.is !== sky) { $("h-sky").dataset.is = sky; $("h-sky").innerHTML = ico(sky, 36, "sun"); }
     if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
     const at = s.bell.indexOf(this.seen.note), fresh = at < 0 ? s.bell.length : at;
     this.badge.hidden = !fresh; this.badge.textContent = fresh > 9 ? "9+" : fresh;

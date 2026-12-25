@@ -23,6 +23,9 @@ The user said the interface felt "like a zoo data sim, not a game" and picked Pa
 - **Staff rework: merged and in the preview ("working awesome").** The user approved the 30 looks from the GIF. The user wanted "real people" who are "mostly automatic", plus an AI rework (keepers stood around while animals starved, and tapping one opened the animal). How it works: `docs/architecture.md` "Staff and the job board". The causes, all fixed: food vanished on trips to a pen with no gate or chute until the shed was empty; the nightly order copied what was eaten, so a short park ordered ever less; nothing said why a pen couldn't be fed; staff ignored distance and hunger. The user played it on their own park.
 - ❓ Touch was tested in an emulated phone and tablet, not on a real one.
 
+## In progress: day and night
+The user picked the look from a mockup of four times of day ("Build this look") and approved the full-day GIF. In the preview, on `claude/dreamy-bardeen-go7jn1`, not merged: a 24 hour clock over the same 720 park minutes, opening hours 9 AM to 9 PM with a midday rush (income measured the same as before), day and night animals keeping their hours, tint, free lamps along guest paths, lit buildings, fireflies, a moon icon. How it works: `docs/architecture.md` (`light.js`, `day.js`). Peak crowds are about three times bigger, because the same guests come in fewer hours.
+
 ## After that: polish
 - The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
 - The water's motion is approved as it is: calm ripples and light at the banks. The raised strip of water inside the sea walls stays still.
@@ -40,7 +43,6 @@ The user said the interface felt "like a zoo data sim, not a game" and picked Pa
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
 - **Stuck clone crates and the olive screen: merged (PR #51) and in the preview.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
 - Still open from that list, not picked yet:
-  - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
   - Exhibits can't be renamed: `World.rename` has no button.
   - A park with no animals left still gets about 15 paying guests a day. Fences reach 0 condition with no message.
 

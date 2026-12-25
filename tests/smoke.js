@@ -374,6 +374,19 @@ if (ground.wet < 8 || !ground.before || ground.after || !ground.moving || !groun
 
 const shot = process.argv.indexOf("--shot");
 if (shot > 0) await page.screenshot({ path: process.argv[shot + 1] });
+// Day and night: the same view is darker at night, the lamps are found, and the bar shows the moon.
+const sky = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, { draw } = await import("./src/view/renderer.js"), { lampsOf } = await import("./src/view/light.js"), c = document.getElementById("view"), ctx = c.getContext("2d");
+  const keep = w.state.clock, speed = ui.speed; ui.speed = 0;
+  const look = hour => {
+    w.state.clock = hour * 30; draw(ctx, w, cam, ui.view); ui.refresh();
+    const d = ctx.getImageData(0, 0, c.width, c.height).data; let sum = 0; for (let i = 0; i < d.length; i += 404) sum += d[i] + d[i + 1] + d[i + 2];
+    return [sum / (d.length / 404) / 3, document.getElementById("h-sky").dataset.is, document.getElementById("h-clock").textContent];
+  };
+  const out = { noon: look(12), night: look(23), lamps: lampsOf(w).length }; w.state.clock = keep; ui.speed = speed; ui.refresh(); return out;
+});
+if (!(sky.night[0] < sky.noon[0] * 0.8) || sky.noon[1] !== "sun" || sky.night[1] !== "moon" || sky.noon[2] !== "12:00 PM" || sky.night[2] !== "11:00 PM" || !sky.lamps) fails.push("day and night: " + JSON.stringify(sky));
+
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }
 console.log("smoke ok", JSON.stringify(result));

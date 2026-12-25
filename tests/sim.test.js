@@ -13,6 +13,7 @@ import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES } from "../src/sim/data.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
+import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
 
 // Every research step done, so tests can build any fence.
@@ -1084,6 +1085,7 @@ test("a building is used only from its front; left unturned it faces a path besi
   // Turned back to face the path, it sells again.
   for (let k = 0; k < 3; k++) assert.equal(w.rotateBuilding(snack.id), "");
   assert.equal(snack.rot, 3);
+  w.state.clock = minuteAt(12);   // the gates are open
   const before = w.state.books.today.shops;
   w.state.guests.push({ id: 1000, x: ex + 0.5, y: 35.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], until: 9999, at: 0 });
   w.advance(20);
@@ -1446,4 +1448,36 @@ test("staff from an older save become people and keep their jobs", () => {
   assert.deepEqual(w2.state.staff.map(m => m.role), ["keeper", "guard"]);
   assert.ok(w2.state.staff.every(m => !/\d/.test(m.name) && m.traits.length && m.look >= 0)); assert.equal(w2.state.hr.applicants.length, 9);
   w2.advance(300);
+});
+
+test("the gates keep hours: guests come from nine, peak around midday, and are home at night", () => {
+  let sum = 0; for (let c = 0; c < DAY_MIN; c++) sum += gateRush(c + 0.5) / DAY_MIN;
+  assert.ok(Math.abs(sum - 1) < 0.01, "over a day the rush averages out, so it doesn't change what a park earns: " + sum);
+  const { w, e } = buildPark(), s = w.state;
+  w.setBiome(e.id, "desert");
+  for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+  assert.equal(hourOf(s.clock), 8, "a new park starts an hour before opening");
+  w.hire("keeper");
+  const by = {};
+  for (let c = 0; c < DAY_MIN * 2; c += 15) { w.advance(15); const h = Math.round(hourOf(s.clock) * 2) / 2; by[h] = Math.max(by[h] || 0, s.guests.length); }
+  for (const h of [0, 3, 6, 8.5, 23]) assert.equal(by[h], 0, "nobody at " + h);
+  const peak = Number(Object.entries(by).sort((a, b) => b[1] - a[1])[0][0]);
+  assert.ok(by[peak] > 3 && peak >= 11 && peak <= 17, "busiest in the middle of the day: " + peak);
+  s.clock = minuteAt(22); assert.ok(!isOpen(s));
+});
+
+test("day animals sleep at night and night animals by day", () => {
+  const { w, e } = buildPark("concrete"), s = w.state, lying = {};
+  w.setBiome(e.id, "desert");
+  for (let k = 0; k < 3; k++) w.spawn("lyst", e.id);
+  const arth = [0, 1, 2].map(() => w.spawn("arth", e.id));
+  assert.ok(arth.length);
+  for (let c = 0; c < DAY_MIN * 3; c += 10) {
+    w.advance(10); for (const a of s.animals) { Object.assign(a.need, { hunger: 0, thirst: 0, enrich: 0 }); a.health = 100; }
+    const h = hourOf(s.clock), part = h >= 9 && h < 19 ? "day" : h >= 22 || h < 5 ? "night" : "";
+    if (part) for (const a of s.animals) { const k = a.sp + part, l = lying[k] = lying[k] || [0, 0]; l[0] += a.act === "rest" ? 1 : 0; l[1]++; }
+  }
+  const share = k => lying[k][0] / lying[k][1];
+  assert.ok(share("lystnight") > 0.7 && share("lystday") < 0.4, `Lystrosaurus: ${share("lystnight")} at night, ${share("lystday")} by day`);
+  assert.ok(share("arthday") > 0.7 && share("arthnight") < 0.4, `Arthropleura: ${share("arthday")} by day, ${share("arthnight")} at night`);
 });

@@ -1,6 +1,7 @@
 // Animals: needs that drain, and a utility picker that does whatever fixes the most urgent one.
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
+import { isDay } from "./day.js";
 import { SPEED, WEAR, W_NONE, ANIMAL, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
@@ -315,10 +316,7 @@ function choose(c, a) {
 }
 
 // Is it outside this species' waking hours right now?
-const offHours = (state, s) => {
-  const day = state.clock >= ANIMAL.daylight[0] && state.clock < ANIMAL.daylight[1];
-  return (s.active || "day") === "day" ? !day : day;
-};
+const offHours = (state, s) => ((s.active || "day") === "day") !== isDay(state);
 
 export function animalTick(state, derived, bus, dt) {
   const g = state.grid;
