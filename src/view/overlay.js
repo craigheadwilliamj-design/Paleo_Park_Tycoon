@@ -23,6 +23,7 @@ function thought(state, a) {
   if (a.carried || a.crated) return "";
   if (a.escaped) return "alert";
   const t = troubles(a)[0];
+  if (t === "Soaked" || t === "Cold") return a.out;
   if (t) return WANT[t] || "meh";
   return a.happy >= 75 && hash(a.id * 13, state.day * 32 + Math.floor(state.clock / 30)) < 0.15 ? "heart" : "";
 }

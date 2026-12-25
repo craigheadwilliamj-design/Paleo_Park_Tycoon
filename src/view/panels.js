@@ -3,7 +3,7 @@
 import { BIOMES, BUILDINGS, SPECIES, TASTES } from "../sim/data.js";
 import { ANIMAL, FOOD, NAME_MAX } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
-import { animalsIn, needsOf } from "../sim/animals.js";
+import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
 import { condition, worstFence } from "../sim/exhibits.js";
 import { crewOf } from "../sim/science.js";
@@ -27,7 +27,8 @@ const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", play: "Playing",
-  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", wait: "Waiting for a turn", idle: "Standing", held: "Held" };
+  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", huddle: "Huddling", wait: "Waiting for a turn", idle: "Standing", held: "Held" };
+const OUT = { rain: "Soaked", storm: "Soaked", snow: "Cold" };   // caught out in it
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
 // What's wrong with an animal, worst first, a word each.
 export function troubles(a) {
@@ -38,6 +39,7 @@ export function troubles(a) {
   if (a.cramped) out.push("Cramped");
   if (n.enrich >= ANIMAL.boredAt) out.push("Bored");
   if (a.stress >= H.stressFrom) out.push("Stressed");
+  if (a.out) out.push(OUT[a.out]);
   if (a.missing) out.push("Sad");
   return out;
 }
@@ -58,6 +60,7 @@ export function exhibitPanel(ui, e) {
   if (e.biome === "none") wrong.push("No biome.");
   if (!t.gates.length) wrong.push("No keeper gate.");
   if (here.length && !t.feeders.length) wrong.push("No feeder.");
+  if (here.some(a => SPECIES[a.sp].moves !== "swim" && !hasShelter(s, t, a.sp))) wrong.push(t.shelters.length ? "Shelter too small." : "No shelter.");
   if (!t.viewing.length) wrong.push("No viewing.");
   if (Math.max(0, ...here.map(a => SPECIES[a.sp].danger)) > t.security) wrong.push("Fence too weak.");
   if (worstFence(s, w.derived, e.id) >= 0) wrong.push("Damaged fence.");
