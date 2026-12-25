@@ -157,10 +157,14 @@ function headTo(state, derived, a, targets, { squeeze = false, beside = true, sp
   return false;
 }
 // Every spot at these tiles is taken: stand by for a turn, at the free tile nearest them. One already standing by stays put.
+// False in a pen too full to have a free tile to wait on.
 function standBy(state, derived, a, what, targets) {
-  const g = state.grid, spots = idleSpots(state, derived, a), here = tileOf(g, a);
+  const g = state.grid, here = tileOf(g, a);
+  if (a.waits === what && !crowding(state, a)(here)) { a.t = ANIMAL.turn; return "wait"; }
+  const spots = idleSpots(state, derived, a);
+  if (!spots.length) return false;
   const far = i => Math.min(...targets.map(j => Math.hypot(i % g.w - j % g.w, ((i / g.w) | 0) - ((j / g.w) | 0))));
-  if (!(a.waits === what && spots.includes(here))) for (const i of spots.map(i => [far(i), i]).sort((p, q) => p[0] - q[0]).slice(0, 5)) if (goTo(state, derived, a, [i[1]])) break;
+  for (const i of spots.map(i => [far(i), i]).sort((p, q) => p[0] - q[0]).slice(0, 5)) if (goTo(state, derived, a, [i[1]])) break;
   a.waits = what; a.t = ANIMAL.turn;
   return "wait";
 }
@@ -197,8 +201,9 @@ const ACTIONS = {
   eat: {
     score: (a, c) => (c.ex && (c.ex.food[c.s.foodType] || 0) > 0 && !hadTurn(c.state, a, "eat", "hunger") ? a.need.hunger : 0),
     start(a, c) {
-      const at = tilesOf(c.state, c.t ? c.t.feeders : []), went = headTo(c.state, c.derived, a, at, { squeeze: desperate(a.need.hunger) });
-      if (went === "taken") return standBy(c.state, c.derived, a, "eat", at);
+      const at = tilesOf(c.state, c.t ? c.t.feeders : []), go = squeeze => headTo(c.state, c.derived, a, at, { squeeze });
+      let went = go(desperate(a.need.hunger));
+      if (went === "taken") { if (standBy(c.state, c.derived, a, "eat", at)) return "wait"; went = go(true); }
       if (went) a.t = 10;
       return went;
     },
@@ -212,10 +217,13 @@ const ACTIONS = {
   drink: {
     score: (a, c) => (c.s.moves === "swim" ? 0 : a.need.thirst),
     start(a, c) {
-      const [spots, wet] = drinkSpots(c.state, c.derived, a), squeeze = desperate(a.need.thirst);
-      let went = headTo(c.state, c.derived, a, wet, { squeeze, spots });
-      if (!went) { const all = waterSpots(c.state, c.derived, a); went = all.length > 0 && claim(c.state, c.derived, a, all, squeeze); }
-      if (went === "taken") return standBy(c.state, c.derived, a, "drink", wet);
+      const [spots, wet] = drinkSpots(c.state, c.derived, a);
+      const go = squeeze => {
+        const went = headTo(c.state, c.derived, a, wet, { squeeze, spots }), all = went ? [] : waterSpots(c.state, c.derived, a);
+        return went || (all.length > 0 && claim(c.state, c.derived, a, all, squeeze));
+      };
+      let went = go(desperate(a.need.thirst));
+      if (went === "taken") { if (standBy(c.state, c.derived, a, "drink", wet)) return "wait"; went = go(true); }
       if (went) a.t = 5;
       return went;
     },

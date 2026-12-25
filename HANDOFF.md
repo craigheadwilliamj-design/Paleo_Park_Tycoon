@@ -62,5 +62,5 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, with the animals' free spots in: `tests/sim.test.js` 67/67, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, with the animals' free spots in: `tests/sim.test.js` 68/68, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

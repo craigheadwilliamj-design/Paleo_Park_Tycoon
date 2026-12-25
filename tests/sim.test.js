@@ -525,6 +525,15 @@ test("an animal close to starving squeezes in at a full feeder instead of waitin
   assert.equal(run(70), "wait"); assert.equal(run(90), "eat");
 });
 
+test("in a pen too full to wait in, they still eat and drink instead of queueing till they die", () => {
+  const { w, e } = pen("lyst", 7, 6, { feeder: [24, 23] });
+  assert.equal(w.paint("water:shallow", [[21, 21]]), "");
+  for (let k = 0; k < 30; k++) w.spawn("lyst", e.id);   // 60 tiles of animal in 42
+  for (let k = 0; k < DAY_MIN * 6; k++) { e.food.greens = 100; for (const a of w.state.animals) a.need.enrich = 0; w.advance(1); }
+  assert.equal(w.state.animals.length, 30);
+  assert.ok(w.state.animals.every(a => a.need.hunger < 95 && a.need.thirst < 95));
+});
+
 test("too little room makes an animal sick; the minimum doesn't, short of a full Space meter", () => {
   const live = (n, pw, ph) => {
     const { w, e } = pen("lyst", pw, ph); for (let k = 0; k < n; k++) w.spawn("lyst", e.id);
