@@ -121,7 +121,7 @@ export function draw(ctx, world, cam, ui) {
       const [w, h] = drawCrate(ctx, SPECIES[m.sp], fx, fy + T * 0.25, z);
       if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
     }
-    else if (m.carry && m.carry.crate) { drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeper); drawCrate(ctx, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy - (personPx() - 3) * z, z, true); }
+    else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW[m.carry ? m.role + "Full" : m.role] ?? STAFF_ROW[m.role]);
     else drawPerson(ctx, m, fx, fy, z, "guests", m.id * 7 % GUEST_LOOKS, watchDir(state, derived, m));
   }
@@ -193,13 +193,31 @@ function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
 
 // An animal's crate, standing on fx, fy: timber, or a glass tank for one that lives in water, in three sizes by its size
 // class. Returns its width and height on screen.
+const crateSize = spec => (spec.size <= 2 ? 0 : spec.size === 3 ? 1 : 2);
 const CRATE = { cell: 24, sizes: [[12, 12], [16, 15], [22, 20]] };
 function drawCrate(ctx, spec, fx, fy, z, held) {
-  const n = spec.size <= 2 ? 0 : spec.size === 3 ? 1 : 2, [w, h] = CRATE.sizes[n], c = CRATE.cell, im = spriteImg("art/buildings/crates.png");
+  const n = crateSize(spec), [w, h] = CRATE.sizes[n], c = CRATE.cell, im = spriteImg("art/buildings/crates.png");
   if (!held) { ctx.fillStyle = "#00000033"; ctx.fillRect(Math.round(fx - (w / 2 + 1) * z), Math.round(fy - z), Math.round((w + 2) * z), Math.round(2 * z)); }
   if (im) ctx.drawImage(im, n * c, spec.water > 0.5 ? c : 0, c, c, Math.round(fx - c / 2 * z), Math.round(fy - c * z), Math.round(c * z), Math.round(c * z));
   else { ctx.fillStyle = "#9c6e3a"; ctx.fillRect(fx - w / 2 * z, fy - h * z, w * z, h * z); }
   return [w * z, h * z];
+}
+
+// A keeper moving a crate: a small one rides on their head, a bigger one on a cart they push ahead of them. The wheels turn
+// with the ground covered (turn: px of travel for the half turn after which a wheel looks the same).
+const CART = { w: 32, h: 18, bed: 8, ahead: 24, turn: 9.4 };
+function drawHaul(ctx, m, spec, fx, fy, z) {
+  if (!crateSize(spec)) { drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeper); drawCrate(ctx, spec, fx, fy - (personPx() - 3) * z, z, true); return; }
+  const im = spriteImg("art/buildings/cart.png"), dir = m.fx, up = !dir && m.fy < 0, step = steps.get(m);
+  const cart = (cx, cy, cell) => {
+    ctx.fillStyle = "#00000033"; ctx.fillRect(Math.round(cx - 14 * z), Math.round(cy - z), Math.round(28 * z), Math.round(2 * z));
+    if (im) { ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); if (dir < 0) ctx.scale(-1, 1); ctx.drawImage(im, cell * CART.w, 0, CART.w, CART.h, -CART.w / 2 * z, -CART.h * z, CART.w * z, CART.h * z); ctx.restore(); }
+    drawCrate(ctx, spec, cx, cy - CART.bed * z, z, true);
+  };
+  if (up) cart(fx, fy - 9 * z, 5);
+  if (dir) cart(fx + dir * CART.ahead * z, fy, Math.floor(((step ? step.d : 0) * TILE / CART.turn % 1) * 4));
+  drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeperPush);
+  if (!dir && !up) cart(fx, fy + 11 * z, 4);
 }
 
 // Which picture of the feeder strip to show: 0 empty, then half and full of the food its exhibit has most of.
@@ -366,7 +384,7 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
 // People: art/people/guests.png and staff.png (tools/sprites/people.py), one row a look and 27 columns: side (east; west
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
 const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 }, GUEST_LOOKS = 40;
-const STAFF_ROW = { keeper: 0, keeperFull: 1, mechanic: 2, guard: 3 };
+const STAFF_ROW = { keeper: 0, keeperFull: 1, mechanic: 2, guard: 3, keeperPush: 4 };
 const steps = new WeakMap();
 function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
   let w = steps.get(m);

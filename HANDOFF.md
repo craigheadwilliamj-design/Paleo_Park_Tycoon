@@ -51,7 +51,8 @@ Recent merges set the context for what's fresh and most likely to need follow-up
 - ✅ 2026-12-25: entrance gate, food shed, snack stand, gift stand and restroom (`tools/sprites/buildings.py`), approved by the user, merged into `main` and published. New hires walk in through the gate and wait clear of it (`walkIn`, staff.js).
 - ✅ 2026-12-25: trash bin and the three labs (`tools/sprites/labs.py`: Research greenhouse, Time Travel control center, Genetics clean lab, all sides), approved by the user, merged into `main` and published. The user wants modern naturalist architecture with a dash of official facility sterility, nothing kooky.
 - ✅ 2026-12-25: feeder (shows its food and how full it is), two-tile enrichment log (save version 6, `growLogs`), crates and swimmers' tanks, approved by the user, merged into `main` and published.
-- In progress: a cart that keepers push for medium and bigger crates (the user asked for it). The GIF needs their yes before it is committed. After that: plants, then ground, paths and water.
+- ✅ 2026-12-25: keepers push medium and bigger crates on a cart (`drawHaul`, renderer.js; `cart()`, buildings.py; staff.png row 4), GIF approved by the user, merged into `main` and published.
+- In progress: about five plants for the beta, a few looks shown to the user before the full set. After that: ground, paths and water.
 
 ## Next steps (as documented)
 No prioritized task list is written down. What the docs point to:

@@ -6,7 +6,7 @@ The shed (64 x 68, front, back and side) takes its timber frame and roof from th
 kiosk-side.png) and gets plank walls and barn doors. The entrance (80 x 88) is one view: it always stands at the map's
 bottom edge facing in, so the camera sees its outside. Its archway is see-through, so guests show as they walk in.
 """
-import os
+import math, os
 from PIL import Image
 
 DIR = os.path.join(os.path.dirname(__file__), "..", "..", "art")
@@ -317,6 +317,33 @@ def crates():
     sheet.save(os.path.join(DIR, "buildings", "crates.png"))
 
 
+def cart():
+    """The flatbed that keepers push big crates on, 32 x 18 a cell: from the side with its handle at the left, four pictures of
+    the wheels a quarter of a half turn apart, then from in front and from behind (the handle on the near side)."""
+    sheet = Image.new("RGBA", (32 * 6, 18))
+    for n in range(6):
+        a = Art(Image.new("RGBA", (32, 18)))
+        if n < 4:
+            for k in range(9): a.put(3 + k // 4, 4 + k, IRON); a.put(4 + k // 4, 4 + k, OL)      # the handle
+            for x in (0, 1, 2, 3): a.put(x, 3, OL); a.put(x, 4, IRON)
+            a.box(4, 10, 31, 13, WOOD[2]); [a.put(x, 11, WOOD[3]) for x in range(5, 31)]
+            for cx in (9, 26):
+                for y in range(11, 18):
+                    for x in range(cx - 3, cx + 4):
+                        d = math.hypot(x - cx, y - 14)
+                        if d <= 3.3: a.put(x, y, OL if d > 2.3 else hx("#5a5a64"))
+                t = n * math.pi / 4      # the spoke
+                for k in (-2, -1, 0, 1, 2): a.put(round(cx + k * math.cos(t) * .95), round(14 + k * math.sin(t) * .95), hx("#d4d4dc"))
+        else:
+            for x0 in (4, 25): a.box(x0, 11, x0 + 3, 17, IRON); [a.put(x0 + 1, y, hx("#6c6c78")) for y in (12, 13, 15, 16)]
+            a.box(3, 9, 29, 13, WOOD[2]); [a.put(x, 10, WOOD[3]) for x in range(4, 29)]
+            if n == 5:
+                for y in range(4, 10): a.put(9, y, OL); a.put(23, y, OL)
+                for x in range(9, 24): a.put(x, 4, IRON); a.put(x, 3, OL)
+        sheet.paste(a.im, (32 * n, 0))
+    sheet.save(os.path.join(DIR, "buildings", "cart.png"))
+
+
 def bins():
     """A plank barrel on a stone foot under a shingled lid; the back and sides have no slot. 16 x 23."""
     for name, front in (("bin", True), ("bin-plain", False)):
@@ -421,5 +448,5 @@ def entrance():
 
 
 if __name__ == "__main__":
-    shed(); entrance(); bins(); feeders(); logs(); crates()
+    shed(); entrance(); bins(); feeders(); logs(); crates(); cart()
     for k in PAINT: stand(k, k)

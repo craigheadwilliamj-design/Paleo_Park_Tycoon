@@ -4,7 +4,7 @@ A sheet has one row a person and 27 columns of 24 x 36 px: side (facing east; th
 back, each a standing frame and then 8 walking frames. Feet stand on row 34, the middle of the cell. In the side view a
 foot on the ground moves back 10 px in half a cycle, so a cycle covers 20 px (1.25 tiles). Every person is the same body
 put together from parts (legs, arms, head, hair or hat, bag, what they carry), so a change here changes everybody.
-staff.png rows: keeper, keeper with a feed pail, mechanic, guard.
+staff.png rows: keeper, keeper with a feed pail, mechanic, guard, keeper with both arms out pushing a cart.
 
   python3 tools/sprites/people.py
 """
@@ -106,6 +106,10 @@ def side_arm(swing, far, bob):
     return px
 
 
+def push_arm(far, bob):      # held out level to a cart's handle, 14 px off the ground
+    return {(11 + k, TOP + 11 + bob + min(2 - bob, (k + 1) // 3) + i - (1 if far else 0)): ("S" if far else "s") if k > 5 else "T" if i or far else "t" for k in range(8) for i in range(2)}
+
+
 def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     pal, extra = look["pal"], look["extra"]; c = Cell(pal); X = 5
     walking = frame > 0; ph = (frame - 1) / 8
@@ -113,12 +117,15 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     if view == "side":
         bob = -1 if walking and (frame - 1) % 4 in (1, 2) else 0
         swing = -3.4 * math.cos(2 * math.pi * ph) if walking else 0
-        if walking: c.part(side_arm(-swing, True, bob))
+        push = "push" in extra
+        if push: c.part(push_arm(True, bob))
+        elif walking: c.part(side_arm(-swing, True, bob))
         if "bag" in extra: c.rows(s(BAG_S), X - 2, TOP + 10 + bob)
         c.part(side_leg((ph + .5) % 1, True, bob, not walking)); c.part(side_leg(ph, False, bob, not walking))
         c.rows(s(BODY_S), X, TOP + 9 + bob); c.rows(s(HEAD_S), X, TOP + bob)
         for name, rows, y in (("long", LONG_S, 7), ("curly", CURLY_S, 0), ("cap", CAP_S, 0), ("hat", HAT, -2)):
             if name in extra: c.rows(s(rows), X, TOP + y + bob)
+        if push: c.part(push_arm(False, bob)); return c.im
         arm = side_arm(swing, False, bob); hand = max(arm, key=lambda q: (q[1], q[0]))
         body = {(x, y) for y in range(TOP + 10 + bob, TOP + 17 + bob) for x in range(X + 4, X + 9)}
         for (x, y) in arm:      # outlined only where it leaves the body, a dark edge along its front inside it
@@ -143,7 +150,7 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     c.rows(["...oppPppPpo..."[:14]], X, TOP + 17 + bob)
     c.rows(["...opppppPPo.."[:14]], X, TOP + 17 + bob)
     for x, d in ((X + 2, r - l), (X + 11, l - r)):      # arms, 1 px and an outline
-        d = max(-1, min(1, d)); n = 7 - (d < 0) + (d > 0)
+        d = -1 if "push" in extra else max(-1, min(1, d)); n = 7 - (d < 0) + (d > 0)
         c.part({(x, TOP + 10 + bob + k): "s" if k >= n - 2 else "t" if x < 12 else "T" for k in range(n)})
     c.rows(s(BODY_F), X, TOP + 9 + bob)
     back = view == "back"
@@ -186,7 +193,7 @@ def guests(n=40):
 KEEPER = palette(SKIN[2], "#4a3226", "#5a8a48", "#b89c6a", "#5a4030", "#c8ae72")
 STAFF = [dict(pal=KEEPER, extra=["hat"]), dict(pal=KEEPER, extra=["hat", "pail"]),
          dict(pal=palette(SKIN[0], "#6b4226", "#d98a34", "#41597c", "#3a2f2a", "#e0b83c"), extra=["cap", "box"]),
-         dict(pal=palette(SKIN[4], "#241a18", "#8fa6c4", "#39415a", "#26221f", "#39415a"), extra=["cap", "badge"])]
+         dict(pal=palette(SKIN[4], "#241a18", "#8fa6c4", "#39415a", "#26221f", "#39415a"), extra=["cap", "badge"]), dict(pal=KEEPER, extra=["hat", "push"])]
 
 
 def sheet(looks):
