@@ -369,7 +369,7 @@ export class UI {
     if (name !== "staff" && this.menu.cat === "staff") this.menu.open(null);
     this.refresh();
   }
-  clearPick() { this.sellAsk = this.fireAsk = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = ""; }
+  clearPick() { this.sellAsk = this.fireAsk = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
   // Close whatever is open (its X, Esc, or a tap on empty ground).
   closePanel() {
     this.clearPick(); this.lastPanel = null;
@@ -388,14 +388,21 @@ export class UI {
     const html = this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
       : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
     side.className = full ? "full" : this.board; $("stage").classList.toggle("sided", !!html); $("stage").classList.toggle("lab", full);
-    if (html !== this.lastPanel) { const top = side.scrollTop; this.lastPanel = html; side.innerHTML = html; side.scrollTop = top; }
+    if (html !== this.lastPanel) { this.fill(side, html); }
     if (full) labLive(this, side);
+  }
+
+  // Swap a board's HTML and keep where it, and anything marked data-keep, was scrolled to. A trail opens at its current step.
+  fill(side, html) {
+    const top = side.scrollTop, across = {}; for (const x of side.querySelectorAll("[data-keep]")) across[x.dataset.keep] = x.scrollLeft;
+    this.lastPanel = html; side.innerHTML = html; side.scrollTop = top;
+    for (const x of side.querySelectorAll("[data-keep]")) { const now = x.querySelector(".now"); x.scrollLeft = across[x.dataset.keep] ?? (now ? now.offsetLeft - 60 : 0); }
   }
 
   // A button on a board, or on the ring around an animal.
   bindPanel(side) {
     side.onclick = ev => {
-      const b = ev.target.closest("button, input[data-pick]"); if (!b || b.disabled) return;
+      const b = ev.target.closest("button"); if (!b || b.disabled) return;
       const w = this.world, d = b.dataset;
       if (d.close !== undefined) { if (this.info && !this.board) this.info = false; else { this.closePanel(); return; } }
       else if (d.pickAnimal) { const a = w.state.animals.find(a => a.id === Number(d.pickAnimal)); this.selected = a || null; this.sellAsk = 0; this.exView = ""; if (a) this.hooks.show(a.x * TILE, a.y * TILE); }

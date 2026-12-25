@@ -234,7 +234,7 @@ const boards = await page.evaluate(() => {
   return out;
 });
 for (const [k, ok] of Object.entries(boards)) if (!ok) fails.push("boards: " + k);
-// The labs: each opens its panel when tapped, full size; the Time Travel Lab's slider, chips and buttons work through the page.
+// The labs: each opens its panel when tapped, full size; the Time Travel Lab's ribbon, pins and buttons work through the page.
 const labs = await page.evaluate(async () => {
   const { world: w, ui } = window.__ppt, out = {};
   out.keep = ui.selectedEx;
@@ -246,39 +246,48 @@ const labs = await page.evaluate(async () => {
     out[type] = document.getElementById("side").textContent;
     out[type + "Full"] = document.getElementById("side").classList.contains("full");
   }
-  // Research: hire one and start the Exhibits track's next step from its row.
+  // Research: hire one and start the Exhibits track's next step from its sign.
   ui.click([5, 11], "click"); ui.lastPanel = ""; ui.refresh();
   document.querySelector('#side [data-hire-crew="researcher"]').click();
-  document.querySelector('#side [data-assign="exhibits"]').click();
+  document.querySelector('#side [data-assign="exhibits"][data-d="1"]').click();
   out.onTrack = w.state.science.crew.filter(c => c.track === "exhibits").length;
-  out.bay = /Research bays \(1 of 1 busy\)/.test(document.getElementById("side").textContent);
+  out.bay = /Researchers 1/.test(document.querySelector("#side .crew").textContent) && !!document.querySelector('#side .node.going[aria-pressed="true"]');
+  document.querySelector('#side [data-crew-ask="researcher"]').click(); out.asks = !!document.querySelector('#side [data-fire="researcher"]'); document.querySelector('#side [data-crew-no]').click();
+  document.querySelector('#side [data-step="tough"]').click(); out.about = /Fences wear 25% slower/.test(document.querySelector("#side .about").textContent);
+  out.kept = w.state.science.crew.length === 1;
   ui.click([13, 11], "click"); ui.lastPanel = ""; ui.refresh();
   const { uAt, EPOCHS } = await import("/src/sim/science.js");
   const cis = EPOCHS.find(e => e.name === "Cisuralian"), r = document.querySelector("#side .gt-track").getBoundingClientRect();
   out.dragX = r.left + r.width * uAt(Math.sqrt(cis.from * cis.to)); out.dragY = r.top + r.height / 2;
   return out;
 });
-// Drag the slider from the far left to the Cisuralian with the real mouse.
+// Drag the ribbon from the far left to the Cisuralian with the real mouse.
 await page.mouse.move(labs.dragX - 200, labs.dragY); await page.mouse.down();
 await page.mouse.move(labs.dragX - 100, labs.dragY, { steps: 4 });
 const midDrag = await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("gt-track"));
 await page.mouse.move(labs.dragX, labs.dragY, { steps: 4 }); await page.mouse.up();
 await page.waitForTimeout(400);   // a refresh or two: the panel must not throw the slider away
+const tap = await page.evaluate(() => { const r = document.querySelector('#side [data-period="Cretaceous"]').getBoundingClientRect(); return [r.left + 6, r.bottom - 10]; });
+const cisEpoch = await page.evaluate(() => document.querySelector("#side .gt-epoch").textContent);
+await page.mouse.click(...tap); await page.waitForTimeout(300);
+const tapped = await page.evaluate(() => document.querySelector("#side .gt-epoch").textContent);
+await page.mouse.move(labs.dragX - 40, labs.dragY); await page.mouse.down(); await page.mouse.move(labs.dragX, labs.dragY, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(300);
+if (cisEpoch !== "Cisuralian" || tapped !== "Late Cretaceous") fails.push(`ribbon: dragged to ${cisEpoch}, a tap on the Cretaceous went to ${tapped}`);
 Object.assign(labs, await page.evaluate(async (keep) => {
   const { world: w, ui } = window.__ppt, out = {}, side = document.getElementById("side");
   out.epoch = side.querySelector(".gt-epoch").textContent;
   out.stillFocused = document.activeElement && document.activeElement.classList.contains("gt-track");
-  const href = side.querySelector(".gt-map image").getAttribute("href");
+  const href = side.querySelector(".gt-map img").getAttribute("src");
   out.mapOk = await new Promise(r => { const img = new Image(); img.onload = () => r(img.naturalWidth === 260); img.onerror = () => r(false); img.src = href; });
   out.marks = side.querySelectorAll(".gt-map .gt-site").length;
-  side.querySelector('.gt-chip[data-site="texasred"]').click();
+  side.querySelector('.gt-site[data-site="texasred"]').click();
   side.querySelector('[data-scout="texasred"]').click();
   out.out = w.state.science.trips.length;
-  out.droneCard = /Scouting for animals/.test(side.textContent);
+  out.droneCard = /Scouting/.test(side.textContent);
   w.advance(720 * 2); ui.refresh();
   out.reports = w.state.science.reports.length;
   side.querySelector('[data-tab="tt"][data-k="reports"]').click();
-  out.reportShown = /Scouting report/.test(side.textContent);
+  out.reportShown = /Texas Red Beds/.test(side.textContent);
   side.querySelector("[data-report]").click();
   out.reportsAfter = w.state.science.reports.length;
   out.stoneLocked = document.querySelector('[data-tool="fence:hedge"]').classList.contains("locked") === false && document.querySelector('[data-tool="fence:aquarium"]').classList.contains("locked");
@@ -289,11 +298,11 @@ Object.assign(labs, await page.evaluate(async (keep) => {
 }, labs.keep));
 if (labs.researchPlaced || labs.timetravelPlaced || labs.geneticsPlaced) fails.push("labs not placed: " + JSON.stringify(labs));
 if (!labs.researchFull || !labs.timetravelFull || !labs.geneticsFull) fails.push("lab panels not full size");
-if (!/Researchers/.test(labs.research) || !/Exhibits/.test(labs.research) || !/Research bays/.test(labs.research)) fails.push("research panel: " + labs.research.slice(0, 120));
-if (labs.onTrack !== 1 || !labs.bay) fails.push(`research row: ${labs.onTrack} on the track, bay shown ${labs.bay}`);
-if (!/Timeline/.test(labs.timetravel) || !/Drones/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
-if (!/Geneticists/.test(labs.genetics) || !/Genome library/.test(labs.genetics)) fails.push("genetics panel: " + labs.genetics.slice(0, 120));
-if (labs.epoch !== "Cisuralian" || !midDrag || !labs.stillFocused) fails.push(`timeline slider: at ${labs.epoch}, focused mid-drag ${midDrag}, after ${labs.stillFocused}`);
+if (!/Researchers/.test(labs.research) || !/Exhibits/.test(labs.research)) fails.push("research panel: " + labs.research.slice(0, 120));
+if (labs.onTrack !== 1 || !labs.bay || !labs.asks || !labs.about || !labs.kept) fails.push(`research trail: ${labs.onTrack} on the track, step going ${labs.bay}, let go asks ${labs.asks}, step details ${labs.about}, crew kept ${labs.kept}`);
+if (!/million years ago/.test(labs.timetravel) || !/Drone 1/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
+if (!/Geneticists/.test(labs.genetics) || !/Genome collection/.test(labs.genetics)) fails.push("genetics panel: " + labs.genetics.slice(0, 120));
+if (labs.epoch !== "Cisuralian" || !midDrag || !labs.stillFocused) fails.push(`time ribbon: at ${labs.epoch}, focused mid-drag ${midDrag}, after ${labs.stillFocused}`);
 if (!labs.mapOk || labs.marks !== 2) fails.push(`time travel map: loaded ${labs.mapOk}, ${labs.marks} markers in the Cisuralian (Texas Red Beds, Hennessey)`);
 if (labs.out !== 1 || !labs.droneCard) fails.push(`scout button sent ${labs.out} drones, drone card ${labs.droneCard}`);
 if (labs.reports !== 1 || !labs.reportShown || labs.reportsAfter !== 0) fails.push(`trip reports: ${labs.reports} made, shown ${labs.reportShown}, ${labs.reportsAfter} after Done`);

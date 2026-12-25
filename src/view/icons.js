@@ -23,6 +23,10 @@ export function animalPic(sp, w, h, k = 2, exact = false) {
   return `<svg class="pic" width="${Math.round(bw * z)}" height="${Math.round(bh * z)}" viewBox="${l} ${t} ${bw} ${bh}" aria-hidden="true"><image href="art/animals/${s.name}-stand-east.png" width="${FW}" height="${FH}"/></svg>`;
 }
 
+// A species as its genome fills in: a shadow, colored from the feet up as far as the genome (0 to 100) goes.
+export const genomePic = (sp, w, h, g, k = 2) => g >= 100 ? animalPic(sp, w, h, k)
+  : `<span class="genome"><span class="shade">${animalPic(sp, w, h, k)}</span>${g > 0 ? `<span class="known" style="clip-path:inset(${100 - g}% 0 0 0)">${animalPic(sp, w, h, k)}</span>` : ""}</span>`;
+
 // Staff, front on, from art/people/staff.png (24 x 36 cells, 27 across): the whole person, or head and shoulders.
 const STAFF_ROW = { keeper: 0, mechanic: 2, guard: 3 };
 const staffCut = (role, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${STAFF_ROW[role] * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/staff.png" width="648" height="180"/></svg>`;

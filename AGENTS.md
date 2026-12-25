@@ -61,7 +61,7 @@ src/view/             drawing and UI. Reads the sim; changes it only through Wor
   overlay.js          over the map: staff faces, thought bubbles, the ring around an animal
   menu.js             the dock and its shelves of cards (TOOL_KIND)
   icons.js            icons and sprite cut-outs as HTML; esc()
-  labs.js             Research / Time Travel / Genetics full-size panels
+  labs.js             the Research, Time Travel and Genetics boards (full size)
 tests/sim.test.js     node:test unit tests of the sim (no browser)
 tests/smoke.js        headless Chromium: serves the repo, builds a park via world commands, drives the UI, checks for errors
 art/animals/          finished sprite strips the game loads: <name>-<strip>-<east|west>.png

@@ -28,12 +28,13 @@ const wall = (f, cells, over) => { const at = (c, k) => crop(f.sprite, f.tank ? 
 const PATCH = [1, 3, 2, 5, 15, 10, 4, 12, 8];
 const patch = (row, hole, deep) => box(PATCH.map((c, i) => crop("art/ground/terrain.png", 256, 352, (hole ? 15 - c : c) * 16, row * 16, 16, 16, 2 + i % 3 * 12, 2 + Math.floor(i / 3) * 12, 12)).join("")
   + (deep ? [14, 13, 11, 7].map((c, i) => crop("art/ground/terrain.png", 256, 352, c * 16, 48, 16, 16, 10 + i % 2 * 10, 10 + (i >> 1) * 10, 10)).join("") : ""));
+export const fencePic = f => wall(f, [10, 10]);
 const ICON = {
   path: patch(0),
   gate: wall(FENCES.palisade, [16, 10]),
   chute: wall(FENCES.palisade, [10, 10], 18),
   shallow: patch(2, true), deep: patch(2, true, true),
-  fence: f => wall(f, [10, 10]),
+  fence: fencePic,
   building: b => b.frames ? box(crop(b.sprite, 16 * b.frames, 18, 32, 0, 16, 18, 4, 2, 32)) : "",   // the rest are whole pictures (card)
   decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 320, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
   staffpath: patch(1),
