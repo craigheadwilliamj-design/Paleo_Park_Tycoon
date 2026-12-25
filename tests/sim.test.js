@@ -525,11 +525,11 @@ test("an animal close to starving squeezes in at a full feeder instead of waitin
   assert.equal(run(70), "wait"); assert.equal(run(90), "eat");
 });
 
-test("in a pen too full to wait in, they still eat and drink instead of queueing till they die", () => {
+test("in a pen too full to wait in, they still eat and drink instead of queueing", () => {
   const { w, e } = pen("lyst", 7, 6, { feeder: [24, 23] });
   assert.equal(w.paint("water:shallow", [[21, 21]]), "");
   for (let k = 0; k < 30; k++) w.spawn("lyst", e.id);   // 60 tiles of animal in 42
-  for (let k = 0; k < DAY_MIN * 6; k++) { e.food.greens = 100; for (const a of w.state.animals) a.need.enrich = 0; w.advance(1); }
+  for (let k = 0; k < DAY_MIN * 6; k++) { e.food.greens = 100; for (const a of w.state.animals) { a.need.enrich = 0; a.health = 100; } w.advance(1); }   // kept alive: this is about the queue
   assert.equal(w.state.animals.length, 30);
   assert.ok(w.state.animals.every(a => a.need.hunger < 95 && a.need.thirst < 95));
 });
@@ -545,6 +545,20 @@ test("too little room makes an animal sick; the minimum doesn't, short of a full
   assert.equal(wide.space, 1);
   assert.ok(tight.health < 100 && half.health < tight.health, "the more cramped, the faster");
   assert.equal(tight.said.length, 1);
+});
+
+test("a badly overcrowded pen kills by disease and stress, however well fed, until there's room again", () => {
+  const { w, e } = pen("lyst", 7, 6), days = []; let stress = 0;
+  for (let k = 0; k < 30; k++) w.spawn("lyst", e.id);   // room for 5
+  for (let h = 0; h < 12 * 25; h++) {
+    for (const a of w.state.animals) Object.assign(a.need, { hunger: 0, thirst: 0, enrich: 0 });
+    const n = w.state.animals.length; w.advance(60);
+    stress = Math.max(stress, ...w.state.animals.map(a => a.stress));
+    if (w.state.animals.length < n) days.push(h / 12);
+  }
+  assert.ok(stress >= 70, "stress high enough to harm"); assert.ok(days[0] > 1 && days[0] < 5, "first death on day " + days[0]);
+  assert.ok(days.length > 5, "a few at a time"); assert.equal(w.state.animals.filter(a => a.escaped).length, 0);
+  assert.ok(w.state.animals.length > 0 && w.state.animals.length < 10, w.state.animals.length + " left");
 });
 
 test("an animal longer than the pen isn't let in", () => {

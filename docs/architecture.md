@@ -29,6 +29,8 @@ One tool takes everything away and gives back `REFUND` (25%) of what it cost (`P
 ## Habitat (habitat.js)
 `habitatScore(state, species, tally, count)` gives biome (preferred 1, acceptable 0.7, else 0.2), space (`roomShare`: the pen's tiles over the `minRoom` of everyone in it, full at `ANIMAL.room.full` bodies each), water (share of the pen, sea water only counts behind aquarium or lagoon walls), group (inside min and max), and their average.
 
+Crowding (`updateWellbeing`): under `roomShare` 1 an animal loses `ANIMAL.health.cramped` an hour at half its minimum room, up to `crampedMax` times that in a fuller pen, times its own frailty (from its id, 0.5 to 1.5). It also adds `ANIMAL.stress.cramped` to the stress target, enough to do harm by itself from half room down.
+
 ## Bodies (body.js)
 A species' `body` (data.js) is the tiles it covers, long by deep; the length always runs east to west, as it's drawn, and the feet are at its middle. `bodyTiles(tally, species)` gives the pen tiles its feet can be on with its whole length inside the fence, and `goTo`, `wander` and `dropIn` keep to them, squeezing past only when the pen's shape leaves no other way. `headSpots` gives the tiles that bring its head to a target; `headTo` (animals.js) uses it for feeders, props, water and fences, and sets `a.look`, the tile it turns to. A pen shorter than its body refuses it (`penProblem`). A tap picks an animal by its drawn box (`bodyBox`, renderer.js).
 
