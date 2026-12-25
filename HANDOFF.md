@@ -24,7 +24,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
   - Stands, restrooms, benches, bins and the shed open a panel with what's wrong ("No path at the front.").
   - The build menu uses the game's own art, paths and water included.
   - Selected exhibits and buildings get corner marks instead of the white wash.
-- **Fences and hitboxes: built and approved from the GIF, pushed to `claude/awesome-gates-n27lta`; not merged or in the preview yet.** Bodies in tiles (`body`, data.js; `src/sim/body.js`), whole body inside the side fences, head to food and water, taps on the whole picture, minimum room 4x the body (sick below it) and a full Space meter at 8x. No minimum width rule: the user turned it down. Animals overlapping each other is left for later.
+- **Fences and hitboxes: merged (PR #47) and in the preview.** Bodies in tiles (`body`, data.js; `src/sim/body.js`), whole body inside the side fences, head to food and water, taps on the whole picture, minimum room 4x the body (sick below it) and a full Space meter at 8x. No minimum width rule: the user turned it down. Animals overlapping each other is left for later.
 - Still open from that list, not picked yet:
   - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
   - Keepers, mechanics and guards can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.
