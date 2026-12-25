@@ -1,6 +1,6 @@
 // The job board and the staff who work it. Systems post jobs; staff of the matching role claim the best one
 // for their distance, do it, and free it. Nobody else tells staff what to do.
-import { SPEED, FOOD, COND, STAFF } from "./config.js";
+import { SPEED, FOOD, COND, STAFF, S_PATH, S_STAFF } from "./config.js";
 import { SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route } from "./paths.js";
@@ -225,9 +225,25 @@ export function staffTick(state, derived, bus, dt) {
   }
 }
 
+// A new hire comes in at the middle of the entrance's front and walks up the path to a tile clear of the gate that no other
+// staff has, so nobody waits hidden behind it.
+const CLEAR = 5;
+function walkIn(state, s, spots) {
+  const g = state.grid, onPath = i => g.struct[i] === S_PATH || g.struct[i] === S_STAFF;
+  const start = spots.find(onPath) ?? spots[spots.length >> 1], taken = new Set(state.staff.map(o => (o.path && o.path.length ? o.path.at(-1) : tileOf(g, o))));
+  placeAt(g, s, start);
+  for (const ok of [onPath, i => walkable(g, i, "staff") && !isFence(g, i)]) {   // along paths, or over open ground where there are none
+    const from = new Map([[start, null]]), queue = [[start, 0]];
+    for (const [i, d] of queue) {
+      if (d >= CLEAR && !taken.has(i)) { const path = []; for (let k = i; k !== start; k = from.get(k)) path.unshift(k); s.path = path; return; }
+      for (const j of neighbours(g, i)) if (!from.has(j) && ok(j)) { from.set(j, i); queue.push([j, d + 1]); }
+    }
+  }
+}
+
 export function hire(state, derived, role) {
   const s = newStaff(state, role), ent = state.buildings.find(b => b.type === "entrance");
-  if (ent) { const spots = besideBuilding(state, ent); if (spots.length) placeAt(state.grid, s, spots[0]); }
+  if (ent) { const spots = besideBuilding(state, ent); if (spots.length) walkIn(state, s, spots); }
   state.staff.push(s);
   return s;
 }

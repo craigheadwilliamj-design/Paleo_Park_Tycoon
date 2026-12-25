@@ -96,7 +96,133 @@ def shed():
     for n, a in (("shed", f), ("shed-back", b), ("shed-side", s)): a.im.save(os.path.join(DIR, "buildings", n + ".png"))
 
 
-FONT = {"P": ["###.", "#..#", "#..#", "###.", "#...", "#...", "#..."], "A": [".##.", "#..#", "#..#", "####", "#..#", "#..#", "#..#"],
+# ---------- guest stands ----------
+# The same timber frame and roof with painted planks over a stone footing, a striped awning over the counter, a name board
+# across the gable in the entrance's letters, and a bronze figure on the ridge. 12 px taller than the shed for the figure.
+RISE = 12
+PAINT = {"snack": [hx(c) for c in ("#7a3a26", "#a04f34", "#bd6444", "#cf7a58")], "gift": [hx(c) for c in ("#4c2c42", "#6b4060", "#835278", "#98678c")],
+         "restroom": [hx(c) for c in ("#3c5468", "#527088", "#6a8ba4", "#83a2b8")]}
+STRIPE = {"snack": (hx("#c8483c"), hx("#92302a")), "gift": (hx("#8a5a9c"), hx("#623c72"))}
+BRONZE = [hx(c) for c in ("#6e4f22", "#8a672c", "#b98d42", "#e8c06a")]
+FIGURE = {"snack": ["......oooo....", "....ooBBBBoo..", "...oBBBBBBBBo.", "...oBBBBBBBBo.", "...oBBBBBBBbo.", "...oBBBBBBbbo.", "..oobbBBbbbo..", ".oBBobbbbbo...", "oBBBoooooo....", "oBoBo.obbo....", ".o.o..obbo...."],
+          "gift": ["....ooooo....", "..ooBBBBBoo..", ".oBBbbbbbBBo.", ".oBbBBBBBbBo.", "oBbBBbbbBBbBo", "oBbBbBBbBbBo.", "oBbBbbbBBbBo.", ".oBbBBBBbBBo.", ".oBBbbbbBBBBo", "..ooBBBBBBBBo", "....ooooooooo"]}
+
+
+def lift(im):
+    a = Image.new("RGBA", (im.width, im.height + RISE)); a.paste(im, (0, RISE)); return a
+
+
+def footing(a, x0, x1, y0, y1):
+    for y in range(y0, y1 + 1):
+        r = (y - y0) // 4
+        for x in range(x0, x1 + 1):
+            q = (x - x0 + (r % 2) * 4) % 8; a.put(x, y, STONE[0 if q == 7 or (y - y0) % 4 == 3 else 3 if (y - y0) % 4 == 0 else 2])
+    for x in range(x0, x1 + 1): a.put(x, y0 - 1, OL)
+
+
+def board(a, text, cy, ink=hx("#3a5a34")):
+    n = sum(FONT_W(c) + 1 for c in text) - 1; x0 = 32 - (n + 7) // 2; x1 = x0 + n + 6
+    a.box(x0, cy, x1, cy + 12, CREAM[2])
+    for x in range(x0 + 1, x1): a.put(x, cy + 1, CREAM[3]); a.put(x, cy + 11, CREAM[1])
+    for x, y in ((x0, cy), (x1, cy), (x0, cy + 12), (x1, cy + 12)): a.put(x, y, WOOD[1])
+    x = x0 + 4 - (1 if (n + 7) % 2 else 0)
+    for ch in text:
+        for y, row in enumerate(FONT[ch]):
+            for i, q in enumerate(row):
+                if q == "#": a.put(x + i, cy + 3 + y, ink)
+        x += FONT_W(ch) + 1
+
+
+def figure(a, kind, cx=32, dy=0):
+    rows = FIGURE[kind]; x0 = cx - len(rows[0]) // 2
+    a.rows(rows, x0, RISE + 2 + dy - len(rows), {"o": OL, "B": BRONZE[2], "b": BRONZE[1]})
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch == "B" and (y == 0 or rows[y - 1][x] == "o"): a.put(x0 + x, RISE + 2 + dy - len(rows) + y, BRONZE[3])
+
+
+def awning(a, kind, x0, x1, y0):
+    lit, dark = STRIPE[kind]
+    for x in range(x0, x1 + 1):
+        band = ((x - x0) // 4) % 2; n = 7 if (x - x0) % 4 in (1, 2) else 6
+        for k in range(n): a.put(x, y0 + k, (lit if k < 4 else dark) if band == 0 else (CREAM[3] if k < 4 else CREAM[1]))
+        a.put(x, y0 + n, OL); a.put(x, y0 - 1, OL)
+    for k in range(-1, 6): a.put(x0 - 1, y0 + k, OL); a.put(x1 + 1, y0 + k, OL)
+
+
+GOODS = {"snack": [(".WrWr.", "WYYYYW", "rWrWrW", "rWrWrW", ".WrWr."), ("...G..", ".bbbb.", "bBBBBb", "GgGgGG", "mmmmmm", "bbbbbb"), ("..w", ".w.", "WWW", "RRR", "RRR", "WWW"), (".Y", "yY", "yY", "yY"), (".R", "rR", "rR", "rR")],
+         "gift": [("...gg..", "...gGo.", "...ggg.", "g.ggG..", "ggggG..", ".ggGg..", ".g..g.."), (".www.", "wWWww", "wWoWw", "wWWWw", ".www."), ("P.PPP.P", "PPPPPPP", ".PPPPP.", ".PPWPP.", ".PPPPP."), (".cc.", "cCCc", "cCcc", "cccc", ".cc.")]}
+GKEY = {"W": hx("#fff4dc"), "r": hx("#c8483c"), "R": hx("#d8584a"), "Y": hx("#f0cc58"), "y": hx("#c89a34"), "G": hx("#7cb858"), "g": hx("#559040"), "b": hx("#c88a48"), "B": hx("#e4ac64"), "m": hx("#6e3c28"),
+        "w": hx("#c8bfa8"), "o": OL, "P": hx("#4f94b8"), "c": hx("#d0b48c"), "C": hx("#f3dca8")}
+
+
+def counter(a, kind):
+    a.box(12, 46, 51, 57, DARK)
+    for x in range(13, 51): a.put(x, 50, (52, 36, 26))
+    x = 14
+    for g in GOODS[kind]:
+        a.rows(g, x, 57 - len(g), GKEY); x += len(g[0]) + (2 if kind == "snack" else 4)
+    if kind == "snack": a.rows(["bbbbbbbbbb"], 38, 56, GKEY); a.rows([".rRrRrR.", "BBBBBBBB"], 39, 54, GKEY)      # hot dogs on a tray
+    a.box(10, 57, 53, 60, CREAM[2])
+    for x in range(11, 53): a.put(x, 58, CREAM[3]); a.put(x, 59, CREAM[1])
+
+
+def stand(kind, name):
+    kb, ks = (lift(Image.open(os.path.join(DIR, "buildings", n + ".png")).convert("RGBA")) for n in ("kiosk-back", "kiosk-side")); R = RISE
+    wall = PAINT[kind]
+    def shell(im, y0=40):
+        a = Art(im.copy()); a.planks(11, y0 + R, 53, 56 + R, wall); footing(a, 11, 53, 57 + R, 61 + R); return a
+    f, b, s = shell(kb), shell(kb), shell(ks, 39)
+    if kind == "restroom":
+        for x0, who in ((14, "m"), (37, "w")):      # two plank doors with a figure on each
+            f.box(x0 - 1, 40 + R, x0 + 13, 66 + R, CREAM[2]); f.planks(x0 + 1, 42 + R, x0 + 11, 65 + R, [hx("#3a241a"), hx("#50342a"), hx("#664436"), hx("#785244")], w=4, shade=0)
+            for y in range(42 + R, 66 + R): f.put(x0, y, OL); f.put(x0 + 12, y, OL)
+            for x in range(x0, x0 + 13): f.put(x, 41 + R, OL)
+            f.rows(["..CC..", "..CC..", "......", "cCCCCc", "C.CC.C", "C.CC.C", "..CC..", ".C..C.", ".C..C."] if who == "m" else ["..CC..", "..CC..", "......", ".cCCc.", "C.CC.C", "C.CC.C", ".CCCC.", "CCCCCC", ".C..C."], x0 + 3, 45 + R, {"C": CREAM[3], "c": CREAM[1]})
+            f.put(x0 + 10, 57 + R, BRONZE[3]); f.put(x0 + 10, 58 + R, BRONZE[2])
+        f.box(30, 45 + R, 34, 51 + R, hx("#f0cc58")); f.put(32, 44 + R, OL); f.put(31, 46 + R, CREAM[3]); f.put(32, 52 + R, OL)      # a lantern between them
+        board(f, "RESTROOMS", 26 + R)
+        for x0 in (15, 37):
+            b.box(x0, 43 + R, x0 + 12, 49 + R, CREAM[2]); b.box(x0 + 2, 45 + R, x0 + 10, 47 + R, hx("#b4d0d4"), None)
+            for x in range(x0 + 2, x0 + 7): b.put(x, 45 + R, hx("#dcecec"))
+        s.box(15, 42 + R, 29, 48 + R, CREAM[2]); s.box(17, 44 + R, 27, 46 + R, hx("#b4d0d4"), None)
+        s.box(36, 53 + R, 48, 57 + R, STONE[3]); s.box(39, 57 + R, 45, 64 + R, STONE[2])      # a stone drinking fountain
+        for x in range(38, 47): s.put(x, 54 + R, hx("#7cc4d8"))
+        s.rows(["wW.", "W.w", "..w", "..w"], 41, 50 + R, {"w": hx("#a8dce8"), "W": hx("#e4f6f8")})
+    else:
+        c = Art(f.im); c.p = f.p; t = Image.new("RGBA", f.im.size); a = Art(t); counter(a, kind)
+        f.im.alpha_composite(t.crop((0, 0, 64, 68)), (0, R)); f.p = f.im.load()
+        awning(f, kind, 12, 51, 40 + R)
+        board(f, {"snack": "SNACKS", "gift": "GIFTS"}[kind], 26 + R)
+        for q in (f, b): figure(q, kind)
+        figure(s, kind, 14)      # the front end of the ridge
+        if kind == "snack":
+            for q, x, d in ((f, 50, 0), (b, 10, 0), (s, 44, -8)):      # the kitchen flue
+                q.box(x, 3 + R + d, x + 4, 14 + R + d, IRON); q.box(x - 1, 1 + R + d, x + 5, 4 + R + d, hx("#5a5a64"))
+                for y in range(5 + R + d, 14 + R + d): q.put(x + 1, y, hx("#6c6c78"))
+            b.box(24, 43 + R, 40, 50 + R, IRON)
+            for x in range(25, 40):
+                for y in (45, 47, 49): b.put(x, y + R, (18, 18, 22))
+            crate(b, 14, 55 + R, 10, 9); crate(b, 25, 57 + R, 8, 7)
+            s.box(16, 42 + R, 34, 56 + R, WOOD[1]); s.box(17, 43 + R, 33, 55 + R, hx("#2c3a34"), None)      # a chalk menu
+            s.rows(["CCCC...ccccc", "............", "RRRRR...ccc.", "............", "YYYY...cccc.", "............", "CCCCCC..ccc.", "............", "GGGG...cccc."], 19, 45 + R, {"C": CREAM[3], "c": CREAM[1], "R": GKEY["R"], "Y": GKEY["Y"], "G": GKEY["G"]})
+            s.box(40, 51 + R, 49, 64 + R, WOOD[2])      # a barrel
+            for y in range(52 + R, 64 + R): s.put(41, y, WOOD[3]); s.put(48, y, WOOD[1]); s.put(44, y, WOOD[1])
+            for x in range(40, 50):
+                for y in (54, 61): s.put(x, y + R, IRON)
+        else:
+            for q, x0, x1 in ((b, 19, 45), (s, 16, 48)):      # a display window
+                q.box(x0, 42 + R, x1, 55 + R, CREAM[2]); q.box(x0 + 2, 44 + R, x1 - 2, 53 + R, hx("#2a2032"))
+                x = x0 + 5
+                for g in (GOODS["gift"][0], GOODS["gift"][1]) + ((GOODS["gift"][2],) if q is s else ()): q.rows(g, x, 53 + R - len(g), GKEY); x += len(g[0]) + 2
+                for k in range(3): q.put(x0 + 3 + k, 47 + R - k, hx("#9ab4c8"))
+    for suffix, q in (("", f), ("-back", b), ("-side", s)): q.im.save(os.path.join(DIR, "buildings", name + suffix + ".png"))
+
+
+FONT_W = lambda c: len(FONT[c][0])
+FONT = {"S": [".###", "#...", "#...", ".##.", "...#", "...#", "###."], "N": ["#..#", "##.#", "##.#", "#.##", "#.##", "#..#", "#..#"], "C": [".###", "#...", "#...", "#...", "#...", "#...", ".###"],
+        "G": [".###", "#...", "#...", "#.##", "#..#", "#..#", ".###"], "I": ["#", "#", "#", "#", "#", "#", "#"], "F": ["####", "#...", "#...", "###.", "#...", "#...", "#..."], "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+        "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"], "P": ["###.", "#..#", "#..#", "###.", "#...", "#...", "#..."], "A": [".##.", "#..#", "#..#", "####", "#..#", "#..#", "#..#"],
         "L": ["#...", "#...", "#...", "#...", "#...", "#...", "####"], "E": ["####", "#...", "#...", "###.", "#...", "#...", "####"],
         "O": [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."], "R": ["###.", "#..#", "#..#", "###.", "##..", "#.#.", "#..#"],
         "K": ["#..#", "#.#.", "##..", "##..", "#.#.", "#..#", "#..#"]}
@@ -181,3 +307,4 @@ def entrance():
 
 if __name__ == "__main__":
     shed(); entrance()
+    for k in PAINT: stand(k, k)

@@ -1036,3 +1036,13 @@ test("version 3 saves: a bench gets its second tile where it is free", () => {
   assert.equal(w2.state.grid.struct[free], S_BUILDING);
   assert.equal(w2.state.grid.struct[taken], 1, "a tile already in use is left alone");
 });
+
+test("new hires walk in through the gate and wait clear of it, each on their own tile", () => {
+  const w = newPark(7), g = w.state.grid, ex = Math.floor(g.w / 2), ent = w.state.buildings.find(b => b.type === "entrance");
+  w.paint("path", line(ex, 40, ex, g.h - 3));
+  for (const role of ["keeper", "mechanic", "guard"]) { w.hire(role); assert.equal(Math.floor(w.state.staff.at(-1).x), ex, "in at the arch"); }
+  w.advance(10);
+  const at = w.state.staff.map(s => [Math.floor(s.x), Math.floor(s.y)].join());
+  assert.equal(new Set(at).size, 3);
+  for (const s of w.state.staff) assert.ok(ent.y - s.y > 4, "clear of the gate");
+});
