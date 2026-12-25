@@ -16,6 +16,7 @@ import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } 
 import { newHr, freshFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
 import { called } from "./quirks.js";
+import { socialHour, gone } from "./social.js";
 import { Bus } from "./events.js";
 import { afford, charge } from "./money.js";
 
@@ -25,7 +26,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {},
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {},
   };
 }
 
@@ -397,6 +398,7 @@ export class World {
     s.jobs = s.jobs.filter(j => j.animal !== id);
     s.books.today.deaths = (s.books.today.deaths || 0) + 1;
     this.note(`${called(a)} has died.`, true);
+    gone(s, this.bus, a);
   }
 
   // ---- crates, moving and selling animals ----
@@ -476,6 +478,7 @@ export class World {
     s.animals = s.animals.filter(b => b !== a);
     s.money += got; s.books.today.sold += got;
     this.note(`Sold ${called(a)} for $${got.toLocaleString("en-US")}.`);
+    gone(s, this.bus, a);
     return "";
   }
   // who: an applicant's id, or a role for the first one waiting for that job.
@@ -514,6 +517,7 @@ export class World {
   }
   hourly() {
     rebuildExhibits(this.state, this.derived);   // fences wear and get tested, so security is rechecked each hour
+    socialHour(this.state, this.bus);
     updateWellbeing(this.state, this.derived, this.bus);
     this.checkFences();
   }

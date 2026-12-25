@@ -389,7 +389,14 @@ await page.evaluate(() => { const { ui, world: w } = window.__ppt, a = w.state.a
 await page.click("#side [data-name]"); await page.keyboard.type("Biscuit <i>"); await page.waitForTimeout(400); await page.keyboard.press("Enter"); await page.waitForTimeout(350);
 const pet = await page.evaluate(() => { const { ui } = window.__ppt, a = ui.selected; return [a.name, document.querySelector("#side h2")?.textContent, document.querySelectorAll("#side .in .what").length === a.traits.length].join("|"); });
 if (pet !== "Biscuit <i>|Biscuit <i>|true") fails.push("naming an animal: " + pet);
+const pals = await page.evaluate(() => {
+  const { ui, world: w } = window.__ppt, a = ui.selected, b = w.state.animals.find(b => b !== a && b.sp === a.sp && b.ex === a.ex), k = [a.id, b.id].sort((x, y) => x - y).join(":");
+  w.state.bonds[k] = { v: 90, c: 1, apart: 0 }; ui.refresh(); return [b.id, document.querySelectorAll("#side .pal").length > 0];
+});
+if (process.argv.includes("--pet")) await page.evaluate(() => { document.getElementById("side").scrollTop = 400; });
 if (process.argv.includes("--pet")) await page.screenshot({ path: process.argv[process.argv.indexOf("--pet") + 1] });
+await page.click(`#side .pal[data-pick-animal="${pals[0]}"]`); await page.waitForTimeout(300);
+if (!pals[1] || await page.evaluate(() => window.__ppt.ui.selected.id) !== pals[0]) fails.push("going to a friend");
 await page.evaluate(() => { const { ui, world: w } = window.__ppt; ui.closePanel(); ui.selectedEx = w.state.exhibits[0].id; ui.refresh(); });
 const mark = await page.evaluate(() => {
   const { ui, world: w } = window.__ppt, e = w.state.exhibits[0], f = w.derived.ex.get(e.id).fences[3], count = () => document.querySelectorAll("#bubbles .bad").length, was = w.state.grid.cond[f];

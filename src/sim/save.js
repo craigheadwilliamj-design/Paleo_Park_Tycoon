@@ -64,6 +64,7 @@ export function migrate(s) {
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
   s.hr = s.hr || newHr(s.seed);
+  s.bonds = s.bonds || {};
   s.named = s.named || {};   // the last number given out, by species
   for (const m of s.staff || []) if (!m.traits) {   // staff from when they were "Keeper 3" turn out to be somebody
     m.traits = []; Object.assign(m, newPerson(s, m.role), { think: 0, mind: null, since: s.day, xp: 0, done: {} });
@@ -75,6 +76,7 @@ export function migrate(s) {
     if (a.stress === undefined) a.stress = 0;
     if (a.health === undefined) a.health = 100;
     if (!a.traits) Object.assign(a, newSelf(s, a));   // from before they were anybody: numbered in the order they came
+    a.pen = a.pen || { ex: a.ex, at: 0 }; a.missing = a.missing || "";
     a.bored = !!a.bored; a.cramped = !!a.cramped;
   }
   for (const b of s.buildings || []) if (b.rot === undefined) b.rot = autoRot(s.grid, b.x, b.y, oldDef(b.type));   // v2 -> v3: buildings face a path they already had
