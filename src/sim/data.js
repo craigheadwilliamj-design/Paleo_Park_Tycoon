@@ -105,10 +105,10 @@ export const SPECIES = {
                     box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
   mosa: { name: "Mosasaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Cretaceous", stars: 4.5, len: 15, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [10, 2], group: [1, 2], foodType: "fish", food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, cruise: true, color: "#3f5a6e",
-          sprite: { name: "mosasaurus", frame: [192, 80], frames: 8, anchor: [96, 78], cycle: 1.6,
-                    idle: { frames: 8, s: 2.0 }, lie: { frames: 8, min: 4 }, rest: { frames: 8, s: 3.0 }, eat: { frames: 12, s: 1.8 },
-                    attack: { frames: 8, s: 1.2 },
-                    box: { east: [20, 14, 178, 74], west: [14, 14, 172, 74] } } },
+          sprite: { name: "mosasaurus", frame: [224, 96], frames: 16, anchor: [112, 74], cycle: 1.6,   // box: without the lunge
+                    idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
+                    attack: { frames: 16, s: 1.5 },
+                    box: { east: [21, 19, 202, 75], west: [22, 19, 203, 75] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
