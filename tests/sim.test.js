@@ -473,6 +473,67 @@ test("an animal puts its head to its food, not its feet, and eats even in a pen 
   }
 });
 
+// Pairs of animals standing on each other: stopped, not walking past.
+const stacked = w => {
+  const S = w.state.animals.filter(a => !a.crated && !a.path.length), size = a => SPECIES[a.sp].body;
+  return S.flatMap((a, k) => S.slice(k + 1).filter(b => Math.abs(a.x - b.x) < (size(a)[0] + size(b)[0]) / 2 && Math.abs(a.y - b.y) < (size(a)[1] + size(b)[1]) / 2).map(b => [a, b]));
+};
+
+test("animals stop on free spots, never on each other, a mixed pen too", () => {
+  for (const [kinds, pw, ph, feeder] of [[{ lyst: 6 }, 6, 8, [23, 24]], [{ coty: 3, lyst: 4 }, 20, 12, [30, 26]], [{ tikt: 6 }, 12, 10, [26, 25]]]) {
+    const first = Object.keys(kinds)[0], { w, e } = pen(first, pw, ph, { feeder, log: [21 + pw - 3, 21 + ph - 2] });
+    assert.equal(w.paint("water:shallow", line(21, 21, 22, 22)), "");
+    for (const [sp, n] of Object.entries(kinds)) for (let k = 0; k < n; k++) w.spawn(sp, e.id);
+    assert.equal(stacked(w).length, 0, "let in apart");
+    const did = new Set();
+    for (let k = 0; k < 2500; k++) {
+      for (const sp in kinds) e.food[SPECIES[sp].foodType] = 100;
+      w.advance(1);
+      for (const a of w.state.animals) if (!a.path.length) did.add(a.act);
+      assert.deepEqual(stacked(w).map(p => p.map(a => a.sp + " " + a.act)), [], first + " at " + k);
+    }
+    for (const act of ["eat", "drink", "rest", "play"]) assert.ok(did.has(act), first + " " + act);
+  }
+});
+
+test("at a full feeder the others wait close by for a turn, and everyone gets one", () => {
+  const { w, e } = pen("lyst", 8, 6, { feeder: [21, 21] });   // in a corner: few spots
+  for (let k = 0; k < 6; k++) w.spawn("lyst", e.id).need.hunger = 60 + k;
+  const ate = new Set(); let waited = 0;
+  for (let k = 0; k < 600; k++) {
+    for (const a of w.state.animals) a.need.thirst = a.need.enrich = 0;
+    e.food.greens = 100; w.advance(1);
+    for (const a of w.state.animals) if (!a.path.length) {
+      if (a.act === "eat") ate.add(a.id);
+      if (a.act === "wait") { waited++; assert.ok(Math.hypot(a.x - 21.5, a.y - 21.5) < 7, "close by"); }
+    }
+    assert.equal(stacked(w).length, 0);
+  }
+  assert.ok(waited > 0, "some waited"); assert.equal(ate.size, 6, "all of them ate");
+});
+
+test("an animal close to starving squeezes in at a full feeder instead of waiting", () => {
+  const run = hunger => {
+    const { w, e } = pen("lyst", 8, 6, { feeder: [21, 21] }), at = [];
+    for (let k = 0; k < 6; k++) at.push(w.spawn("lyst", e.id));
+    const late = at.pop();
+    [[22, 21], [21, 22], [24, 21], [24, 22], [22, 23]].forEach(([x, y], k) => Object.assign(at[k], { x: x + 0.5, y: y + 0.5, path: [], act: "eat", t: 500 }));
+    Object.assign(late, { x: 27.5, y: 25.5, path: [], t: 0 }); Object.assign(late.need, { hunger, thirst: 0, enrich: 0 });
+    e.food.greens = 100; w.advance(1);
+    return late.act;
+  };
+  assert.equal(run(70), "wait"); assert.equal(run(90), "eat");
+});
+
+test("in a pen too full to wait in, they still eat and drink instead of queueing", () => {
+  const { w, e } = pen("lyst", 7, 6, { feeder: [24, 23] });
+  assert.equal(w.paint("water:shallow", [[21, 21]]), "");
+  for (let k = 0; k < 30; k++) w.spawn("lyst", e.id);   // 60 tiles of animal in 42
+  for (let k = 0; k < DAY_MIN * 6; k++) { e.food.greens = 100; for (const a of w.state.animals) { a.need.enrich = 0; a.health = 100; } w.advance(1); }   // kept alive: this is about the queue
+  assert.equal(w.state.animals.length, 30);
+  assert.ok(w.state.animals.every(a => a.need.hunger < 95 && a.need.thirst < 95));
+});
+
 test("too little room makes an animal sick; the minimum doesn't, short of a full Space meter", () => {
   const live = (n, pw, ph) => {
     const { w, e } = pen("lyst", pw, ph); for (let k = 0; k < n; k++) w.spawn("lyst", e.id);
@@ -484,6 +545,20 @@ test("too little room makes an animal sick; the minimum doesn't, short of a full
   assert.equal(wide.space, 1);
   assert.ok(tight.health < 100 && half.health < tight.health, "the more cramped, the faster");
   assert.equal(tight.said.length, 1);
+});
+
+test("a badly overcrowded pen kills by disease and stress, however well fed, until there's room again", () => {
+  const { w, e } = pen("lyst", 7, 6), days = []; let stress = 0;
+  for (let k = 0; k < 30; k++) w.spawn("lyst", e.id);   // room for 5
+  for (let h = 0; h < 12 * 25; h++) {
+    for (const a of w.state.animals) Object.assign(a.need, { hunger: 0, thirst: 0, enrich: 0 });
+    const n = w.state.animals.length; w.advance(60);
+    stress = Math.max(stress, ...w.state.animals.map(a => a.stress));
+    if (w.state.animals.length < n) days.push(h / 12);
+  }
+  assert.ok(stress >= 70, "stress high enough to harm"); assert.ok(days[0] > 1 && days[0] < 5, "first death on day " + days[0]);
+  assert.ok(days.length > 5, "a few at a time"); assert.equal(w.state.animals.filter(a => a.escaped).length, 0);
+  assert.ok(w.state.animals.length > 0 && w.state.animals.length < 10, w.state.animals.length + " left");
 });
 
 test("an animal longer than the pen isn't let in", () => {
