@@ -9,7 +9,7 @@ import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutP
 import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
 import { rebuildExhibits } from "./exhibits.js";
-import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
+import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn } from "./animals.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown } from "./staff.js";
 import { guestTick, guestsReach } from "./guests.js";
 import { Bus } from "./events.js";
@@ -267,7 +267,7 @@ export class World {
     if (!s) return "No such animal.";
     if (!s.starter) return "Clone it at the Genetics Lab.";
     if (!e) return "Not in an exhibit.";
-    const misfit = fitProblem(sp, e.biome);
+    const misfit = penProblem(this.state, this.derived, sp, exId);
     if (misfit) return misfit;
     if (!this.spend(s.price, "animals")) return "Not enough money.";
     const a = newAnimal(this.state, sp, exId);
@@ -394,7 +394,7 @@ export class World {
     if (!ex) return "";
     if (!a.crated && ex === a.ex) return "Already lives here.";
     if (!d.ex.get(ex).gates.length) return "No keeper gate.";
-    const misfit = fitProblem(a.sp, s.exhibits.find(e => e.id === ex).biome);
+    const misfit = penProblem(s, d, a.sp, ex);
     if (misfit) return misfit;
     if (!walkable(g, i, SPECIES[a.sp].moves)) return SPECIES[a.sp].moves === "swim" ? "Needs water." : "Can't stand there.";
     return "";

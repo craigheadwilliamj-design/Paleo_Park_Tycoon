@@ -8,7 +8,8 @@ import { pathsBeside } from "../src/sim/guests.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION } from "../src/sim/config.js";
-import { TRACKS, SITES, BUILDINGS } from "../src/sim/data.js";
+import { habitatScore } from "../src/sim/habitat.js";
+import { TRACKS, SITES, BUILDINGS, SPECIES } from "../src/sim/data.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
 
 // Every research step done, so tests can build any fence.
@@ -431,6 +432,63 @@ test("a bored animal plays with an enrichment log; without one boredom only grow
   w.advance(120);   // time to walk over (animals amble) and play
   assert.ok(a.need.enrich < 60, "played with the log");
   assert.equal(w.placeProblem("log", 5, 5), "Enrichment Logs go inside an exhibit.");
+});
+
+// One closed pen of w x h floor tiles, with a feeder; deep in the park, no gate.
+function pen(sp, pw, ph, { feeder, biome = SPECIES[sp].biomes[0], log } = {}) {
+  const w = newPark(11); researchAll(w); w.state.sandbox = true;
+  assert.equal(w.paint("fence:" + (SPECIES[sp].sea ? "lagoon" : "concrete"), ring(20, 20, 21 + pw, 21 + ph)), "");
+  const e = w.state.exhibits[0]; assert.equal(w.setBiome(e.id, biome), "");
+  if (feeder) assert.equal(w.place("feeder", ...feeder), "");
+  if (log) assert.equal(w.place("log", ...log), "");
+  if (SPECIES[sp].sea) assert.equal(w.paint("water:deep", line(21, 21, 20 + pw, 20 + ph)), "");
+  return { w, e };
+}
+
+test("an animal keeps its whole body inside the fence", () => {
+  for (const [sp, pw, ph] of [["trex", 14, 9], ["trex", 10, 12], ["arth", 6, 6], ["coty", 10, 8], ["mosa", 14, 8]]) {
+    const { w, e } = pen(sp, pw, ph), a = w.spawn(sp, e.id), len = SPECIES[sp].body[0]; let moved = 0, x0 = a.x, y0 = a.y;
+    for (let k = 0; k < 400; k++) {
+      w.advance(2); a.need.hunger = a.need.thirst = 0;
+      const side = Math.min(a.x - 21, 21 + pw - a.x);
+      assert.ok(side >= Math.min(len, pw) / 2 - 0.51, `${sp} in ${pw} x ${ph}: ${side} tiles from the side`);
+      moved += Math.abs(a.x - x0) + Math.abs(a.y - y0); x0 = a.x; y0 = a.y;
+    }
+    assert.ok(moved > 5, sp + " still walks about");
+  }
+});
+
+test("an animal puts its head to its food, not its feet, and eats even in a pen too narrow for that", () => {
+  for (const [sp, pw, ph, feeder, far] of [["arth", 12, 6, [27, 23], 3], ["trex", 24, 9, [32, 25], 6], ["lyst", 8, 6, [24, 23], 1], ["arth", 3, 8, [22, 24], 0]]) {
+    const { w, e } = pen(sp, pw, ph, { feeder }), a = w.spawn(sp, e.id); let ate = false;
+    for (let k = 0; k < 600 && !ate; k++) {
+      a.need.hunger = 95; a.need.thirst = a.need.enrich = 0; e.food[SPECIES[sp].foodType] = 100; w.advance(1);
+      if (a.act !== "eat" || a.path.length) continue;
+      ate = true;
+      const dx = feeder[0] + 0.5 - a.x, dy = Math.abs(feeder[1] + 0.5 - a.y);
+      if (far) assert.ok(Math.abs(dx) === far - (dy ? 1 : 0) && dy <= 1, `${sp} ${dx}, ${dy}`);
+      if (dx) assert.equal(a.face, Math.sign(dx), sp + " faces it");
+    }
+    assert.ok(ate, sp + " reached the feeder");
+  }
+});
+
+test("too little room makes an animal sick; the minimum doesn't, short of a full Space meter", () => {
+  const live = (n, pw, ph) => {
+    const { w, e } = pen("lyst", pw, ph); for (let k = 0; k < n; k++) w.spawn("lyst", e.id);
+    for (let h = 0; h < 48; h++) { for (const a of w.state.animals) Object.assign(a.need, { hunger: 0, thirst: 0, enrich: 0 }); w.advance(60); }
+    return { w, health: Math.min(...w.state.animals.map(a => a.health)), space: habitatScore(w.state, "lyst", w.derived.ex.get(e.id), n).space, said: w.state.bell.filter(m => /cramped/.test(m.text)) };
+  };
+  const ok = live(3, 6, 4), tight = live(4, 6, 4), half = live(6, 6, 4), wide = live(3, 8, 6);   // 24 tiles is the minimum for three
+  assert.equal(ok.health, 100); assert.equal(ok.space, 0.5); assert.equal(ok.said.length, 0);
+  assert.equal(wide.space, 1);
+  assert.ok(tight.health < 100 && half.health < tight.health, "the more cramped, the faster");
+  assert.equal(tight.said.length, 1);
+});
+
+test("an animal longer than the pen isn't let in", () => {
+  const { w, e } = pen("arth", 4, 6);
+  assert.equal(w.buyAnimal("arth", e.id), "Too long for this pen."); assert.equal(w.buyAnimal("lyst", e.id), "");
 });
 
 test("boredom is announced once for a species in a pen, and never with a log to play with", () => {

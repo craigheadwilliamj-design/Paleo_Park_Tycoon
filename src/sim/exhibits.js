@@ -57,7 +57,7 @@ export function rebuildExhibits(state, derived) {
 
 // What an exhibit holds, for habitat scores, security and viewing. Never saved.
 export function tally(state, derived, e) {
-  const g = state.grid, t = { tiles: [], land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], props: [] };
+  const g = state.grid, t = { id: e.id, tiles: [], land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], props: [] };
   const fenceSet = new Set(), viewSet = new Set();
   for (let i = 0; i < derived.exOf.length; i++) if (derived.exOf[i] === e.id) {
     t.tiles.push(i);
