@@ -72,7 +72,7 @@ export { crateOn };
 // Tiles of exhibit exId this species can stand on.
 export function standable(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex), mv = SPECIES[a.sp].moves;
-  return t ? t.tiles.filter(i => walkable(g, i, mv)) : [];
+  return t ? t.tiles.filter(i => walkable(g, i, mv)).filter(fits(derived, a)) : [];
 }
 
 // Those of these tiles where its whole body is inside the pen, or all of them if there are none.
@@ -119,12 +119,14 @@ function roamSpots(state, a) {
   return out;
 }
 
-function stayIn(derived, a) { return i => derived.exOf[i] === a.ex; }
+// Big animals don't fit through a gap (an arch's).
+const fits = (derived, a) => (SPECIES[a.sp].size > ANIMAL.gapSize && derived.gaps.size ? i => !derived.gaps.has(i) : () => true);
+function stayIn(derived, a) { const fit = fits(derived, a); return i => derived.exOf[i] === a.ex && fit(i); }
 
 // The way to the nearest of these tiles, or null.
-function wayTo(state, derived, a, goals) {
+export function wayTo(state, derived, a, goals) {
   const g = state.grid, mv = SPECIES[a.sp].moves;
-  if (a.escaped) return route(g, tileOf(g, a), goals, "land", null, true);
+  if (a.escaped) return route(g, tileOf(g, a), goals, "land", fits(derived, a), true);
   // Keeping its whole body in the pen all the way; else (an odd shaped pen) squeezing past the fence.
   const here = stayIn(derived, a), body = bodyTiles(derived.ex.get(a.ex), a.sp), good = goals.filter(i => body.has(i));
   return route(g, tileOf(g, a), good, mv, i => here(i) && body.has(i), true) || route(g, tileOf(g, a), good, mv, here, true) || route(g, tileOf(g, a), goals, mv, here, true);
@@ -146,7 +148,7 @@ function claim(state, derived, a, goals, squeeze) {
 // True if it's on its way, "taken" if others have every spot (squeeze: it goes anyway), false if there's no way there.
 // spots: feet tile -> the tile it's there for, which it turns to (a.look).
 function headTo(state, derived, a, targets, { squeeze = false, beside = true, spots = headSpots(state.grid, a.sp, targets) } = {}) {
-  const g = state.grid, t = derived.ex.get(a.ex), body = t && bodyTiles(t, a.sp), open = j => derived.exOf[j] === a.ex && walkable(g, j, SPECIES[a.sp].moves);
+  const g = state.grid, t = derived.ex.get(a.ex), body = t && bodyTiles(t, a.sp), here = stayIn(derived, a), open = j => here(j) && walkable(g, j, SPECIES[a.sp].moves);
   if (!t) return false;
   const next = new Map(targets.flatMap(i => neighbours(g, i).map(j => [j, i])));
   for (const [map, whole] of beside ? [[spots, true], [next, false]] : [[spots, true]]) {

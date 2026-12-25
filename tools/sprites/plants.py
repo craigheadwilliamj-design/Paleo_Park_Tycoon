@@ -1,5 +1,5 @@
 """Plants and rocks from PixelLab's generate-with-style-v2, with our own animals and food shed as the style reference, then cleaned of
-stray pixels. Writes <plant>-<seed>-<n>.png into the out folder; the ones the user picked are in art/plants/, padded so the trunk is centred.
+stray pixels. Writes <plant>-<seed>-<n>.png into the out folder; the ones the user picked are in art/plants/ and art/rocks/, padded so the trunk is centred.
 Needs the cloud environment's PixelLab access (AGENTS.md). Run from the repo root:
 
   python3 tools/sprites/plants.py <plant> <seed> <out folder>
