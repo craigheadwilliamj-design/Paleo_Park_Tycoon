@@ -1,4 +1,5 @@
 // Headless sim tests: no browser, just the sim modules. Run with `node --test tests/sim.test.js`.
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newPark, World } from "../src/sim/world.js";
@@ -1045,4 +1046,9 @@ test("new hires walk in through the gate and wait clear of it, each on their own
   const at = w.state.staff.map(s => [Math.floor(s.x), Math.floor(s.y)].join());
   assert.equal(new Set(at).size, 3);
   for (const s of w.state.staff) assert.ok(ent.y - s.y > 4, "clear of the gate");
+});
+
+test("every building's art files exist", () => {
+  for (const [type, d] of Object.entries(BUILDINGS)) for (const k of ["sprite", "spriteBack", "spriteSide"])
+    if (d[k]) assert.ok(existsSync(new URL("../" + d[k], import.meta.url)), type + " " + k);
 });
