@@ -216,10 +216,14 @@ const menu = await page.evaluate(() => {
 const boards = await page.evaluate(() => {
   const { world: w, ui } = window.__ppt, s = w.state, q = x => document.querySelector(x), side = q("#side"), out = {}, keep = s.exhibits[0].id;
   s.money += 50000;
-  q('[data-cat="staff"]').click(); const n = s.staff.length; q('[data-hire="guard"]').click(); out.hired = s.staff.length === n + 1 && /Guard/.test(side.textContent);
+  q('[data-cat="staff"]').click(); const n = s.staff.length; q('[data-shelf="staff-2"]').click(); const job = s.hr.applicants.find(a => a.role === "guard"); q(`[data-hire="${job.id}"]`).click(); out.hired = s.staff.length === n + 1 && s.staff.at(-1).name === job.name && side.textContent.includes(job.name);
   out.faces = document.querySelectorAll("#faces [data-staff]").length === s.staff.length;
-  const id = s.staff.at(-1).id; q(`[data-fire-ask="${id}"]`).click(); out.asks = s.staff.length === n + 1; q(`[data-fire-yes="${id}"]`).click(); out.fired = s.staff.length === n;
-  q('[data-cat="staff"]').click(); out.staffClosed = side.innerHTML === "";
+  const id = s.staff.at(-1).id; q(`[data-person="${id}"]`).click(); out.page = /Wage/.test(side.textContent) && ui.person === id; q(`[data-fire-ask="${id}"]`).click(); out.asks = s.staff.length === n + 1; q(`[data-fire-yes="${id}"]`).click(); out.fired = s.staff.length === n;
+  ui.closePanel(); out.staffClosed = side.innerHTML === "";
+  // Tapping someone standing in front of an animal opens their page, not the animal's.
+  { const m = s.staff[0], a = s.animals.find(a => !a.crated && !a.carried), was = [a.x, a.y], z = ui.cam.zoom / (window.devicePixelRatio || 1), c = ui.canvas; a.x = m.x; a.y = m.y + 0.1; ui.hooks.center(m.x * 16, m.y * 16);
+    const r = c.getBoundingClientRect(), at = { clientX: r.left + (m.x * 16 - ui.cam.x) * z, clientY: r.top + (m.y * 16 - 14 - ui.cam.y) * z, button: 0, pointerId: 1, bubbles: true }; c.setPointerCapture = () => {};
+    c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at)); out.tapsPerson = ui.person === m.id && side.textContent.includes(m.name) && !ui.selected; [a.x, a.y] = was; ui.closePanel(); }
   const t = s.ticket; q('[data-board="money"]').click(); q('[data-ticket="5"]').click(); out.ticket = s.ticket === t + 5; w.setTicket(t);
   q('[data-money-day="last"]').click(); out.books = /Profit|Loss/.test(side.textContent) && !/NaN|undefined/.test(side.textContent);
   q('[data-board="messages"]').click(); out.messages = /Day/.test(side.textContent);

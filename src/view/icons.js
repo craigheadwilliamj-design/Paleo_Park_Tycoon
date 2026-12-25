@@ -1,6 +1,7 @@
 // Pictures for the UI as HTML: icons from art/ui/icons.png (tools/sprites/icons.py), and animals and people cut from the
 // game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
-import { SPECIES } from "../sim/data.js";
+import { SPECIES, TRAITS } from "../sim/data.js";
+import { staffRow, STAFF_SHEET } from "./display.js";
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
@@ -27,8 +28,11 @@ export function animalPic(sp, w, h, k = 2, exact = false) {
 export const genomePic = (sp, w, h, g, k = 2) => g >= 100 ? animalPic(sp, w, h, k)
   : `<span class="genome"><span class="shade">${animalPic(sp, w, h, k)}</span>${g > 0 ? `<span class="known" style="clip-path:inset(${100 - g}% 0 0 0)">${animalPic(sp, w, h, k)}</span>` : ""}</span>`;
 
-// Staff, front on, from art/people/staff.png (24 x 36 cells, 27 across): the whole person, or head and shoulders.
-const STAFF_ROW = { keeper: 0, mechanic: 2, guard: 3 };
-const staffCut = (role, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${STAFF_ROW[role] * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/staff.png" width="648" height="180"/></svg>`;
-export const person = (role, k = 2) => staffCut(role, k, [2, 2, 20, 34]);
-export const face = role => staffCut(role, 3, [4, 4, 16, 16]);
+// Staff, front on, from art/people/staff.png (24 x 36 cells, 27 across): the whole person, or head and shoulders. who: a member of
+// staff or an applicant ({role, look}).
+const staffCut = (who, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${staffRow(who.role, who.look) * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/staff.png" width="${STAFF_SHEET[0]}" height="${STAFF_SHEET[1]}"/></svg>`;
+export const person = (who, k = 2) => staffCut(who, k, [2, 0, 20, 36]);
+export const face = who => staffCut(who, 3, [4, 4, 16, 16]);
+export const starRow = (n, px = 20) => `<span class="stars" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => ico("star", px, i <= n ? "" : "off")).join("")}</span>`;
+// A person's favorite animal and traits, a line each.
+export const traitRows = p => [...(p.loves ? [["paw", `Loves ${SPECIES[p.loves].name}`]] : []), ...p.traits.map(t => [TRAITS[t].icon, TRAITS[t].name])].map(([i, n]) => `<span class="what">${ico(i, 24)}<span>${esc(n)}</span></span>`).join("");

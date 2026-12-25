@@ -6,11 +6,11 @@ import { BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
 import { bldSize, FACING } from "../sim/grid.js";
 import { uncrateProblem, penProblem } from "../sim/animals.js";
-import { bodyBox } from "./renderer.js";
+import { bodyBox, personBox } from "./renderer.js";
 import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
-import { exhibitPanel, animalPage, buildingPanel, staffPanel, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
+import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
 import { Overlay } from "./overlay.js";
 import { esc, fmtMoney, ico } from "./icons.js";
 export { esc };
@@ -24,7 +24,7 @@ export class UI {
   constructor(world, canvas, cam, hooks) {
     this.world = world; this.canvas = canvas; this.cam = cam; this.hooks = hooks;
     this.tool = "select"; this.drag = null; this.hover = null; this.preview = null; this.previewOk = true; this.ghost = null;
-    this.selected = null; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
+    this.selected = null; this.person = 0; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
     this.board = ""; this.info = false; this.exView = ""; this.sellAsk = 0; this.fireAsk = 0; this.buyInto = 0;
     this.buildTools(); this.bindInput();
     this.overlay = new Overlay(this, $("faces"), $("over"));
@@ -35,7 +35,7 @@ export class UI {
   get small() { return window.innerWidth <= 760; }
   // How much of the map's right side the open board covers (on a phone it comes up from the bottom instead).
   sideWidth() { return this.small || !this.lastPanel ? 0 : $("side").offsetWidth + 16; }
-  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld }; }
+  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
@@ -51,7 +51,7 @@ export class UI {
     };
     this.menu = new BuildMenu($("build"), {
       pick: tool => this.pickTool(tool),
-      act: d => { if (d.hire) { this.say(this.world.hire(d.hire)); this.refresh(); } else if (d.genome) this.say("Clone it at the Genetics Lab."); },
+      act: d => { if (d.hire) { this.say(this.world.hire(Number(d.hire))); this.refresh(); } else if (d.genome) this.say("Clone it at the Genetics Lab."); },
       opened: cat => { if (cat !== "animals") this.buyInto = 0; if (cat === "staff") this.openBoard("staff"); else if (this.board === "staff") this.closePanel(); },
     });
   }
@@ -198,12 +198,21 @@ export class UI {
 
   // The animal or crate under the pointer, the nearest to the camera first. Small ones get a little room around them.
   animalAt(ev) {
-    const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, x = (ev.clientX - r.left) * dpr / this.cam.zoom + this.cam.x, y = (ev.clientY - r.top) * dpr / this.cam.zoom + this.cam.y, pad = 4;
+    const [x, y] = this.mapAt(ev), pad = 4;
     return this.world.state.animals.filter(a => {
       if (a.carried) return false;
       const [l, t, e, b] = a.crated ? [a.x * TILE - 12, a.y * TILE - 20, a.x * TILE + 12, a.y * TILE + 8] : bodyBox(a);
       return x > l - pad && x < e + pad && y > t - pad && y < b + pad;
     }).sort((a, b) => b.y - a.y)[0];
+  }
+  mapAt(ev) {
+    const r = this.canvas.getBoundingClientRect(), k = (window.devicePixelRatio || 1) / this.cam.zoom;
+    return [(ev.clientX - r.left) * k + this.cam.x, (ev.clientY - r.top) * k + this.cam.y];
+  }
+  // The member of staff under the pointer. They're small beside most animals, so they win a tap that lands on both.
+  staffAt(ev) {
+    const [x, y] = this.mapAt(ev), pad = ev.pointerType === "touch" ? 6 : 3;
+    return this.world.state.staff.filter(m => { const [l, t, r, b] = personBox(m); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
   }
   tileAt(ev) {
     const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -230,7 +239,7 @@ export class UI {
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
       if (kind === "move") { this.grab(t); return; }
       if (["drop", "click", "place", "decor", "buy"].includes(kind)) {
-        const a = this.animalAt(e), tap = () => kind === "drop" ? this.drop(t) : this.click(t, kind, a);
+        const who = kind === "click" && this.staffAt(e), a = !who && this.animalAt(e), tap = () => kind === "drop" ? this.drop(t) : who ? this.openPerson(who.id) : this.click(t, kind, a);
         this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true };
         if (e.pointerType === "touch") this.pan.tap = tap; else tap();   // a finger may be about to pan or pinch: its tap waits until it lifts
         return;
@@ -318,9 +327,9 @@ export class UI {
     if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return; }
     if (kind === "buy") { const ex = this.penUnder([x, y]); this.say(ex ? w.buyAnimal(this.tool.slice(4), ex) : "Not in an exhibit."); return; }
     if (kind === "decor") { this.decorGhost([x, y]); const why = w.decorate(this.tool.slice(6), x, y, this.ghost.look); this.decorGhost([x, y]); this.say(why); if (!why) $("stat").textContent = ""; return; }
-    // Select: the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
+    // Select (staff went to openPerson already): the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
     const on = x >= 0 && y >= 0 && x < g.w && y < g.h, b = !a && on && w.state.buildings.find(b => b.id === g.bld[y * g.w + x] && hasPanel(b));
-    this.board = ""; this.sellAsk = 0; this.info = this.info && !!a; this.buyInto = 0;
+    this.board = ""; this.sellAsk = this.fireAsk = this.person = 0; this.info = this.info && !!a; this.buyInto = 0;
     if (this.menu.cat === "staff") this.menu.open(null);
     this.selected = a || null;
     this.selectedBld = b ? b.id : 0;
@@ -358,6 +367,7 @@ export class UI {
     this.menu.refresh(s);
     this.dropGone();
     if (this.selected && !s.animals.includes(this.selected)) { this.selected = null; this.info = false; }
+    if (this.person && !s.staff.some(m => m.id === this.person)) this.person = 0;
     this.panel();
     this.overlay.refresh();
   }
@@ -369,7 +379,13 @@ export class UI {
     if (name !== "staff" && this.menu.cat === "staff") this.menu.open(null);
     this.refresh();
   }
-  clearPick() { this.sellAsk = this.fireAsk = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
+  // Someone's own page, with marks around them on the map.
+  openPerson(id) {
+    this.clearPick(); this.person = id; this.lastPanel = null;
+    if (this.menu.cat === "staff") this.menu.open(null);
+    this.refresh();
+  }
+  clearPick() { this.sellAsk = this.fireAsk = this.person = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
   // Close whatever is open (its X, Esc, or a tap on empty ground).
   closePanel() {
     this.clearPick(); this.lastPanel = null;
@@ -384,9 +400,10 @@ export class UI {
     if (!this.labBound) { labBind(this, side); this.bindPanel(side); this.labBound = true; }
     if (this.holdPanel || this.pressing) { labLive(this, side); return; }   // the slider is being dragged, or a button pressed
     const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), bld = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
+    const who = this.person && s.staff.find(m => m.id === this.person);
     const isLab = !!(bld && BUILDINGS[bld.type].lab), full = !this.board && isLab;
     const html = this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
-      : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
+      : who ? personPage(this, who) : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
     side.className = full ? "full" : this.board; $("stage").classList.toggle("sided", !!html); $("stage").classList.toggle("lab", full);
     if (html !== this.lastPanel) { this.fill(side, html); }
     if (full) labLive(this, side);
@@ -409,8 +426,10 @@ export class UI {
       else if (d.view) this.exView = d.now === d.view ? "" : d.view;
       else if (d.biome) { this.say(w.setBiome(Number(d.ex), d.biome)); this.exView = ""; }
       else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }
+      else if (d.person) { this.openPerson(Number(d.person)); return; }
+      else if (d.goto) { const m = w.state.staff.find(m => m.id === Number(d.goto)); if (m) this.hooks.center(m.x * TILE, m.y * TILE); }
       else if (d.fireAsk) this.fireAsk = Number(d.fireAsk);
-      else if (d.fireYes) { w.fire(Number(d.fireYes)); this.fireAsk = 0; }
+      else if (d.fireYes) { w.fire(Number(d.fireYes)); this.openBoard("staff"); return; }
       else if (d.fireNo !== undefined) this.fireAsk = 0;
       else if (d.ticket) w.setTicket(w.state.ticket + Number(d.ticket));
       else if (d.moneyDay) this.moneyDay = d.moneyDay;

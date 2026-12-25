@@ -10,7 +10,10 @@ import { troubles } from "./panels.js";
 import { esc, fmtMoney, ico, face } from "./icons.js";
 
 export const JOB_LABEL = { feed: "Feeding", haul: "Moving", repair: "Fixing", catch: "Catching" };
+const IDLE_LABEL = { watch: "Watching", check: "Checking", guests: "Chatting", stroll: "Strolling" };
 export const jobOf = (state, s) => state.jobs.find(j => j.id === s.job && j.by === s.id);
+// Jobs nobody can do as things stand.
+export const stuck = state => state.jobs.filter(j => j.why && !j.by);
 const MOST_FACES = 6;   // more staff than this and they stand together by job
 const WANT = { Starving: "meat", Hungry: "meat", Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence", Sickly: "meh", Stressed: "meh" };
 // What's in an animal's bubble: what it's missing, or now and then a heart when all is well.
@@ -30,17 +33,18 @@ export class Overlay {
     faces.onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
       const s = ui.world.state.staff.find(s => s.id === Number(b.dataset.staff));
-      if (s) ui.hooks.center(s.x * TILE, s.y * TILE); else ui.openBoard("staff");
+      if (s) { ui.openPerson(s.id); ui.hooks.show(s.x * TILE, s.y * TILE); } else ui.openBoard("staff");
     };
     this.ring.onclick = e => { const b = e.target.closest("button"); if (b) ui.animalAct(b.dataset); };
   }
   faces(state) {
-    const btn = (role, label, data, n = "") => `<button ${data}><span class="face ${role}">${face(role)}</span>${n ? `<em>${n}</em>` : ""}<span class="wood">${label}</span></button>`;
+    const bad = new Set(stuck(state).map(j => j.role));   // a ! on whoever has work they can't get to
+    const btn = (who, label, data, n = "") => `<button ${data}><span class="face ${who.role}">${face(who)}</span>${n ? `<em>${n}</em>` : ""}<span class="wood">${label}</span></button>`;
     if (state.staff.length > MOST_FACES || this.ui.small) return ["keeper", "mechanic", "guard"].map(role => {
       const all = state.staff.filter(s => s.role === role), busy = all.filter(s => jobOf(state, s)).length;
-      return all.length ? btn(role, busy ? `${busy} busy` : "Idle", "", all.length) : "";
+      return all.length ? btn(all[0], busy ? `${busy} busy` : "Free", "", bad.has(role) ? "!" : all.length) : "";
     }).join("");
-    return state.staff.map(s => { const j = jobOf(state, s); return btn(s.role, j ? JOB_LABEL[j.kind] || "Working" : "Idle", `data-staff="${s.id}"`); }).join("");
+    return state.staff.map(s => { const j = jobOf(state, s); return btn(s, j ? JOB_LABEL[j.kind] || "Working" : IDLE_LABEL[s.mind && s.mind.do] || "Free", `data-staff="${s.id}" aria-label="${esc(s.name)}"`, !j && bad.has(s.role) ? "!" : ""); }).join("");
   }
   ringHtml(a) {
     const { state } = this.ui.world, id = `data-id="${a.id}"`;

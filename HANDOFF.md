@@ -20,6 +20,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. On `claude/dreamy-bardeen-go7jn1`: in the preview since 2026-12-25, not merged.
 - ✅ Built: the park screen, dock and shelves, exhibit board, animal page, Staff, Money, Messages, Labs list and Park boards, phone and tablet layouts, pinch zoom. How it works: `docs/architecture.md` "The interface".
 - ✅ Built and in the preview, not merged: the three lab boards to their mockups (research trails, the map with pins and a period ribbon, incubator tanks and the genome collection). How they work: `docs/architecture.md` "The labs".
+- **Staff rework, on the same branch and in the preview, not merged.** The user approved the 30 looks from the GIF. The user wanted "real people" who are "mostly automatic", plus an AI rework (keepers stood around while animals starved, and tapping one opened the animal). How it works: `docs/architecture.md` "Staff and the job board". The causes, all fixed: food vanished on trips to a pen with no gate or chute until the shed was empty; the nightly order copied what was eaten, so a short park ordered ever less; nothing said why a pen couldn't be fed; staff ignored distance and hunger. ❓ Not checked against the user's own save.
 - ❓ Touch was tested in an emulated phone and tablet, not on a real one.
 
 ## After that: polish
@@ -73,5 +74,5 @@ The user said the interface felt "like a zoo data sim, not a game" and picked Pa
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, on the interface branch: `tests/sim.test.js` 73/73, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, on the interface branch: `tests/sim.test.js` 80/80, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

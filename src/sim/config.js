@@ -59,6 +59,7 @@ export const GUESTS = {
 };
 
 export const FOOD = {
+  order: 1.5,            // the nightly delivery covers this many days of what the animals need
   carry: 40,             // units a keeper carries a trip
   feederCap: 120,        // units one feeder holds
   shedCap: 400,          // units of each food type a shed holds
@@ -83,6 +84,21 @@ export const SCIENCE = {
 export const STAFF = {
   wage: { keeper: 60, mechanic: 70, guard: 80 },   // a day
   hire: { keeper: 500, mechanic: 600, guard: 700 },
+  applicants: 3,         // people to choose from for each job
+  looks: 10,             // faces drawn for each job (tools/sprites/people.py)
+  stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
+  xp: { feed: 1, repair: 1, haul: 2, catch: 6 },
+  startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
+  starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
+  starWage: 0.08, starHire: 0.25,   // and dearer
+  flawChance: 0.35, secondTrait: 0.35,
+  thinkMin: 2,           // minutes between looks at the job board while free
+  fillMin: 2, pourMin: 3, fixMin: 20,   // minutes to load up at the shed, fill a feeder and mend a fence tile
+  idleMin: [20, 45],     // minutes spent at one spot with nothing to do
+  priTiles: 40,          // a step of priority is worth walking this many tiles further
+  loveTiles: 25,         // and a favorite animal this many
+  loveWork: 0.7, loveCalm: 5,   // a keeper is this much quicker with their favorite, and each meal takes this much stress off it
+  hungryFrom: 70,        // an animal this hungry at an empty feeder makes the news
   dartMin: 8,            // minutes a guard takes to dart an escaped animal
   loadMin: 6,            // minutes a keeper takes to crate an animal and pick it up, or to set a crate down
   panicTiles: 5,         // guests this close to a loose animal of danger 3 or more run for the exit

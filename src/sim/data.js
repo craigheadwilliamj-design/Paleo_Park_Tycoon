@@ -284,3 +284,20 @@ export const DECOR = {
   lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "water", tip: "Open water, shallow or deep.", color: "#2f8f3a" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
+
+// Staff traits. walk, work, carry, learn: multipliers on walking speed, how long a job takes, food a trip and experience; danger: on the time
+// jobs take with animals of DANGEROUS or more; calm: stress taken off a pen's animals an hour while with them, and five times that a meal; cheer: fun
+// given to guests within a few tiles an hour. cost: on the hiring price. flaw: one nobody asks for. roles: only these jobs.
+export const TRAITS = {
+  quick: { name: "Quick feet", icon: "path", walk: 1.3, cost: 1.2 },
+  handy: { name: "Handy", icon: "hammer", work: 0.7, cost: 1.2 },
+  strong: { name: "Strong", icon: "crate", carry: 1.5, roles: ["keeper"], cost: 1.2 },
+  gentle: { name: "Gentle", icon: "heart", calm: 1.5, roles: ["keeper"], cost: 1.2 },
+  learner: { name: "Fast learner", icon: "flask", learn: 1.6, cost: 1.1 },
+  favorite: { name: "Crowd favorite", icon: "happy", cheer: 0.6, cost: 1.15 },
+  brave: { name: "Predator pro", icon: "alert", danger: 0.6, roles: ["keeper", "guard"], cost: 1.25 },
+  clumsy: { name: "Clumsy", icon: "meh", work: 1.5, flaw: true, cost: 0.6 },
+  slow: { name: "Takes it easy", icon: "sun", walk: 0.8, flaw: true, cost: 0.6 },
+};
+export const NAMES = ("Ada Alma Amir Bea Bo Bruno Cleo Dev Dot Eli Emi Enzo Fern Finn Gus Hana Hugo Ida Ines Iris Ivo Jade Jonah June Kai Kit Leo Lena Lola Lou "
+  + "Mabel Marco Maya Milo Mina Moss Nadia Nell Nico Noor Olive Omar Oscar Otis Pearl Pip Priya Quinn Rafa Remy Rosa Ruth Sam Sana Silas Sol Tess Theo Uma Vera Walt Wes Yuki Zara Zeke").split(" ");

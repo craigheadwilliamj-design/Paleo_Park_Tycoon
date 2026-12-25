@@ -4,7 +4,7 @@ A sheet has one row a person and 27 columns of 24 x 36 px: side (facing east; th
 back, each a standing frame and then 8 walking frames. Feet stand on row 34, the middle of the cell. In the side view a
 foot on the ground moves back 10 px in half a cycle, so a cycle covers 20 px (1.25 tiles). Every person is the same body
 put together from parts (legs, arms, head, hair or hat, bag, what they carry), so a change here changes everybody.
-staff.png rows: keeper, keeper with a feed pail, mechanic, guard, keeper with both arms out pushing a cart.
+staff.png rows: ten faces for each of keeper, keeper with a feed pail, keeper with both arms out pushing a cart, mechanic, guard (display.js staffRow).
 
   python3 tools/sprites/people.py
 """
@@ -190,10 +190,22 @@ def guests(n=40):
     return out
 
 
-KEEPER = palette(SKIN[2], "#4a3226", "#5a8a48", "#b89c6a", "#5a4030", "#c8ae72")
-STAFF = [dict(pal=KEEPER, extra=["hat"]), dict(pal=KEEPER, extra=["hat", "pail"]),
-         dict(pal=palette(SKIN[0], "#6b4226", "#d98a34", "#41597c", "#3a2f2a", "#e0b83c"), extra=["cap", "box"]),
-         dict(pal=palette(SKIN[4], "#241a18", "#8fa6c4", "#39415a", "#26221f", "#39415a"), extra=["cap", "badge"]), dict(pal=KEEPER, extra=["hat", "push"])]
+# Ten faces a job, the same uniform on all: (skin, hair, hair and headgear, headgear color). The first of each is the original.
+CREW = {
+    "keeper": [(2, 2, "hat", 0), (4, 0, "curly", 0), (3, 2, "long", 0), (0, 7, "hat", 1), (1, 4, "curly", 0), (5, 0, "long hat", 2), (2, 1, "long hat", 0), (1, 5, "short", 0), (3, 0, "short", 0), (0, 4, "long hat", 1)],
+    "mechanic": [(0, 3, "cap", 0), (5, 0, "cap", 1), (0, 5, "long cap", 1), (3, 0, "short", 0), (2, 1, "long cap", 0), (1, 7, "short", 0), (4, 0, "curly", 0), (1, 4, "cap", 2), (3, 2, "long", 0), (5, 0, "long cap", 2)],
+    "guard": [(4, 0, "cap", 0), (1, 6, "long cap", 0), (5, 0, "curly", 0), (2, 3, "cap", 0), (0, 4, "short", 0), (3, 1, "long cap", 0), (0, 7, "cap", 0), (2, 0, "curly", 0), (4, 0, "long", 0), (1, 5, "short", 0)],
+}
+UNIFORM = {"keeper": ("#5a8a48", "#b89c6a", "#5a4030", ("#c8ae72", "#8a6242", "#d8d4c8")), "mechanic": ("#d98a34", "#41597c", "#3a2f2a", ("#e0b83c", "#c8443c", "#3c6ea8")),
+           "guard": ("#8fa6c4", "#39415a", "#26221f", ("#39415a",))}
+
+
+def crew(job, *carry):
+    top, leg, shoe, hats = UNIFORM[job]
+    return [dict(pal=palette(SKIN[s], HAIR[h], top, leg, shoe, hats[c]), extra=wear.split() + list(carry)) for s, h, wear, c in CREW[job]]
+
+
+STAFF = crew("keeper") + crew("keeper", "pail") + crew("keeper", "push") + crew("mechanic", "box") + crew("guard", "badge")
 
 
 def sheet(looks):

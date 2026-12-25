@@ -1,13 +1,15 @@
 // The boards on the right: a pen, an animal's own page, a building, the crew, the money, messages, the labs' doors and the park's
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
-import { STAFF, ANIMAL, FOOD } from "../sim/config.js";
+import { ANIMAL, FOOD } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf } from "../sim/animals.js";
 import { condition } from "../sim/exhibits.js";
 import { crewOf } from "../sim/science.js";
-import { esc, fmtMoney, ico, pips, animalPic, person } from "./icons.js";
-import { jobOf } from "./overlay.js";
+import { wages } from "../sim/staff.js";
+import { stars, nextStar, wageOf } from "../sim/people.js";
+import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows } from "./icons.js";
+import { jobOf, stuck } from "./overlay.js";
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const X = `<button class="x" data-close aria-label="Close">X</button>`;
@@ -77,7 +79,7 @@ export function exhibitPanel(ui, e) {
     + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button></footer>`;
 }
 
-// An animal's own page: a big portrait with a keeper for scale and its mood stamped across, how it is, and what it is.
+// An animal's own page: a big portrait with a keeper for scale (one who loves it, if there is one) and its mood stamped across, how it is, and what it is.
 export function animalPage(ui, a) {
   const sp = SPECIES[a.sp], s = ui.world.state, e = s.exhibits.find(e => e.id === a.ex);
   const job = s.jobs.find(j => j.kind === "haul" && j.animal === a.id);
@@ -87,7 +89,7 @@ export function animalPage(ui, a) {
   const box = sp.sprite.box.east, k = sp.sprite.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
   const t = troubles(a);
   return title(sp.name)
-    + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person("keeper", z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`
+    + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person(s.staff.find(m => m.loves === a.sp) || s.staff.find(m => m.role === "keeper") || { role: "keeper", look: 0 }, z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`
     + (why || t.length > 1 ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).map(x => flag(x + ".")).join("")}</div>` : "")
     + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}</div>`
     + `<div class="in">${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
@@ -105,20 +107,42 @@ export function buildingPanel(ui, b) {
 }
 
 const JOB_ICON = { feed: "meat", haul: "crate", repair: "hammer", catch: "paw" };
+const DONE = { feed: "Meals served", repair: "Fences fixed", haul: "Animals moved", catch: "Animals caught" };
+// What someone is up to: an icon, and the words.
 function doing(state, s) {
-  const j = jobOf(state, s); if (!j) return ["sun", "Idle"];
-  const a = j.animal && state.animals.find(a => a.id === j.animal), pen = state.exhibits.find(e => e.id === j.ex);
-  return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? SPECIES[a.sp].name : "an animal"}`];
+  const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
+  if (j) {
+    const a = j.animal && state.animals.find(a => a.id === j.animal);
+    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? SPECIES[a.sp].name : "an animal"}`];
+  }
+  const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
+  if (m && m.do === "watch" && a) return ["heart", `Watching ${SPECIES[a.sp].name}`];
+  return m && m.do === "check" ? ["fence", "Checking the fences"] : m && m.do === "guests" ? ["guest", "With the guests"] : ["sun", "On a stroll"];
 }
-const wagesOf = s => STAFF.wage[s.role];
+// Work for these roles that nobody can get to, and why.
+const stuckFlags = (state, roles) => {
+  const out = stuck(state).filter(j => roles.includes(j.role)).map(j => { const e = state.exhibits.find(e => e.id === j.ex); return `${e ? e.name : j.kind === "repair" ? "Fence" : "Animal"}: ${j.why}`; });
+  return out.length ? `<div class="flags">${[...new Set(out)].slice(0, 4).map(flag).join("")}</div>` : "";
+};
+
 export function staffPanel(ui) {
   const s = ui.world.state, crew = s.staff.map(m => {
     const [icon, what] = doing(s, m);
-    return `<div class="in member${icon === "sun" ? "" : " busy"}"><span class="mug">${person(m.role)}</span><div><h3>${esc(m.name)}</h3><span class="what">${ico(icon, 24)}${esc(what)}</span><small>${fmtMoney(wagesOf(m))} a day</small></div>
-      ${ui.fireAsk === m.id ? `<span class="two"><button class="o" data-fire-yes="${m.id}">Let go</button><button data-fire-no>Keep</button></span>` : `<button class="t" data-fire-ask="${m.id}">Let go</button>`}</div>`;
+    return `<button class="card member${jobOf(s, m) ? " busy" : ""}" data-person="${m.id}"><span class="mug ${m.role}">${person(m)}</span><span class="bio"><h3>${esc(m.name)}</h3>${starRow(stars(m))}<span class="what">${ico(icon, 24)}${esc(what)}</span></span></button>`;
   }).join("");
-  return title("Your crew") + (crew || `<div class="in none">Nobody yet</div>`)
-    + `<div class="row sum"><span>Wages tonight</span><b>${ico("coin", 24)}${fmtMoney(s.staff.reduce((n, m) => n + wagesOf(m), 0))}</b></div>`;
+  return title("Your crew") + stuckFlags(s, ["keeper", "mechanic", "guard"]) + (crew || `<div class="in none">Nobody yet</div>`)
+    + `<div class="row sum"><span>Wages tonight</span><b>${ico("coin", 24)}${fmtMoney(wages(s))}</b></div>`;
+}
+
+// One member of staff's own page: with their favorite if they have one, their stars and traits, and what they've done.
+export function personPage(ui, m) {
+  const s = ui.world.state, [, what] = doing(s, m), sp = m.loves && SPECIES[m.loves], pen = m.mind && s.exhibits.find(e => e.id === m.mind.ex);
+  const done = Object.entries(DONE).filter(([k]) => m.done[k]).map(([k, n]) => row(n, m.done[k])).join("");
+  return title(m.name)
+    + `<div class="portrait small">${scene(pen ? pen.biome : sp ? sp.biomes[0] : "none", `<div class="stand">${person(m, 3)}${sp ? animalPic(m.loves, 200, 110, 3) : ""}</div>`)}</div>` + stuckFlags(s, [m.role])
+    + `<div class="in"><div class="row"><span>${cap(m.role)}</span>${starRow(stars(m), 24)}</div>${stars(m) < 5 ? `<div class="bar"><span class="long">Next star</span><i class="fill"><i style="width:${Math.round(100 * nextStar(m))}%"></i></i></div>` : ""}</div>`
+    + `<div class="in">${traitRows(m)}</div><div class="in">${row("Doing", what)}${done}${row("Here since", `Day ${m.since}`)}${row("Wage", fmtMoney(wageOf(m)) + " a day")}</div>`
+    + `<footer>${ui.fireAsk === m.id ? `<button class="o" data-fire-yes="${m.id}">Let go</button><button data-fire-no>Keep</button>` : `<button data-goto="${m.id}">Go to</button><button class="t" data-fire-ask="${m.id}">Let go</button>`}</footer>`;
 }
 
 export function moneyPanel(ui) {

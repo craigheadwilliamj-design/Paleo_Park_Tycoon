@@ -1,7 +1,7 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
 import { MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
-         F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, STAFF, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL } from "./config.js";
+         F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS } from "./data.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
@@ -11,7 +11,8 @@ import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkab
 import { findRegions } from "./exhibits.js";
 import { rebuildExhibits } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
-import { planJobs, staffTick, hire, wages, reroute, postJob, setDown } from "./staff.js";
+import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
+import { newHr, freshFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
 import { Bus } from "./events.js";
 import { afford, charge } from "./money.js";
@@ -22,7 +23,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false,
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, hr: newHr(seed),
   };
 }
 
@@ -37,6 +38,7 @@ export class World {
     this.bus.on("animalDied", ({ animal }) => this.died(animal));
     this.changed();
     freeCrates(this.state);
+    if (!this.state.hr.applicants.length) freshFaces(this.state);
   }
 
   // ---- after any grid change ----
@@ -47,6 +49,7 @@ export class World {
     rebuildExhibits(this.state, this.derived);
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
+    recheck(this.state);
     this.bus.emit("tilesChanged");
   }
   note(text, urgent) {
@@ -467,10 +470,12 @@ export class World {
     this.note(`Sold a ${SPECIES[a.sp].name} for $${got.toLocaleString("en-US")}.`);
     return "";
   }
-  hire(role) {
-    if (!STAFF.hire[role]) return "No such job.";
-    if (!this.spend(STAFF.hire[role], "wages")) return "Not enough money.";
-    hire(this.state, this.derived, role); return "";
+  // who: an applicant's id, or a role for the first one waiting for that job.
+  hire(who) {
+    const a = this.state.hr.applicants.find(a => a.id === who || a.role === who);
+    if (!a) return "They've gone.";
+    if (!this.spend(a.cost, "wages")) return "Not enough money.";
+    hire(this.state, this.derived, a); return "";
   }
   fire(id) {
     const st = this.state.staff.find(s => s.id === id);
@@ -488,29 +493,31 @@ export class World {
     const s = this.state;
     for (let left = minutes; left > 1e-9; left -= STEP_MIN) {
       const dt = Math.min(STEP_MIN, left);
-      const hourBefore = Math.floor(s.clock / 60);
+      const hourBefore = Math.floor(s.clock / 60), quarter = Math.floor(s.clock / 15);
       s.clock += dt;
       animalTick(s, this.derived, this.bus, dt);
       staffTick(s, this.derived, this.bus, dt);
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus, dt);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
+      if (Math.floor(s.clock / 15) !== quarter) planJobs(s, this.derived, this.bus);
       if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); }
     }
   }
   hourly() {
     rebuildExhibits(this.state, this.derived);   // fences wear and get tested, so security is rechecked each hour
     updateWellbeing(this.state, this.derived, this.bus);
-    planJobs(this.state, this.derived);
   }
   // The day rolls over: wages, the nightly food delivery, fence wear, the books.
   night() {
     const s = this.state, g = s.grid, b = s.books.today;
     const pay = wages(s) + scienceBill(s); charge(s, pay); b.wages += pay;
+    // Food for what was eaten or what the animals here need, whichever is more: ordering by meals alone starves a park that ran short.
+    const needs = {}; for (const a of s.animals) if (a.ex && !a.crated) { const { foodType: t, food } = SPECIES[a.sp]; needs[t] = (needs[t] || 0) + food; }
     for (const shed of s.buildings.filter(x => x.type === "shed")) {
       const n = s.buildings.filter(x => x.type === "shed").length;
       for (const t of FOOD_TYPES) {
-        const want = Math.min(FOOD.shedCap, Math.ceil(((b.eaten[t] || 0) * 1.25) / n) + 20) - (shed.stock[t] || 0);
+        const want = Math.min(FOOD.shedCap, Math.ceil(Math.max(b.eaten[t] || 0, needs[t] || 0) * FOOD.order / n) + 20) - (shed.stock[t] || 0);
         if (want <= 0) continue;
         const cost = want * FOOD.price[t];
         if (!afford(s, cost)) { this.note("Food delivery short: not enough money.", true); continue; }
@@ -524,6 +531,7 @@ export class World {
     for (const x of s.buildings) if (x.uses) x.uses = { today: 0, last: x.uses.today };
     s.litter = 0;   // swept up overnight until custodians exist
     s.books.last = b; s.books.today = emptyBooks(); s.day++;
+    freshFaces(s);
     this.changed();
     this.bus.emit("dayEnded", { day: s.day });
   }

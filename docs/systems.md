@@ -62,7 +62,8 @@ Escapes cut across all of it: an animal outside its exhibit scares guests and po
 ## 4. The job board and staff
 - Systems never order staff around. They **post jobs**: "feed exhibit 3", "refill water", "repair fence at (40,12)", "pick up trash at (8,30)", "recapture animal 12". Each job has a role, a place, a priority and how long it takes.
 - **Staff claim jobs:** an idle staff member of the matching role takes the job with the best priority for its distance, walks there, does it, and frees it. If they can't reach it, it goes back on the board with a reason ("No keeper gate.").
-- **Zones:** each staff member can be given a painted work zone and then only takes jobs inside it; unzoned staff take anything. A heatmap view shows coverage per role.
+- **People (built):** staff have names, faces, traits, a favorite animal and stars earned by working. The player picks from three applicants a job, new each morning; after that staff run themselves. The user chose this over zones, morale and more jobs for now (2026-12-25).
+- **Zones (not built):** each staff member can be given a painted work zone and then only takes jobs inside it; unzoned staff take anything. A heatmap view shows coverage per role.
 - **Roles:** keeper (food, water, cleaning pens), mechanic (fences, power), custodian (trash, restrooms), security guard (escapes, and rowdy guests who vandalize). The slice needs only keepers.
 - Keepers enter pens only through keeper gates, and feed carnivore pens through a feeding chute (see Food).
 - **Morale:** staff tire as they work and rest in a **break room**; a far-off or missing break room wears morale down, and low morale makes them slower and eventually makes them quit.

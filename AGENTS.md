@@ -45,7 +45,8 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   exhibits.js         flood fill -> regions -> exhibits, ids kept across edits, tally, fence tiers
   habitat.js          habitat score, fitProblem (sea vs land)
   animals.js          needs, ACTIONS utility table, wellbeing, crates
-  staff.js            job board: planJobs, claiming, feed/repair/catch/haul jobs
+  staff.js            job board: planJobs, claiming, feed/repair/catch/haul jobs, what staff do when free
+  people.js           who staff are: names, looks, traits, stars, applicants, wages
   guests.js           arrivals, needs, stands, viewing, rating, litter, panic
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing
   science.js          research tracks, drones/scouting/expeditions, cloning, reports
@@ -95,7 +96,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - **Exhibits & habitats:** closing a fence makes an exhibit (flood fill); ids survive merges/splits; biome per exhibit; tally of water, gates, chutes, feeders, props, viewing spots, security. Habitat score = biome, space, water, group. Sea species only in `sea` biomes and vice versa.
 - **Fences & escapes:** 8 types (hedge, palisade, glass, stone, concrete, electric, aquarium, lagoon), tiers vs danger, daily wear, Worn/Damaged, power for electric, testing → break → escape; swimmers can't escape.
 - **Animals:** 10 species in `SPECIES` (Arthropleura, Lystrosaurus, Dimetrodon, Cotylorhynchus, Anomalocaris, Sacabambaspis, Dunkleosteus, Tiktaalik, T. rex, Mosasaurus); the full 100-species roster is planned in `docs/plan.md`. Needs (hunger, thirst, enrichment), a utility-picker `ACTIONS` table (eat, drink, rest, play, test fence, maul, wander), stress, health, death, happiness. Crates: crate/uncrate/move (keeper haul job)/sell.
-- **Staff:** keepers (feed via gates or chutes, haul crates), mechanics (repair), guards (dart escapees). Hire/fire, wages nightly.
+- **Staff:** keepers (feed via gates or chutes, haul crates), mechanics (repair), guards (dart escapees). Each is a person (name, face, traits, favorite animal, stars from experience) picked from three applicants a job, new every morning; tap one for their page. Wages nightly.
 - **Guests & economy:** arrivals by rating, ticket and draw; snack, restroom, bench, bin, gift stand; litter; panic near loose dangerous animals; star rating. Money via ticket and stands, costs via building, wages, nightly food delivery, lab upkeep. Sandbox mode bypasses money.
 - **Science / genome collection:** Research Lab (tracks of steps that unlock fences and effects), Time Travel Lab (timeline of real fossil sites, drones, scouting to discover species, expeditions to collect genome %), Genetics Lab (clone at 100% genome into a crate). Only `starter` species can be bought outright.
 - **Save:** versioned JSON in localStorage, `migrate()` upgrades old saves.

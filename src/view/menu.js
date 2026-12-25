@@ -6,7 +6,8 @@ import { FENCES, BUILDINGS, BIOMES, DECOR, TRACKS, SPECIES } from "../sim/data.j
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
 import { hasTech, isFound, genomeOf } from "../sim/science.js";
 import { afford } from "../sim/money.js";
-import { esc, fmtMoney as money, ico, animalPic, person } from "./icons.js";
+import { stars } from "../sim/people.js";
+import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
 
 // Every tool and how it takes the pointer: "rect" fills the dragged box, "ring" outlines it, "tile" is one tile,
 // "place" puts a building down, "decor" a piece of ground clutter, "click" picks, "move" drags a building, "buy" puts a bought animal in a pen.
@@ -56,10 +57,12 @@ const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pre
 const animalCard = ([id, s]) => s.starter
   ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false"><span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${price(s.price)}</button>`
   : `<button class="scard" data-genome="${id}"><span class="art">${animalPic(id, 108, 76)}</span><b></b><span class="price"></span></button>`;
-const hireCard = role => `<button class="scard" data-hire="${role}"><span class="art">${person(role)}</span><b>${role[0].toUpperCase() + role.slice(1)}</b>${price(STAFF.hire[role])}</button>`;
+// Someone who wants the job: their face, stars and traits, and what taking them on costs.
+const hireCard = a => `<div class="app"><span class="mug ${a.role}">${person(a, 4)}</span><span class="bio"><h3>${esc(a.name)}</h3>${starRow(stars(a))}${traitRows(a)}<button class="o" data-hire="${a.id}" data-cost="${a.cost}">Hire $${a.cost}</button></span></div>`;
 
 // The dock, left to right, and each shelf's tabs: [name, its cards].
 const cards = list => list.map(toolCard).join("");
+const HIRES = Object.keys(STAFF.hire);
 const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([
     { tool: "gate", label: "Gate", cost: PRICE.gate, icon: ICON.gate, tip: "Keepers walk in through it. Goes on a fence." },
@@ -74,7 +77,7 @@ const shelves = () => [
     { tool: "path", label: "Guest Path", cost: PRICE.path, unit: " a tile", icon: ICON.path, tip: "Guests only walk on paths." },
     { tool: "staffpath", label: "Staff Path", cost: PRICE.staffpath, unit: " a tile", icon: ICON.staffpath, tip: "Staff only. Guests never walk on it." }])]] },
   { id: "animals", label: "Animals", icon: "paw", tabs: [["Animals", Object.entries(SPECIES).sort(([, a], [, b]) => !!b.starter - !!a.starter).map(animalCard).join("")]] },
-  { id: "staff", label: "Staff", icon: "guest", tabs: [["Staff", Object.keys(STAFF.hire).map(hireCard).join("")]] },
+  { id: "staff", label: "Staff", icon: "guest", tabs: HIRES.map(r => [r[0].toUpperCase() + r.slice(1) + "s", ""]), note: "New faces every morning" },
 ];
 
 export class BuildMenu {
@@ -93,7 +96,7 @@ export class BuildMenu {
         <button class="sq" data-tool="move" aria-pressed="false" title="Move: drag a building to a new spot; tap or right click it to turn it" aria-label="Move">${ico("move", 36)}</button>
         <button class="sq" data-tool="bulldoze" aria-pressed="false" title="Bulldoze: ${Math.round(REFUND * 100)}% back" aria-label="Bulldoze">${ico("dozer", 36)}</button></div>
       <nav class="dock">${all.map(c => `<button data-cat="${c.id}" aria-expanded="false">${ico(c.icon, 36)}<span>${c.label}</span></button>`).join("")}</nav>
-      ${all.map(c => `<section class="tray" data-tray="${c.id}" hidden>${c.tabs.length > 1 ? `<div class="tabs" role="tablist">${c.tabs.map(([n], k) => `<button role="tab" data-shelf="${c.id}-${k}">${esc(n)}</button>`).join("")}</div>` : ""}
+      ${all.map(c => `<section class="tray" data-tray="${c.id}" hidden>${c.tabs.length > 1 ? `<div class="tabs" role="tablist">${c.tabs.map(([n], k) => `<button role="tab" data-shelf="${c.id}-${k}">${esc(n)}</button>`).join("")}${c.note ? `<span class="tabnote">${c.note}</span>` : ""}</div>` : ""}
         ${c.tabs.map(([, html], k) => `<div class="cards" data-page="${c.id}-${k}">${html}</div>`).join("")}</section>`).join("")}`;
     for (const c of all) this.showTab(c.id, 0);
   }
@@ -129,6 +132,8 @@ export class BuildMenu {
   }
   // Every HUD refresh: prices past the bank, tools that need research, one-a-park buildings already built, and what's known of each animal.
   refresh(state) {
+    const apps = state.hr.applicants, ids = apps.map(a => a.id).join();
+    if (ids !== this.lastApps) { this.lastApps = ids; HIRES.forEach((r, k) => { this.el.querySelector(`[data-page="staff-${k}"]`).innerHTML = apps.filter(a => a.role === r).map(hireCard).join(""); }); }
     this.el.querySelectorAll("[data-cost]").forEach(x => x.classList.toggle("poor", !afford(state, Number(x.dataset.cost))));
     const key = [state.science.done, state.buildings.map(b => b.type), JSON.stringify(state.science.genome), Object.keys(state.science.found)].join("|");
     if (key === this.lastKey) return;
