@@ -1,7 +1,8 @@
 // The HUD, the status bar, the side panel and mouse/keyboard input (the build menu is menu.js). Every change goes through a world command;
 // a refused command shows its reason in the tool bar.
 import { TILE } from "./display.js";
-import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
+import { BIOMES, BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
+import { hash } from "../sim/decor.js";
 import { bldSize, FACING } from "../sim/grid.js";
 import { DAY_MIN, STAFF, ANIMAL, FOOD } from "../sim/config.js";
 import { habitatScore, fitProblem, minRoom } from "../sim/habitat.js";
@@ -64,8 +65,9 @@ export class UI {
     const next = tool === this.tool ? "select" : tool;
     if (next === this.tool && tool === "select") return;
     this.tool = next;
-    this.cancelAsk(); this.preview = null; this.ghost = null; this.drag = null; this.moving = null; this.rot = null; $("stat").textContent = "";
-    $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && !BUILDINGS[this.tool.slice(6)].anySide ? `<button data-turn title="Turn it (R or right click)">Turn ⟳</button>` : "";
+    this.cancelAsk(); this.preview = null; this.ghost = null; this.drag = null; this.moving = null; this.rot = null; this.look = null; $("stat").textContent = "";
+    $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && !BUILDINGS[this.tool.slice(6)].anySide ? `<button data-turn title="Turn it (R or right click)">Turn ⟳</button>`
+      : TOOL_KIND[this.tool] === "decor" && DECOR[this.tool.slice(6)].looks.length > 1 ? `<button data-turn title="Another look (R or right click)">Look ⟳</button>` : "";
     if (this.tool !== "crate") this.dropId = 0;
     this.canvas.style.cursor = this.tool === "select" ? "default" : this.tool === "move" ? "grab" : "crosshair";
     this.menu.setTool(this.tool);
@@ -123,6 +125,12 @@ export class UI {
       const m = this.moving, [w, h] = bldSize(BUILDINGS[m.type], (m.rot = (m.rot + (dir < 0 ? 3 : 1)) & 3));
       m.dx = Math.min(m.dx, w - 1); m.dy = Math.min(m.dy, h - 1); m.moved = true; this.moveGhost(this.last || m.from); return;
     }
+    if (TOOL_KIND[this.tool] === "decor") {
+      const n = DECOR[this.tool.slice(6)].looks.length, t = this.hover || this.last;
+      this.look = ((this.ghost ? this.ghost.look : this.look ?? 0) + (dir < 0 ? n - 1 : 1)) % n;
+      if (t) this.decorGhost(t);
+      return;
+    }
     if (TOOL_KIND[this.tool] !== "place") return;
     const t = this.hover || this.last;
     const now = this.rot ?? (this.ghost ? this.ghost.rot : 0);
@@ -133,7 +141,7 @@ export class UI {
   // Anywhere else it still pans. Returns true when it turned something.
   rightTurn(t, back) {
     const dir = back ? -1 : 1;
-    if (this.moving || TOOL_KIND[this.tool] === "place") { this.turn(dir); return true; }
+    if (this.moving || ["place", "decor"].includes(TOOL_KIND[this.tool])) { this.turn(dir); return true; }
     const b = this.tool === "move" && this.buildingAt(t);
     if (!b) return false;
     this.say(this.world.rotateBuilding(b.id, dir)); this.moveHover(t); return true;
@@ -149,6 +157,14 @@ export class UI {
     const why = this.world.placeProblem(type, x, y, rot);
     this.ghost = { type, x, y, rot, ok: !why };
     $("stat").textContent = why || this.world.frontProblem(type, x, y, rot);
+  }
+  // Clutter: the piece follows the cursor. Its look varies from tile to tile until the player picks one.
+  decorGhost(t) {
+    this.last = t;
+    const type = this.tool.slice(6), look = this.look ?? Math.floor(hash(t[0] + 53, t[1] + 17) * DECOR[type].looks.length);
+    const why = this.world.decorProblem(type, t[0], t[1], look);
+    this.ghost = { decor: type, look, x: t[0], y: t[1], ok: !why };
+    $("stat").textContent = why;
   }
   // Move an animal: a crate follows the cursor, red with the reason where a keeper can't take it; a click sends one.
   startDrop(id) {
@@ -199,7 +215,7 @@ export class UI {
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
       if (kind === "move") { this.grab(t); return; }
       if (kind === "drop") { this.drop(t); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
-      if (kind === "click" || kind === "place") { this.click(t, kind, this.animalAt(e)); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
+      if (kind === "click" || kind === "place" || kind === "decor") { this.click(t, kind, this.animalAt(e)); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
       this.cancelAsk();
       this.drag = { from: t, kind };
       if (this.tool === "bulldoze") this.doomed([t]); else { this.preview = this.dragTiles(t, t, kind); this.previewOk = true; }
@@ -213,6 +229,7 @@ export class UI {
         this.cam.x = this.pan.cx - (dx * dpr) / this.cam.zoom; this.cam.y = this.pan.cy - (dy * dpr) / this.cam.zoom; this.hooks.clamp();
       } else if (this.moving) this.moveGhost(this.hover);
       else if (TOOL_KIND[this.tool] === "place") this.placeGhost(this.hover);
+      else if (TOOL_KIND[this.tool] === "decor") this.decorGhost(this.hover);
       else if (this.tool === "crate") this.dropGhost(this.hover);
       else if (this.tool === "move") this.moveHover(this.hover);
       else if (this.drag) {
@@ -239,7 +256,7 @@ export class UI {
       if (k === "arrowleft" || k === "a") this.cam.x -= step; else if (k === "arrowright" || k === "d") this.cam.x += step;
       else if (k === "arrowup" || k === "w") this.cam.y -= step; else if (k === "arrowdown" || k === "s") this.cam.y += step;
       else if (k === " ") { this.speed = this.speed ? 0 : 1; e.preventDefault(); }
-      else if (k === "r" && (this.moving || TOOL_KIND[this.tool] === "place")) this.turn(e.shiftKey ? -1 : 1);
+      else if (k === "r" && (this.moving || ["place", "decor"].includes(TOOL_KIND[this.tool]))) this.turn(e.shiftKey ? -1 : 1);
       else if (k === "escape") {   // drop Bulldoze or Move first, then close the list, then the tray (a tool in them goes with it), then the panel
         if (["bulldoze", "move", "crate"].includes(this.tool)) this.setTool("select");
         else if (!this.menu.back()) { if (!$("bell").hidden) $("bell").hidden = true; else this.closePanel(); }
@@ -257,6 +274,7 @@ export class UI {
   click([x, y], kind, a) {
     const w = this.world, g = w.state.grid;
     if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return; }
+    if (kind === "decor") { this.decorGhost([x, y]); const why = w.decorate(this.tool.slice(6), x, y, this.ghost.look); this.decorGhost([x, y]); this.say(why); if (!why) $("stat").textContent = ""; return; }
     // Select: the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
     const on = x >= 0 && y >= 0 && x < g.w && y < g.h, b = !a && on && w.state.buildings.find(b => b.id === g.bld[y * g.w + x] && hasPanel(b));
     this.selected = a || null;

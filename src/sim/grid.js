@@ -12,6 +12,7 @@ export function newGrid(w, h) {
     cond: new Uint8Array(n),      // fence condition 0 to 100
     flags: new Uint8Array(n),     // F_GATE, F_CHUTE
     bld: new Int32Array(n),       // building id standing on the tile (0 = none)
+    decor: new Uint16Array(n),    // ground clutter (decor.js)
     ex: new Int32Array(n),        // the exhibit the tile last belonged to (exhibits.js keeps it)
   };
 }

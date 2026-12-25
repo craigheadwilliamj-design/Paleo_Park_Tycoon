@@ -111,7 +111,7 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 
 // Buildings. w and h in tiles (sized against people, who are 28 px tall: a stand's eaves sit just over a head), facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
 // People use a building only from the tiles in front of it; anySide: from any side (feeders and props).
-// fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants).
+// fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today).
 // frames: the sprite is a strip of that many pictures side by side; the view picks one (feeders: what's in them and how full).
 // plant: drawn at its own size, standing on its footprint's bottom edge and spilling past it; turning one flips it. anywhere: inside an exhibit or out.
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night.
@@ -133,6 +133,20 @@ export const BUILDINGS = {
   treefern:  { name: "Tree Fern", sprite: "art/plants/treefern.png", plant: true, w: 1, h: 1, price: 150, anywhere: true, anySide: true, menu: "plants", tip: "A shaggy trunk under a wide green crown.", color: "#4a9a3a" },
   puzzle:    { name: "Monkey Puzzle", sprite: "art/plants/puzzle.png", plant: true, w: 1, h: 1, price: 200, anywhere: true, anySide: true, menu: "plants", tip: "A tall, spiky conifer.", color: "#2f5a3a" },
   scaletree: { name: "Scale Tree", sprite: "art/plants/scaletree.png", plant: true, w: 3, h: 1, price: 350, anywhere: true, anySide: true, menu: "plants", tip: "A giant from the coal swamps.", color: "#7d9a3f" },
+  archaeopteris: { name: "Archaeopteris", sprite: "art/plants/archaeopteris.png", plant: true, w: 3, h: 1, price: 300, anywhere: true, anySide: true, menu: "plants", tip: "One of the first trees, from the Devonian.", color: "#2f6f70" },
+  calamites:     { name: "Calamites", sprite: "art/plants/calamites.png", plant: true, w: 1, h: 1, price: 220, anywhere: true, anySide: true, menu: "plants", tip: "A horsetail the size of a tree.", color: "#4f9a3a" },
+  glossopteris:  { name: "Glossopteris", sprite: "art/plants/glossopteris.png", plant: true, w: 2, h: 1, price: 200, anywhere: true, anySide: true, menu: "plants", tip: "The Permian's tree, in autumn color.", color: "#c8742a" },
+  williamsonia:  { name: "Williamsonia", sprite: "art/plants/williamsonia.png", plant: true, w: 2, h: 1, price: 160, anywhere: true, anySide: true, menu: "plants", tip: "Jurassic, with cones like big flowers.", color: "#3f7a45" },
+  oak:           { name: "Oak", sprite: "art/plants/oak.png", plant: true, w: 3, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", tip: "Broad, heavy and gnarled.", color: "#4f8f2f" },
+  sequoia:       { name: "Giant Sequoia", sprite: "art/plants/sequoia.png", plant: true, w: 4, h: 1, price: 500, anywhere: true, anySide: true, menu: "modern", tip: "The biggest tree there is.", color: "#a8502f" },
+  baldcypress:   { name: "Bald Cypress", sprite: "art/plants/baldcypress.png", plant: true, w: 4, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", tip: "A swamp tree with knees and hanging moss.", color: "#7f9a68" },
+  acacia:        { name: "Acacia", sprite: "art/plants/acacia.png", plant: true, w: 1, h: 1, price: 220, anywhere: true, anySide: true, menu: "modern", tip: "The flat-topped tree of the savanna.", color: "#8a8a34" },
+  ginkgo:        { name: "Ginkgo", sprite: "art/plants/ginkgo.png", plant: true, w: 2, h: 1, price: 200, anywhere: true, anySide: true, menu: "modern", tip: "A living fossil, all gold.", color: "#e0b020" },
+  magnolia:      { name: "Magnolia", sprite: "art/plants/magnolia.png", plant: true, w: 1, h: 1, price: 160, anywhere: true, anySide: true, menu: "modern", tip: "Big pale flowers. Its family knew the dinosaurs.", color: "#3a6a3a" },
+  blackspruce:   { name: "Black Spruce", sprite: "art/plants/blackspruce.png", plant: true, w: 1, h: 1, price: 150, anywhere: true, anySide: true, menu: "modern", tip: "A narrow spire from the northern bogs.", color: "#2a4a55" },
+  saguaro:       { name: "Saguaro", sprite: "art/plants/saguaro.png", plant: true, w: 1, h: 1, price: 140, anywhere: true, anySide: true, menu: "modern", tip: "A tall desert cactus with upturned arms.", color: "#4f8a3a" },
+  creosote:      { name: "Creosote Bush", sprite: "art/plants/creosote.png", plant: true, w: 2, h: 1, price: 50, anywhere: true, anySide: true, menu: "modern", tip: "A desert shrub with small yellow flowers.", color: "#8a8a30" },
+  welwitschia:   { name: "Welwitschia", sprite: "art/plants/welwitschia.png", plant: true, w: 3, h: 1, price: 70, anywhere: true, anySide: true, menu: "modern", tip: "A desert sprawl of long, tattered leaves.", color: "#7f9080" },
 };
 
 // ---- Science (science.js) ----
@@ -224,3 +238,41 @@ export const TRACKS = {
     { id: "incub2", name: "Faster Incubators II", effect: { cloneTime: 0.25 }, stars: 2.5 },
   ] },
 };
+
+// Ground clutter the player can place (decor.js). from: whose pictures it uses in art/ground/details.png (a biome, or park);
+// looks: which of them. One with sprites stands on its own instead, at its own size: its looks go through the sprites, then
+// through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it; left out,
+// land only. flat: lies under everything that walks. price: PRICE.decor if left out. menu: its list in the build menu. Saves hold a piece by its place in this list and its look: only add at the end.
+export const DECOR = {
+  lawn:      { name: "Lawn Tuft", from: "park", looks: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10], menu: "grass" },
+  grass:     { name: "Green Grass", from: "temperate", looks: [0, 1], menu: "grass" },
+  golden:    { name: "Golden Grass", from: "grassland", looks: [0, 1, 4, 6, 7, 8], menu: "grass" },
+  scrub:     { name: "Dry Scrub", from: "grassland", looks: [3, 2], menu: "grass" },
+  marsh:     { name: "Marsh Grass", from: "wetland", looks: [1, 4, 7], menu: "grass" },
+  cattail:   { name: "Small Cattails", from: "wetland", looks: [0], menu: "grass" },
+  sage:      { name: "Desert Sage", from: "desert", looks: [2, 3, 8], menu: "grass" },
+  frost:     { name: "Frosty Grass", from: "tundra", looks: [6, 7, 8, 9], menu: "grass" },
+  heath:     { name: "Heath", from: "tundra", looks: [4, 5], menu: "grass" },
+  fern:      { name: "Fern", from: "temperate", looks: [3, 2], menu: "leaves" },
+  clover:    { name: "Clover", from: "temperate", looks: [9, 10, 11], menu: "leaves" },
+  sprout:    { name: "Sprouts", from: "none", looks: [9, 10, 11], menu: "leaves" },
+  jungle:    { name: "Jungle Leaves", from: "tropical", looks: [6, 5, 7, 1, 3], menu: "leaves" },
+  leaves:    { name: "Fallen Leaves", from: "temperate", looks: [6, 7], menu: "leaves" },
+  redleaf:   { name: "Red Leaves", from: "tropical", looks: [9, 10, 11], menu: "leaves" },
+  mushroom:  { name: "Mushrooms", from: "temperate", looks: [8], menu: "leaves" },
+  moss:      { name: "Moss", from: "wetland", looks: [6, 8, 9, 10, 11], menu: "leaves" },
+  lichen:    { name: "Lichen", from: "boreal", looks: [3, 5, 2, 4], menu: "leaves" },
+  stone:     { name: "Brown Stones", from: "none", looks: [2, 1, 0], menu: "rocks" },
+  sandstone: { name: "Sandstone", from: "desert", looks: [0, 5, 7, 9, 10], menu: "rocks" },
+  greystone: { name: "Grey Stones", from: "tundra", looks: [1, 0, 2, 3], menu: "rocks" },
+  mossrock:  { name: "Mossy Rocks", from: "temperate", looks: [4, 5], menu: "rocks" },
+  wetstone:  { name: "Wet Stones", from: "wetland", looks: [5], menu: "rocks" },
+  mound:     { name: "Dirt Mound", from: "none", looks: [5, 3, 4], menu: "rocks" },
+  stick:     { name: "Fallen Stick", from: "none", looks: [6, 7, 8], menu: "rocks" },
+  pinecone:  { name: "Pinecone", from: "boreal", looks: [1, 0], menu: "rocks" },
+  snow:      { name: "Snow Patch", from: "tundra", looks: [10, 11], menu: "rocks" },
+  reeds:     { name: "Common Reeds", sprites: ["art/plants/reeds.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#6f8f4a" },
+  bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#5f7f3a" },
+  lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "water", tip: "Open water, shallow or deep.", color: "#2f8f3a" },
+};
+export const DECOR_IDS = Object.keys(DECOR);

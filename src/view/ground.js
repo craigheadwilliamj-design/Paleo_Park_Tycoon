@@ -2,14 +2,12 @@
 // a canvas the size of the map, and again only after the tiles change. Sheets from tools/sprites/ground.py, which has the layout.
 import { TILE } from "./display.js";
 import { S_PATH, S_STAFF, S_FENCE, W_NONE, W_DEEP } from "../sim/config.js";
-import { BIOMES, PARK_GROUND, PARK_WATER } from "../sim/data.js";
+import { BIOMES, DECOR, PARK_GROUND, PARK_WATER } from "../sim/data.js";
+import { hash, placedDecor, wildDecor } from "../sim/decor.js";
 
 const KINDS = [{ ground: PARK_GROUND, water: PARK_WATER }, ...Object.values(BIOMES)], KIND = Object.fromEntries(Object.keys(BIOMES).map((b, i) => [b, i + 1]));
-const HALF = TILE / 2, DETAILS = 12, CELL = 32, PATCHES = 256;
-const SPREAD = [[3, 2], [1, 1]];   // a detail keeps this many tiles across and down clear of others: park, pens
+const HALF = TILE / 2, CELL = 32, PATCHES = 256;
 const PATH_ROW = [[S_PATH, 0, "#dcc798"], [S_STAFF, 1, "#b9b7aa"]];
-// A stable per-tile number, so ground detail never moves between frames or loads.
-export const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const load = name => { const im = new Image(); im.onload = () => { im.ready = true; version++; }; im.src = `art/ground/${name}.png`; return im; };
 let version = 0, art = null;
@@ -73,13 +71,13 @@ function paint(m, world) {
     const i = y * g.w + x;
     if (g.water[i] !== W_NONE && g.water[at(x - 1, y)] !== W_NONE && g.water[at(x + 1, y)] !== W_NONE) m.open.push({ x, y, kind: kindOf.get(exOf[i]) || 0, deep: g.water[i] === W_DEEP ? 1 : 0 });
   }
-  // Details stand on open ground, clear of anything beside, above or below them. A tile has one when its number is the
-  // highest around, which spaces them out evenly.
-  const top = (x, y, [rx, ry]) => { const n = hash(x + 911, y); for (let v = -ry; v <= ry; v++) for (let u = -rx; u <= rx; u++) if (hash(x + u + 911, y + v) > n) return false; return true; };
-  if (details.ready) for (let y = 1; y < g.h - 1; y++) for (let x = 1; x < g.w - 1; x++) {
-    const i = y * g.w + x, kind = kindOf.get(exOf[i]) || 0, open = j => !g.struct[j] && !g.water[j] && exOf[j] === exOf[i];
-    if (![i, i - 1, i + 1, i - g.w, i + g.w].every(open) || !top(x, y, SPREAD[kind ? 1 : 0])) continue;
-    ctx.drawImage(details, Math.floor(hash(x * 31 + 7, y * 17 + 577) * DETAILS) * CELL, kind * CELL, CELL, CELL, x * TILE + HALF - CELL / 2, y * TILE + TILE - 2 - CELL, CELL, CELL);
+  // Clutter: what the player placed, and what grows by itself elsewhere.
+  if (details.ready) for (let i = 0; i < g.struct.length; i++) {
+    if (g.struct[i] || g.water[i]) continue;
+    const X = (i % g.w) * TILE, Y = ((i / g.w) | 0) * TILE, own = placedDecor(g, i);
+    if (own) { if (DECOR[own.type].from) drawDecor(ctx, own.type, own.look, X, Y, 1); continue; }   // the rest stand up (renderer.js)
+    const look = wildDecor(g, exOf, i);
+    if (look >= 0) drawDetail(ctx, kindOf.get(exOf[i]) || 0, look, X, Y, 1);
   }
   // Paths go on last: their kerbs lie a little outside their tiles.
   for (const [struct, row, flat] of PATH_ROW) for (let y = -1; y < g.h; y++) for (let x = -1; x < g.w; x++) {
@@ -88,6 +86,10 @@ function paint(m, world) {
     else if (n & 8 && x >= 0 && y >= 0) { ctx.fillStyle = flat; ctx.fillRect(x * TILE, y * TILE, TILE, TILE); }
   }
 }
+
+// A piece of clutter on the tile whose top left corner is at px, py: by its row and column in the sheet, or by its type and look.
+const drawDetail = (ctx, row, col, px, py, z) => { if (art && art.details.ready) ctx.drawImage(art.details, col * CELL, row * CELL, CELL, CELL, px + (HALF - CELL / 2) * z, py + (TILE - 2 - CELL) * z, CELL * z, CELL * z); };
+export const drawDecor = (ctx, type, look, px, py, z) => drawDetail(ctx, KIND[DECOR[type].from] || 0, DECOR[type].looks[look], px, py, z);
 
 // Moving water, drawn over the painted ground: ripples that open, drift and fade, and light lapping along the banks. Each
 // spot runs on its own beat. t: seconds on the view's clock. at: map pixels to screen. Only what's in view is drawn.

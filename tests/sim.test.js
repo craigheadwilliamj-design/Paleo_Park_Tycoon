@@ -7,9 +7,10 @@ import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside } from "../src/sim/guests.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION } from "../src/sim/config.js";
+import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
-import { TRACKS, SITES, BUILDINGS, SPECIES } from "../src/sim/data.js";
+import { placedDecor, wildDecor } from "../src/sim/decor.js";
+import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES } from "../src/sim/data.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
 
 // Every research step done, so tests can build any fence.
@@ -1260,4 +1261,53 @@ test("version 5 saves: a one-tile log grows onto a free tile in its exhibit, or 
   const full = new World(deserialize(serialize(w.state))).state;
   assert.ok(!full.buildings.some(q => q.id === b.id) && ![...full.grid.bld].includes(b.id));
   assert.equal(full.money, w.state.money + BUILDINGS.log.price);
+});
+
+test("water plants: lily pads on open water, reeds on the edge, nothing blocked", () => {
+  const w = newPark(7), g = w.state.grid, at = (x, y) => y * g.w + x;
+  w.setSandbox(true);
+  w.paint("water:shallow", line(10, 10, 14, 13)); w.paint("water:deep", line(12, 11, 12, 11));
+  assert.equal(w.decorate("lilypad", 8, 10), "Goes on water.");
+  assert.equal(w.decorate("lilypad", 10, 11), "Too close to the bank.");
+  assert.equal(w.decorate("lilypad", 12, 11), "", "deep is fine");
+  assert.equal(w.decorate("reeds", 12, 11), "Too deep.");
+  assert.equal(w.decorate("reeds", 10, 10), "", "in the shallows");
+  assert.equal(w.decorate("bulrush", 9, 10), "", "and on the bank");
+  assert.ok(walkable(g, at(10, 10), "both"));
+  assert.equal(g.struct[at(9, 10)], 0);
+  // One tap takes the plant and leaves the water; a drag takes both.
+  assert.equal(w.bulldozePlan([[10, 10]]).refund, Math.round(DECOR.reeds.price * REFUND));
+  assert.equal(w.bulldoze([[10, 10]]), "");
+  assert.equal(g.water[at(10, 10)], W_SHALLOW); assert.equal(placedDecor(g, at(10, 10)), null);
+  // Draining the water beside the pads takes them; digging under the cattails doesn't.
+  w.paint("water:none", [[11, 10]]);
+  assert.equal(placedDecor(g, at(12, 11)), null);
+  w.paint("water:shallow", [[9, 10]]);
+  assert.equal(placedDecor(g, at(9, 10)).type, "bulrush");
+  for (const d of Object.values(DECOR)) for (const f of d.sprites || []) assert.ok(existsSync(new URL("../" + f, import.meta.url)), f);
+});
+
+test("clutter goes on bare ground, blocks nothing, survives a save, and can be bulldozed", () => {
+  const w = newPark(7), g = w.state.grid, at = (x, y) => y * g.w + x, money = w.state.money;
+  assert.equal(w.decorate("fern", 10, 10, 1), "");
+  assert.equal(w.state.money, money - PRICE.decor);
+  assert.equal(w.decorate("fern", 10, 10, 1), "Already there.");
+  assert.equal(w.decorate("fern", 10, 10, 9), "No such clutter.");
+  assert.equal(w.decorate("fern", -1, 10), "Off the map.");
+  assert.equal(g.struct[at(10, 10)], 0, "nothing to walk around");
+  assert.deepEqual(placedDecor(deserialize(serialize(w.state)).grid, at(10, 10)), { type: "fern", look: 1 });
+  assert.equal(w.bulldozePlan([[10, 10]]).refund, Math.round(PRICE.decor * REFUND));
+  assert.equal(w.bulldoze([[10, 10]]), "");
+  assert.equal(w.bulldoze([[10, 10]]), "Nothing to bulldoze.", "and nothing grows back");
+  // What grows by itself can be cleared too, for nothing back.
+  let i = 0; while (wildDecor(g, w.derived.exOf, i) < 0) i++;
+  const wild = [[i % g.w, (i / g.w) | 0]];
+  assert.equal(w.bulldozePlan(wild).refund, 0);
+  assert.equal(w.bulldoze(wild), "");
+  assert.equal(wildDecor(g, w.derived.exOf, i), -1);
+  // Building over a piece takes it.
+  w.decorate("stone", 12, 10); w.paint("water:shallow", [[12, 10]]);
+  assert.equal(w.decorate("stone", 12, 10), "Not on water.");
+  w.paint("water:none", [[12, 10]]);
+  assert.equal(placedDecor(g, at(12, 10)), null);
 });
