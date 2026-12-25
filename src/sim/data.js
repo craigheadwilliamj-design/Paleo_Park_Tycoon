@@ -84,9 +84,9 @@ export const SPECIES = {
                     box: { east: [14, 9, 88, 39], west: [8, 9, 82, 39] } } },
   saca: { name: "Sacabambaspis", size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [1, 1], group: [4, 12], foodType: "greens", food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, cruise: true, color: "#8a7a3a",
-          sprite: { name: "sacabambaspis", frame: [96, 42], frames: 12, anchor: [48, 41], scale: 0.25, cycle: 0.4,
-                    idle: { frames: 16, s: 2.0 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.2 }, eat: { frames: 16, s: 2.4 },
-                    box: { east: [10, 6, 85, 40], west: [11, 6, 86, 40] } } },
+          sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
+                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [12, 11, 85, 34], west: [11, 11, 84, 34] } } },
   dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 2.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [7, 2], group: [1, 2], foodType: "fish", food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, cruise: true, color: "#575048",
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
