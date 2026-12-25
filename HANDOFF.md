@@ -17,7 +17,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | **Polish** | **next** |
 
 ## In progress: the new interface ("Park Lodge")
-The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. On `claude/dreamy-bardeen-go7jn1`, not merged and not in the preview.
+The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. On `claude/dreamy-bardeen-go7jn1`: in the preview since 2026-12-25, not merged.
 - ✅ Built: the park screen, dock and shelves, exhibit board, animal page, Staff, Money, Messages, Labs list and Park boards, phone and tablet layouts, pinch zoom. How it works: `docs/architecture.md` "The interface".
 - **Next:** rebuild the three lab boards to their mockups (research trails, the map with pins and a period ribbon, incubator tanks and a genome collection). For now they are the old layouts in the new colors.
 - ❓ Touch was tested in an emulated phone and tablet, not on a real one.
