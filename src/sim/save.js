@@ -8,7 +8,7 @@ import { FENCES, FENCE_IDS, BUILDINGS } from "./data.js";
 import { S_BUILDING, S_PATH } from "./config.js";
 import { rebuildExhibits } from "./exhibits.js";
 
-const LAYERS = { water: Uint8Array, struct: Uint8Array, fence: Uint8Array, cond: Uint8Array, flags: Uint8Array, bld: Int32Array, ex: Int32Array };
+const LAYERS = { water: Uint8Array, struct: Uint8Array, fence: Uint8Array, cond: Uint8Array, flags: Uint8Array, bld: Int32Array, decor: Uint16Array, ex: Int32Array };
 
 function toB64(arr) {
   const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);

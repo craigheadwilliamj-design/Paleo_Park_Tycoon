@@ -7,8 +7,9 @@ import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside } from "../src/sim/guests.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION } from "../src/sim/config.js";
+import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
+import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, SPECIES } from "../src/sim/data.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
 
@@ -1260,4 +1261,29 @@ test("version 5 saves: a one-tile log grows onto a free tile in its exhibit, or 
   const full = new World(deserialize(serialize(w.state))).state;
   assert.ok(!full.buildings.some(q => q.id === b.id) && ![...full.grid.bld].includes(b.id));
   assert.equal(full.money, w.state.money + BUILDINGS.log.price);
+});
+
+test("clutter goes on bare ground, blocks nothing, survives a save, and can be bulldozed", () => {
+  const w = newPark(7), g = w.state.grid, at = (x, y) => y * g.w + x, money = w.state.money;
+  assert.equal(w.decorate("fern", 10, 10, 1), "");
+  assert.equal(w.state.money, money - PRICE.decor);
+  assert.equal(w.decorate("fern", 10, 10, 1), "Already there.");
+  assert.equal(w.decorate("fern", 10, 10, 9), "No such clutter.");
+  assert.equal(w.decorate("fern", -1, 10), "Off the map.");
+  assert.equal(g.struct[at(10, 10)], 0, "nothing to walk around");
+  assert.deepEqual(placedDecor(deserialize(serialize(w.state)).grid, at(10, 10)), { type: "fern", look: 1 });
+  assert.equal(w.bulldozePlan([[10, 10]]).refund, Math.round(PRICE.decor * REFUND));
+  assert.equal(w.bulldoze([[10, 10]]), "");
+  assert.equal(w.bulldoze([[10, 10]]), "Nothing to bulldoze.", "and nothing grows back");
+  // What grows by itself can be cleared too, for nothing back.
+  let i = 0; while (wildDecor(g, w.derived.exOf, i) < 0) i++;
+  const wild = [[i % g.w, (i / g.w) | 0]];
+  assert.equal(w.bulldozePlan(wild).refund, 0);
+  assert.equal(w.bulldoze(wild), "");
+  assert.equal(wildDecor(g, w.derived.exOf, i), -1);
+  // Building over a piece takes it.
+  w.decorate("stone", 12, 10); w.paint("water:shallow", [[12, 10]]);
+  assert.equal(w.decorate("stone", 12, 10), "Not on water.");
+  w.paint("water:none", [[12, 10]]);
+  assert.equal(placedDecor(g, at(12, 10)), null);
 });

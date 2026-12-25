@@ -72,6 +72,23 @@ const gone = await page.evaluate(async () => {
   return { tool: ui.tool, marked, left: [18, 19, 20].filter(d => g.struct[40 * g.w + ex + d]).length };
 });
 if (gone.marked !== 3 || gone.left || gone.tool !== "select") fails.push("bulldoze tool: " + JSON.stringify(gone));
+// Clutter through the page: pick a fern, turn to its other look, tap it down.
+const fern = await page.evaluate(async () => {
+  const { placedDecor } = await import("./src/sim/decor.js");
+  const { ui, world: w, cam } = window.__ppt, g = w.state.grid, x = Math.floor(g.w / 2) + 19, y = 41, c = document.getElementById("view");
+  document.querySelector('[data-cat="land"]').click();
+  document.querySelector('[data-tool="decor:fern"]').closest(".sitem").querySelector(".head").click();
+  document.querySelector('[data-tool="decor:fern"]').click();
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const at = { clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true };
+  c.dispatchEvent(new PointerEvent("pointermove", at));
+  const first = ui.ghost.look; document.querySelector("[data-turn]").click(); const look = ui.ghost.look;
+  c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at));
+  const got = placedDecor(g, y * g.w + x);
+  document.querySelector('[data-cat="land"]').click();
+  return { got, turned: look !== first, same: got && got.look === look, tool: ui.tool };
+});
+if (!fern.got || fern.got.type !== "fern" || !fern.turned || !fern.same || fern.tool !== "select") fails.push("clutter tool: " + JSON.stringify(fern));
 // Move: drag the snack stand two tiles right.
 const moved = await page.evaluate(() => {
   const { world: w, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;

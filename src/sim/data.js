@@ -224,3 +224,36 @@ export const TRACKS = {
     { id: "incub2", name: "Faster Incubators II", effect: { cloneTime: 0.25 }, stars: 2.5 },
   ] },
 };
+
+// Ground clutter the player can place (decor.js). from: whose pictures it uses in art/ground/details.png (a biome, or park);
+// looks: which of them. menu: its list in the build menu. Saves hold a piece by its place in this list and its look: only add at the end.
+export const DECOR = {
+  lawn:      { name: "Lawn Tuft", from: "park", looks: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10], menu: "grass" },
+  grass:     { name: "Green Grass", from: "temperate", looks: [0, 1], menu: "grass" },
+  golden:    { name: "Golden Grass", from: "grassland", looks: [0, 1, 4, 6, 7, 8], menu: "grass" },
+  scrub:     { name: "Dry Scrub", from: "grassland", looks: [3, 2], menu: "grass" },
+  marsh:     { name: "Marsh Grass", from: "wetland", looks: [1, 4, 7], menu: "grass" },
+  cattail:   { name: "Cattails", from: "wetland", looks: [0], menu: "grass" },
+  sage:      { name: "Desert Sage", from: "desert", looks: [2, 3, 8], menu: "grass" },
+  frost:     { name: "Frosty Grass", from: "tundra", looks: [6, 7, 8, 9], menu: "grass" },
+  heath:     { name: "Heath", from: "tundra", looks: [4, 5], menu: "grass" },
+  fern:      { name: "Fern", from: "temperate", looks: [3, 2], menu: "leaves" },
+  clover:    { name: "Clover", from: "temperate", looks: [9, 10, 11], menu: "leaves" },
+  sprout:    { name: "Sprouts", from: "none", looks: [9, 10, 11], menu: "leaves" },
+  jungle:    { name: "Jungle Leaves", from: "tropical", looks: [6, 5, 7, 1, 3], menu: "leaves" },
+  leaves:    { name: "Fallen Leaves", from: "temperate", looks: [6, 7], menu: "leaves" },
+  redleaf:   { name: "Red Leaves", from: "tropical", looks: [9, 10, 11], menu: "leaves" },
+  mushroom:  { name: "Mushrooms", from: "temperate", looks: [8], menu: "leaves" },
+  moss:      { name: "Moss", from: "wetland", looks: [6, 8, 9, 10, 11], menu: "leaves" },
+  lichen:    { name: "Lichen", from: "boreal", looks: [3, 5, 2, 4], menu: "leaves" },
+  stone:     { name: "Brown Stones", from: "none", looks: [2, 1, 0], menu: "rocks" },
+  sandstone: { name: "Sandstone", from: "desert", looks: [0, 5, 7, 9, 10], menu: "rocks" },
+  greystone: { name: "Grey Stones", from: "tundra", looks: [1, 0, 2, 3], menu: "rocks" },
+  mossrock:  { name: "Mossy Rocks", from: "temperate", looks: [4, 5], menu: "rocks" },
+  wetstone:  { name: "Wet Stones", from: "wetland", looks: [5], menu: "rocks" },
+  mound:     { name: "Dirt Mound", from: "none", looks: [5, 3, 4], menu: "rocks" },
+  stick:     { name: "Fallen Stick", from: "none", looks: [6, 7, 8], menu: "rocks" },
+  pinecone:  { name: "Pinecone", from: "boreal", looks: [1, 0], menu: "rocks" },
+  snow:      { name: "Snow Patch", from: "tundra", looks: [10, 11], menu: "rocks" },
+};
+export const DECOR_IDS = Object.keys(DECOR);

@@ -1,7 +1,8 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
 import { TILE, displayPx, personPx } from "./display.js";
-import { groundCanvas, drawWater, drawFloor, hash } from "./ground.js";
+import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
+import { hash } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
 import { FENCES, BUILDINGS, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
@@ -103,6 +104,11 @@ export function draw(ctx, world, cam, ui) {
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
     ctx.save(); ctx.globalAlpha = 0.6; drawCrate(ctx, SPECIES[state.animals.find(a => a.id === gh.crate).sp], px + T / 2, py + T * 0.75, z); ctx.restore();
+    ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
+  } else if (ui.ghost && ui.ghost.decor) {   // clutter
+    const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
+    ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
+    ctx.save(); ctx.globalAlpha = 0.7; drawDecor(ctx, gh.decor, gh.look, px, py, z); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
   } else if (ui.ghost) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);

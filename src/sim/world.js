@@ -2,8 +2,9 @@
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
 import { MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, STAFF, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL } from "./config.js";
-import { FENCES, BIOMES, BUILDINGS, SPECIES, FOOD_TYPES, TRACKS } from "./data.js";
+import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS } from "./data.js";
 import { fitProblem } from "./habitat.js";
+import { CLEARED, decorCode, placedDecor, wildDecor } from "./decor.js";
 import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, scoutCost,
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, frontTiles, autoRot } from "./grid.js";
@@ -39,6 +40,8 @@ export class World {
 
   // ---- after any grid change ----
   changed() {
+    const g = this.state.grid;   // building or digging on clutter takes it away for good
+    for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && (g.struct[i] || g.water[i])) g.decor[i] = 0;
     rebuildExhibits(this.state, this.derived);
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
@@ -102,7 +105,7 @@ export class World {
   // A single tile on a gate or chute takes just that, and leaves the fence; otherwise everything on the tiles goes,
   // whole buildings included. ask is set when it needs a yes first: a pen with animals would open, or a building asks.
   bulldozePlan(tiles) {
-    const g = this.state.grid, plan = { clear: [], flags: [], water: [], blds: [], refund: 0, ask: "", why: "" };
+    const g = this.state.grid, plan = { clear: [], flags: [], water: [], decor: [], blds: [], refund: 0, ask: "", why: "" };
     const blds = new Set();
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
@@ -115,6 +118,8 @@ export class World {
       else if (s === S_PATH) { plan.clear.push(i); plan.refund += PRICE.path; }
       else if (s === S_STAFF) { plan.clear.push(i); plan.refund += PRICE.staffpath; }
       else if (g.water[i]) { plan.water.push(i); plan.refund += PRICE.water; }
+      else if (placedDecor(g, i)) { plan.decor.push(i); plan.refund += PRICE.decor; }
+      else if (wildDecor(g, this.derived.exOf, i) >= 0) plan.decor.push(i);   // grew there by itself: nothing back
     }
     plan.blds = [...blds];
     for (const b of plan.blds) plan.refund += BUILDINGS[b.type].price;
@@ -126,7 +131,7 @@ export class World {
   }
   // Every tile a plan takes, for the view to mark.
   planTiles(plan) {
-    const g = this.state.grid, out = [...plan.clear, ...plan.flags, ...plan.water];
+    const g = this.state.grid, out = [...plan.clear, ...plan.flags, ...plan.water, ...plan.decor];
     for (const b of plan.blds) out.push(...bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot));
     return out.map(i => xy(g, i));
   }
@@ -140,10 +145,11 @@ export class World {
   }
   bulldoze(tiles) {
     const g = this.state.grid, plan = this.bulldozePlan(tiles);
-    if (!plan.clear.length && !plan.flags.length && !plan.water.length && !plan.blds.length) return plan.why || "Nothing to bulldoze.";
+    if (!plan.clear.length && !plan.flags.length && !plan.water.length && !plan.decor.length && !plan.blds.length) return plan.why || "Nothing to bulldoze.";
     for (const i of plan.clear) { clearTile(g, i); delete this.state.testing[i]; }
     for (const i of plan.flags) g.flags[i] &= ~(F_GATE | F_CHUTE);
     for (const i of plan.water) g.water[i] = W_NONE;
+    for (const i of plan.decor) g.decor[i] = CLEARED;
     for (const b of plan.blds) for (let k = 0; k < g.bld.length; k++) if (g.bld[k] === b.id) { g.bld[k] = 0; g.struct[k] = 0; }
     this.state.buildings = this.state.buildings.filter(b => !plan.blds.includes(b));
     this.state.jobs = this.state.jobs.filter(j => !(j.kind === "repair" && plan.clear.includes(j.tile)));
@@ -159,6 +165,27 @@ export class World {
     for (const gst of s.guests) if (stale(gst, "guest")) { gst.path = []; gst.plan = ""; gst.t = 0; }
     for (const a of s.animals) if (!a.crated && stale(a, SPECIES[a.sp].moves)) { a.path = []; a.act = "idle"; a.t = 0; }
     for (const st of s.staff) if (stale(st, "staff")) reroute(s, this.derived, st);
+  }
+
+  // Put a piece of ground clutter on a tile, in place of any there. look: which of its pictures.
+  decorate(type, x, y, look = 0) {
+    const why = this.decorProblem(type, x, y, look), g = this.state.grid;
+    if (why) return why;
+    if (!this.spend(PRICE.decor, "build")) return "Not enough money.";
+    g.decor[idx(g, x, y)] = decorCode(type, look);
+    this.bus.emit("tilesChanged");
+    return "";
+  }
+  // Read only: why decorate() would be refused, or "".
+  decorProblem(type, x, y, look = 0) {
+    const g = this.state.grid;
+    if (!Object.hasOwn(DECOR, type) || !(look in DECOR[type].looks)) return "No such clutter.";
+    if (!inside(g, x, y)) return "Off the map.";
+    const i = idx(g, x, y);
+    if (g.struct[i]) return "Something is in the way.";
+    if (g.water[i]) return "Not on water.";
+    if (g.decor[i] === decorCode(type, look)) return "Already there.";
+    return afford(this.state, PRICE.decor) ? "" : "Not enough money.";
   }
 
   // rot: which way it faces (grid.js FACING); left out, it faces a path beside it (autoRot).
