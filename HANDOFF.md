@@ -10,11 +10,18 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 
 | Piece | State |
 |---|---|
-| 10 animals, all animations | ✅ done |
+| 10 animals, all animations | ✅ done; being redrawn to match the plants (T. rex done) |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
+
+## In progress: the animals redrawn to match the plants
+The user: the plants' art went in "a wonderful direction and the animals look crazy next to it". They want the same animals, fine true-size pixels and clean shading, not realism. Turned down: shading added by script ("awful"), added markings ("extra shit"), realistic redraws. What works: the user makes the picture themselves from the current sprite, and it is snapped to game pixels and animated.
+- **T. rex: done, on branch `claude/zealous-feynman-w4jdwx`, not merged or published.** All six clips approved from GIFs. How it was made: `docs/architecture.md` "Drawing". The old hand-cleaned frames are in git history.
+- **The other nine: waiting for the user's pictures** (they have each current sprite as a large transparent PNG). Same steps for each; six rex clips cost about 20 generations. ❓ The user hasn't said whether they made the rex picture themselves: ask before publishing.
+- Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (21.1% on 2026-12-25).
+- The Pixel Editor's pack still has the old rex frames: rebuild and republish it before the user edits the new ones.
 
 ## Done: the new interface ("Park Lodge")
 The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. Merged into `main` on 2026-12-25 and in the preview; the user played it and liked it.
@@ -39,7 +46,7 @@ The user picked the look from a mockup of four times of day ("Build this look") 
 - **Placeable clutter: merged and in the preview.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
 - **14 more plants: merged and in the preview** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
 - **Reeds, cattails and lily pads: merged and in the preview.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
-- PixelLab: about 10 generations a request; 1,220 of 5,458 left on 2026-12-25.
+- PixelLab: about 10 generations a request; 1,151 of 5,458 left on 2026-12-25.
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
 - **Stuck clone crates and the olive screen: merged (PR #51) and in the preview.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
 - Still open from that list, not picked yet:
@@ -55,7 +62,7 @@ The user picked the look from a mockup of four times of day ("Build this look") 
 ## Rules that bite
 - Every animation goes to the user as a GIF and waits for a yes before it is committed, pushed or published. A stop hook asks for uncommitted work to be committed; this rule wins.
 - Don't merge or publish without the user's say-so. Only a Claude Code session can update the Artifact (`CLAUDE.md` "Publish").
-- **Never regenerate animal frames** in `art/source/` with PixelLab or `rigclips.py`: all ten species are hand-cleaned or cleaned pixel by pixel. The user's own edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py` rebuilds. The strip builder drops repeated end frames, so edits to a dropped source frame (e.g. rest-7, rest-8) never reach the game. The editor's pack must be rebuilt (`pixelpack.py`) and republished after source frames change.
+- **Never regenerate animal frames** in `art/source/` with PixelLab or `rigclips.py`: all ten species are hand-cleaned or cleaned pixel by pixel. The redraw above is the exception, one species at a time, on the user's approval. The user's own edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py` rebuilds. The strip builder drops repeated end frames, so edits to a dropped source frame (e.g. rest-7, rest-8) never reach the game. The editor's pack must be rebuilt (`pixelpack.py`) and republished after source frames change.
 - `SAVE_VERSION` is 6. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
 - A building's footprint is `bldSize(def, b.rot)` / `bldTiles`, never `def.w` x `def.h`; who uses it from where is `frontTiles` (grid.js).
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.

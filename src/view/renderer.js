@@ -404,7 +404,7 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
       const k = z * (sp.scale || 1);
       const [FW, FH] = Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame], x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
       // shadow: a stepped oval under the trunk
-      const [ax, ay] = AHEAD[facing], hw = Math.round((b2 - b0) * 0.28 * (sp.scale || 1)), cx = fx + Math.round(ax * 3) * z, cy = fy + Math.round(ay * 3) * z;
+      const [ax, ay] = AHEAD[facing], hw = Math.round((b2 - b0) * 0.28 * (sp.scale || 1)), cx = fx + Math.round(ax * (sp.shadow || 3)) * z, cy = fy + Math.round(ay * 3) * z;
       ctx.fillStyle = "#00000033";
       ctx.fillRect(cx - hw * z, cy - z, 2 * hw * z, 2 * z);
       ctx.fillRect(cx - Math.round(hw * 0.7) * z, cy - 2 * z, 2 * Math.round(hw * 0.7) * z, z);

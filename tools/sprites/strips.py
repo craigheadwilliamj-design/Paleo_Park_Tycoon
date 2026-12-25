@@ -10,7 +10,7 @@ off-palette pixels (stand.png's colors when there is one: a skeleton-posed walk 
   <name>-stand-east.png / -west.png     stand.png (the drawing) if there is one, else walk frame 0
 West is east mirrored about the anchor, so one anchor works for both. Prints the frame counts and the
 box for data.js. extra.png in the source folder adds colors the drawing lacks (a mouth's red, teeth) to the
-snap. --keep keeps every frame (rigclips.py's strips). --scale blows the finished frames up pixel for pixel (the T. rex is animated at 1x and drawn at 2x).
+snap. --keep keeps every frame (rigclips.py's strips). --scale blows the finished frames up pixel for pixel (the Mosasaurus).
 
   python3 tools/sprites/strips.py dimetrodon --shift -4 --anchor-y 48
 """
@@ -118,7 +118,7 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--shift", type=int, default=0, help="move the art right (+) or left (-) so the body sits on the frame's center")
     ap.add_argument("--anchor-y", type=int, required=True, help="the ground line in a frame (the feet), before --scale")
-    ap.add_argument("--scale", type=int, default=1, help="blow every finished frame up this many times, pixel for pixel (the T. rex is drawn at 2x)")
+    ap.add_argument("--scale", type=int, default=1, help="blow every finished frame up this many times, pixel for pixel (the Mosasaurus is drawn at 2x)")
     ap.add_argument("--keep", action="store_true", help="keep every frame (rigclips.py's loops never repeat their first frame, and a small animal's frames differ by few pixels)")
     a = ap.parse_args()
     src = os.path.join(ROOT, "art", "source", a.name)

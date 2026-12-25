@@ -44,6 +44,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
 // scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Anomalocaris is 0.5, the Sacabambaspis 0.25, the Dunkleosteus 0.75 of its doubled pixels).
+// shadow (optional): how many px ahead of the anchor its shadow sits (3), for a drawing anchored behind its feet: the T. rex is anchored mid-body, so its long tail stays inside the fence.
 // swim (optional): moving through water it plays <name>-swim-<facing>.png instead of the walk (frames, cycle: tiles a stroke).
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
@@ -95,10 +96,10 @@ export const SPECIES = {
                     box: { east: [13, 11, 83, 29], west: [13, 11, 83, 29] } } },
   trex: { name: "Tyrannosaurus rex", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12, danger: 5, biomes: ["temperate", "grassland"], water: 0.05,
           body: [10, 2], group: [1, 2], foodType: "meat", food: 60, appeal: 25, price: 80000, moves: "land", color: "#6a5a3a",
-          sprite: { name: "tyrannosaurus", frame: [192, 112], frames: 8, anchor: [96, 96], cycle: 2.4,
-                    idle: { frames: 8, s: 3.6 }, lie: { frames: 17, min: 7 }, rest: { frames: 8, s: 4.4 }, eat: { frames: 12, s: 3.0 },
-                    attack: { frames: 8, s: 1.4 },
-                    box: { east: [28, 18, 186, 100], west: [6, 18, 164, 100] } } },
+          sprite: { name: "tyrannosaurus", frame: [240, 120], frames: 16, anchor: [120, 108], shadow: 20, cycle: 4.8,   // box: without the lunge and the tail whip, so taps and the outline stay on it
+                    idle: { frames: 16, s: 3.5 }, lie: { frames: 12, min: 7 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.0 },
+                    attack: { frames: 16, s: 1.5 },
+                    box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
   mosa: { name: "Mosasaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Cretaceous", stars: 4.5, len: 15, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [10, 2], group: [1, 2], foodType: "fish", food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, cruise: true, color: "#3f5a6e",
           sprite: { name: "mosasaurus", frame: [192, 80], frames: 8, anchor: [96, 78], cycle: 1.6,
