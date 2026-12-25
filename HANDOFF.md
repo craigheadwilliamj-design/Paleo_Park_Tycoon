@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log (use `git log` and the PRs for history). Protocol: `AGENTS.md` section 0.
 
-**Last updated:** 2026-12-25. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-25. Everything below is on `main` and in the preview Artifact unless it says otherwise. The ground art is on `claude/awesome-gates-n27lta`, not merged or published.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 ## Goal: a beta
@@ -13,19 +13,17 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | 10 animals, all animations | ✅ done |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | 5 plants | ✅ done (looks only) |
-| **Ground, paths and water** | **next: still flat color with specks** |
-| Polish | after that |
+| Ground, paths and water | ✅ built in the look the user picked ("storybook"); water doesn't move yet |
+| **Polish** | **next** |
 
-## Next step: ground, paths and water
-- What's there now: the ground loop at the top of `draw()` in `src/view/renderer.js`, flat fills with per-tile specks from `hash(x, y)`. Colors are `PARK_GROUND`, `PARK_WATER` and each entry in `BIOMES` (`src/sim/data.js`: none, grassland, temperate, wetland, desert, tropical, boreal, tundra, sea).
-- To draw: park turf, a varied fill for each biome (ground isn't paintable, one fill per biome), the guest path, the staff path (now grey with a yellow edge line), and shallow and deep water with shores. Water is only drawn a tile at a time; nothing blends or animates yet.
-- Must keep working: pen ground runs in under fences (`floorAt`, `QUARTERS`) and the sea walls draw the pen's water raised (`drawTank`); both use the biome's flat colors today.
-- Way of working that has gone well: show about three options in a real game screenshot, recommend one, let the user pick, then build it.
+## Next step: polish
+- The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
 - ❓ Moving water would be an animation, so it needs a GIF and a yes.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
 - Plants drawn by rule in Python were turned down twice as "way too flat and realistic". PixelLab with our own art as the style reference (`tools/sprites/plants.py`), asked for chunky, rounded, playful shapes with real light and shadow, was the answer. Try it early for anything organic.
+- PixelLab's `create-tiles-pro` keeps its images on a host this environment blocks; `create-tileset` (mode "crisp") and `generate-with-style-v2` return them directly.
 - PixelLab output has stray pixels; clean it before showing it (`clean()` in `plants.py`).
 
 ## Rules that bite
@@ -52,5 +50,5 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, with the plants and the fade in: `tests/sim.test.js` 58/58, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, with the ground art in: `tests/sim.test.js` 58/58, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
 - No known bugs.
