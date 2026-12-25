@@ -181,6 +181,15 @@ const herd = await page.evaluate(async () => {
   return out;
 });
 if (!herd.panel || !herd.crated || !herd.uncrated || herd.tool !== "crate" || !herd.ghost || !herd.ordered || !herd.moved) fails.push("moving an animal: " + JSON.stringify(herd));
+// An animal that goes while its crate is being placed drops the tool, and the game keeps drawing.
+const vanished = await page.evaluate(async () => {
+  const { world: w, ui } = window.__ppt, wait = () => new Promise(r => setTimeout(r, 400)), a = w.spawn("lyst", w.state.exhibits[1].id);
+  ui.startDrop(a.id); ui.dropGhost([5, 5]);
+  w.sellAnimal(a.id); await wait();
+  const clock = w.state.clock; await wait();
+  return { tool: ui.tool, ghost: ui.ghost, running: w.state.clock !== clock };
+});
+if (vanished.tool !== "select" || vanished.ghost || !vanished.running) fails.push("placing an animal that's gone: " + JSON.stringify(vanished));
 // The build menu: a category opens its tray, a list head opens its bar above, a tool in it picks that tool; Esc backs out.
 const menu = await page.evaluate(() => {
   const { ui } = window.__ppt, q = s => document.querySelector(s), shown = el => !!el && el.getClientRects().length > 0;

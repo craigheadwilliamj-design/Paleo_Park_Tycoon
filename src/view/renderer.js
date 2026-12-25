@@ -107,17 +107,18 @@ export function draw(ctx, world, cam, ui) {
   // Tool preview and hover.
   if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
   // Placement ghost: the footprint tinted (white fits, red doesn't) under a see-through copy of the building.
-  if (ui.ghost && ui.ghost.crate) {   // moving an animal: a see-through crate on the tile
+  const boxed = ui.ghost && ui.ghost.crate !== undefined && state.animals.find(a => a.id === ui.ghost.crate);
+  if (boxed) {   // moving an animal: a see-through crate on the tile
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
-    ctx.save(); ctx.globalAlpha = 0.6; drawCrate(ctx, SPECIES[state.animals.find(a => a.id === gh.crate).sp], px + T / 2, py + T * 0.75, z); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.6; drawCrate(ctx, SPECIES[boxed.sp], px + T / 2, py + T * 0.75, z); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
   } else if (ui.ghost && ui.ghost.decor) {   // clutter
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
     ctx.save(); ctx.globalAlpha = 0.7; (DECOR[gh.decor].sprites ? drawStand(ctx, gh.decor, gh.look, px, py, T, z, false) : drawDecor(ctx, gh.decor, gh.look, px, py, z)); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
-  } else if (ui.ghost) {
+  } else if (ui.ghost && ui.ghost.type) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);
     if (!def.anySide) { ctx.fillStyle = "#ffd76a55"; for (const i of frontTiles(g, gh.x, gh.y, def, gh.rot)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); }   // where it's used from
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, bw * T, bh * T);

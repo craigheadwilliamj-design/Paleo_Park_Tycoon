@@ -50,12 +50,12 @@ fit(); centerOnEntrance(); ui.refresh();
 
 let last = performance.now(), hudT = 0, saveT = 0;
 function frame(now) {
+  requestAnimationFrame(frame);   // first, so one frame's error can't stop the game for good
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (ui.speed) world.advance(dt * MIN_PER_SEC * ui.speed);
   draw(ctx, world, cam, ui.view);
   if ((hudT += dt) > 0.25) { hudT = 0; ui.refresh(); }
   if ((saveT += dt) > 20) { saveT = 0; save(world); }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 window.addEventListener("pagehide", () => save(world));
