@@ -4,8 +4,9 @@ import { TILE } from "./display.js";
 import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
 import { bldSize, FACING } from "../sim/grid.js";
 import { DAY_MIN, STAFF, ANIMAL, FOOD } from "../sim/config.js";
-import { habitatScore, fitProblem } from "../sim/habitat.js";
+import { habitatScore, fitProblem, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, uncrateProblem } from "../sim/animals.js";
+import { bodyBox } from "./renderer.js";
 import { sellPrice } from "../sim/world.js";
 import { condition } from "../sim/exhibits.js";
 import { afford } from "../sim/money.js";
@@ -25,6 +26,7 @@ function troubles(a) {
   if (n.hunger >= H.starveFrom) out.push("Starving"); else if (n.hunger >= 80) out.push("Hungry");
   if (SPECIES[a.sp].moves !== "swim") { if (n.thirst >= H.starveFrom) out.push("Parched"); else if (n.thirst >= 80) out.push("Thirsty"); }
   if (n.enrich >= ANIMAL.boredAt) out.push("Bored");
+  if (a.cramped) out.push("Cramped");
   if (a.stress >= H.stressFrom) out.push("Stressed");
   return out;
 }
@@ -165,6 +167,15 @@ export class UI {
     this.preview = b ? this.footprint(b.type, b.x, b.y, b.rot) : null; this.previewOk = true;
   }
 
+  // The animal or crate under the pointer, the nearest to the camera first. Small ones get a little room around them.
+  animalAt(ev) {
+    const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, x = (ev.clientX - r.left) * dpr / this.cam.zoom + this.cam.x, y = (ev.clientY - r.top) * dpr / this.cam.zoom + this.cam.y, pad = 4;
+    return this.world.state.animals.filter(a => {
+      if (a.carried) return false;
+      const [l, t, e, b] = a.crated ? [a.x * TILE - 12, a.y * TILE - 20, a.x * TILE + 12, a.y * TILE + 8] : bodyBox(a);
+      return x > l - pad && x < e + pad && y > t - pad && y < b + pad;
+    }).sort((a, b) => b.y - a.y)[0];
+  }
   tileAt(ev) {
     const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     const px = (ev.clientX - r.left) * dpr, py = (ev.clientY - r.top) * dpr;
@@ -188,7 +199,7 @@ export class UI {
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
       if (kind === "move") { this.grab(t); return; }
       if (kind === "drop") { this.drop(t); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
-      if (kind === "click" || kind === "place") { this.click(t, kind); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
+      if (kind === "click" || kind === "place") { this.click(t, kind, this.animalAt(e)); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
       this.cancelAsk();
       this.drag = { from: t, kind };
       if (this.tool === "bulldoze") this.doomed([t]); else { this.preview = this.dragTiles(t, t, kind); this.previewOk = true; }
@@ -243,11 +254,10 @@ export class UI {
     if (why) { this.say(why); this.dropGhost([x, y]); return; }
     this.setTool("select"); this.lastPanel = null;
   }
-  click([x, y], kind) {
+  click([x, y], kind, a) {
     const w = this.world, g = w.state.grid;
     if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return; }
-    // Select: the nearest animal or crate under the cursor, else a building with a panel (labs, guest buildings, the shed), else the exhibit.
-    const a = w.state.animals.find(a => !a.carried && Math.abs(a.x - (x + 0.5)) < 1.2 && Math.abs(a.y - (y + 0.5)) < 1.2);
+    // Select: the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
     const on = x >= 0 && y >= 0 && x < g.w && y < g.h, b = !a && on && w.state.buildings.find(b => b.id === g.bld[y * g.w + x] && hasPanel(b));
     this.selected = a || null;
     this.selectedBld = b ? b.id : 0;
@@ -419,7 +429,7 @@ export class UI {
     const names = { hunger: "Fed", thirst: "Water", enrich: "Enrichment" };
     const body = this.anTab === "info"
       ? row("Where", where) + (job ? row("Moving to", to) : "") + (a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)) + row("Period", sp.period) + row("Danger", sp.danger)
-        + row("Size", SIZE_NAME[sp.size] || "?") + row("Eats", sp.foodType[0].toUpperCase() + sp.foodType.slice(1)) + row("Active", sp.active === "night" ? "Night" : "Day")
+        + row("Size", `${SIZE_NAME[sp.size] || "?"} · ${sp.body[0]} × ${sp.body[1]} tiles`) + row("Minimum space", `${minRoom(a.sp)} tiles`) + row("Eats", sp.foodType[0].toUpperCase() + sp.foodType.slice(1)) + row("Active", sp.active === "night" ? "Night" : "Day")
         + row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]}–${sp.group[1]}`)
       : meter("Health", a.health) + meter("Happiness", a.happy) + meter("Calm", 100 - a.stress)
         + `<h4>Needs</h4>` + needsOf(sp).map(k => meter(names[k], 100 - a.need[k])).join("");

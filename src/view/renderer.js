@@ -350,6 +350,12 @@ function swimFrame(sp, w) {
   return Math.floor((w.d / sp.swim.cycle) * sp.swim.frames) % sp.swim.frames;
 }
 
+// The part of the map an animal's picture covers, in map pixels: [left, top, right, bottom]. For taps.
+export function bodyBox(a) {
+  const sp = SPECIES[a.sp].sprite, k = sp.scale || 1, b = sp.box[(a.face || 1) > 0 ? "east" : "west"], x = a.x * TILE - sp.anchor[0] * k, y = a.y * TILE - sp.anchor[1] * k;
+  return [x + b[0] * k, y + b[1] * k, x + b[2] * k, y + b[3] * k];
+}
+
 function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
   const s = SPECIES[a.sp], sp = s.sprite;
   if (sp) {

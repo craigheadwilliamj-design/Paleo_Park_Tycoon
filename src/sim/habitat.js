@@ -1,6 +1,7 @@
 // How well an exhibit suits a species: one meter per need (0 to 1) and an overall score.
 import { SPECIES, FENCES, BIOMES } from "./data.js";
 import { fenceId } from "./grid.js";
+import { ANIMAL } from "./config.js";
 
 // Which sea water a sea exhibit's walls can hold: "deep" if every wall is lagoon, "shallow" if every wall holds sea water.
 export function seaHeld(state, t) {
@@ -11,12 +12,20 @@ export function seaHeld(state, t) {
   return null;
 }
 
+// Tiles one animal needs to stay well.
+export const minRoom = sp => SPECIES[sp].body[0] * SPECIES[sp].body[1] * ANIMAL.room.min;
+// The pen's tiles over what everyone in it needs: under 1 is cramped. count: how many of this species.
+export function roomShare(state, sp, t, count) {
+  const others = state.animals.filter(a => a.ex === t.id && a.sp !== sp && !a.crated && !a.escaped).reduce((n, a) => n + minRoom(a.sp), 0);
+  return (t.land + t.shallow + t.deep) / (minRoom(sp) * Math.max(1, count) + others);
+}
+
 export function habitatScore(state, sp, t, count) {
   const s = SPECIES[sp], out = {};
   const pref = s.biomes.indexOf(t.biome);
   out.biome = pref === 0 ? 1 : pref > 0 ? 0.7 : 0.2;
   const room = t.land + t.shallow + t.deep;
-  out.space = Math.min(1, room / Math.max(1, s.space * Math.max(1, count)));
+  out.space = Math.min(1, roomShare(state, sp, t, count) * ANIMAL.room.min / ANIMAL.room.full);
   const wet = room ? (t.shallow + t.deep) / room : 0;
   if (s.sea) {
     const held = seaHeld(state, t), deepOk = held === "deep", shallowOk = held === "shallow" || deepOk;

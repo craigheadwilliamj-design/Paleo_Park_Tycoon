@@ -139,12 +139,14 @@ const turned = await page.evaluate(() => {
 if (!turned.tapTurned || !turned.back || !turned.rightMove || !turned.rightBack || !turned.rightPans || !turned.rightCarry || !turned.rightPlace || !turned.keyTurned || !turned.shiftBack || !turned.buttonTurned || !turned.buttonGone || !turned.staffTool || turned.painted !== 3)
   fails.push("turning / staff path: " + JSON.stringify(turned));
 // Animals: select a Lystrosaurus, crate it and uncrate it, then Move it with the crate ghost into the other pen; a keeper carries it.
-const herd = await page.evaluate(() => {
+const herd = await page.evaluate(async () => {
+  const { bodyBox } = await import("./src/view/renderer.js");
   const { world: w, ui, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const at = (x, y) => ({ clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true });
   const press = sel => { const b = document.querySelector("#side " + sel); if (!b) return false; b.click(); return true; };
-  const [pa, pb] = w.state.exhibits, a = w.state.animals.find(x => x.sp === "lyst"), out = {};
-  ui.click([Math.floor(a.x), Math.floor(a.y)], "click"); ui.lastPanel = ""; ui.refresh();
+  const [pa, pb] = w.state.exhibits, a = w.state.animals.filter(x => x.sp === "lyst").sort((p, q) => q.y - p.y)[0], out = {};
+  const [l, t, e, b] = bodyBox(a), nose = at((a.face > 0 ? e - 2 : l + 2) / 16 - 0.5, (t + b) / 32 - 0.5);   // tapped on its nose, away from its feet
+  c.dispatchEvent(new PointerEvent("pointerdown", nose)); c.dispatchEvent(new PointerEvent("pointerup", nose)); ui.lastPanel = ""; ui.refresh();
   out.panel = ui.selected === a && /Sell \$1,750/.test(document.getElementById("side").textContent);
   out.crated = press("[data-crate]") && a.crated; ui.refresh();
   out.uncrated = press("[data-uncrate]") && !a.crated; ui.refresh();

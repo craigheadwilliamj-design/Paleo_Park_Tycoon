@@ -35,10 +35,11 @@ export const ANIMAL = {
   bored: 60,             // enrichment need over this makes testing the fence likelier
   big: 3,                // size class from which a bored animal attacks its fence; smaller ones get sick instead
   boredAt: 80,           // enrichment need from which the game calls an animal bored: the chip, and one message a species a pen
+  room: { min: 4, full: 8 },   // pen tiles an animal wants, times its body's: under min it gets sick, at full the Space meter is full
   maulFrom: 80,          // enrichment need from which a big animal attacks the fence
   sell: 0.5,             // share of the species' price selling an animal pays
   stress: { needs: 1.5, weights: { hunger: 1, thirst: 1, enrich: 0.5 }, habitat: 0.8, loose: 0.6, ease: 0.3 },   // weights toward the stress target (boredom counts half), and the share of the way it moves an hour
-  health: { starveFrom: 90, starve: 1.5, boredSick: 0.5, stressed: 0.5, stressFrom: 70, heal: 2, weak: 30 },   // hunger or thirst over starveFrom costs health, ramping up to starve points an hour at 100 (boredSick for boredom, small animals only); stressed: lost an hour under high stress; heal: gained an hour when all is well
+  health: { starveFrom: 90, starve: 1.5, boredSick: 0.5, cramped: 0.5, stressed: 0.5, stressFrom: 70, heal: 2, weak: 30 },   // hunger or thirst over starveFrom costs health, ramping up to starve points an hour at 100 (boredSick for boredom, small animals only; cramped at half its minimum room or less); stressed: lost an hour under high stress; heal: gained an hour when all is well
 };
 
 // Walking speeds, tiles a park minute.

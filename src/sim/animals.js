@@ -6,7 +6,8 @@ import { SPECIES, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
-import { habitatScore, fitProblem } from "./habitat.js";
+import { habitatScore, fitProblem, roomShare } from "./habitat.js";
+import { bodyTiles, headSpots, longEnough } from "./body.js";
 import { rand, range, pick } from "./rng.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -49,12 +50,16 @@ export function crateUp(state, derived, a) {
   a.ex = derived.exOf[tileOf(state.grid, a)] || 0;
 }
 // Why a crate can't open where it sits, or "".
+// Why this species can't live in an exhibit, or "".
+export function penProblem(state, derived, sp, exId) {
+  return fitProblem(sp, state.exhibits.find(e => e.id === exId).biome) || (longEnough(derived.ex.get(exId), sp) ? "" : "Too long for this pen.");
+}
 export function uncrateProblem(state, derived, a) {
   if (!a || !a.crated) return "Not in a crate.";
   if (a.carried) return "It's on its way.";
   const g = state.grid, i = tileOf(g, a), e = state.exhibits.find(e => e.id === derived.exOf[i]);
   if (!e) return "Not in an exhibit.";
-  const misfit = fitProblem(a.sp, e.biome);
+  const misfit = penProblem(state, derived, a.sp, e.id);
   if (misfit) return misfit;
   if (!walkable(g, i, SPECIES[a.sp].moves)) return SPECIES[a.sp].moves === "swim" ? "Needs water." : "Can't stand there.";
   return "";
@@ -70,8 +75,15 @@ export function standable(state, derived, a) {
   return t ? t.tiles.filter(i => walkable(g, i, mv)) : [];
 }
 
+// Those of these tiles where its whole body is inside the pen, or all of them if there are none.
+function roomy(derived, a, spots) {
+  const t = !a.escaped && derived.ex.get(a.ex); if (!t) return spots;
+  const ok = bodyTiles(t, a.sp), out = spots.filter(i => ok.has(i));
+  return out.length ? out : spots;
+}
+
 export function dropIn(state, derived, a) {
-  const spots = standable(state, derived, a);
+  const spots = roomy(derived, a, standable(state, derived, a));
   if (spots.length) placeAt(state.grid, a, pick(state, spots));
 }
 
@@ -87,33 +99,47 @@ function stayIn(derived, a) { return i => derived.exOf[i] === a.ex; }
 
 function goTo(state, derived, a, goals) {
   const g = state.grid, mv = SPECIES[a.sp].moves;
-  const p = route(g, tileOf(g, a), goals, a.escaped ? "land" : mv, a.escaped ? null : stayIn(derived, a), true);
+  if (a.escaped) { const p = route(g, tileOf(g, a), goals, "land", null, true); if (p) a.path = p; return !!p; }
+  // Keeping its whole body in the pen all the way; else (an odd shaped pen) squeezing past the fence.
+  const here = stayIn(derived, a), body = bodyTiles(derived.ex.get(a.ex), a.sp), good = goals.filter(i => body.has(i));
+  const p = route(g, tileOf(g, a), good, mv, i => here(i) && body.has(i), true) || route(g, tileOf(g, a), good, mv, here, true) || route(g, tileOf(g, a), goals, mv, here, true);
   if (!p) return false;
   a.path = p; return true;
 }
 
-// Tiles in the pen beside any of these buildings (its feeders or its props).
-function besideSpots(state, derived, a, ids) {
-  const g = state.grid, out = [];
-  for (const b of state.buildings) if (ids.includes(b.id))
-    for (const j of neighbours(g, idx(g, b.x, b.y))) if (derived.exOf[j] === a.ex && walkable(g, j, SPECIES[a.sp].moves)) out.push(j);
-  return out;
+// Head off to where its head comes to one of these tiles (a feeder, a prop, a fence), or failing that (squeeze) where its feet are beside one.
+// spots: feet tile -> the tile it's there for, which it turns to (a.look).
+function headTo(state, derived, a, targets, squeeze = true, spots = headSpots(state.grid, a.sp, targets)) {
+  const g = state.grid, t = derived.ex.get(a.ex), body = t && bodyTiles(t, a.sp), open = j => derived.exOf[j] === a.ex && walkable(g, j, SPECIES[a.sp].moves);
+  if (!t) return false;
+  const beside = new Map(targets.flatMap(i => neighbours(g, i).map(j => [j, i])));
+  for (const [map, whole] of squeeze ? [[spots, true], [beside, false]] : [[spots, true]]) {
+    const goals = [...map.keys()].filter(j => open(j) && (!whole || body.has(j)));
+    if (goals.length && goTo(state, derived, a, goals)) { a.look = map.get(a.path.length ? a.path[a.path.length - 1] : tileOf(g, a)); return true; }
+  }
+  return false;
 }
+const tilesOf = (state, ids) => state.buildings.filter(b => ids.includes(b.id)).flatMap(b => bldTiles(state.grid, b.x, b.y, BUILDINGS[b.type], b.rot));
 function waterSpots(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex);
   if (!t) return [];
   return t.tiles.filter(i => walkable(g, i, SPECIES[a.sp].moves) && (g.water[i] !== W_NONE || neighbours(g, i).some(j => g.water[j] !== W_NONE)));
 }
 
+// Its head over the edge of the water, its feet still on the bank: water at the head and none just before it.
+function drinkSpots(state, derived, a) {
+  const g = state.grid, t = derived.ex.get(a.ex), wet = t ? t.tiles.filter(i => g.water[i] !== W_NONE) : [], out = headSpots(g, a.sp, wet);
+  for (const [i, w] of out) { const back = Math.sign(i % g.w - w % g.w); if (back && g.water[w + back] !== W_NONE) out.delete(i); }
+  return [out, wet];
+}
+
 // What an animal can do. score: how much it wants to (0 = not at all); start: head off, false if it can't;
 // finish: what doing it changes, once its time runs out at the spot. ctx: { state, derived, bus, s, t, ex }.
-// faces (optional): which neighbouring tile it turns to once there (the feeder, the water).
 const ACTIONS = {
   test: {   // push on the pen's weakest fence tile; only when the fence is under its danger, likelier when bored
     score: (a, c) => (c.t && c.t.security < c.s.danger ? 60 + Math.max(a.need.enrich, ANIMAL.bored) * 0.5 : 0),
     start(a, c) {
-      const g = c.state.grid, t = c.t, spots = neighbours(g, t.weakest).filter(j => c.derived.exOf[j] === a.ex && walkable(g, j, c.s.moves));
-      if (!spots.length || !goTo(c.state, c.derived, a, spots)) return false;
+      const t = c.t; if (!headTo(c.state, c.derived, a, [t.weakest])) return false;
       a.t = 60;
       if (!c.state.testing[t.weakest]) c.bus.emit("notify", { text: `${c.s.name} is testing the fence.`, ex: a.ex });
       return true;
@@ -122,8 +148,7 @@ const ACTIONS = {
   },
   eat: {
     score: (a, c) => (c.ex && (c.ex.food[c.s.foodType] || 0) > 0 ? a.need.hunger : 0),
-    start(a, c) { const spots = besideSpots(c.state, c.derived, a, c.t ? c.t.feeders : []); if (!spots.length || !goTo(c.state, c.derived, a, spots)) return false; a.t = 10; return true; },
-    faces: (state, derived, a, j) => { const t = derived.ex.get(a.ex); return !!t && t.feeders.includes(state.grid.bld[j]); },
+    start(a, c) { if (!headTo(c.state, c.derived, a, tilesOf(c.state, c.t ? c.t.feeders : []))) return false; a.t = 10; return true; },
     finish(a, c) {
       if (!c.ex) return;
       const meal = Math.min(c.ex.food[c.s.foodType] || 0, c.s.food / 2), eaten = c.state.books.today.eaten;
@@ -133,16 +158,18 @@ const ACTIONS = {
   },
   drink: {
     score: (a, c) => (c.s.moves === "swim" ? 0 : a.need.thirst),
-    start(a, c) { const spots = waterSpots(c.state, c.derived, a); if (!spots.length || !goTo(c.state, c.derived, a, spots)) return false; a.t = 5; return true; },
-    faces: (state, derived, a, j) => state.grid.water[j] !== W_NONE,
+    start(a, c) {
+      const [spots, wet] = drinkSpots(c.state, c.derived, a);
+      if (!headTo(c.state, c.derived, a, wet, true, spots)) { const all = waterSpots(c.state, c.derived, a); if (!all.length || !goTo(c.state, c.derived, a, all)) return false; }
+      a.t = 5; return true;
+    },
     finish(a) { a.need.thirst = 0; },
   },
   maul: {   // a big bored animal attacks a fence tile: wear only, so a kept-up fence still holds
     score: (a, c) => (c.t && c.t.fences.length && c.s.size >= ANIMAL.big && a.need.enrich >= ANIMAL.maulFrom ? a.need.enrich * 0.9 : 0),
     start(a, c) {
-      const g = c.state.grid, f = pick(c.state, c.t.fences);
-      const spots = neighbours(g, f).filter(j => c.derived.exOf[j] === a.ex && walkable(g, j, c.s.moves));
-      if (!spots.length || !goTo(c.state, c.derived, a, spots)) return false;
+      if (!headTo(c.state, c.derived, a, [pick(c.state, c.t.fences)], false) && !headTo(c.state, c.derived, a, c.t.fences, false)) return false;
+      const f = a.look;
       a.fence = f; a.t = 45;
       if (a.noted !== c.state.day) { a.noted = c.state.day; c.bus.emit("notify", { text: `${c.s.name} is attacking the fence.`, ex: a.ex }); }
       return true;
@@ -156,20 +183,20 @@ const ACTIONS = {
   },
   play: {   // an enrichment prop in the pen
     score: (a, c) => (c.t && c.t.props.length ? a.need.enrich : 0),
-    start(a, c) { const spots = besideSpots(c.state, c.derived, a, c.t.props); if (!spots.length || !goTo(c.state, c.derived, a, spots)) return false; a.t = 15; return true; },
+    start(a, c) { if (!headTo(c.state, c.derived, a, tilesOf(c.state, c.t.props))) return false; a.t = 15; return true; },
     finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 70); },
   },
   wander: {
     score: (a, c) => 25 + rand(c.state) * 10,
     start(a, c) {
-      const spots = a.escaped ? roamSpots(c.state, a) : standable(c.state, c.derived, a);
+      const spots = a.escaped ? roamSpots(c.state, a) : roomy(c.derived, a, standable(c.state, c.derived, a));
       if (spots.length) goTo(c.state, c.derived, a, [pick(c.state, spots)]);
       a.t = range(c.state, 5, 20); return true;
     },
     clockMoving: s => !!s.cruise,   // its time runs while it swims, or a cruiser would wander for ever
     arrived(a, c) {   // a cruiser (fish, sea reptiles) never stops mid-wander: it heads somewhere else
       if (!c.s.cruise || a.escaped) return;
-      const spots = standable(c.state, c.derived, a);
+      const spots = roomy(c.derived, a, standable(c.state, c.derived, a));
       if (spots.length > 1) goTo(c.state, c.derived, a, [pick(c.state, spots)]);
     },
     finish() {},
@@ -181,6 +208,7 @@ const ctxOf = (state, derived, bus, a) =>
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
+  delete a.look;
   const options = Object.entries(ACTIONS).map(([k, act]) => [k, act.score(a, c)]).filter(([, n]) => n > 0);
   options.sort((p, q) => q[1] - p[1]);
   for (const [k] of options) if (ACTIONS[k].start(a, c)) { a.act = k; return; }
@@ -203,7 +231,7 @@ export function animalTick(state, derived, bus, dt) {
       a.need[k] = Math.min(100, a.need[k] + rate * dt);
     }
     if (!walk(g, a, SPEED.animal * (s.speed || 1), dt)) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
-    if (ACTIONS[a.act] && ACTIONS[a.act].faces) faceTo(g, a, j => ACTIONS[a.act].faces(state, derived, a, j));
+    if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for
     if (a.act === "test") testFence(state, derived, bus, a, dt);
     if (a.act === "maul" && a.fence !== undefined) g.cond[a.fence] = Math.max(0, g.cond[a.fence] - (WEAR.mauledPerHour * dt) / 60);
     if ((a.t -= dt) > 0) { if (ACTIONS[a.act] && ACTIONS[a.act].arrived) ACTIONS[a.act].arrived(a, ctxOf(state, derived, bus, a)); continue; }
@@ -211,12 +239,6 @@ export function animalTick(state, derived, bus, dt) {
     if (ACTIONS[a.act]) ACTIONS[a.act].finish(a, c);
     choose(c, a);
   }
-}
-
-// Turn east or west toward the first neighbouring tile that `is` (one straight above or below keeps the facing).
-function faceTo(g, a, is) {
-  const i = tileOf(g, a), x = i % g.w;
-  for (const j of neighbours(g, i)) if (is(j) && j % g.w !== x) { a.face = j % g.w > x ? 1 : -1; return; }
 }
 
 // An animal at its pen's weakest tile wears it down; after enough hours under its danger, the tile breaks.
@@ -229,6 +251,15 @@ function testFence(state, derived, bus, a, dt) {
     delete state.testing[f];
     bus.emit("breakFence", { tile: f, by: a.id });
   }
+}
+
+// Mark an animal bored or cramped. Said once for a species in a pen, and again only after they've all been cleared.
+function warn(state, bus, a, what, on, off) {
+  if (off) a[what] = false;
+  if (!on || a[what]) return;
+  const pen = !a.escaped && state.exhibits.find(e => e.id === a.ex);
+  if (pen && !animalsIn(state, a.ex).some(b => b.sp === a.sp && b[what])) bus.emit("notify", { text: `${SPECIES[a.sp].name} in ${pen.name}: ${what}.`, urgent: true });
+  a[what] = true;
 }
 
 // Hourly: stress eases toward what the needs, the habitat and being loose call for; health falls while a need
@@ -248,18 +279,15 @@ export function updateWellbeing(state, derived, bus) {
       .reduce((n, k) => n + Math.max(0, (a.need[k] - H.starveFrom) / (100 - H.starveFrom)), 0);
     // Small animals bored past starveFrom get sick (big ones attack the fence instead).
     const sick = s.size < ANIMAL.big ? Math.max(0, (a.need.enrich - H.starveFrom) / (100 - H.starveFrom)) : 0;
-    if (starving || sick || a.stress >= H.stressFrom) a.health -= starving * H.starve + sick * H.boredSick + (a.stress >= H.stressFrom ? H.stressed : 0);
+    // Short of its minimum room: worst at half of it or less.
+    const share = t ? roomShare(state, a.sp, t, here) : 1, cramped = Math.min(1, 2 * Math.max(0, 1 - share));
+    if (starving || sick || cramped || a.stress >= H.stressFrom) a.health -= starving * H.starve + sick * H.boredSick + cramped * H.cramped + (a.stress >= H.stressFrom ? H.stressed : 0);
     else if (a.stress < H.stressFrom / 2) a.health += H.heal;
     a.health = Math.max(0, Math.min(100, a.health));
     if (a.health < H.weak && !a.weak) { a.weak = true; bus.emit("notify", { text: `${s.name} is sickly.`, urgent: true }); }
     else if (a.health >= H.weak + 10) a.weak = false;
-    // Bored: said once for a species in a pen, and again only after they've all cheered up.
-    if (a.need.enrich < ANIMAL.bored) a.bored = false;
-    else if (a.need.enrich >= ANIMAL.boredAt && !a.bored) {
-      const pen = t && state.exhibits.find(e => e.id === a.ex);
-      if (pen && !animalsIn(state, a.ex).some(b => b.sp === a.sp && b.bored)) bus.emit("notify", { text: `${s.name} in ${pen.name}: bored.`, urgent: true });
-      a.bored = true;
-    }
+    warn(state, bus, a, "bored", a.need.enrich >= ANIMAL.boredAt, a.need.enrich < ANIMAL.bored);
+    warn(state, bus, a, "cramped", share < 1, share >= 1);
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
     a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)));
     if (a.escaped) a.happy = Math.min(a.happy, 20);

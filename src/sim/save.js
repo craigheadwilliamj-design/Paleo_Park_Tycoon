@@ -63,7 +63,7 @@ export function migrate(s) {
     if (a.need.enrich === undefined) a.need.enrich = 20;
     if (a.stress === undefined) a.stress = 0;
     if (a.health === undefined) a.health = 100;
-    a.bored = !!a.bored;
+    a.bored = !!a.bored; a.cramped = !!a.cramped;
   }
   for (const b of s.buildings || []) if (b.rot === undefined) b.rot = autoRot(s.grid, b.x, b.y, oldDef(b.type));   // v2 -> v3: buildings face a path they already had
   if (s.version < 4) for (const b of s.buildings || []) {   // v3 -> v4: benches are two tiles long; stamp the new one where it is free
