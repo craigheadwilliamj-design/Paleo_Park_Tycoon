@@ -219,6 +219,23 @@ def stand(kind, name):
     for suffix, q in (("", f), ("-back", b), ("-side", s)): q.im.save(os.path.join(DIR, "buildings", name + suffix + ".png"))
 
 
+def bins():
+    """A plank barrel on a stone foot under a shingled lid; the back and sides have no slot. 16 x 23."""
+    for name, front in (("bin", True), ("bin-plain", False)):
+        a = Art(Image.new("RGBA", (16, 23)))
+        a.planks(2, 8, 13, 19, PLANK, w=3, shade=1)
+        for y in range(8, 20): a.put(1, y, OL); a.put(14, y, OL)
+        for y in (10, 17):
+            for x in range(2, 14): a.put(x, y, IRON)
+        a.box(1, 19, 14, 22, STONE[3])
+        for x in range(2, 14): a.put(x, 21, STONE[1])
+        for y in range(1, 8):
+            h = round(3 + 4.6 * (y - 1) / 6)
+            for x in range(-h, h): a.put(8 + x, y, ROOF[0] if x in (-h, h - 1) or y in (1, 7) else ROOF[4 if y == 2 else 3 if x < 0 else 2])
+        if front: a.box(3, 11, 12, 15, CREAM[2]); a.box(4, 12, 11, 14, DARK)
+        a.im.save(os.path.join(DIR, "buildings", name + ".png"))
+
+
 FONT_W = lambda c: len(FONT[c][0])
 FONT = {"S": [".###", "#...", "#...", ".##.", "...#", "...#", "###."], "N": ["#..#", "##.#", "##.#", "#.##", "#.##", "#..#", "#..#"], "C": [".###", "#...", "#...", "#...", "#...", "#...", ".###"],
         "G": [".###", "#...", "#...", "#.##", "#..#", "#..#", ".###"], "I": ["#", "#", "#", "#", "#", "#", "#"], "F": ["####", "#...", "#...", "###.", "#...", "#...", "#..."], "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
@@ -306,5 +323,5 @@ def entrance():
 
 
 if __name__ == "__main__":
-    shed(); entrance()
+    shed(); entrance(); bins()
     for k in PAINT: stand(k, k)
