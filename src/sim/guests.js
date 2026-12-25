@@ -14,6 +14,12 @@ export function pathsBeside(state, b) {
   return frontTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot).filter(j => g.struct[j] === S_PATH);
 }
 
+// Can guests walk from the entrance to this building's front?
+export function guestsReach(state, b) {
+  const ent = state.buildings.find(x => x.type === "entrance"), front = pathsBeside(state, b);
+  return !!ent && pathsBeside(state, ent).some(i => route(state.grid, i, front, "guest"));
+}
+
 // How much an exhibit draws guests right now: its animals' appeal, scaled by how happy they are.
 export function exhibitDraw(state, exId) {
   return animalsIn(state, exId).reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100), 0);
@@ -86,6 +92,8 @@ export function guestTick(state, derived, bus, dt) {
       const def = Object.values(BUILDINGS).find(d => d.serves === gst.use), net = def.sale - def.cost;
       if (gst.use === "gift") gst.gift = false; else gst[gst.use] = 0;
       state.money += net; state.books.today.shops += net;
+      const at = tileOf(g, gst), b = state.buildings.find(b => BUILDINGS[b.type] === def && pathsBeside(state, b).includes(at));
+      if (b) b.uses.today++;
       if (gst.use === "hunger") gst.litter = 71;   // a wrapper to get rid of
     } else if (gst.plan === "leave") { gone.push(gst); continue; }
     decide(state, derived, gst);

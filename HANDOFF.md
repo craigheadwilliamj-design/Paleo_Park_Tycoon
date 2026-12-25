@@ -19,15 +19,16 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 ## Next step: polish
 - The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
 - The water's motion is approved as it is: calm ripples and light at the banks. The raised strip of water inside the sea walls stays still.
-- A playthrough of a fresh park (2026-12-25) gave this list. The user hasn't picked from it yet:
-  1. Animals without an Enrichment Log lose about 6 health a day and die on day 19. The first message is "sickly" on day 14, and the exhibit panel shows nothing wrong until then ("Bored." is only on the animal's own panel).
-  2. Shops, restrooms and the shed can't be clicked, so a stand with no path at its front sells nothing and nothing says so.
-  3. The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
-  4. Staff can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.
-  5. No pinch zoom or zoom buttons, so a phone is stuck at one zoom; the top bar takes four rows there, and wraps at 1280 px.
-  6. The build menu still shows colored blocks for fences and buildings.
-  7. A selected exhibit is washed out white.
-  8. A park with no animals left still gets about 15 paying guests a day. Fences reach 0 condition with no message.
+- A playthrough of a fresh park (2026-12-25) gave a list. The user picked the first four, built on `claude/awesome-gates-n27lta`, screenshots shown, ❓ waiting for their yes to merge and publish:
+  - Boredom shows on the exhibit panel and in an early message (once a species a pen). How fast health drops is unchanged.
+  - Stands, restrooms, benches, bins and the shed open a panel with what's wrong ("No path at the front.").
+  - The build menu uses the game's own art, paths and water included.
+  - Selected exhibits and buildings get corner marks instead of the white wash.
+- Still open from that list, not picked yet:
+  - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
+  - Keepers, mechanics and guards can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.
+  - No pinch zoom or zoom buttons, so a phone is stuck at one zoom; the top bar takes four rows there, and wraps at 1280 px.
+  - A park with no animals left still gets about 15 paying guests a day. Fences reach 0 condition with no message.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
@@ -59,5 +60,5 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, with the ground art in: `tests/sim.test.js` 58/58, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, with the four polish fixes in: `tests/sim.test.js` 60/60, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

@@ -63,12 +63,14 @@ export function migrate(s) {
     if (a.need.enrich === undefined) a.need.enrich = 20;
     if (a.stress === undefined) a.stress = 0;
     if (a.health === undefined) a.health = 100;
+    a.bored = !!a.bored;
   }
   for (const b of s.buildings || []) if (b.rot === undefined) b.rot = autoRot(s.grid, b.x, b.y, oldDef(b.type));   // v2 -> v3: buildings face a path they already had
   if (s.version < 4) for (const b of s.buildings || []) {   // v3 -> v4: benches are two tiles long; stamp the new one where it is free
     if (b.type !== "bench") continue;
     for (const i of bldTiles(s.grid, b.x, b.y, BUILDINGS.bench, b.rot || 0)) if (s.grid.struct[i] === 0 && !s.grid.water[i]) { s.grid.struct[i] = S_BUILDING; s.grid.bld[i] = b.id; }
   }
+  for (const b of s.buildings || []) if (BUILDINGS[b.type].serves && !b.uses) b.uses = { today: 0, last: 0 };
   if (s.version < 5) growBuildings(s);
   if (s.version < 6) growLogs(s);
   for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map

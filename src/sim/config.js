@@ -34,6 +34,7 @@ export const ANIMAL = {
   lie: { awake: 8, asleep: 28, nap: [30, 70] },   // how much an animal wants to lie down in its active and off hours (wander scores 25 to 35), and nap minutes
   bored: 60,             // enrichment need over this makes testing the fence likelier
   big: 3,                // size class from which a bored animal attacks its fence; smaller ones get sick instead
+  boredAt: 80,           // enrichment need from which the game calls an animal bored: the chip, and one message a species a pen
   maulFrom: 80,          // enrichment need from which a big animal attacks the fence
   sell: 0.5,             // share of the species' price selling an animal pays
   stress: { needs: 1.5, weights: { hunger: 1, thirst: 1, enrich: 0.5 }, habitat: 0.8, loose: 0.6, ease: 0.3 },   // weights toward the stress target (boredom counts half), and the share of the way it moves an hour

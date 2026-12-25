@@ -84,6 +84,18 @@ const moved = await page.evaluate(() => {
   return snack.x - x0;
 });
 if (moved !== -2) fails.push("move tool moved the stand by " + moved);
+// Tapping a stand opens its panel over the map, not full size; every build menu picture loads.
+const stand = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, s = w.state.buildings.find(b => b.type === "snack");
+  const at = { clientX: r.left + ((s.x + 1.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((s.y + 1.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true };
+  ui.setTool("select"); c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at)); ui.refresh();
+  const side = document.getElementById("side"), out = { text: side.innerText, full: side.classList.contains("full") };
+  ui.closePanel();
+  const hrefs = [...new Set([...document.querySelectorAll("#build image")].map(i => i.getAttribute("href")))];
+  out.pictures = hrefs.length; out.missing = (await Promise.all(hrefs.map(async h => (await fetch(h)).ok ? "" : h))).filter(Boolean);
+  return out;
+});
+if (!/Snack Stand/.test(stand.text) || !/Guests today/.test(stand.text) || stand.full || stand.missing.length || stand.pictures < 20) fails.push("stand panel / menu pictures: " + JSON.stringify(stand));
 // Turning: with Move a tap turns a building where it stands; placing, R and the Turn button turn the ghost. Then the Staff Path tool paints.
 const turned = await page.evaluate(() => {
   const { world: w, ui, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;

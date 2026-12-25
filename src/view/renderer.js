@@ -112,12 +112,32 @@ export function draw(ctx, world, cam, ui) {
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, bw * T - 1, bh * T - 1);
   }
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
+  const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
+  if (bld) {
+    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = spriteImg(bld.rot & 1 ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
+    brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
+  }
   if (ui.selectedEx) {
     const t = derived.ex.get(ui.selectedEx);
-    if (t) { ctx.fillStyle = "#ffffff22"; for (const i of t.tiles) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T);
+    if (t) {
+      const all = [...t.tiles, ...t.fences], xs = all.map(i => i % g.w), ys = all.map(i => (i / g.w) | 0), x = Math.min(...xs), y = Math.min(...ys);
+      brackets(ctx, sx(x), sy(y) - 14 * z, (Math.max(...xs) + 1 - x) * T, (Math.max(...ys) + 1 - y) * T + 14 * z, z);
       const danger = Math.max(0, ...state.animals.filter(a => a.ex === ui.selectedEx && !a.crated).map(a => SPECIES[a.sp].danger));
       if (t.weakest >= 0 && danger > t.security) {   // mark the tile that will give way
         ctx.strokeStyle = "#ff5a3a"; ctx.lineWidth = 2; ctx.strokeRect(sx(t.weakest % g.w) + 1, sy((t.weakest / g.w) | 0) + 1, T - 2, T - 2); } }
+  }
+}
+
+// Corner marks around what's selected, so nothing on it is covered.
+function brackets(ctx, x, y, w, h, z) {
+  const t = Math.max(2, z), n = Math.min(8 * z, w / 3, h / 3), pad = 2 * z; x -= pad; y -= pad; w += 2 * pad; h += 2 * pad;
+  for (const [grow, col] of [[Math.max(1, z / 2), "#1d2419"], [0, "#ffffff"]]) {
+    ctx.fillStyle = col;
+    for (const r of [0, 1]) for (const b of [0, 1]) {
+      const cx = r ? x + w : x, cy = b ? y + h : y;
+      ctx.fillRect(r ? cx - n - grow : cx - t - grow, b ? cy - grow : cy - t - grow, n + t + 2 * grow, t + 2 * grow);
+      ctx.fillRect(r ? cx - grow : cx - t - grow, b ? cy - n - grow : cy - t - grow, t + 2 * grow, n + t + 2 * grow);
+    }
   }
 }
 

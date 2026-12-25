@@ -433,6 +433,44 @@ test("a bored animal plays with an enrichment log; without one boredom only grow
   assert.equal(w.placeProblem("log", 5, 5), "Enrichment Logs go inside an exhibit.");
 });
 
+test("boredom is announced once for a species in a pen, and never with a log to play with", () => {
+  const run = log => {
+    const { w, e, ex } = buildPark();
+    w.setBiome(e.id, "desert");
+    if (log) assert.equal(w.place("log", ex - 8, 30), "");
+    for (let k = 0; k < 3; k++) w.spawn("lyst", e.id);
+    w.hire("keeper"); w.advance(DAY_MIN * 6);
+    return w.state;
+  };
+  const said = s => s.bell.filter(n => /bored/.test(n.text));
+  const s = run(false), first = said(s);
+  assert.equal(first.length, 1, "once, not once an animal or a day");
+  assert.ok(first[0].urgent && first[0].day <= 3 && first[0].text.includes(s.exhibits[0].name), "early, and says where");
+  assert.ok(s.animals.every(a => a.health > 60), "long before they're sickly");
+  assert.equal(said(run(true)).length, 0);
+});
+
+test("a stand counts its guests, and says when they can't get to it", () => {
+  const { w, e, ex } = buildPark(), g = w.state.grid;
+  w.setBiome(e.id, "desert");
+  for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+  w.hire("keeper");
+  const spot = [ex + 1, ex - 4].flatMap(x => [44, 48, 52].map(y => [x, y])).find(([x, y]) => !w.placeProblem("snack", x, y) && !w.frontProblem("snack", x, y));
+  assert.ok(spot, "room by the path"); assert.equal(w.place("snack", ...spot), "");
+  const b = w.state.buildings.at(-1);
+  assert.equal(w.buildingProblem(b), "");
+  const days = w.state.day + 1;
+  while (w.state.day <= days) { for (const gst of w.state.guests) if (!gst.fed) { gst.fed = true; gst.hunger = 90; } w.advance(20); }   // everyone arrives hungry
+  assert.ok(b.uses.last > 0, "guests bought snacks"); assert.equal(b.uses.last * 4, w.state.books.last.shops, "its count matches the books");
+  const old = JSON.parse(serialize(w.state)), sb = (old.state || old).buildings.find(x => x.id === b.id); delete sb.uses;
+  assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.buildings.find(x => x.id === b.id).uses, { today: 0, last: 0 });
+  const front = frontTiles(g, b.x, b.y, BUILDINGS.snack, b.rot), ent = w.state.buildings.find(x => x.type === "entrance");
+  w.bulldoze([[ent.x + 2, ent.y - 1]].concat([[ent.x + 2, ent.y - 2]]));
+  assert.equal(w.buildingProblem(b), "No path from the entrance.");
+  w.bulldoze(front.map(i => [i % g.w, (i / g.w) | 0]));
+  assert.equal(w.buildingProblem(b), "No path at the front.");
+});
+
 test("an animal at the water or the feeder turns to it", () => {
   const { w, e, ex } = buildPark();
   w.setBiome(e.id, "desert");
