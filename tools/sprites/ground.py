@@ -9,6 +9,7 @@ draws the cells centred on tile corners. Row 0 guest path and row 1 staff path (
 for each ground (the park, then BIOMES in order): its water with the bank (upper = ground, clear where the ground shows) and
 its deep water (upper = shallow). Each ground's rows are the same tiles moved onto its own colors.
 details.png: a row a ground, DETAILS cells of 32 px, each standing on the middle of the cell's bottom edge.
+shore.png: LAPS rows a ground, the light lapping at its bank: the same cells as its water row, a step a row.
 patches.png: a 256 px tile of soft light and dark patches, laid over a pen's ground.
 """
 import base64, glob, io, json, random, subprocess, sys, time
@@ -53,6 +54,23 @@ def terrain():
             t = min(1.1, gap(c, light) / gap(dark, light)); return tuple(max(0, round(a * (1 - t) + b * t)) for a, b in zip(shallow, deep))
         for i in range(15): put(2 + 2 * k, i, cell(im, i), bank); put(3 + 2 * k, i, cell(T["deep"], i), drop)
     out.save(f"{OUT}/terrain.png")
+
+LAPS = 4
+def shore():    # light on the water's edge: a dash by the bank, growing, sliding out a pixel, breaking up
+    T = {n: Image.open(f"{SRC}/{n}.png").convert("RGB") for n in ("water", "sand")}; G = grounds(); out = Image.new("RGBA", (256, 16 * LAPS * len(G)))
+    for k, (name, g) in enumerate(G.items()):
+        im = T["sand" if name in SAND else "water"]; s = hx(g["water"][0]); lit = tuple(round(v + (255 - v) * .3) for v in s)
+        for i in range(15):
+            c = cell(im, i); wet = {(x, y) for x in range(16) for y in range(16) if (p := c.getpixel((x, y)))[2] > p[0] + 12}
+            far, ring = {}, {(x, y) for x in range(16) for y in range(16)} - wet
+            for d in (1, 2, 3):
+                ring = {q for q in wet - far.keys() if any((q[0] + u, q[1] + v) in ring for u, v in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+                far.update((q, d) for q in ring)
+            for f, (d, lo, hi, skip) in enumerate([(1, 5, 11, 0), (1, 2, 14, 0), (2, 2, 14, 0), (3, 3, 13, 3)]):
+                for (x, y), e in far.items():
+                    along = x if any((x, y + v * n) not in wet and 0 <= y + v * n < 16 for v in (1, -1) for n in (1, 2, 3)) else y
+                    if e == d and lo <= along < hi and not (skip and along % 5 < skip): out.putpixel((i * 16 + x, (k * LAPS + f) * 16 + y), lit + (255,))
+    out.save(f"{OUT}/shore.png")
 
 def details():
     names = list(grounds()); out = Image.new("RGBA", (DETAILS * CELL, len(names) * CELL))
@@ -120,4 +138,4 @@ def more(kind, folder):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["tiles"]: tiles(sys.argv[2], sys.argv[3])
     elif sys.argv[1:2] == ["details"]: more(sys.argv[2], sys.argv[3])
-    else: terrain(); details(); patches()
+    else: terrain(); shore(); details(); patches()

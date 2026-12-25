@@ -13,12 +13,12 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | 10 animals, all animations | ✅ done |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | 5 plants | ✅ done (looks only) |
-| Ground, paths and water | ✅ built in the look the user picked ("storybook"); water doesn't move yet |
+| Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
 ## Next step: polish
 - The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
-- ❓ Moving water would be an animation, so it needs a GIF and a yes.
+- The water's motion is approved as it is: calm ripples and light at the banks. The raised strip of water inside the sea walls stays still.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
@@ -46,7 +46,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Offered, not answered: animals showing through the sea walls' front window, small crates on the cart too, an animated drone, a sitting pose for benches.
 
 ## Branches
-- ✅ No open PRs. `claude/lucid-dijkstra-v3c23f` is merged into `main`.
+- PR #45 (`claude/awesome-gates-n27lta`, ground art and moving water) is open into `main`. `claude/lucid-dijkstra-v3c23f` is merged into `main`.
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests

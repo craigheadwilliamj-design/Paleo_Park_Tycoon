@@ -288,10 +288,13 @@ const ground = await page.evaluate(async () => {
   let wet = 0;
   for (let n = 0; n < 100 && (wet = colors()) < 8; n++) await new Promise(r => setTimeout(r, 10));
   const blue = () => { const [r, , b] = groundCanvas(w).getContext("2d").getImageData(176, 176, 1, 1).data; return b > r + 12; };
-  const before = blue(); w.paint("water:none", pond);
-  return { wet, before, after: blue() };
+  // Moving water: something is drawn on the pond over a few seconds, and nothing once it's gone.
+  const { drawWater } = await import("./src/view/ground.js"), c = document.createElement("canvas"); c.width = c.height = 320;
+  const moves = () => { const x = c.getContext("2d"); x.clearRect(0, 0, 320, 320); for (let t = 0; t < 15; t += 0.2) drawWater(x, w, t, { x: 0, y: 0, w: 320, h: 320 }, X => X, Y => Y, 1); return x.getImageData(0, 0, 320, 320).data.some(v => v); };
+  const before = blue(), moving = moves(); w.paint("water:none", pond);
+  return { wet, before, moving, after: blue(), still: !moves() };
 });
-if (ground.wet < 8 || !ground.before || ground.after) fails.push("ground art: " + JSON.stringify(ground));
+if (ground.wet < 8 || !ground.before || ground.after || !ground.moving || !ground.still) fails.push("ground art: " + JSON.stringify(ground));
 
 const shot = process.argv.indexOf("--shot");
 if (shot > 0) await page.screenshot({ path: process.argv[shot + 1] });

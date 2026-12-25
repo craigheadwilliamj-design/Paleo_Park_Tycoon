@@ -16,10 +16,10 @@ let version = 0, art = null;
 const maps = new WeakMap();   // world -> its painted ground
 
 export function groundCanvas(world) {
-  art = art || { terrain: load("terrain"), details: load("details"), patches: load("patches") };
+  art = art || { terrain: load("terrain"), details: load("details"), patches: load("patches"), shore: load("shore") };
   let m = maps.get(world);
   if (!m) { m = { canvas: document.createElement("canvas"), version: -1 }; maps.set(world, m); world.bus.on("tilesChanged", () => { m.version = -1; }); }
-  if (m.version !== version) { m.version = version; paint(m.canvas, world); }
+  if (m.version !== version) { m.version = version; paint(m, world); }
   return m.canvas;
 }
 
@@ -33,7 +33,8 @@ function owner(g, exOf, x, y, dx, dy) {
   return y * g.w + x;
 }
 
-function paint(canvas, world) {
+function paint(m, world) {
+  const canvas = m.canvas; m.shore = []; m.open = [];
   const { state, derived: { exOf } } = world, g = state.grid, { terrain, details, patches } = art;
   canvas.width = g.w * TILE; canvas.height = g.h * TILE;
   const ctx = canvas.getContext("2d"), kindOf = new Map([[0, 0], ...state.exhibits.map(e => [e.id, KIND[e.biome]])]);
@@ -62,9 +63,15 @@ function paint(canvas, world) {
     for (const deep of [0, 1]) {
       const n = corners.reduce((n, j) => n * 2 + (wet(j, ex, deep) ? 0 : 1), 0);
       if (n === 15) break;
+      if (!deep && n && g.struct[y * g.w + x] !== S_FENCE) m.shore.push({ X, Y, sx: n * TILE + (right ? 0 : HALF), sy: low ? 0 : HALF, kind, off: hash(cx * 7 + 3, cy * 13 + 5) });
       if (terrain.ready) ctx.drawImage(terrain, n * TILE + (right ? 0 : HALF), (2 + 2 * kind + deep) * TILE + (low ? 0 : HALF), HALF, HALF, X, Y, HALF, HALF);
       else if (wet(i, ex, deep)) { ctx.fillStyle = KINDS[kind].water[deep]; ctx.fillRect(X, Y, HALF, HALF); }
     }
+  }
+  // Water with water on both sides has room for a ripple.
+  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+    const i = y * g.w + x;
+    if (g.water[i] !== W_NONE && g.water[at(x - 1, y)] !== W_NONE && g.water[at(x + 1, y)] !== W_NONE) m.open.push({ x, y, kind: kindOf.get(exOf[i]) || 0, deep: g.water[i] === W_DEEP ? 1 : 0 });
   }
   // Details stand on open ground, clear of anything beside, above or below them. A tile has one when its number is the
   // highest around, which spaces them out evenly.
@@ -81,6 +88,30 @@ function paint(canvas, world) {
     else if (n & 8 && x >= 0 && y >= 0) { ctx.fillStyle = flat; ctx.fillRect(x * TILE, y * TILE, TILE, TILE); }
   }
 }
+
+// Moving water, drawn over the painted ground: ripples that open, drift and fade, and light lapping along the banks. Each
+// spot runs on its own beat. t: seconds on the view's clock. at: map pixels to screen. Only what's in view is drawn.
+const BEAT = 0.2, ROUND = 24;   // seconds a step, steps between a spot's ripples
+const RIPPLE = [[[2, 0, 2]], [[1, 0, 4]], [[1, 0, 4], [0, 1, 1], [5, 1, 1]], [[0, 0, 6], [-1, 1, 1], [6, 1, 1]], [[-1, 0, 3], [4, 0, 3], [-2, 1, 1], [7, 1, 1]], [[-2, 1, 2], [6, 1, 2]]];   // [x, y, width] runs a step
+const LAP = [0, 0, 1, 1, 2, 2, 3];
+export function drawWater(ctx, world, t, view, sx, sy, z) {
+  const m = maps.get(world), step = Math.floor(t / BEAT), im = art.shore;
+  const seen = (X, Y) => X > view.x - TILE && X < view.x + view.w && Y > view.y - TILE && Y < view.y + view.h;
+  if (im.ready) for (const s of m.shore) {
+    const f = LAP[(step + Math.floor(s.off * ROUND)) % ROUND];
+    if (f !== undefined && seen(s.X, s.Y)) ctx.drawImage(im, s.sx, (s.kind * 4 + f) * TILE + s.sy, HALF, HALF, sx(s.X), sy(s.Y), HALF * z, HALF * z);
+  }
+  for (const { x, y, kind, deep } of m.open) {
+    if (!seen(x * TILE, y * TILE)) continue;
+    const s = step + Math.floor(hash(x * 5 + 1, y * 3 + 2) * ROUND), f = Math.floor((s % ROUND) / 2), turn = Math.floor(s / ROUND) % 3;
+    if (f >= RIPPLE.length || hash(x + turn * 41, y + turn * 67) > 0.3) continue;
+    ctx.fillStyle = LIT[kind][deep];
+    const X = x * TILE + 3 + Math.floor(hash(x, y + turn) * 5) + (f >> 1), Y = y * TILE + 3 + Math.floor(hash(x + turn, y + 9) * 9);
+    for (const [u, v, w] of RIPPLE[f]) ctx.fillRect(sx(X + u), sy(Y + v), w * z, z);
+  }
+}
+const light = h => "#" + [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(v + (255 - v) * 0.24).toString(16).padStart(2, "0"); }).join("");
+const LIT = KINDS.map(k => k.water.map(light));
 
 // A sea wall holds its pen's floor up at the wall's height: fill a strip with it. floor: { biome, level: 0 ground, 1 shallow,
 // 2 deep }; x, y, w, h in map pixels, drawn at px, py times z.
