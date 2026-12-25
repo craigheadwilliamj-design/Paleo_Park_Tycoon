@@ -1,0 +1,38 @@
+// Pictures for the UI as HTML: icons from art/ui/icons.png (tools/sprites/icons.py), and animals and people cut from the
+// game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
+import { SPECIES, TRAITS } from "../sim/data.js";
+import { staffRow, STAFF_SHEET } from "./display.js";
+
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
+
+// The sheet's cells, left to right.
+export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health".split(" ");
+export const ico = (name, px = 24, cls = "") => `<i class="ic ${cls}" style="width:${px}px;height:${px}px;background-size:${ICONS.length * px}px ${px}px;background-position:-${ICONS.indexOf(name) * px}px 0"></i>`;
+
+// Five little pictures, as many lit as the share (0 to 1) fills: never none lit while something is left.
+export const pips = (icon, share, px = 24) => {
+  const on = Math.min(5, Math.ceil(Math.max(0, share) * 5 - 0.05));
+  return `<span class="pips" role="img" aria-label="${Math.round(Math.max(0, Math.min(1, share)) * 100)}%">${[0, 1, 2, 3, 4].map(k => ico(icon, px, k < on ? "" : "off")).join("")}</span>`;
+};
+
+// A species standing side-on, fitted into w x h in whole pixels where it can. k: never bigger than this many px a map pixel;
+// exact: just that big, to stand beside something else.
+export function animalPic(sp, w, h, k = 2, exact = false) {
+  const s = SPECIES[sp].sprite, [FW, FH] = Array.isArray(s.frame) ? s.frame : [s.frame, s.frame], [l, t, r, b] = s.box.east;
+  const bw = r - l, bh = b - t, fit = Math.min(w / bw, h / bh, k * (s.scale || 1)), z = fit > 1 && !exact ? Math.floor(fit) : fit;
+  return `<svg class="pic" width="${Math.round(bw * z)}" height="${Math.round(bh * z)}" viewBox="${l} ${t} ${bw} ${bh}" aria-hidden="true"><image href="art/animals/${s.name}-stand-east.png" width="${FW}" height="${FH}"/></svg>`;
+}
+
+// A species as its genome fills in: a shadow, colored from the feet up as far as the genome (0 to 100) goes.
+export const genomePic = (sp, w, h, g, k = 2) => g >= 100 ? animalPic(sp, w, h, k)
+  : `<span class="genome"><span class="shade">${animalPic(sp, w, h, k)}</span>${g > 0 ? `<span class="known" style="clip-path:inset(${100 - g}% 0 0 0)">${animalPic(sp, w, h, k)}</span>` : ""}</span>`;
+
+// Staff, front on, from art/people/staff.png (24 x 36 cells, 27 across): the whole person, or head and shoulders. who: a member of
+// staff or an applicant ({role, look}).
+const staffCut = (who, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${staffRow(who.role, who.look) * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/staff.png" width="${STAFF_SHEET[0]}" height="${STAFF_SHEET[1]}"/></svg>`;
+export const person = (who, k = 2) => staffCut(who, k, [2, 0, 20, 36]);
+export const face = who => staffCut(who, 3, [4, 4, 16, 16]);
+export const starRow = (n, px = 20) => `<span class="stars" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => ico("star", px, i <= n ? "" : "off")).join("")}</span>`;
+// A person's favorite animal and traits, a line each.
+export const traitRows = p => [...(p.loves ? [["paw", `Loves ${SPECIES[p.loves].name}`]] : []), ...p.traits.map(t => [TRAITS[t].icon, TRAITS[t].name])].map(([i, n]) => `<span class="what">${ico(i, 24)}<span>${esc(n)}</span></span>`).join("");

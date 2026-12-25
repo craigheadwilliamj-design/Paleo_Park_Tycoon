@@ -12,6 +12,7 @@ import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES } from "../src/sim/data.js";
+import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
 
 // Every research step done, so tests can build any fence.
@@ -186,7 +187,7 @@ test("a guard darts an escaped animal into a crate where it stands", () => {
   w.setBiome(e.id, "desert");
   w.spawn("dime", e.id);
   w.hire("guard");
-  for (let k = 0; k < 40 && !w.state.animals[0].escaped; k++) w.advance(60);
+  for (let k = 0; k < 480 && !w.state.animals[0].escaped; k++) w.advance(5);   // a guard is on it within minutes
   const a = w.state.animals[0];
   assert.ok(a.escaped, "it got out");
   for (let k = 0; k < 24 && a.escaped; k++) w.advance(30);
@@ -1053,7 +1054,7 @@ test("a destination changed during a haul leaves the animal crated and reports w
     if (change === "biome") assert.equal(w.setBiome(e.id, "sea"), "");
     if (change === "water") assert.equal(w.paint("water:deep", [[ex - 12, 33]]), "");
     if (change === "building") assert.equal(w.place("feeder", ex - 12, 33), "");
-    w.advance(7);
+    w.advance(12);
     assert.ok(a.crated && !a.carried && a.ex === 0, "invalid delivery stays boxed outside");
     assert.ok(!w.state.jobs.some(j => j.animal === a.id));
     assert.ok(w.state.bell.some(n => /in a crate\./.test(n.text) && /Not a sea animal|Can't stand there/.test(n.text)), "reports the destination problem");
@@ -1358,4 +1359,91 @@ test("clutter goes on bare ground, blocks nothing, survives a save, and can be b
   assert.equal(w.decorate("stone", 12, 10), "Not on water.");
   w.paint("water:none", [[12, 10]]);
   assert.equal(placedDecor(g, at(12, 10)), null);
+});
+
+// ---- the staff ----
+// Every animal watered and entertained, so only food can go wrong.
+const feedOnly = (w, days, each = () => {}) => { for (let h = 0; h < days * 24; h++) { for (const a of w.state.animals) { a.need.thirst = 0; a.need.enrich = 0; } w.advance(60); each(); } };
+
+test("a pen nobody can feed says why and never empties the shed for the rest", () => {
+  const { w, e, ex } = buildPark();
+  w.state.sandbox = true;
+  assert.equal(w.paint("fence:palisade", ring(ex - 40, 28, ex - 26, 39)), "");   // no gate
+  const shut = w.state.exhibits.find(x => x.id !== e.id);
+  assert.equal(w.place("feeder", ex - 34, 35), "");
+  for (let n = 0; n < 4; n++) { w.spawn("lyst", e.id); w.spawn("lyst", shut.id); }
+  w.hire("keeper"); w.hire("keeper");
+  feedOnly(w, 3);
+  assert.ok(w.state.animals.filter(a => a.ex === e.id).every(a => a.need.hunger < 80), "the pen with a gate is fed");
+  assert.ok(w.state.buildings.find(b => b.type === "shed").stock.greens > 0, "no food vanished");
+  assert.ok(w.state.bell.some(n => n.urgent && n.text === `Hungry in ${shut.name}: No keeper gate.`), "it says why");
+  // A gate, and they come within the hour.
+  assert.equal(w.paint("gate", [[ex - 34, 39]]), "");
+  w.advance(60);
+  assert.ok((shut.food.greens || 0) > 0, "fed as soon as there's a way in");
+});
+
+test("a big hungry herd stays fed: deliveries cover what the animals need", () => {
+  const { w, e } = buildPark("concrete");
+  w.state.sandbox = true; w.setBiome(e.id, "grassland");
+  for (let n = 0; n < 4; n++) w.spawn("coty", e.id);   // 96 greens a day, and the shed opens with 120
+  w.hire("keeper"); w.hire("mechanic");
+  let worst = 0;
+  feedOnly(w, 8, () => { worst = Math.max(worst, ...w.state.animals.map(a => a.need.hunger)); });
+  assert.equal(w.state.animals.length, 4); assert.ok(worst < 90, `never starving (worst ${Math.round(worst)})`);
+});
+
+test("the hungriest pen comes first, then the nearest job", () => {
+  const { w, e, ex } = buildPark();
+  w.state.sandbox = true;
+  const s = w.state, near = s.nextId++, far = s.nextId++, fix = (id, x, pri) => ({ id, key: "fix:" + id, kind: "repair", role: "mechanic", tile: idx(s.grid, x, 39), pri, by: 0, why: "" });
+  s.jobs.push(fix(far, ex - 18, 1), fix(near, ex - 6, 1));
+  w.hire("mechanic"); w.advance(12);
+  assert.equal(s.staff[0].job, near, "the nearer of two equal jobs");
+  w.spawn("lyst", e.id); s.animals[0].need.hunger = 60;
+  w.advance(16);
+  assert.equal(s.jobs.find(j => j.kind === "feed").pri, 4, "someone hungry at an empty feeder can't wait");
+});
+
+test("staff find something to do, and never get stuck in a pen that turns dangerous", () => {
+  const { w, e, ex } = buildPark("concrete");
+  w.state.sandbox = true; w.setBiome(e.id, "desert"); w.spawn("lyst", e.id); e.food.greens = 120;
+  w.hire("keeper"); const k = w.state.staff[0];
+  w.advance(120);
+  assert.ok(k.mind && ["watch", "stroll"].includes(k.mind.do), "off to see the animals");
+  k.x = ex - 11.5; k.y = 33.5; k.path = []; k.t = 0; k.job = 0; w.spawn("dime", e.id);
+  w.advance(60);
+  assert.notEqual(w.derived.exOf[idx(w.state.grid, Math.floor(k.x), Math.floor(k.y))], e.id, "out through the gate");
+});
+
+test("applicants are different people; hiring takes that one, and mornings bring new ones", () => {
+  const w = newPark(11), s = w.state, all = s.hr.applicants;
+  assert.equal(all.length, 9); assert.equal(new Set(all.map(a => a.name)).size, 9);
+  assert.ok(all.every(a => a.traits.length && a.cost > 0 && (a.role !== "keeper" || SPECIES[a.loves])));
+  const a = all[1], money = s.money;
+  assert.equal(w.hire(a.id), ""); assert.equal(s.money, money - a.cost);
+  assert.equal(s.staff[0].name, a.name); assert.deepEqual(s.staff[0].traits, a.traits);
+  assert.equal(s.hr.applicants.length, 9, "someone else applies"); assert.equal(w.hire(a.id), "They've gone.");
+  const before = s.hr.applicants.map(x => x.id); w.advance(DAY_MIN);
+  assert.ok(!s.hr.applicants.some(x => before.includes(x.id)), "new faces every morning");
+});
+
+test("staff earn stars by working, and traits and stars change how they work", () => {
+  const { w, e } = buildPark(); w.state.sandbox = true;
+  w.hire("keeper"); const k = w.state.staff[0]; Object.assign(k, { traits: [], xp: 11.5, loves: "lyst" });
+  const pay = wageOf(k), slow = workTime(k), pace = walkSpeed(k);
+  w.spawn("lyst", e.id); w.advance(180);
+  assert.ok(k.done.feed > 0); assert.equal(stars(k), 2); assert.ok(w.state.bell.some(n => n.text === `${k.name} earned a star: 2 of 5.`));
+  assert.ok(wageOf(k) > pay && workTime(k) < slow && walkSpeed(k) > pace);
+  k.traits = ["quick", "clumsy"]; assert.ok(walkSpeed(k) > pace * 1.3 && workTime(k) > slow);
+});
+
+test("staff from an older save become people and keep their jobs", () => {
+  const { w } = buildPark(); w.hire("keeper"); w.hire("guard");
+  const raw = JSON.parse(serialize(w.state)); delete raw.hr;
+  raw.staff = raw.staff.map((m, i) => ({ id: m.id, role: m.role, name: `Keeper ${i + 1}`, x: m.x, y: m.y, face: 1, fx: 0, fy: 0, path: [], job: 0, stage: "", carry: null, t: 0 }));
+  const w2 = new World(deserialize(JSON.stringify(raw)));
+  assert.deepEqual(w2.state.staff.map(m => m.role), ["keeper", "guard"]);
+  assert.ok(w2.state.staff.every(m => !/\d/.test(m.name) && m.traits.length && m.look >= 0)); assert.equal(w2.state.hr.applicants.length, 9);
+  w2.advance(300);
 });

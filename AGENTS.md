@@ -45,7 +45,8 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   exhibits.js         flood fill -> regions -> exhibits, ids kept across edits, tally, fence tiers
   habitat.js          habitat score, fitProblem (sea vs land)
   animals.js          needs, ACTIONS utility table, wellbeing, crates
-  staff.js            job board: planJobs, claiming, feed/repair/catch/haul jobs
+  staff.js            job board: planJobs, claiming, feed/repair/catch/haul jobs, what staff do when free
+  people.js           who staff are: names, looks, traits, stars, applicants, wages
   guests.js           arrivals, needs, stands, viewing, rating, litter, panic
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing
   science.js          research tracks, drones/scouting/expeditions, cloning, reports
@@ -56,9 +57,12 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
 src/view/             drawing and UI. Reads the sim; changes it only through World commands
   renderer.js         canvas drawing of ground, water, fences, buildings, walkers, sprites and animation state
   display.js          TILE size and the size curve displayPx(meters)
-  ui.js               HUD, tools, side panels (exhibit/animal), status bar; esc()
-  menu.js             build menu (TOOL_KIND, categories, trays)
-  labs.js             Research / Time Travel / Genetics full-size panels
+  ui.js               top bar, tools, input, what's open on the right
+  panels.js           the boards' HTML (exhibit, animal, staff, money, messages, labs list, park)
+  overlay.js          over the map: staff faces, thought bubbles, the ring around an animal
+  menu.js             the dock and its shelves of cards (TOOL_KIND)
+  icons.js            icons and sprite cut-outs as HTML; esc()
+  labs.js             the Research, Time Travel and Genetics boards (full size)
 tests/sim.test.js     node:test unit tests of the sim (no browser)
 tests/smoke.js        headless Chromium: serves the repo, builds a park via world commands, drives the UI, checks for errors
 art/animals/          finished sprite strips the game loads: <name>-<strip>-<east|west>.png
@@ -79,7 +83,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
   ```bash
   python3 -m http.server 8000
   ```
-  then open http://localhost:8000/index.html. The save is in localStorage; the HUD has a New Park button and a Sandbox toggle (unlimited money, instant labs) for testing.
+  then open http://localhost:8000/index.html. The save is in localStorage; the gear has New park and a Sandbox money switch (unlimited money, instant labs) for testing.
 - **Tests:** `npm test` runs `node --test tests/sim.test.js && node tests/smoke.js`.
   - `tests/sim.test.js` needs only Node.
   - `tests/smoke.js` needs Playwright and a Chromium it can launch. It does `require("playwright")` but Playwright is **not** in `package.json` (deliberately: no dependencies). Claude Code's cloud container has it preinstalled globally. Elsewhere, make it resolvable without committing it (e.g. install it globally or in a scratch location on `NODE_PATH`) and install a Chromium for it. Do not add it to `package.json` or commit `node_modules/` without the user's say-so.
@@ -92,7 +96,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - **Exhibits & habitats:** closing a fence makes an exhibit (flood fill); ids survive merges/splits; biome per exhibit; tally of water, gates, chutes, feeders, props, viewing spots, security. Habitat score = biome, space, water, group. Sea species only in `sea` biomes and vice versa.
 - **Fences & escapes:** 8 types (hedge, palisade, glass, stone, concrete, electric, aquarium, lagoon), tiers vs danger, daily wear, Worn/Damaged, power for electric, testing → break → escape; swimmers can't escape.
 - **Animals:** 10 species in `SPECIES` (Arthropleura, Lystrosaurus, Dimetrodon, Cotylorhynchus, Anomalocaris, Sacabambaspis, Dunkleosteus, Tiktaalik, T. rex, Mosasaurus); the full 100-species roster is planned in `docs/plan.md`. Needs (hunger, thirst, enrichment), a utility-picker `ACTIONS` table (eat, drink, rest, play, test fence, maul, wander), stress, health, death, happiness. Crates: crate/uncrate/move (keeper haul job)/sell.
-- **Staff:** keepers (feed via gates or chutes, haul crates), mechanics (repair), guards (dart escapees). Hire/fire, wages nightly.
+- **Staff:** keepers (feed via gates or chutes, haul crates), mechanics (repair), guards (dart escapees). Each is a person (name, face, traits, favorite animal, stars from experience) picked from three applicants a job, new every morning; tap one for their page. Wages nightly.
 - **Guests & economy:** arrivals by rating, ticket and draw; snack, restroom, bench, bin, gift stand; litter; panic near loose dangerous animals; star rating. Money via ticket and stands, costs via building, wages, nightly food delivery, lab upkeep. Sandbox mode bypasses money.
 - **Science / genome collection:** Research Lab (tracks of steps that unlock fences and effects), Time Travel Lab (timeline of real fossil sites, drones, scouting to discover species, expeditions to collect genome %), Genetics Lab (clone at 100% genome into a crate). Only `starter` species can be bought outright.
 - **Save:** versioned JSON in localStorage, `migrate()` upgrades old saves.

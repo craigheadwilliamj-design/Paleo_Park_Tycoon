@@ -1,54 +1,45 @@
-// The HUD, the status bar, the side panel and mouse/keyboard input (the build menu is menu.js). Every change goes through a world command;
+// The top bar, the word under it, the board on the right and mouse, touch and keyboard input. The build menu is menu.js, the boards' HTML
+// panels.js and labs.js, what floats over the map overlay.js. Every change goes through a world command;
 // a refused command shows its reason in the tool bar.
 import { TILE } from "./display.js";
-import { BIOMES, BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
+import { BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
 import { bldSize, FACING } from "../sim/grid.js";
-import { DAY_MIN, STAFF, ANIMAL, FOOD } from "../sim/config.js";
-import { habitatScore, fitProblem, minRoom } from "../sim/habitat.js";
-import { animalsIn, needsOf, uncrateProblem } from "../sim/animals.js";
-import { bodyBox } from "./renderer.js";
+import { uncrateProblem, penProblem } from "../sim/animals.js";
+import { bodyBox, personBox } from "./renderer.js";
 import { sellPrice } from "../sim/world.js";
-import { condition } from "../sim/exhibits.js";
-import { afford } from "../sim/money.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
-import { labHtml, labAction, labLive, labBind, tabBar, sellSure, sellBtn } from "./labs.js";
+import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
+import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
+import { Overlay } from "./overlay.js";
+import { esc, fmtMoney, ico } from "./icons.js";
+export { esc };
 
-export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-// A labelled meter, full = good: amber under half, red under a quarter.
-const meter = (label, full) => `<div class="row"><span>${label}</span><span class="meter"><i class="${full < 25 ? "bad" : full < 50 ? "low" : ""}" style="width:${Math.round(full)}%"></i></span></div>`;
-// What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
-const ACT_LABEL = { test: "Testing the fence.", eat: "Eating.", drink: "Drinking.", rest: "Resting.", play: "Playing.",
-  maul: "Attacking the fence.", wander: "Wandering.", wait: "Waiting for a turn.", idle: "Standing.", held: "Held." };
-// What's wrong with an animal, a word or two each: the chips on its panel and its exhibit's.
-function troubles(a) {
-  const H = ANIMAL.health, n = a.need, out = [];
-  if (a.health < H.weak) out.push("Sickly");
-  if (n.hunger >= H.starveFrom) out.push("Starving"); else if (n.hunger >= 80) out.push("Hungry");
-  if (SPECIES[a.sp].moves !== "swim") { if (n.thirst >= H.starveFrom) out.push("Parched"); else if (n.thirst >= 80) out.push("Thirsty"); }
-  if (n.enrich >= ANIMAL.boredAt) out.push("Bored");
-  if (a.cramped) out.push("Cramped");
-  if (a.stress >= H.stressFrom) out.push("Stressed");
-  return out;
-}
-const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
+const BOARDS = { staff: staffPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || b.stock); };
 const $ = id => document.getElementById(id);
-const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
 const fmtClock = c => { const h = Math.floor(c / 60) + 4, m = Math.floor(c % 60); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h % 24 < 12 ? "AM" : "PM"}`; };
 
 export class UI {
   constructor(world, canvas, cam, hooks) {
     this.world = world; this.canvas = canvas; this.cam = cam; this.hooks = hooks;
     this.tool = "select"; this.drag = null; this.hover = null; this.preview = null; this.previewOk = true; this.ghost = null;
-    this.selected = null; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
+    this.selected = null; this.person = 0; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
+    this.board = ""; this.info = false; this.exView = ""; this.sellAsk = 0; this.fireAsk = 0; this.buyInto = 0;
     this.buildTools(); this.bindInput();
+    this.overlay = new Overlay(this, $("faces"), $("over"));
+    for (const id of ["side", "over", "faces"]) $(id).addEventListener("pointerdown", () => { this.pressing = true; });
+    const up = () => { if (this.pressing) setTimeout(() => { this.pressing = false; }, 0); };   // after the click lands
+    window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", up, true);
   }
-  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld }; }
+  get small() { return window.innerWidth <= 760; }
+  // How much of the map's right side the open board covers (on a phone it comes up from the bottom instead).
+  sideWidth() { return this.small || !this.lastPanel ? 0 : $("side").offsetWidth + 16; }
+  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
-  // The status bar under the map: why a click was refused, the money back while bulldozing, a yes/cancel when it asks.
+  // The word under the top bar: why a click was refused, the money back while bulldozing, a yes/cancel when it asks.
   buildTools() {
     const bar = $("tools");
     bar.innerHTML = `<span id="why"></span><span id="stat"></span><span id="turn"></span><span id="ask"></span>`;
@@ -58,7 +49,16 @@ export class UI {
       if (b.dataset.no !== undefined) this.cancelAsk();
       if (b.dataset.turn !== undefined) this.turn(1);
     };
-    this.menu = new BuildMenu($("build"), tool => this.setTool(tool));
+    this.menu = new BuildMenu($("build"), {
+      pick: tool => this.pickTool(tool),
+      act: d => { if (d.hire) { this.say(this.world.hire(Number(d.hire))); this.refresh(); } else if (d.genome) this.say("Clone it at the Genetics Lab."); },
+      opened: cat => { if (cat !== "animals") this.buyInto = 0; if (cat === "staff") this.openBoard("staff"); else if (this.board === "staff") this.closePanel(); },
+    });
+  }
+  // A card on the shelf: an animal card goes straight into the pen whose Add animal opened the shelf.
+  pickTool(tool) {
+    if (tool.startsWith("buy:") && this.buyInto && this.selectedEx === this.buyInto) { this.say(this.world.buyAnimal(tool.slice(4), this.buyInto)); this.refresh(); return; }
+    this.setTool(tool);
   }
   // Pick a tool; picking the one already on goes back to Select. The cursor says which: an arrow for Select, a hand for Move, a crosshair to build.
   setTool(tool) {
@@ -66,8 +66,8 @@ export class UI {
     if (next === this.tool && tool === "select") return;
     this.tool = next;
     this.cancelAsk(); this.preview = null; this.ghost = null; this.drag = null; this.moving = null; this.rot = null; this.look = null; $("stat").textContent = "";
-    $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && !BUILDINGS[this.tool.slice(6)].anySide ? `<button data-turn title="Turn it (R or right click)">Turn ⟳</button>`
-      : TOOL_KIND[this.tool] === "decor" && DECOR[this.tool.slice(6)].looks.length > 1 ? `<button data-turn title="Another look (R or right click)">Look ⟳</button>` : "";
+    $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && !BUILDINGS[this.tool.slice(6)].anySide ? `<button data-turn title="Turn it (R or right click)">Turn</button>`
+      : TOOL_KIND[this.tool] === "decor" && DECOR[this.tool.slice(6)].looks.length > 1 ? `<button data-turn title="Another look (R or right click)">Next look</button>` : "";
     if (this.tool !== "crate") this.dropId = 0;
     this.canvas.style.cursor = this.tool === "select" ? "default" : this.tool === "move" ? "grab" : "crosshair";
     this.menu.setTool(this.tool);
@@ -85,7 +85,7 @@ export class UI {
     const plan = this.world.bulldozePlan(tiles);
     if (!plan.ask) { this.say(this.world.bulldoze(tiles)); return; }
     this.asking = tiles;
-    $("ask").innerHTML = `${esc(plan.ask)} <button data-yes>Bulldoze</button> <button data-no>Cancel</button>`;
+    $("ask").innerHTML = `${esc(plan.ask)} <button class="o" data-yes>Bulldoze</button><button data-no>Cancel</button>`;
   }
   cancelAsk() { if (this.asking) this.preview = null; this.asking = null; $("ask").innerHTML = ""; $("stat").textContent = ""; }
 
@@ -168,7 +168,7 @@ export class UI {
   }
   // Move an animal: a crate follows the cursor, red with the reason where a keeper can't take it; a click sends one.
   startDrop(id) {
-    if (this.selectedBld) this.closePanel();   // a lab panel covers the map
+    this.closePanel();   // clear the map to pick from
     this.tool = "select"; this.setTool("crate"); this.dropId = id;
     $("stat").textContent = "Pick a spot.";
   }
@@ -184,6 +184,13 @@ export class UI {
     this.ghost = { crate: this.dropId, x: t[0], y: t[1], ok: !why };
     $("stat").textContent = why;
   }
+  // Buying: the pen under the cursor lights up, red with the reason if the animal can't live there; a tap buys one into it.
+  penUnder(t) { const g = this.world.state.grid; return t && t[0] >= 0 && t[1] >= 0 && t[0] < g.w && t[1] < g.h ? this.world.derived.exOf[t[1] * g.w + t[0]] : 0; }
+  buyHover(t) {
+    const ex = this.penUnder(t), pen = ex && this.world.derived.ex.get(ex), w = this.world.state.grid.w;
+    const why = pen ? penProblem(this.world.state, this.world.derived, this.tool.slice(4), ex) : "";
+    this.preview = pen ? pen.tiles.map(i => [i % w, (i / w) | 0]) : null; this.previewOk = !why; $("stat").textContent = why;
+  }
   moveHover(t) {
     const b = t && this.buildingAt(t);
     this.preview = b ? this.footprint(b.type, b.x, b.y, b.rot) : null; this.previewOk = true;
@@ -191,12 +198,21 @@ export class UI {
 
   // The animal or crate under the pointer, the nearest to the camera first. Small ones get a little room around them.
   animalAt(ev) {
-    const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, x = (ev.clientX - r.left) * dpr / this.cam.zoom + this.cam.x, y = (ev.clientY - r.top) * dpr / this.cam.zoom + this.cam.y, pad = 4;
+    const [x, y] = this.mapAt(ev), pad = 4;
     return this.world.state.animals.filter(a => {
       if (a.carried) return false;
       const [l, t, e, b] = a.crated ? [a.x * TILE - 12, a.y * TILE - 20, a.x * TILE + 12, a.y * TILE + 8] : bodyBox(a);
       return x > l - pad && x < e + pad && y > t - pad && y < b + pad;
     }).sort((a, b) => b.y - a.y)[0];
+  }
+  mapAt(ev) {
+    const r = this.canvas.getBoundingClientRect(), k = (window.devicePixelRatio || 1) / this.cam.zoom;
+    return [(ev.clientX - r.left) * k + this.cam.x, (ev.clientY - r.top) * k + this.cam.y];
+  }
+  // The member of staff under the pointer. They're small beside most animals, so they win a tap that lands on both.
+  staffAt(ev) {
+    const [x, y] = this.mapAt(ev), pad = ev.pointerType === "touch" ? 6 : 3;
+    return this.world.state.staff.filter(m => { const [l, t, r, b] = personBox(m); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
   }
   tileAt(ev) {
     const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -213,30 +229,39 @@ export class UI {
 
   bindInput() {
     const c = this.canvas;
+    this.touches = new Map();
     c.addEventListener("contextmenu", e => e.preventDefault());
     c.addEventListener("pointerdown", e => {
       c.setPointerCapture(e.pointerId);
+      if (e.pointerType === "touch") { this.touches.set(e.pointerId, [e.clientX, e.clientY]); if (this.touches.size > 1) { this.startPinch(); return; } }
       if (e.button === 2 && this.rightTurn(this.tileAt(e), e.shiftKey)) return;
       if (e.button === 2 || e.button === 1 || this.tool === "select" && e.shiftKey) { this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y }; return; }
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
       if (kind === "move") { this.grab(t); return; }
-      if (kind === "drop") { this.drop(t); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
-      if (kind === "click" || kind === "place" || kind === "decor") { this.click(t, kind, this.animalAt(e)); this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true }; return; }
+      if (["drop", "click", "place", "decor", "buy"].includes(kind)) {
+        const who = kind === "click" && this.staffAt(e), a = !who && this.animalAt(e), tap = () => kind === "drop" ? this.drop(t) : who ? this.openPerson(who.id) : this.click(t, kind, a);
+        this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true };
+        if (e.pointerType === "touch") this.pan.tap = tap; else tap();   // a finger may be about to pan or pinch: its tap waits until it lifts
+        return;
+      }
       this.cancelAsk();
       this.drag = { from: t, kind };
       if (this.tool === "bulldoze") this.doomed([t]); else { this.preview = this.dragTiles(t, t, kind); this.previewOk = true; }
     });
     c.addEventListener("pointermove", e => {
+      if (this.touches.has(e.pointerId)) { this.touches.set(e.pointerId, [e.clientX, e.clientY]); if (this.pinch) { this.movePinch(); return; } }
       this.hover = this.tileAt(e);
       if (e.button === 2 && (e.buttons & 2) && this.moving) { this.turn(e.shiftKey ? -1 : 1); return; }   // right pressed while carrying (a chord: no pointerdown)
       if (this.pan) {
         const dpr = window.devicePixelRatio || 1, dx = e.clientX - this.pan.x, dy = e.clientY - this.pan.y;
         if (this.pan.click && Math.hypot(dx, dy) < 6) return;
+        this.pan.click = false; this.pan.tap = null;
         this.cam.x = this.pan.cx - (dx * dpr) / this.cam.zoom; this.cam.y = this.pan.cy - (dy * dpr) / this.cam.zoom; this.hooks.clamp();
       } else if (this.moving) this.moveGhost(this.hover);
       else if (TOOL_KIND[this.tool] === "place") this.placeGhost(this.hover);
       else if (TOOL_KIND[this.tool] === "decor") this.decorGhost(this.hover);
       else if (this.tool === "crate") this.dropGhost(this.hover);
+      else if (TOOL_KIND[this.tool] === "buy") this.buyHover(this.hover);
       else if (this.tool === "move") this.moveHover(this.hover);
       else if (this.drag) {
         const tiles = this.dragTiles(this.drag.from, this.hover, this.drag.kind);
@@ -244,7 +269,11 @@ export class UI {
       } else if (this.tool === "bulldoze" && !this.asking) this.doomed([this.hover]);
       else if (this.preview && !this.asking) this.preview = null;
     });
-    c.addEventListener("pointerup", () => {
+    const lift = e => { this.touches.delete(e.pointerId); if (!this.pinch) return false; if (!this.touches.size) this.pinch = null; return true; };
+    c.addEventListener("pointercancel", e => { lift(e); this.pan = this.drag = this.moving = null; this.ghost = null; if (!this.asking) this.preview = null; });
+    c.addEventListener("pointerup", e => {
+      if (lift(e)) return;
+      const tap = this.pan && this.pan.tap; this.pan = tap ? null : this.pan; if (tap) tap();
       if (this.moving) this.putDown();
       if (this.drag) {
         const tiles = this.dragTiles(this.drag.from, this.hover || this.drag.from, this.drag.kind);
@@ -265,11 +294,26 @@ export class UI {
       else if (k === "r" && (this.moving || ["place", "decor"].includes(TOOL_KIND[this.tool]))) this.turn(e.shiftKey ? -1 : 1);
       else if (k === "escape") {   // drop Bulldoze or Move first, then close the list, then the tray (a tool in them goes with it), then the panel
         if (["bulldoze", "move", "crate"].includes(this.tool)) this.setTool("select");
-        else if (!this.menu.back()) { if (!$("bell").hidden) $("bell").hidden = true; else this.closePanel(); }
+        else if (!this.menu.back()) { if (this.selected && !this.selectedEx && !this.info) this.selected = null; this.closePanel(); }
       }
       else return;
       this.hooks.clamp();
     });
+  }
+
+  // Two fingers: zoom a step each time they spread or close enough, about the point between them, and pan along with it.
+  startPinch() {
+    this.pan = this.drag = this.moving = null; this.ghost = null; this.cancelAsk(); this.preview = null;
+    this.pinch = this.fingers();
+  }
+  fingers() { const [[ax, ay], [bx, by]] = [...this.touches.values()]; return { d: Math.max(1, Math.hypot(ax - bx, ay - by)), x: (ax + bx) / 2, y: (ay + by) / 2 }; }
+  movePinch() {
+    if (this.touches.size < 2) return;
+    const p = this.pinch, f = this.fingers(), dpr = window.devicePixelRatio || 1;
+    this.cam.x -= (f.x - p.x) * dpr / this.cam.zoom; this.cam.y -= (f.y - p.y) * dpr / this.cam.zoom; p.x = f.x; p.y = f.y;
+    const step = (this.cam.zoom + 0.6) / this.cam.zoom, dir = f.d > p.d * step ? 1 : f.d < p.d / step ? -1 : 0;
+    if (dir) { this.hooks.zoom(dir, { clientX: f.x, clientY: f.y }); p.d = f.d; }
+    this.hooks.clamp();
   }
 
   drop([x, y]) {
@@ -281,60 +325,73 @@ export class UI {
   click([x, y], kind, a) {
     const w = this.world, g = w.state.grid;
     if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return; }
+    if (kind === "buy") { const ex = this.penUnder([x, y]); this.say(ex ? w.buyAnimal(this.tool.slice(4), ex) : "Not in an exhibit."); return; }
     if (kind === "decor") { this.decorGhost([x, y]); const why = w.decorate(this.tool.slice(6), x, y, this.ghost.look); this.decorGhost([x, y]); this.say(why); if (!why) $("stat").textContent = ""; return; }
-    // Select: the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
+    // Select (staff went to openPerson already): the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
     const on = x >= 0 && y >= 0 && x < g.w && y < g.h, b = !a && on && w.state.buildings.find(b => b.id === g.bld[y * g.w + x] && hasPanel(b));
+    this.board = ""; this.sellAsk = this.fireAsk = this.person = 0; this.info = this.info && !!a; this.buyInto = 0;
+    if (this.menu.cat === "staff") this.menu.open(null);
     this.selected = a || null;
     this.selectedBld = b ? b.id : 0;
-    this.selectedEx = a || b ? 0 : on ? w.derived.exOf[y * g.w + x] : 0;
+    const ex = a ? (a.crated || a.escaped || this.small ? 0 : a.ex) : b ? 0 : on ? w.derived.exOf[y * g.w + x] : 0;   // on a phone the board would cover the animal: just its ring
+    if (ex !== this.selectedEx) this.exView = "";
+    this.selectedEx = ex;
+    this.refresh();
   }
 
-  // ---- HUD, bell and panel, refreshed a few times a second ----
-  // The HUD is built once; refresh() only updates its numbers, so buttons never get replaced mid-click.
+  // ---- The top bar and the board, refreshed a few times a second ----
+  // The bar is built once; refresh() only updates its numbers, so buttons never get replaced mid-click.
   buildHud() {
-    $("hud").innerHTML = `<span><b id="h-money"></b></span><span>Day <b id="h-day"></b> · <span id="h-clock"></span></span>
-      <span id="h-stars"></span><span>Guests <b id="h-guests"></b></span>
-      <span>Ticket <button data-t="-5">−</button> <b id="h-ticket"></b> <button data-t="5">+</button></span>
-      <span>${[0, 1, 2, 4].map(v => `<button data-speed="${v}">${v ? v + "×" : "❚❚"}</button>`).join("")}</span>
-      <span>Staff <b id="h-staff"></b> <button data-hire="keeper" title="Hire a keeper">+Keeper</button><button data-hire="mechanic" title="Hire a mechanic">+Mechanic</button><button data-hire="guard" title="Hire a guard">+Guard</button></span><span class="muted">Today <span id="h-in"></span> in</span>
-      <button data-bell id="h-bell">Messages</button><button data-power id="h-power">Power</button><button data-sandbox id="h-sandbox" title="Unlimited money, for testing">Sandbox</button><button data-new>New Park</button>`;
+    const sq = (board, icon, label) => `<button class="sq" data-board="${board}" aria-label="${label}" title="${label}">${ico(icon, 36)}</button>`;
+    $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><div class="plate">${ico("star", 36)}<b id="h-stars"></b></div><div class="plate">${ico("guest", 36)}<b id="h-guests"></b></div></div>
+      <div class="plate mid">${ico("sun", 36, "sun")}<span>Day <b id="h-day"></b></span><span id="h-clock"></span>${[0, 1, 2, 4].map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
+      <div class="right">${sq("labs", "flask", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
     $("hud").onclick = e => {
-      const t = e.target.closest("button"), s = this.world.state; if (!t) return;
-      if (t.dataset.t) this.world.setTicket(s.ticket + Number(t.dataset.t));
-      if (t.dataset.hire) this.say(this.world.hire(t.dataset.hire));
+      const t = e.target.closest("button"); if (!t) return;
       if (t.dataset.speed) this.speed = Number(t.dataset.speed);
-      if (t.dataset.bell !== undefined) $("bell").hidden = !$("bell").hidden;
-      if (t.dataset.power !== undefined) this.world.setPower(!s.power.on);
-      if (t.dataset.sandbox !== undefined) this.world.setSandbox(!s.sandbox);
-      if (t.dataset.new !== undefined) {   // two clicks: the viewer has no confirm() dialog
-        if (this.newArmed) { this.newArmed = false; t.textContent = "New Park"; this.hooks.newPark(); }
-        else { this.newArmed = true; t.textContent = "Start over?"; setTimeout(() => { this.newArmed = false; t.textContent = "New Park"; }, 3000); }
-      }
+      if (t.dataset.board) { if (this.board === t.dataset.board) this.closePanel(); else this.openBoard(t.dataset.board); }
       this.refresh();
     };
+    this.badge = document.createElement("em"); $("hud").querySelector('[data-board="messages"]').append(this.badge);
   }
   refresh() {
     if (!$("h-money")) this.buildHud();
-    const s = this.world.state, b = s.books.today, r = Math.round(s.rating);
-    $("h-money").textContent = s.sandbox ? "∞" : fmtMoney(s.money); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : ""; $("h-day").textContent = s.day; $("h-clock").textContent = fmtClock(s.clock);
-    $("h-stars").textContent = "★".repeat(r) + "☆".repeat(5 - r); $("h-stars").title = "Rating " + s.rating.toFixed(2);
-    $("h-guests").textContent = s.guests.length; $("h-ticket").textContent = fmtMoney(s.ticket); $("h-staff").textContent = s.staff.length;
-    $("h-in").textContent = fmtMoney(b.tickets + b.shops);
-    $("h-bell").textContent = "Messages" + (s.bell.some(n => n.urgent && n.day === s.day) ? " ●" : "");
-    $("h-power").setAttribute("aria-pressed", s.power.on);
-    $("h-sandbox").setAttribute("aria-pressed", !!s.sandbox);
+    const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+    set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
+    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.rating.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
+    if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
+    const at = s.bell.indexOf(this.seen.note), fresh = at < 0 ? s.bell.length : at;
+    this.badge.hidden = !fresh; this.badge.textContent = fresh > 9 ? "9+" : fresh;
     document.querySelectorAll("#hud [data-speed]").forEach(x => x.setAttribute("aria-pressed", Number(x.dataset.speed) === this.speed));
-    const bell = `<div class="row bellhead"><b>Messages</b><button class="xclose" data-bellclose aria-label="Close">×</button></div>`
-      + (s.bell.slice(0, 20).map(n => `<div class="${n.urgent ? "urgent" : ""}">Day ${n.day} · ${esc(n.text)}</div>`).join("") || `<div class="muted">No messages.</div>`);
-    if (bell !== this.lastBell) { $("bell").innerHTML = bell; this.lastBell = bell; }
+    document.querySelectorAll("#hud [data-board]").forEach(x => x.setAttribute("aria-pressed", x.dataset.board === this.board));
     this.menu.refresh(s);
     this.dropGone();
-    if (this.selected && !s.animals.includes(this.selected)) this.selected = null;
+    if (this.selected && !s.animals.includes(this.selected)) { this.selected = null; this.info = false; }
+    if (this.person && !s.staff.some(m => m.id === this.person)) this.person = 0;
     this.panel();
+    this.overlay.refresh();
   }
+  // Every frame: keep the bubbles and the ring on their animals.
+  frame() { this.overlay.place(); }
 
-  // Close whatever panel is open (its ×, Esc, or a tap on empty ground).
-  closePanel() { this.sellAsk = 0; this.selected = null; this.selectedEx = 0; this.selectedBld = 0; this.lastPanel = null; this.panel(); }
+  openBoard(name) {
+    this.clearPick(); this.board = name; this.lastPanel = null;
+    if (name !== "staff" && this.menu.cat === "staff") this.menu.open(null);
+    this.refresh();
+  }
+  // Someone's own page, with marks around them on the map.
+  openPerson(id) {
+    this.clearPick(); this.person = id; this.lastPanel = null;
+    if (this.menu.cat === "staff") this.menu.open(null);
+    this.refresh();
+  }
+  clearPick() { this.sellAsk = this.fireAsk = this.person = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
+  // Close whatever is open (its X, Esc, or a tap on empty ground).
+  closePanel() {
+    this.clearPick(); this.lastPanel = null;
+    if (this.menu.cat === "staff") this.menu.open(null);
+    this.panel(); this.overlay.refresh();
+  }
 
   // The panel is rebuilt when its HTML changes, never mid-press: a button replaced between pointerdown and pointerup
   // loses its click. lastPanel = null forces the next rebuild.
@@ -342,128 +399,72 @@ export class UI {
     const w = this.world, s = w.state, side = $("side");
     if (!this.labBound) { labBind(this, side); this.bindPanel(side); this.labBound = true; }
     if (this.holdPanel || this.pressing) { labLive(this, side); return; }   // the slider is being dragged, or a button pressed
-    let html = "";
-    const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), lab = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
-    const isLab = lab && BUILDINGS[lab.type].lab;
-    if (lab) html = isLab ? labHtml(this, lab) : this.buildingPanel(lab);
-    else if (e) html = this.exhibitPanel(e);
-    else if (this.selected) html = this.animalPanel(this.selected);
-    side.classList.toggle("full", !!isLab);   // the labs open full size over the map
-    if (html !== this.lastPanel) {
-      this.lastPanel = html; side.innerHTML = html;
-      side.onclick = ev => {
-        const b = ev.target.closest("button, input[data-pick]"); if (!b || b.disabled) return;
-        if (b.dataset.buy) this.say(w.buyAnimal(b.dataset.buy, Number(b.dataset.ex)));
-        const id = Number(b.dataset.id);
-        if (b.dataset.pickAnimal) { this.selected = w.state.animals.find(a => a.id === Number(b.dataset.pickAnimal)) || null; this.selectedEx = 0; this.sellAsk = 0; }
-        if (b.dataset.drop !== undefined) { this.startDrop(id); this.lastPanel = null; this.panel(); return; }
-        if (b.dataset.crate !== undefined) this.say(w.crate(id));
-        if (b.dataset.uncrate !== undefined) this.say(w.uncrate(id));
-        if (b.dataset.cancelMove !== undefined) this.say(w.cancelMove(id));
-        if (b.dataset.close !== undefined) { this.closePanel(); return; }
-        if (b.dataset.tab === "an") this.anTab = b.dataset.k;   // the animal panel's tabs (labAction knows only the labs')
-        else { const why = labAction(this, b); if (why) this.say(why); }
-        if (this.selected && !w.state.animals.includes(this.selected)) this.selected = null;   // sold
-        this.lastPanel = null; this.panel();
-        if (this.pressing) setTimeout(() => this.panel(), 0);   // a real press holds rebuilds: go again once it clears
-      };
-      side.onchange = ev => { if (ev.target.dataset.biome) { this.say(w.setBiome(Number(ev.target.dataset.biome), ev.target.value)); this.lastPanel = null; this.panel(); } };
-    }
-    if (isLab) labLive(this, side);
+    const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), bld = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
+    const who = this.person && s.staff.find(m => m.id === this.person);
+    const isLab = !!(bld && BUILDINGS[bld.type].lab), full = !this.board && isLab;
+    const html = this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
+      : who ? personPage(this, who) : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
+    side.className = full ? "full" : this.board; $("stage").classList.toggle("sided", !!html); $("stage").classList.toggle("lab", full);
+    if (html !== this.lastPanel) { this.fill(side, html); }
+    if (full) labLive(this, side);
   }
 
+  // Swap a board's HTML and keep where it, and anything marked data-keep, was scrolled to. A trail opens at its current step.
+  fill(side, html) {
+    const top = side.scrollTop, across = {}; for (const x of side.querySelectorAll("[data-keep]")) across[x.dataset.keep] = x.scrollLeft;
+    this.lastPanel = html; side.innerHTML = html; side.scrollTop = top;
+    for (const x of side.querySelectorAll("[data-keep]")) { const now = x.querySelector(".now"); x.scrollLeft = across[x.dataset.keep] ?? (now ? now.offsetLeft - 60 : 0); }
+  }
+
+  // A button on a board, or on the ring around an animal.
   bindPanel(side) {
-    side.addEventListener("pointerdown", () => { this.pressing = true; });
-    const up = () => { if (this.pressing) setTimeout(() => { this.pressing = false; }, 0); };   // after the click lands
-    window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", up, true);
-    // A lab covers the map, so reaching for the build column closes it.
+    side.onclick = ev => {
+      const b = ev.target.closest("button"); if (!b || b.disabled) return;
+      const w = this.world, d = b.dataset;
+      if (d.close !== undefined) { if (this.info && !this.board) this.info = false; else { this.closePanel(); return; } }
+      else if (d.pickAnimal) { const a = w.state.animals.find(a => a.id === Number(d.pickAnimal)); this.selected = a || null; this.sellAsk = 0; this.exView = ""; if (a) this.hooks.show(a.x * TILE, a.y * TILE); }
+      else if (d.view) this.exView = d.now === d.view ? "" : d.view;
+      else if (d.biome) { this.say(w.setBiome(Number(d.ex), d.biome)); this.exView = ""; }
+      else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }
+      else if (d.person) { this.openPerson(Number(d.person)); return; }
+      else if (d.goto) { const m = w.state.staff.find(m => m.id === Number(d.goto)); if (m) this.hooks.center(m.x * TILE, m.y * TILE); }
+      else if (d.fireAsk) this.fireAsk = Number(d.fireAsk);
+      else if (d.fireYes) { w.fire(Number(d.fireYes)); this.openBoard("staff"); return; }
+      else if (d.fireNo !== undefined) this.fireAsk = 0;
+      else if (d.ticket) w.setTicket(w.state.ticket + Number(d.ticket));
+      else if (d.moneyDay) this.moneyDay = d.moneyDay;
+      else if (d.lab) { this.clearPick(); this.selectedBld = Number(d.lab); }
+      else if (d.place) { this.closePanel(); this.menu.open("build"); this.menu.showTab("build", 2); this.setTool("place:" + d.place); return; }
+      else if (d.power !== undefined) w.setPower(!w.state.power.on);
+      else if (d.sandbox !== undefined) w.setSandbox(!w.state.sandbox);
+      else if (d.new !== undefined) this.newArmed = true;
+      else if (d.newNo !== undefined) this.newArmed = false;
+      else if (d.newYes !== undefined) { this.closePanel(); this.hooks.newPark(); }
+      else if (["drop", "crate", "uncrate", "cancelMove"].some(k => d[k] !== undefined)) { this.animalAct(d); return; }   // the Genetics Lab's crates
+      else { const why = labAction(this, b); if (why) this.say(why); }
+      this.redraw();
+    };
+    // A lab covers the map, so reaching for the dock closes it.
     $("build").addEventListener("click", ev => { if (this.selectedBld && ev.target.closest("[data-cat], [data-tool]")) this.closePanel(); }, true);
-    $("bell").onclick = ev => { if (ev.target.closest("[data-bellclose]")) $("bell").hidden = true; };
+  }
+  redraw() { this.lastPanel = null; this.refresh(); if (this.pressing) setTimeout(() => this.refresh(), 0); }   // a real press holds rebuilds: go again once it clears
+  animalAct(d) {
+    const w = this.world, id = Number(d.id);
+    if (d.info !== undefined) this.info = !this.info;
+    else if (d.drop !== undefined) this.startDrop(id);
+    else if (d.crate !== undefined) this.say(w.crate(id));
+    else if (d.uncrate !== undefined) this.say(w.uncrate(id));
+    else if (d.cancelMove !== undefined) this.say(w.cancelMove(id));
+    else if (d.sell !== undefined) this.sellAsk = id;
+    else if (d.sellNo !== undefined) this.sellAsk = 0;
+    else if (d.sellYes !== undefined) { this.sellAsk = 0; this.say(w.sellAnimal(id)); }
+    this.redraw();
   }
 
-  // A guest building's trade, or the food shed's stock.
-  buildingPanel(b) {
-    const def = BUILDINGS[b.type], why = this.world.buildingProblem(b), row = (k, v) => `<div class="row"><span>${k}</span><b>${esc(v)}</b></div>`;
-    const net = (def.sale || 0) - (def.cost || 0);
-    const body = b.stock
-      ? `<h4>Food</h4>` + Object.entries(b.stock).map(([k, n]) => meter(`${k[0].toUpperCase() + k.slice(1)} <b>${Math.round(n)}</b>`, Math.min(100, 100 * n / FOOD.shedCap))).join("")
-      : (def.sale ? row("Price", fmtMoney(def.sale)) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
-        + (def.sale ? row("Profit today", fmtMoney(net * b.uses.today)) + row("Profit yesterday", fmtMoney(net * b.uses.last)) : "");
-    return `<div class="row"><h3>${esc(def.name)}</h3><button class="xclose" data-close aria-label="Close">×</button></div>
-      <div><span class="chip ${why ? "bad" : "good"}">${esc(why || (def.serves ? "Open" : "Working"))}</span></div>
-      ${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}`;
-  }
-  exhibitPanel(e) {
-    const w = this.world, s = w.state, t = w.derived.ex.get(e.id), here = animalsIn(s, e.id);
-    const crates = s.animals.filter(a => a.crated && !a.carried && a.ex === e.id);
-    if (!t) return "";
-    const chips = [];
-    if (e.biome === "none") chips.push(["No biome.", "bad"]);
-    if (!t.gates.length) chips.push(["No keeper gate.", "bad"]);
-    if (here.length && !t.feeders.length) chips.push(["No feeder.", "bad"]);
-    if (!t.viewing.length) chips.push(["No viewing.", "bad"]);
-    const danger = Math.max(0, ...here.map(a => SPECIES[a.sp].danger));
-    if (danger > t.security) chips.push(["Fence too weak.", "bad"]);
-    else if (here.length) chips.push(["Secure", "good"]);
-    for (const sp of new Set(here.map(a => a.sp))) {
-      const n = here.filter(a => a.sp === sp).length, [lo, hi] = SPECIES[sp].group;
-      if (n < lo) chips.push([`Too few ${SPECIES[sp].name}.`, "bad"]); else if (n > hi) chips.push([`Too many ${SPECIES[sp].name}.`, "bad"]);
-    }
-    for (const x of new Set(here.flatMap(a => troubles(a).map(x => `${SPECIES[a.sp].name}: ${x.toLowerCase()}.`)))) chips.push([x, "bad"]);
-    for (const j of s.jobs.filter(j => j.ex === e.id && j.why)) chips.push([j.why, "bad"]);
-    const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";
-    const species = [...new Set(here.map(a => a.sp))];
-    const meters = species.map(sp => {
-      const h = habitatScore(s, sp, t, here.filter(a => a.sp === sp).length);
-      return `<h4>${esc(SPECIES[sp].name)} · ${here.filter(a => a.sp === sp).length}</h4>` +
-        ["biome", "space", "water", "group"].map(k => meter(k[0].toUpperCase() + k.slice(1), h[k] * 100)).join("");
-    }).join("");
-    const food = Object.entries(e.food || {}).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${Math.round(n)}`).join(", ") || "none";
-    return `<div class="row"><h3>${esc(e.name)}</h3><button class="xclose" data-close aria-label="Close">×</button></div>
-      <div class="row"><span>Biome</span><select data-biome="${e.id}">${Object.entries(BIOMES).map(([id, b]) => `<option value="${id}" ${id === e.biome ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></div>
-      <div class="row"><span>Size</span><b>${t.tiles.length} tiles · ${Math.round(100 * (t.shallow + t.deep) / Math.max(1, t.tiles.length))}% water</b></div>
-      <div class="row"><span>Security</span><b>Tier ${t.security}${weak && weak !== "good" ? " · " + weak : ""}</b></div>
-      <div class="row"><span>Food</span><b>${esc(food)}</b></div>
-      <div>${chips.map(([c, k]) => `<span class="chip ${k}">${esc(c)}</span>`).join("")}</div>
-      ${here.length ? `<h4>Animals</h4>` + here.map(a => meter(`<button class="link" data-pick-animal="${a.id}">${esc(SPECIES[a.sp].name)}</button>`, a.happy)).join("") : ""}
-      ${meters}
-      ${crates.length ? `<h4>Crates</h4>` + crates.map(a => `<div class="row"><button class="link" data-pick-animal="${a.id}">${esc(SPECIES[a.sp].name)}</button>${sellSure(this, a) || `<span class="btns">${this.crateBtns(a)}</span>`}</div>`).join("") : ""}
-      <h4>Buy</h4>${Object.entries(SPECIES).filter(([id, sp]) => sp.starter && !fitProblem(id, e.biome)).map(([id, sp]) => `<div class="row"><span>${esc(sp.name)} <span class="muted">D${sp.danger}</span></span><button data-buy="${id}" data-ex="${e.id}" ${!afford(s, sp.price) ? "disabled" : ""}>${fmtMoney(sp.price)}</button></div>`).join("")}`;
-  }
-  // An animal's or a crate's buttons: Move (or Cancel move once ordered), Crate or Uncrate, Sell.
+  // A crate's buttons in the Genetics Lab: Move (or Cancel move once ordered), Uncrate, Sell.
   crateBtns(a, job = this.world.state.jobs.find(j => j.kind === "haul" && j.animal === a.id)) {
     const w = this.world, d = `data-id="${a.id}"`;
-    const out = [job ? `<button data-cancel-move ${d}>Cancel move</button>` : `<button data-drop ${d}>Move</button>`];
-    if (a.crated) out.push(`<button data-uncrate ${d} ${uncrateProblem(w.state, w.derived, a) ? "disabled" : ""}>Uncrate</button>`);
-    else out.push(`<button data-crate ${d}>Crate</button>`);
-    out.push(sellBtn(a, sellPrice(a.sp)));
-    return out.join("");
-  }
-  // Status chips over two tabs: Info (where it is, what it's doing, its species) and Health (meters and needs).
-  animalPanel(a) {
-    const sp = SPECIES[a.sp], s = this.world.state;
-    const chips = [];
-    if (a.escaped) chips.push("Escaped.");
-    chips.push(...troubles(a).map(x => x + "."));
-    const job = s.jobs.find(j => j.kind === "haul" && j.animal === a.id);
-    if (job && job.why) chips.push(job.why);
-    else if (job && !job.by && !s.staff.some(x => x.role === "keeper")) chips.push("No keeper.");
-    if (!["info", "health"].includes(this.anTab)) this.anTab = "info";
-    const ex = s.exhibits.find(e => e.id === a.ex);
-    const where = a.carried ? "Being carried." : a.crated ? `In a crate${ex ? " in " + ex.name : ""}.` : a.escaped ? "Escaped." : ex ? ex.name : "Nowhere.";
-    const to = job && (s.exhibits.find(e => e.id === job.ex)?.name || "Storage");
-    const row = (k, v) => `<div class="row"><span>${k}</span><b>${esc(v)}</b></div>`;
-    const names = { hunger: "Fed", thirst: "Water", enrich: "Enrichment" };
-    const body = this.anTab === "info"
-      ? row("Where", where) + (job ? row("Moving to", to) : "") + (a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)) + row("Period", sp.period) + row("Danger", sp.danger)
-        + row("Size", `${SIZE_NAME[sp.size] || "?"} · ${sp.body[0]} × ${sp.body[1]} tiles`) + row("Minimum space", `${minRoom(a.sp)} tiles`) + row("Eats", sp.foodType[0].toUpperCase() + sp.foodType.slice(1)) + row("Active", sp.active === "night" ? "Night" : "Day")
-        + row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]}–${sp.group[1]}`)
-      : meter("Health", a.health) + meter("Happiness", a.happy) + meter("Calm", 100 - a.stress)
-        + `<h4>Needs</h4>` + needsOf(sp).map(k => meter(names[k], 100 - a.need[k])).join("");
-    return `<div class="row"><h3>${esc(sp.name)}</h3><button class="xclose" data-close aria-label="Close">×</button></div>
-      <div>${chips.map(c => `<span class="chip bad">${esc(c)}</span>`).join("")}</div>
-      ${a.escaped || a.carried ? "" : `<div class="row">${sellSure(this, a) || `<span class="btns">${this.crateBtns(a, job)}</span>`}</div>`}
-      ${tabBar("an", [{ key: "info", label: "Info" }, { key: "health", label: "Health" }], this.anTab)}
-      <div class="ptab-body">${body}</div>`;
+    return (job ? `<button data-cancel-move ${d}>Cancel move</button>` : `<button data-drop ${d}>Move</button>`)
+      + `<button data-uncrate ${d} ${uncrateProblem(w.state, w.derived, a) ? "disabled" : ""}>Uncrate</button>` + sellBtn(a, sellPrice(a.sp));
   }
 }

@@ -31,6 +31,17 @@ export function route(g, start, goals, who, allow, diag = false) {
   return null;
 }
 
+// Steps from start to every tile a mover can walk to, -1 where it can't: one search answers for many goals.
+export function flood(g, start, who, allow) {
+  const dist = new Int32Array(g.w * g.h).fill(-1), queue = [start];
+  dist[start] = 0;
+  for (let q = 0; q < queue.length; q++) for (const j of neighbours(g, queue[q])) {
+    if (dist[j] !== -1 || !walkable(g, j, who) || (allow && !allow(j))) continue;
+    dist[j] = dist[queue[q]] + 1; queue.push(j);
+  }
+  return dist;
+}
+
 // Eight-way routing for animals. A diagonal step needs both tiles it passes between to be open too, so
 // nothing cuts a fence corner or squeezes between two blocked tiles. Costs: 10 straight, 14 diagonal.
 const STEPS = [[-1, 0, 10], [1, 0, 10], [0, -1, 10], [0, 1, 10], [-1, -1, 14], [1, -1, 14], [-1, 1, 14], [1, 1, 14]];

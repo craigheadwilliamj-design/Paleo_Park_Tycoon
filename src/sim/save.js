@@ -3,6 +3,7 @@
 import { SAVE_VERSION } from "./config.js";
 import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
+import { newHr, newPerson } from "./people.js";
 import { crateBeside } from "./animals.js";
 import { FENCES, FENCE_IDS, BUILDINGS } from "./data.js";
 import { S_BUILDING, S_PATH } from "./config.js";
@@ -56,6 +57,10 @@ export function migrate(s) {
     if (gst.tired === undefined) gst.tired = 0;
     if (gst.litter === undefined) gst.litter = 0;
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
+  }
+  s.hr = s.hr || newHr(s.seed);
+  for (const m of s.staff || []) if (!m.traits) {   // staff from when they were "Keeper 3" turn out to be somebody
+    m.traits = []; Object.assign(m, newPerson(s, m.role), { think: 0, mind: null, since: s.day, xp: 0, done: {} });
   }
   for (const m of [...(s.animals || []), ...(s.staff || []), ...(s.guests || [])]) { if (m.fy === undefined) m.fy = 0; if (m.fx === undefined) m.fx = 0; }   // the current step's direction
   for (const a of s.animals || []) {   // v1 -> v2: enrichment, stress and health; rest is no longer a need

@@ -1,6 +1,6 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
-import { TILE, displayPx, personPx } from "./display.js";
+import { TILE, displayPx, personPx, staffRow } from "./display.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
@@ -100,7 +100,7 @@ export function draw(ctx, world, cam, ui) {
       if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
-    else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW[m.carry ? m.role + "Full" : m.role] ?? STAFF_ROW[m.role]);
+    else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
     else drawPerson(ctx, m, fx, fy, z, "guests", m.id * 7 % GUEST_LOOKS, watchDir(state, derived, m));
   }
 
@@ -131,6 +131,8 @@ export function draw(ctx, world, cam, ui) {
     const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = spriteImg(bld.rot & 1 ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
     brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
   }
+  const who = ui.staff && state.staff.find(m => m.id === ui.staff);
+  if (who) { const [l, t, r, b] = personBox(who); brackets(ctx, Math.round((l - cam.x) * z), Math.round((t - cam.y) * z), (r - l) * z, (b - t) * z, z); }
   if (ui.selectedEx) {
     const t = derived.ex.get(ui.selectedEx);
     if (t) {
@@ -211,7 +213,7 @@ function drawCrate(ctx, spec, fx, fy, z, held) {
 // with the ground covered (turn: px of travel for the half turn after which a wheel looks the same).
 const CART = { w: 32, h: 18, bed: 8, ahead: 24, turn: 9.4 };
 function drawHaul(ctx, m, spec, fx, fy, z) {
-  if (!crateSize(spec)) { drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeper); drawCrate(ctx, spec, fx, fy - (personPx() - 3) * z, z, true); return; }
+  if (!crateSize(spec)) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow("keeper", m.look)); drawCrate(ctx, spec, fx, fy - (personPx() - 3) * z, z, true); return; }
   const im = spriteImg("art/buildings/cart.png"), dir = m.fx, up = !dir && m.fy < 0, step = steps.get(m);
   const cart = (cx, cy, cell) => {
     ctx.fillStyle = "#00000033"; ctx.fillRect(Math.round(cx - 14 * z), Math.round(cy - z), Math.round(28 * z), Math.round(2 * z));
@@ -220,7 +222,7 @@ function drawHaul(ctx, m, spec, fx, fy, z) {
   };
   if (up) cart(fx, fy - 9 * z, 5);
   if (dir) cart(fx + dir * CART.ahead * z, fy, Math.floor(((step ? step.d : 0) * TILE / CART.turn % 1) * 4));
-  drawPerson(ctx, m, fx, fy, z, "staff", STAFF_ROW.keeperPush);
+  drawPerson(ctx, m, fx, fy, z, "staff", staffRow("keeper", m.look, "Push"));
   if (!dir && !up) cart(fx, fy + 11 * z, 4);
 }
 
@@ -429,7 +431,8 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
 // People: art/people/guests.png and staff.png (tools/sprites/people.py), one row a look and 27 columns: side (east; west
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
 const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 }, GUEST_LOOKS = 40;
-const STAFF_ROW = { keeper: 0, keeperFull: 1, mechanic: 2, guard: 3, keeperPush: 4 };
+// A member of staff on the map, in map pixels, for taps and the marks around whoever's picked.
+export const personBox = m => [m.x * TILE - 8, m.y * TILE - PERSON.foot, m.x * TILE + 8, m.y * TILE + 1];
 const steps = new WeakMap();
 function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
   let w = steps.get(m);
