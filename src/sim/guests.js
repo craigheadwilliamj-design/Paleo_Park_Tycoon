@@ -1,12 +1,14 @@
 // Guests: arrive at the entrance, pay, walk the paths to exhibits they haven't seen, watch, eat, and leave.
+// The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
-import { SPEED, GUESTS, S_PATH, STAFF } from "./config.js";
+import { SPEED, GUESTS, HOURS, S_PATH, STAFF } from "./config.js";
 import { SPECIES, BUILDINGS } from "./data.js";
 import { frontTiles } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
+import { gateRush, isOpen, minuteAt } from "./day.js";
 
 // Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
 export function pathsBeside(state, b) {
@@ -33,13 +35,13 @@ function arrivals(state, derived, dt) {
   const draw = parkDraw(state, derived);
   const price = Math.max(0.2, 1.4 - state.ticket / (GUESTS.ticket * 2.5));
   const rate = GUESTS.baseRate * (0.3 + state.rating / 4) * Math.min(2.5, 0.15 + draw / 25) * price;
-  state.arrivalAcc = (state.arrivalAcc || 0) + rate * dt;
+  state.arrivalAcc = (state.arrivalAcc || 0) + rate * gateRush(state.clock) * dt;
   while (state.arrivalAcc >= 1) {
     state.arrivalAcc -= 1;
     const spots = pathsBeside(state, ent);
     if (!spots.length) return;
     const gst = { id: state.nextId++, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], plan: "arrive", t: 0, fun: 0, hunger: range(state, 0, 40),
-                  bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], until: state.clock + range(state, ...GUESTS.stay), at: 0 };
+                  bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], until: Math.min(state.clock + range(state, ...GUESTS.stay), minuteAt(HOURS.open[1]) - GUESTS.wrapUp), at: 0 };
     placeAt(state.grid, gst, spots[Math.floor(rand(state) * spots.length)]);
     state.guests.push(gst);
     state.money += state.ticket; state.books.today.tickets += state.ticket;
@@ -49,7 +51,7 @@ function arrivals(state, derived, dt) {
 function decide(state, derived, gst) {
   const g = state.grid, here = tileOf(g, gst);
   // A pressing need first, the worst one that has a stand it can reach. A souvenir is a want, not a need: only after seeing something.
-  const wants = [["hunger", gst.hunger], ["bladder", gst.bladder], ["tired", gst.tired], ["litter", gst.litter], ["gift", gst.gift && gst.fun > 0 ? 71 : 0]].filter(w => w[1] > 70).sort((a, b) => b[1] - a[1]);
+  const open = isOpen(state), wants = !open ? [] : [["hunger", gst.hunger], ["bladder", gst.bladder], ["tired", gst.tired], ["litter", gst.litter], ["gift", gst.gift && gst.fun > 0 ? 71 : 0]].filter(w => w[1] > 70).sort((a, b) => b[1] - a[1]);
   for (const [serves] of wants) {
     const stands = state.buildings.filter(b => BUILDINGS[b.type].serves === serves);
     const p = stands.length && route(g, here, stands.flatMap(b => pathsBeside(state, b)), "guest");
@@ -57,7 +59,7 @@ function decide(state, derived, gst) {
     if (serves === "gift") gst.gift = false;   // no stand to reach: stop wanting one
     if (serves === "litter") { gst.litter = 0; state.litter = (state.litter || 0) + 1; }   // no bin to reach: it goes on the path
   }
-  if (state.clock < gst.until) {
+  if (open && state.clock < gst.until) {
     const options = state.exhibits.filter(e => !gst.seen.includes(e.id) && derived.ex.get(e.id)?.viewing.length && exhibitDraw(state, e.id) > 0)
       .map(e => [e, exhibitDraw(state, e.id) * (0.6 + rand(state) * 0.8)]).sort((a, b) => b[1] - a[1]);
     for (const [e] of options) {

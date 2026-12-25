@@ -3,7 +3,8 @@
 export const SAVE_VERSION = 6;
 
 export const MAP_W = 96, MAP_H = 64;     // tiles
-export const DAY_MIN = 720;              // park minutes a day; the day rolls over at minute 0
+export const DAY_MIN = 720;              // park minutes a day, midnight to midnight (day.js turns them into clock hours)
+export const HOURS = { open: [9, 21], day: [6, 20] };   // clock hours: when guests can be here, and when day animals are up
 export const STEP_MIN = 0.25;            // one sim step, in park minutes
 export const START_MONEY = 60000;
 
@@ -31,8 +32,7 @@ export const WEAR = {
 export const ANIMAL = {
   gapSize: 3,         // the biggest size that fits through a gap in a rock
   fullDays: { hunger: 3, thirst: 2, enrich: 2 },   // park days for a need to go from met to desperate
-  daylight: [120, 600],  // park minutes of the day that count as day; night is the rest
-  lie: { awake: 8, asleep: 28, nap: [30, 70] },   // how much an animal wants to lie down in its active and off hours (wander scores 25 to 35), and nap minutes
+  lie: { awake: 8, asleep: 34, nap: [30, 70] },   // how much an animal wants to lie down in its active and off hours (wander scores 25 to 35), and nap minutes
   turn: 3,               // minutes between looks while it waits for a turn at a feeder or the water
   squeezeFrom: 85,       // need from which it squeezes in beside the others instead of waiting (health falls from starveFrom)
   bored: 60,             // enrichment need over this makes testing the fence likelier
@@ -49,7 +49,9 @@ export const ANIMAL = {
 export const SPEED = { guest: 1.6, staff: 2.2, animal: 0.3 };
 
 export const GUESTS = {
-  baseRate: 0.25,        // arrivals a park minute at a 3 star rating and the default ticket
+  rush: [[9, 3.4], [10, 3.9], [12, 3.5], [15, 2.2], [19, 0]],   // how busy the gates are by clock hour, times the average: it has to average 1 over the day
+  wrapUp: 30,            // park minutes before closing by which a guest means to head home
+  baseRate: 0.25,        // arrivals a park minute, averaged over the day, at a 3 star rating and the default ticket
   ticket: 25,            // default ticket price
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot

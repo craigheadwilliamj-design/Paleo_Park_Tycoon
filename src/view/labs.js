@@ -13,7 +13,7 @@ import { fencePic } from "./menu.js";
 
 const btn = (label, data, why = "", cls = "o", icon = "") => `<button class="${cls}" ${data}${why ? ` disabled title="${esc(why)}"` : ""}>${icon && ico(icon, 24)}${esc(label)}</button>`;
 const count = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-const span = days => days <= 0 ? "Instant" : days < 1 ? count(Math.max(1, Math.round(days * DAY_MIN / 60)), "hour") : count(+days.toFixed(1), "day");
+const span = days => days <= 0 ? "Instant" : days < 1 ? count(Math.max(1, Math.round(days * 24)), "hour") : count(+days.toFixed(1), "day");
 const bar = (live, share = 0, cls = "") => `<span class="fill ${cls}"${live ? ` data-p="${live}"` : ""}><i style="width:${Math.round(share * 100)}%"></i></span>`;
 const flag = why => why ? `<span class="flag">${esc(why)}</span>` : "";
 const head = (type, icon, right) => `<header>${ico(icon, 48)}<div class="lt"><h2>${esc(BUILDINGS[type].name)}</h2><small>${money(BUILDINGS[type].upkeep || 0)} a day</small></div>${right}<button class="x" data-close aria-label="Close">X</button></header>`;

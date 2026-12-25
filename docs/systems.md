@@ -80,6 +80,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Shortages** happen on their own: out of money, a shed out of reach, too few keepers, or a new animal the delivery hasn't caught up with yet.
 
 ## 6. Guests
+- **Opening hours:** 9 AM to 9 PM. The gates are busiest late morning, the park fullest in the early afternoon, and it's empty at night. Staff work around the clock; animals keep their own active hours.
 - **Arrivals:** guests come in at the entrance, in small groups. How many depends on rating, ticket price and the roster's appeal.
 - **Needs:** hunger, thirst, bladder, energy, fun. Money in pocket.
 - **Wants:** a short list of species they came to see, weighted by appeal (the headline animals).

@@ -8,6 +8,7 @@ import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
+import { skyAt, lampsOf, drawLamp, drawLight } from "./light.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
 const shades = new Map();
@@ -83,11 +84,14 @@ export function draw(ctx, world, cam, ui) {
     if (!d || !d.sprites) continue;
     if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z, false); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
   }
+  const lit = skyAt(state.clock).lit;
   const walkers = [
+    ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
     ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b } : { k: "b", m: b }),
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c, b, own } of walkers) {
+    if (k === "l") { drawLamp(ctx, b, sx(b.x), sy(b.y), z, lit); continue; }
     if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z, !g.water[b.y * g.w + b.x]); ctx.globalAlpha = 1; continue; }
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
@@ -103,6 +107,8 @@ export function draw(ctx, world, cam, ui) {
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
     else drawPerson(ctx, m, fx, fy, z, "guests", m.id * 7 % GUEST_LOOKS, watchDir(state, derived, m));
   }
+
+  drawLight(ctx, world, cam, animT);   // before the marks, so they stay bright at night
 
   // Tool preview and hover.
   if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
