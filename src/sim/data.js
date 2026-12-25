@@ -111,7 +111,7 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 
 // Buildings. w and h in tiles (sized against people, who are 28 px tall: a stand's eaves sit just over a head), facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
 // People use a building only from the tiles in front of it; anySide: from any side (feeders and props).
-// fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants).
+// fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today).
 // frames: the sprite is a strip of that many pictures side by side; the view picks one (feeders: what's in them and how full).
 // plant: drawn at its own size, standing on its footprint's bottom edge and spilling past it; turning one flips it. anywhere: inside an exhibit or out.
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night.
@@ -133,6 +133,21 @@ export const BUILDINGS = {
   treefern:  { name: "Tree Fern", sprite: "art/plants/treefern.png", plant: true, w: 1, h: 1, price: 150, anywhere: true, anySide: true, menu: "plants", tip: "A shaggy trunk under a wide green crown.", color: "#4a9a3a" },
   puzzle:    { name: "Monkey Puzzle", sprite: "art/plants/puzzle.png", plant: true, w: 1, h: 1, price: 200, anywhere: true, anySide: true, menu: "plants", tip: "A tall, spiky conifer.", color: "#2f5a3a" },
   scaletree: { name: "Scale Tree", sprite: "art/plants/scaletree.png", plant: true, w: 3, h: 1, price: 350, anywhere: true, anySide: true, menu: "plants", tip: "A giant from the coal swamps.", color: "#7d9a3f" },
+  archaeopteris: { name: "Archaeopteris", sprite: "art/plants/archaeopteris.png", plant: true, w: 3, h: 1, price: 300, anywhere: true, anySide: true, menu: "plants", tip: "One of the first trees, from the Devonian.", color: "#2f6f70" },
+  prototaxites:  { name: "Prototaxites", sprite: "art/plants/prototaxites.png", plant: true, w: 4, h: 1, price: 250, anywhere: true, anySide: true, menu: "plants", tip: "Bare towers from before there were trees.", color: "#6b6358" },
+  calamites:     { name: "Calamites", sprite: "art/plants/calamites.png", plant: true, w: 1, h: 1, price: 220, anywhere: true, anySide: true, menu: "plants", tip: "A horsetail the size of a tree.", color: "#4f9a3a" },
+  glossopteris:  { name: "Glossopteris", sprite: "art/plants/glossopteris.png", plant: true, w: 2, h: 1, price: 200, anywhere: true, anySide: true, menu: "plants", tip: "The Permian's tree, in autumn color.", color: "#c8742a" },
+  williamsonia:  { name: "Williamsonia", sprite: "art/plants/williamsonia.png", plant: true, w: 2, h: 1, price: 160, anywhere: true, anySide: true, menu: "plants", tip: "Jurassic, with cones like big flowers.", color: "#3f7a45" },
+  oak:           { name: "Oak", sprite: "art/plants/oak.png", plant: true, w: 3, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", tip: "Broad, heavy and gnarled.", color: "#4f8f2f" },
+  sequoia:       { name: "Giant Sequoia", sprite: "art/plants/sequoia.png", plant: true, w: 4, h: 1, price: 500, anywhere: true, anySide: true, menu: "modern", tip: "The biggest tree there is.", color: "#a8502f" },
+  baldcypress:   { name: "Bald Cypress", sprite: "art/plants/baldcypress.png", plant: true, w: 4, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", tip: "A swamp tree with knees and hanging moss.", color: "#7f9a68" },
+  acacia:        { name: "Acacia", sprite: "art/plants/acacia.png", plant: true, w: 1, h: 1, price: 220, anywhere: true, anySide: true, menu: "modern", tip: "The flat-topped tree of the savanna.", color: "#8a8a34" },
+  ginkgo:        { name: "Ginkgo", sprite: "art/plants/ginkgo.png", plant: true, w: 2, h: 1, price: 200, anywhere: true, anySide: true, menu: "modern", tip: "A living fossil, all gold.", color: "#e0b020" },
+  magnolia:      { name: "Magnolia", sprite: "art/plants/magnolia.png", plant: true, w: 1, h: 1, price: 160, anywhere: true, anySide: true, menu: "modern", tip: "Big pale flowers. Its family knew the dinosaurs.", color: "#3a6a3a" },
+  blackspruce:   { name: "Black Spruce", sprite: "art/plants/blackspruce.png", plant: true, w: 1, h: 1, price: 150, anywhere: true, anySide: true, menu: "modern", tip: "A narrow spire from the northern bogs.", color: "#2a4a55" },
+  saguaro:       { name: "Saguaro", sprite: "art/plants/saguaro.png", plant: true, w: 1, h: 1, price: 140, anywhere: true, anySide: true, menu: "modern", tip: "A tall desert cactus with upturned arms.", color: "#4f8a3a" },
+  creosote:      { name: "Creosote Bush", sprite: "art/plants/creosote.png", plant: true, w: 2, h: 1, price: 50, anywhere: true, anySide: true, menu: "modern", tip: "A desert shrub with small yellow flowers.", color: "#8a8a30" },
+  welwitschia:   { name: "Welwitschia", sprite: "art/plants/welwitschia.png", plant: true, w: 3, h: 1, price: 70, anywhere: true, anySide: true, menu: "modern", tip: "A desert sprawl of long, tattered leaves.", color: "#7f9080" },
 };
 
 // ---- Science (science.js) ----

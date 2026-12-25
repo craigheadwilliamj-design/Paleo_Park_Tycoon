@@ -55,7 +55,6 @@ const fenceTools = () => Object.entries(FENCES).map(([id, f]) => ({ tool: `fence
   tip: `Security tier ${f.tier}${f.power ? ", needs power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}.` }));
 const buildingTools = group => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed)
   .map(([id, b]) => ({ tool: `place:${id}`, label: b.name, cost: b.price, icon: ICON.building(b), tip: b.tip }));
-const plantTools = () => buildingTools("plants");
 const decorTools = group => Object.entries(DECOR).filter(([, d]) => d.menu === group)
   .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: PRICE.decor, icon: ICON.decor(d), tip: "Looks only. Goes on bare ground, in a pen or out." }));
 const asList = (label, list, icon) => ({ label, list, icon: icon || list[0].icon });
@@ -66,7 +65,7 @@ const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.i
 function categories() {
   return [
     { id: "build", label: "Buildings", items: GROUPS.map(([g, label]) => buildingTools(g).length && asList(label, buildingTools(g))).filter(Boolean) },
-    { id: "land", label: "Landscaping", items: [asList("Plants", plantTools()), asList("Grasses", decorTools("grass")), asList("Ferns & Leaves", decorTools("leaves")), asList("Rocks & Sticks", decorTools("rocks")), asList("Water", [
+    { id: "land", label: "Landscaping", items: [asList("Prehistoric Plants", buildingTools("plants")), asList("Modern Plants", buildingTools("modern")), asList("Grasses", decorTools("grass")), asList("Ferns & Leaves", decorTools("leaves")), asList("Rocks & Sticks", decorTools("rocks")), asList("Water", [
       { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: "/tile", icon: ICON.shallow, tip: "Animals wade and drink." },
       { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: "/tile", icon: ICON.deep, tip: "Swimmers only. Staff can't cross it." },
     ])] },

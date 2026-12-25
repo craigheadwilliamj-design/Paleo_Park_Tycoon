@@ -1,5 +1,5 @@
 """Plants from PixelLab's generate-with-style-v2, with our own animals and food shed as the style reference, then cleaned of
-stray pixels. Writes <plant>-<seed>-<n>.png into the out folder; the five the user picked are in art/plants/, padded so the trunk is centred.
+stray pixels. Writes <plant>-<seed>-<n>.png into the out folder; the ones the user picked are in art/plants/, padded so the trunk is centred.
 Needs the cloud environment's PixelLab access (AGENTS.md). Run from the repo root:
 
   python3 tools/sprites/plants.py <plant> <seed> <out folder>
@@ -38,7 +38,10 @@ P={"horsetail":(64,"A bushy clump of giant prehistoric horsetails growing from o
 "blackspruce":(112,"A black spruce of the northern bog: a tall, very narrow, slightly crooked spire of short drooping branches with dark blue-green needles, scruffy and uneven, bare grey twigs near the bottom, and a dense club-shaped tuft with small dark purple cones at the very top."),
 "creosote":(64,"A creosote bush of the desert: a wide, airy, rounded shrub of many thin grey stems fanning out from the base, with small clumps of olive green waxy leaves toward the tips, dotted with small bright yellow flowers and white fuzzy seed balls."),
 "saguaro":(112,"A saguaro cactus: a tall, thick, ribbed green column with a rounded top, three plump upturned arms at different heights, rows of pale spines along the ribs, and a few white flowers on the tips."),
-"sequoia":(224,"A giant sequoia, towering and much taller than wide, with a complete rounded crown and clear empty space above its top: an enormous, very thick, straight cinnamon-red trunk with deep furrowed bark and a broad flaring base, bare for its lower half, and a comparatively small, rounded, irregular crown of chunky dark green foliage clumps near the top.")}
+"sequoia":(224,"A giant sequoia, towering and much taller than wide, with a complete rounded crown and clear empty space above its top: an enormous, very thick, straight cinnamon-red trunk with deep furrowed bark and a broad flaring base, bare for its lower half, and a comparatively small, rounded, irregular crown of chunky dark green foliage clumps near the top."),
+"reeds":(64,"A dense stand of common reeds, Phragmites: many tall slender upright green stems with long narrow blades bending to one side, topped with feathery, drooping, silky purple-brown and tan plumes at different heights. No cattail heads, no pot, no water, no soil."),
+"cattails":(64,"A clump of cattails, bulrushes: several tall straight stalks at different heights, each topped with a plump velvety brown sausage-shaped seed head with a thin spike above it, among long upright flat green sword-like leaves. No pot, no water, no soil."),
+"lilypads":(64,"A group of water lily pads lying flat, seen from above at a slight tilt: five or six round, glossy green pads of different sizes, each with a V-shaped notch and a lighter rim, a little overlapping, with one big open pink and white water lily flower with a yellow center and one closed bud. Low and wide. No water, no stems showing.")}
 N8=[(i,j) for i in(-1,0,1) for j in(-1,0,1) if i or j]
 def clean(a):
     a=a.convert("RGBA"); W,H=a.size; p=a.load(); n=Counter(); px={}
@@ -62,7 +65,7 @@ def clean(a):
     dist=lambda a,b:sum(abs(u-v) for u,v in zip(a,b))
     for q in list(px):          # pixels nothing like anything around them
         s=around(q); c=px[q]; white=min(c)>195
-        if s and (white and sum(min(v)>195 for v in s)<4 or min(dist(c,v) for v in s)>150): px[q]=Counter(v for v in s if min(v)<=195).most_common(1)[0][0]; n["odd"]+=1
+        if s and (white and sum(min(v)>195 for v in s)<4 or min(dist(c,v) for v in s)>150): px[q]=Counter([v for v in s if min(v)<=195] or s).most_common(1)[0][0]; n["odd"]+=1
     for y in range(1,H-1):      # pinholes
         for x in range(1,W-1):
             if (x,y) not in px and all((x+i,y+j) in px for i,j in((1,0),(-1,0),(0,1),(0,-1))): px[x,y]=min(around((x,y)),key=sum); n["holes"]+=1

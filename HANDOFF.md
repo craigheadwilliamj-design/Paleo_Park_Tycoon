@@ -12,7 +12,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 |---|---|
 | 10 animals, all animations | ✅ done |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
-| 5 plants | ✅ done (looks only) |
+| Plants (5 for the beta, 20 now) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
@@ -27,7 +27,9 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Fences and hitboxes: built and approved from the GIF, merged (PR #47); ❓ not checked whether the preview has it.** Bodies in tiles (`body`, data.js; `src/sim/body.js`), whole body inside the side fences, head to food and water, taps on the whole picture, minimum room 4x the body (sick below it) and a full Space meter at 8x. No minimum width rule: the user turned it down.
 - **Animals no longer stop on top of each other: built on `claude/great-mendel-y97nhp`, not merged or in the preview yet.** They take free spots, wait for a turn at a full feeder or bank, and squeeze in when close to starving (`docs/architecture.md` "Bodies"). On the same branch: overcrowding kills by disease and stress, as the user asked, thinning the pen until the rest have room.
 - **Placeable clutter: built on `claude/beautiful-hawking-fff3tj`, not merged or in the preview yet.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
-- **15 more plants: candidates drawn, waiting for the user's picks** (merge of the clutter branch waits for them too). In `art/plants/candidates/` as `<plant>-<seed>-<n>.png`, prompts in `tools/sprites/plants.py`. Sheet numbers count from 1 in seed then n order (prototaxites: seeds 21, 22; sequoia: 32, 33, 34). Pad the picks so the trunk is centred, add them to `BUILDINGS`, then delete the folder. Kelp and other sea plants are a later batch: plants can't go on water yet.
+- **15 more plants: in the game on the same branch** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on.
+- **Reeds, cattails and lily pads: candidates drawn, waiting for the user's picks.** In `art/plants/candidates/` as `<plant>-<seed>-<n>.png`; the sheet counts from 1 in n order (reeds seed 12, cattails 11, lily pads 1-16 seed 12, 17-32 seed 11). They need a new rule first: buildings and plants can't stand on water. Delete the folder once picked. Kelp and other sea plants come after.
+- PixelLab: about 10 generations a request; 1,300 of 5,458 left on 2026-12-25.
 - Still open from that list, not picked yet:
   - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
   - Keepers, mechanics and guards can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.
@@ -49,7 +51,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.
 
 ## Good to know
-- Plants are building types with `plant` and `anywhere` (Landscaping > Plants). They block their tiles and fade while an animal, or the spot being built on, is behind them (`plantFade`). Prices are guesses the user hasn't commented on.
+- Plants are building types with `plant` and `anywhere` (Landscaping > Prehistoric Plants, Modern Plants). They block their tiles and fade while an animal, or the spot being built on, is behind them (`plantFade`). Prices are guesses the user hasn't commented on.
 - Staff walk staff paths, guest paths and open grass at the same speed. ❓ Whether staff should prefer or move faster on paths isn't decided.
 - Read `docs/architecture.md` for the system you're touching; it is long but kept current. Its "Not built yet" section lists what's missing.
 - PixelLab works only inside Claude Code's cloud proxy. `tests/smoke.js` needs Playwright and Chromium, which aren't in `package.json` (`AGENTS.md` section 3).
