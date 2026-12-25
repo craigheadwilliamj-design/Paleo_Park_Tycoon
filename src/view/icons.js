@@ -1,13 +1,13 @@
 // Pictures for the UI as HTML: icons from art/ui/icons.png (tools/sprites/icons.py), and animals and people cut from the
 // game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
 import { SPECIES, TRAITS } from "../sim/data.js";
-import { staffRow, STAFF_SHEET } from "./display.js";
+import { staffRow, STAFF_SHEET, guestLook, GUEST_LOOKS } from "./display.js";
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
 
 // The sheet's cells, left to right.
-export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health moon".split(" ");
+export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health moon pencil toilet seat bag sad".split(" ");
 export const ico = (name, px = 24, cls = "") => `<i class="ic ${cls}" style="width:${px}px;height:${px}px;background-size:${ICONS.length * px}px ${px}px;background-position:-${ICONS.indexOf(name) * px}px 0"></i>`;
 
 // Five little pictures, as many lit as the share (0 to 1) fills: never none lit while something is left.
@@ -32,6 +32,10 @@ export const genomePic = (sp, w, h, g, k = 2) => g >= 100 ? animalPic(sp, w, h, 
 // staff or an applicant ({role, look}).
 const staffCut = (who, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${staffRow(who.role, who.look) * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/staff.png" width="${STAFF_SHEET[0]}" height="${STAFF_SHEET[1]}"/></svg>`;
 export const person = (who, k = 2) => staffCut(who, k, [2, 0, 20, 36]);
+// A guest, front on, from art/people/guests.png (same cells): whole, or head and shoulders.
+const guestCut = (id, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${guestLook(id) * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/guests.png" width="648" height="${GUEST_LOOKS * 36}"/></svg>`;
+export const guestPic = (id, k = 3) => guestCut(id, k, [2, 0, 20, 36]);
+export const guestMug = id => guestCut(id, 2, [1, 1, 22, 28]);
 export const face = who => staffCut(who, 3, [4, 4, 16, 16]);
 export const starRow = (n, px = 20) => `<span class="stars" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => ico("star", px, i <= n ? "" : "off")).join("")}</span>`;
 // A person's favorite animal and traits, a line each.

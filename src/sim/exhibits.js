@@ -41,7 +41,7 @@ export function rebuildExhibits(state, derived) {
     if (keep) { e = old.get(keep); claimed.add(keep); }
     else {
       const from = ranked.length ? old.get(ranked[0]) : null;   // a split half keeps the biome
-      e = { id: state.nextId++, name: "Exhibit " + (state.exhibitSeq = (state.exhibitSeq || 0) + 1), biome: from ? from.biome : "none", food: {} };
+      e = { id: state.nextId++, name: "Exhibit " + (state.exhibitSeq = (state.exhibitSeq || 0) + 1), biome: from ? from.biome : "none", food: {}, frail: false };
     }
     for (const i of r.tiles) { exOf[i] = e.id; prev[i] = e.id; }
     next.push(e);
@@ -80,6 +80,12 @@ export function tally(state, derived, e) {
 }
 
 export const condition = c => (c < COND.damaged ? "damaged" : c < COND.worn ? "worn" : "good");
+
+// The most worn fence tile of a pen that's damaged, or -1.
+export function worstFence(state, derived, exId) {
+  const { cond } = state.grid, t = derived.ex.get(exId);
+  return t ? t.fences.reduce((w, i) => cond[i] < COND.damaged && (w < 0 || cond[i] < cond[w]) ? i : w, -1) : -1;
+}
 
 // A fence tile's security tier right now. Worn keeps the full tier; Damaged drops one.
 // Electric: 6 with power, 2 without, 1 without and Worn. A Damaged electric tile has lost its power.

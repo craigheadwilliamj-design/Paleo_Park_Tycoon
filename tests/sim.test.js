@@ -14,6 +14,7 @@ import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES } from "../src/sim/data.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
+import { guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
 
 // Every research step done, so tests can build any fence.
@@ -1078,7 +1079,7 @@ test("a building is used only from its front; left unturned it faces a path besi
   assert.equal(snack.rot, 0);
   assert.deepEqual(pathsBeside(w.state, snack), []);
   for (const gst of w.state.guests) gst.hunger = 0;
-  w.state.guests.push({ id: 999, x: ex + 0.5, y: 35.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], until: 9999, at: 0 });
+  w.state.guests.push({ id: 999, x: ex + 0.5, y: 35.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 });
   w.advance(1);
   const gst = w.state.guests.find(x => x.id === 999);
   assert.notEqual(gst?.plan, "use", "no front on a path: no snack");
@@ -1087,7 +1088,7 @@ test("a building is used only from its front; left unturned it faces a path besi
   assert.equal(snack.rot, 3);
   w.state.clock = minuteAt(12);   // the gates are open
   const before = w.state.books.today.shops;
-  w.state.guests.push({ id: 1000, x: ex + 0.5, y: 35.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], until: 9999, at: 0 });
+  w.state.guests.push({ id: 1000, x: ex + 0.5, y: 35.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 });
   w.advance(20);
   assert.ok(w.state.books.today.shops > before, "a guest bought a snack from the front");
 });
@@ -1490,4 +1491,72 @@ test("day animals sleep at night and night animals by day", () => {
   const share = k => lying[k][0] / lying[k][1];
   assert.ok(share("lystnight") > 0.7 && share("lystday") < 0.4, `Lystrosaurus: ${share("lystnight")} at night, ${share("lystday")} by day`);
   assert.ok(share("arthday") > 0.7 && share("arthnight") < 0.4, `Arthropleura: ${share("arthday")} by day, ${share("arthnight")} at night`);
+});
+
+test("an exhibit takes a name, keeps it through a save, and refuses an empty one", () => {
+  const { w, e } = buildPark();
+  assert.equal(w.rename(e.id, "  Sail   Back <Ridge>  "), "");
+  assert.equal(e.name, "Sail Back <Ridge>");
+  assert.equal(w.rename(e.id, "   "), "No name.");
+  assert.equal(w.rename(e.id, "x".repeat(99)), ""); assert.equal(e.name.length, 24);
+  w.rename(e.id, "Lizard Lawn"); w.changed();
+  assert.equal(deserialize(serialize(w.state)).exhibits.find(x => x.id === e.id).name, "Lizard Lawn");
+});
+
+test("nobody pays to see a park with no animals", () => {
+  const { w, e } = buildPark(), s = w.state;
+  w.setBiome(e.id, "desert");
+  w.advance(DAY_MIN * 2);
+  assert.equal(s.books.last.visitors + s.books.last.tickets + s.guests.length, 0);
+  w.spawn("lyst", e.id); w.hire("keeper"); w.advance(DAY_MIN);
+  assert.ok(s.books.last.visitors > 0, "one animal is something to see");
+});
+
+test("a badly worn fence is said once, and again only after it was mended", () => {
+  const { w, e } = buildPark(), s = w.state, said = () => s.bell.filter(n => /Damaged fence/.test(n.text));
+  const f = w.derived.ex.get(e.id).fences[0];
+  s.grid.cond[f] = 40; w.advance(120); assert.equal(said().length, 0, "worn is not damaged");
+  s.grid.cond[f] = 10; w.advance(180);
+  assert.deepEqual(said().map(n => n.text), [`Damaged fence in ${e.name}: no mechanic.`]);
+  const w2 = new World(deserialize(serialize(s))); w2.advance(120);
+  assert.equal(w2.state.bell.filter(n => /Damaged fence/.test(n.text)).length, 1, "not again after a reload");
+  w.hire("mechanic"); for (let k = 0; k < 30 && s.grid.cond[f] < 50; k++) w.advance(20);
+  assert.ok(s.grid.cond[f] > 50, "mended"); w.advance(60);
+  s.grid.cond[f] = 10; w.advance(1); w.checkFences();
+  assert.equal(said().length, 2); assert.equal(said()[0].text, `Damaged fence in ${e.name}.`);
+});
+
+test("guests remember what they saw, say what they went without, and the day's tally adds up", () => {
+  const { w, e } = buildPark(), s = w.state;
+  w.setBiome(e.id, "desert");
+  for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+  w.hire("keeper"); w.advance(DAY_MIN);   // through a night: yesterday is a whole day
+  const d = s.opinion.last, gone = d.happy + d.fine + d.upset;
+  assert.equal(gone, s.books.last.visitors, "everyone who left was counted");
+  assert.ok(d.loved.lyst > 0 && d.loved.lyst <= gone, "some came for Lystrosaurus");
+  assert.ok(d.grumbles.gift > 0 && !d.grumbles.bladder === !s.opinion.last.grumbles.bladder);
+  assert.ok(s.opinion.reviews.length > 0 && s.opinion.reviews.length <= 6);
+  for (const r of s.opinion.reviews) { const said = words(r); assert.ok(said && !/undefined|\{a\}/.test(said), said); }
+  s.clock = 360; w.advance(60);
+  const m = s.guests.find(x => x.saw.length); assert.ok(m, "someone has seen something");
+  assert.equal(m.saw[0].ex, e.id); assert.equal(m.saw[0].sp, "lyst");
+  assert.equal(m.saw[0].how, suits(m.id, "lyst") ? "heart" : "happy");
+  assert.equal(guestName(m.id), guestName(m.id)); assert.ok(tasteOf(m.id));
+  m.bladder = 100; m.path = []; m.plan = ""; m.t = 0; const before = s.opinion.today.grumbles.bladder || 0;
+  w.advance(1); assert.ok(m.miss.includes("bladder")); assert.equal(grumbleInfo("bladder").text, "No restroom.");
+  m.path = []; m.plan = ""; m.t = 0; w.advance(1); assert.equal(s.opinion.today.grumbles.bladder, before + 1, "counted once a guest");
+  const t = deserialize(serialize(s)); assert.deepEqual(t.opinion, s.opinion);
+  const old = JSON.parse(serialize(s)); delete old.opinion; for (const x of old.guests) { delete x.saw; delete x.miss; }
+  const w2 = new World(deserialize(JSON.stringify(old))); w2.advance(DAY_MIN); assert.ok(w2.state.opinion.last, "a park from before plays on");
+});
+
+test("a low score names what went wrong, a high one what they loved", () => {
+  const s = newPark(7).state, id = [...Array(60).keys()].find(i => tasteOf(i) === "hunters"), base = { id, fun: 40, hunger: 0, bladder: 0, tired: 0, miss: [], saw: [{ ex: 1, sp: "dime", how: "heart" }] };
+  assert.ok(suits(id, "dime") && suits(id, "trex") && !suits(id, "lyst"));
+  assert.ok(funOf(id, [{ sp: "dime", happy: 100 }]) > 7, "more fun from what they came for");
+  assert.equal(review(s, base).about, "loved"); assert.match(words(review(s, base)), /Dimetrodon/);
+  assert.equal(review(s, { ...base, saw: [{ ex: 2, sp: "coty", how: "heart" }, ...base.saw] }).sp, "dime", "their own kind of animal comes first");
+  assert.equal(review(s, { ...base, fun: 5, bladder: 100, miss: ["bladder far"] }).about, "bladder far");
+  assert.equal(grumbleInfo("bladder far").text, "Can't reach a restroom.");
+  assert.equal(visitStars(s, { ...base, panic: true }), 0.5); assert.equal(review(s, { ...base, panic: true }).about, "loose");
 });

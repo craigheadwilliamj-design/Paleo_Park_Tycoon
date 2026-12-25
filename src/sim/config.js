@@ -2,6 +2,7 @@
 
 export const SAVE_VERSION = 6;
 
+export const NAME_MAX = 24;                // letters in an exhibit's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
 export const DAY_MIN = 720;              // park minutes a day, midnight to midnight (day.js turns them into clock hours)
 export const HOURS = { open: [9, 21], day: [6, 20] };   // clock hours: when guests can be here, and when day animals are up
@@ -58,6 +59,11 @@ export const GUESTS = {
   watchMin: [6, 14],     // minutes spent at a viewing spot
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out
+  taste: [1.25, 0.85],   // fun from an animal that's their thing, and from any other
+  wow: 15,               // fun from one kind of animal that wins over anybody
+  sadUnder: 40,          // happiness under which guests feel sorry for an animal
+  poorValue: 0.6,        // fun against the ticket's cost under which the visit wasn't worth it
+  reviewEvery: 15,       // park minutes between the reviews the park keeps
   litterMax: 40,         // litter on the paths in a day that costs every leaving guest half a star
 };
 

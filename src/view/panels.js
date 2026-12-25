@@ -1,14 +1,16 @@
 // The boards on the right: a pen, an animal's own page, a building, the crew, the money, messages, the labs' doors and the park's
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
-import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
-import { ANIMAL, FOOD } from "../sim/config.js";
+import { BIOMES, BUILDINGS, SPECIES, TASTES } from "../sim/data.js";
+import { ANIMAL, FOOD, NAME_MAX } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf } from "../sim/animals.js";
-import { condition } from "../sim/exhibits.js";
+import { condition, worstFence } from "../sim/exhibits.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
+import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
+import { parkDraw } from "../sim/guests.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
-import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows } from "./icons.js";
+import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, guestPic, guestMug } from "./icons.js";
 import { jobOf, stuck } from "./overlay.js";
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -52,6 +54,7 @@ export function exhibitPanel(ui, e) {
   if (here.length && !t.feeders.length) wrong.push("No feeder.");
   if (!t.viewing.length) wrong.push("No viewing.");
   if (Math.max(0, ...here.map(a => SPECIES[a.sp].danger)) > t.security) wrong.push("Fence too weak.");
+  if (worstFence(s, w.derived, e.id) >= 0) wrong.push("Damaged fence.");
   for (const sp of new Set(here.map(a => a.sp))) {
     const n = here.filter(a => a.sp === sp).length, [lo, hi] = SPECIES[sp].group;
     if (n < lo) wrong.push(`Too few ${SPECIES[sp].name}.`); else if (n > hi) wrong.push(`Too many ${SPECIES[sp].name}.`);
@@ -73,7 +76,9 @@ export function exhibitPanel(ui, e) {
     body = (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(SPECIES[x.sp].name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(SPECIES[x.sp].name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
       + (a ? `<div class="in">${needsOf(SPECIES[a.sp]).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
   }
-  return title(e.name, `<button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`)
+  const head = ui.naming === e.id ? `<header class="naming"><input id="ex-name" maxlength="${NAME_MAX}" value="${esc(e.name)}" aria-label="Exhibit name" autocomplete="off" enterkeyhint="done"><button class="x g" data-name-ok aria-label="Save name">${ico("check", 24)}</button>${X}</header>`
+    : title(e.name, `<button class="x g" data-name="${e.id}" aria-label="Rename">${ico("pencil", 24)}</button><button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`);
+  return head
     + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : `<span class="none">Empty</span>`)
     + (flags ? `<div class="flags">${flags}</div>` : "") + body
     + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button></footer>`;
@@ -145,6 +150,44 @@ export function personPage(ui, m) {
     + `<footer>${ui.fireAsk === m.id ? `<button class="o" data-fire-yes="${m.id}">Let go</button><button data-fire-no>Keep</button>` : `<button data-goto="${m.id}">Go to</button><button class="t" data-fire-ask="${m.id}">Let go</button>`}</footer>`;
 }
 
+// What a guest is up to, in a few words.
+function upTo(s, m) {
+  const ex = s.exhibits.find(e => e.id === m.at), at = m.plan === "use" && Object.values(BUILDINGS).find(b => b.serves === m.use), going = m.path && m.path.length;
+  if (m.panic) return "Running";
+  if (m.plan === "leave") return "Heading home";
+  if (m.plan === "watch" && ex) return `${going ? "Off to" : "Watching"} ${ex.name}`;
+  return at ? `${going ? "Off to" : "At"} the ${at.name}` : "Looking around";
+}
+// A guest's own page: with the animal they liked best, what they'd say, what bugs them, what they've seen (a ? for what they haven't), and how it's going.
+export function guestPage(ui, m) {
+  const s = ui.world.state, best = favorite(m), stars = visitStars(s, m), ex = best && s.exhibits.find(e => e.id === best.ex);
+  const [stamp, bad] = m.panic ? ["Scared!", 1] : !m.saw.length ? ["Just arrived", 0] : { happy: ["Loving it", 0], fine: ["Not bad", 0], upset: ["Fed up", 1] }[moodOf(stars)];
+  const left = s.exhibits.filter(e => !m.saw.some(x => x.ex === e.id) && ui.world.derived.ex.get(e.id)?.viewing.length && animalsIn(s, e.id).length);
+  const cards = m.saw.map(x => `<button class="card" data-see="${x.ex}" aria-label="${esc(SPECIES[x.sp].name)}">${animalPic(x.sp, 80, 44)}${ico(x.how, 24, "mood")}</button>`).join("") + left.map(e => `<button class="card unseen" data-see="${e.id}" aria-label="Not seen yet: ${esc(e.name)}">?</button>`).join("");
+  const full = n => 1 - (n || 0) / 100;
+  return title(guestName(m.id))
+    + `<div class="portrait small guest">${scene(ex ? ex.biome : "none", `<div class="stand">${guestPic(m.id)}${best ? animalPic(best.sp, 190, 104, 3) : ""}</div>`)}<span class="stamp${bad ? " bad" : ""}">${stamp}</span></div>`
+    + `<div class="in say">"${esc(words(review(s, m)))}"</div>` + (m.miss.length ? `<div class="flags">${m.miss.map(k => flag(grumbleInfo(k).text)).join("")}</div>` : "")
+    + (cards ? `<div class="tiles">${cards}</div>` : "")
+    + `<div class="in">${m.saw.length ? `<div class="row"><span>Visit so far</span>${starRow(Math.round(stars), 24)}</div>` : ""}${need("Fun", "heart", m.fun / Math.max(10, s.ticket * 1.28))}${need("Food", "meat", full(m.hunger))}${need("Restroom", "toilet", full(m.bladder))}${need("Rest", "seat", full(m.tired))}</div>`
+    + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}</div>`
+    + `<footer class="one"><button data-goto="${m.id}">Go to</button></footer>`;
+}
+// What guests think: the rating, how those here and those gone home feel, the best loved animals, the grumbles and the latest reviews.
+export function guestsPanel(ui) {
+  const s = ui.world.state, o = s.opinion, last = ui.moneyDay === "last" && o.last, d = last || o.today, n = { happy: d.happy, fine: d.fine, upset: d.upset };
+  if (!last) for (const m of s.guests) if (m.saw.length) n[moodOf(visitStars(s, m))]++;
+  const top = (list, k) => Object.entries(list).sort((a, b) => b[1] - a[1]).slice(0, k);
+  const line = (pic, text, icon, k) => `<div class="line"><span class="p">${pic}</span><span class="t">${esc(text)}</span>${icon ? ico(icon, 24) : ""}<b>${k}</b></div>`;
+  const loved = top(d.loved, 4).map(([sp, k]) => line(animalPic(sp, 72, 36), SPECIES[sp].name, "heart", k)).join("");
+  const bugs = top(d.grumbles, 4).map(([key, k]) => { const g = grumbleInfo(key); return line(g.art ? `<img src="${g.art}" alt="">` : ico(g.icon, 36), g.text, "", k); }).join("");
+  return title("Guests") + `<div class="big">${starRow(Math.round(s.rating), 36)}<span>${s.rating.toFixed(1)}</span></div>
+    <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${o.last ? "" : " disabled"}>Yesterday</button></div>
+    <div class="moods">${[["happy", "happy", "Happy"], ["meh", "fine", "So-so"], ["sad", "upset", "Upset"]].map(([i, k, l]) => `<div role="img" aria-label="${l}: ${n[k]}">${ico(i, 36)}${n[k]}</div>`).join("")}</div>`
+    + (loved ? `<div class="in"><h3>Loved</h3>${loved}</div>` : "") + (bugs ? `<div class="in"><h3>Grumbles</h3>${bugs}</div>` : "")
+    + (o.reviews.slice(0, 4).map(r => `<div class="in rev"><span class="mug">${guestMug(r.id)}</span><span class="bio"><span class="row"><b>${esc(guestName(r.id))}</b>${starRow(Math.round(r.stars))}</span>"${esc(words(r))}"</span></div>`).join("") || `<div class="in none">Nobody has been yet</div>`);
+}
+
 export function moneyPanel(ui) {
   const s = ui.world.state, last = ui.moneyDay === "last" && s.books.last, b = last || s.books.today;
   const lines = [["ticket", "Tickets", b.tickets, 1], ["meat", "Stands", b.shops, 1], ["crate", "Sold", b.sold],
@@ -154,7 +197,7 @@ export function moneyPanel(ui) {
     return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
   };
   const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");
-  return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>
+  return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>${parkDraw(s, ui.world.derived) ? "" : `<div class="flags">${flag("Nothing to see.")}</div>`}
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
     <div class="in">${a}<hr>${c}</div><div class="profit${got < spent ? " loss" : ""}"><span>${got < spent ? "Loss" : "Profit"}</span><b>${ico("coin", 36)}${fmtMoney(Math.abs(got - spent))}</b></div>`;
 }

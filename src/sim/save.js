@@ -3,6 +3,7 @@
 import { SAVE_VERSION } from "./config.js";
 import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
+import { newOpinion } from "./opinions.js";
 import { newHr, newPerson } from "./people.js";
 import { crateBeside } from "./animals.js";
 import { FENCES, FENCE_IDS, BUILDINGS } from "./data.js";
@@ -43,7 +44,9 @@ export function migrate(s) {
   s.bell = s.bell || [];
   s.openPens = s.openPens || [];
   s.litter = s.litter || 0;
+  for (const e of [...(s.exhibits || []), ...s.openPens]) e.frail = !!e.frail;   // its damaged fence has been mentioned
   s.sandbox = !!s.sandbox;
+  s.opinion = s.opinion || newOpinion();
   for (const b of [s.books.today, s.books.last]) if (b) { b.sold = b.sold || 0; b.science = b.science || 0; }
   if (!s.science) {   // saves from before the labs keep the fences they already built
     s.science = newScience();
@@ -56,6 +59,7 @@ export function migrate(s) {
     if (gst.gift === undefined) gst.gift = false;
     if (gst.tired === undefined) gst.tired = 0;
     if (gst.litter === undefined) gst.litter = 0;
+    gst.saw = gst.saw || []; gst.miss = gst.miss || [];
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
   s.hr = s.hr || newHr(s.seed);

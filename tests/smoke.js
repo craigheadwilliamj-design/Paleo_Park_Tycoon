@@ -374,6 +374,39 @@ if (ground.wet < 8 || !ground.before || ground.after || !ground.moving || !groun
 
 const shot = process.argv.indexOf("--shot");
 if (shot > 0) await page.screenshot({ path: process.argv[shot + 1] });
+// Naming an exhibit by typing, and the mark over a damaged fence.
+await page.evaluate(() => { const { ui, world: w } = window.__ppt; ui.closePanel(); ui.selectedEx = w.state.exhibits[0].id; ui.refresh(); });
+const nameOf = () => page.evaluate(() => window.__ppt.world.state.exhibits[0].name);
+const names = [];
+for (const [text, how] of [["Dawn <b>Ridge", "Enter"], ["Not this", "Escape"], ["Sail Bay", "ok"], ["Fern Gully", "away"]]) {
+  await page.click("#side [data-name]"); await page.keyboard.type(text); await page.waitForTimeout(400);   // it outlives the board's own refreshes
+  if (how === "ok") await page.click("#side [data-name-ok]"); else if (how === "away") await page.click("#side .scene"); else await page.keyboard.press(how);
+  await page.waitForTimeout(350); names.push(await nameOf(), await page.evaluate(() => document.querySelector("#side h2")?.textContent));
+}
+if (names.join("|") !== "Dawn <b>Ridge|Dawn <b>Ridge|Dawn <b>Ridge|Dawn <b>Ridge|Sail Bay|Sail Bay|Fern Gully|Fern Gully") fails.push("naming an exhibit: " + names.join("|"));
+const mark = await page.evaluate(() => {
+  const { ui, world: w } = window.__ppt, e = w.state.exhibits[0], f = w.derived.ex.get(e.id).fences[3], count = () => document.querySelectorAll("#bubbles .bad").length, was = w.state.grid.cond[f];
+  const before = count(); w.state.grid.cond[f] = 5; ui.refresh(); const during = count(), flagged = /Damaged fence/.test(document.getElementById("side").textContent);
+  w.state.grid.cond[f] = was; ui.refresh(); return [before, during, flagged, count()];
+});
+if (mark.join() !== "0,1,true,0") fails.push("damaged fence mark: " + mark);
+
+// Tap a guest for their page, tap the stars for what guests think, and thoughts over the crowd.
+const crowd = await page.evaluate(() => {
+  const { ui, world: w, cam } = window.__ppt, s = w.state, side = document.getElementById("side"), out = {}, speed = ui.speed; ui.speed = 0; ui.closePanel(); ui.setTool("select");
+  w.advance((420 - s.clock + 720) % 720); const m = s.guests.find(x => x.saw.length), c = ui.canvas, r = c.getBoundingClientRect(), k = cam.zoom / (window.devicePixelRatio || 1);
+  if (!m) return { none: true };
+  const was = [m.x, m.y]; [m.x, m.y] = [6.5, 6.5]; cam.x = -40; cam.y = -80;   // alone in the corner
+  const at = { clientX: r.left + (m.x * 16 - cam.x) * k, clientY: r.top + (m.y * 16 - 14 - cam.y) * k, pointerId: 1, bubbles: true };
+  c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at));
+  out.page = ui.guest === m.id && /Visit so far/.test(side.textContent) && side.querySelectorAll("[data-see]").length > 0; out.text = side.textContent.slice(0, 80);
+  side.querySelector("[data-see]").click(); out.sees = ui.selectedEx === m.saw[0].ex; [m.x, m.y] = was;
+  document.getElementById("h-stars").closest("button").click(); out.board = /Loved/.test(side.textContent) && /Yesterday/.test(side.textContent);
+  ui.closePanel(); ui.openGuest(m.id); s.guests = s.guests.filter(x => x !== m); ui.refresh(); out.goneHome = side.innerHTML === "";
+  const x = s.guests[0]; cam.x = x.x * 16 - 300; cam.y = x.y * 16 - 200; ui.refresh(); out.bubbles = document.querySelectorAll("#bubbles .sm").length; ui.speed = speed; return out;
+});
+if (!crowd.page || !crowd.sees || !crowd.board || !crowd.goneHome || !crowd.bubbles) fails.push("guests: " + JSON.stringify(crowd));
+
 // Day and night: the same view is darker at night, the lamps are found, and the bar shows the moon.
 const sky = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, { draw } = await import("./src/view/renderer.js"), { lampsOf } = await import("./src/view/light.js"), c = document.getElementById("view"), ctx = c.getContext("2d");

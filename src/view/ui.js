@@ -11,12 +11,12 @@ import { bodyBox, personBox } from "./renderer.js";
 import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
-import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
+import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
 import { Overlay } from "./overlay.js";
 import { esc, fmtMoney, ico } from "./icons.js";
 export { esc };
 
-const BOARDS = { staff: staffPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
+const BOARDS = { staff: staffPanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || b.stock); };
 const $ = id => document.getElementById(id);
 const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((t % 1) * 6 + 1e-6) * 10; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -36,7 +36,7 @@ export class UI {
   get small() { return window.innerWidth <= 760; }
   // How much of the map's right side the open board covers (on a phone it comes up from the bottom instead).
   sideWidth() { return this.small || !this.lastPanel ? 0 : $("side").offsetWidth + 16; }
-  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person }; }
+  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
@@ -211,10 +211,11 @@ export class UI {
     return [(ev.clientX - r.left) * k + this.cam.x, (ev.clientY - r.top) * k + this.cam.y];
   }
   // The member of staff under the pointer. They're small beside most animals, so they win a tap that lands on both.
-  staffAt(ev) {
+  staffAt(ev, list = this.world.state.staff) {
     const [x, y] = this.mapAt(ev), pad = ev.pointerType === "touch" ? 6 : 3;
-    return this.world.state.staff.filter(m => { const [l, t, r, b] = personBox(m); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
+    return list.filter(m => { const [l, t, r, b] = personBox(m); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
   }
+  guestAt(ev) { return this.staffAt(ev, this.world.state.guests); }
   tileAt(ev) {
     const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     const px = (ev.clientX - r.left) * dpr, py = (ev.clientY - r.top) * dpr;
@@ -240,7 +241,7 @@ export class UI {
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
       if (kind === "move") { this.grab(t); return; }
       if (["drop", "click", "place", "decor", "buy"].includes(kind)) {
-        const who = kind === "click" && this.staffAt(e), a = !who && this.animalAt(e), tap = () => kind === "drop" ? this.drop(t) : who ? this.openPerson(who.id) : this.click(t, kind, a);
+        const who = kind === "click" && this.staffAt(e), near = !who && this.animalAt(e), g0 = kind === "click" && !who && this.guestAt(e), gst = g0 && !(near && near.y > g0.y) && g0, a = !gst && near, tap = () => kind === "drop" ? this.drop(t) : who ? this.openPerson(who.id) : gst ? this.openGuest(gst.id) : this.click(t, kind, a);
         this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true };
         if (e.pointerType === "touch") this.pan.tap = tap; else tap();   // a finger may be about to pan or pinch: its tap waits until it lifts
         return;
@@ -344,7 +345,7 @@ export class UI {
   // The bar is built once; refresh() only updates its numbers, so buttons never get replaced mid-click.
   buildHud() {
     const sq = (board, icon, label) => `<button class="sq" data-board="${board}" aria-label="${label}" title="${label}">${ico(icon, 36)}</button>`;
-    $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><div class="plate">${ico("star", 36)}<b id="h-stars"></b></div><div class="plate">${ico("guest", 36)}<b id="h-guests"></b></div></div>
+    $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><button class="plate" data-board="guests" title="Guests">${ico("star", 36)}<b id="h-stars"></b></button><button class="plate" data-board="guests" title="Guests">${ico("guest", 36)}<b id="h-guests"></b></button></div>
       <div class="plate mid"><span id="h-sky"></span><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${[0, 1, 2, 4].map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
       <div class="right">${sq("labs", "flask", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
     $("hud").onclick = e => {
@@ -370,6 +371,7 @@ export class UI {
     this.dropGone();
     if (this.selected && !s.animals.includes(this.selected)) { this.selected = null; this.info = false; }
     if (this.person && !s.staff.some(m => m.id === this.person)) this.person = 0;
+    if (this.guest && !s.guests.some(m => m.id === this.guest)) this.guest = 0;   // gone home
     this.panel();
     this.overlay.refresh();
   }
@@ -387,7 +389,8 @@ export class UI {
     if (this.menu.cat === "staff") this.menu.open(null);
     this.refresh();
   }
-  clearPick() { this.sellAsk = this.fireAsk = this.person = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
+  openGuest(id) { this.openPerson(0); this.guest = id; this.lastPanel = null; this.refresh(); }
+  clearPick() { this.guest = this.naming = this.sellAsk = this.fireAsk = this.person = this.selectedEx = this.selectedBld = this.buyInto = 0; this.selected = null; this.info = this.newArmed = false; this.board = this.exView = this.crewAsk = ""; }
   // Close whatever is open (its X, Esc, or a tap on empty ground).
   closePanel() {
     this.clearPick(); this.lastPanel = null;
@@ -400,12 +403,13 @@ export class UI {
   panel() {
     const w = this.world, s = w.state, side = $("side");
     if (!this.labBound) { labBind(this, side); this.bindPanel(side); this.labBound = true; }
+    if (this.naming && this.naming === this.selectedEx && document.activeElement === $("ex-name")) return;   // a name is being typed
     if (this.holdPanel || this.pressing) { labLive(this, side); return; }   // the slider is being dragged, or a button pressed
     const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), bld = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
-    const who = this.person && s.staff.find(m => m.id === this.person);
+    const who = this.person && s.staff.find(m => m.id === this.person), gst = this.guest && s.guests.find(m => m.id === this.guest);
     const isLab = !!(bld && BUILDINGS[bld.type].lab), full = !this.board && isLab;
     const html = this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
-      : who ? personPage(this, who) : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
+      : who ? personPage(this, who) : gst ? guestPage(this, gst) : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
     side.className = full ? "full" : this.board; $("stage").classList.toggle("sided", !!html); $("stage").classList.toggle("lab", full);
     if (html !== this.lastPanel) { this.fill(side, html); }
     if (full) labLive(this, side);
@@ -420,16 +424,24 @@ export class UI {
 
   // A button on a board, or on the ring around an animal.
   bindPanel(side) {
+    const done = keep => { const id = this.naming, box = $("ex-name"); if (!id || !box) return; this.naming = 0; const why = keep && this.world.rename(id, box.value); if (why) this.say(why); this.redraw(); };
+    side.addEventListener("keydown", ev => { if (ev.target.id === "ex-name" && !ev.isComposing && ["Enter", "Escape"].includes(ev.key)) { ev.stopPropagation(); done(ev.key === "Enter"); } });
+    side.addEventListener("focusout", ev => { if (ev.target.id === "ex-name") done(true); });
+    side.addEventListener("pointerdown", ev => { if (ev.target.closest("[data-name-ok]")) ev.preventDefault(); });
+    side.addEventListener("mousedown", ev => { if (ev.target.closest("[data-name-ok]")) ev.preventDefault(); });   // keep the box focused until the click saves it
     side.onclick = ev => {
       const b = ev.target.closest("button"); if (!b || b.disabled) return;
       const w = this.world, d = b.dataset;
       if (d.close !== undefined) { if (this.info && !this.board) this.info = false; else { this.closePanel(); return; } }
       else if (d.pickAnimal) { const a = w.state.animals.find(a => a.id === Number(d.pickAnimal)); this.selected = a || null; this.sellAsk = 0; this.exView = ""; if (a) this.hooks.show(a.x * TILE, a.y * TILE); }
+      else if (d.name) { this.naming = Number(d.name); this.lastPanel = null; this.pressing = false; this.refresh(); const box = $("ex-name"); if (box) { box.focus(); box.select(); } return; }
+      else if (d.nameOk !== undefined) { done(true); return; }
       else if (d.view) this.exView = d.now === d.view ? "" : d.view;
       else if (d.biome) { this.say(w.setBiome(Number(d.ex), d.biome)); this.exView = ""; }
       else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }
       else if (d.person) { this.openPerson(Number(d.person)); return; }
-      else if (d.goto) { const m = w.state.staff.find(m => m.id === Number(d.goto)); if (m) this.hooks.center(m.x * TILE, m.y * TILE); }
+      else if (d.goto) { const m = [...w.state.staff, ...w.state.guests].find(m => m.id === Number(d.goto)); if (m) this.hooks.center(m.x * TILE, m.y * TILE); }
+      else if (d.see) { const e = w.state.exhibits.find(e => e.id === Number(d.see)), t = e && w.derived.ex.get(e.id); if (t) { this.clearPick(); this.selectedEx = e.id; const i = t.tiles[t.tiles.length >> 1], W = w.state.grid.w; this.hooks.show(i % W * TILE, Math.floor(i / W) * TILE); } }
       else if (d.fireAsk) this.fireAsk = Number(d.fireAsk);
       else if (d.fireYes) { w.fire(Number(d.fireYes)); this.openBoard("staff"); return; }
       else if (d.fireNo !== undefined) this.fireAsk = 0;
