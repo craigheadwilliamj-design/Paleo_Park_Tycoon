@@ -1,4 +1,4 @@
-"""Plants from PixelLab's generate-with-style-v2, with our own animals and food shed as the style reference, then cleaned of
+"""Plants and rocks from PixelLab's generate-with-style-v2, with our own animals and food shed as the style reference, then cleaned of
 stray pixels. Writes <plant>-<seed>-<n>.png into the out folder; the ones the user picked are in art/plants/, padded so the trunk is centred.
 Needs the cloud environment's PixelLab access (AGENTS.md). Run from the repo root:
 
@@ -41,6 +41,15 @@ P={"horsetail":(64,"A bushy clump of giant prehistoric horsetails growing from o
 "reeds":(64,"A dense stand of common reeds, Phragmites: many tall slender upright green stems with long narrow blades bending to one side, topped with feathery, drooping, silky purple-brown and tan plumes at different heights. No cattail heads, no pot, no water, no soil."),
 "cattails":(64,"A clump of cattails, bulrushes: several tall straight stalks at different heights, each topped with a plump velvety brown sausage-shaped seed head with a thin spike above it, among long upright flat green sword-like leaves. No pot, no water, no soil."),
 "lilypads":(64,"A group of water lily pads lying flat, seen from above at a slight tilt: five or six round, glossy green pads of different sizes, each with a V-shaped notch and a lighter rim, a little overlapping, with one big open pink and white water lily flower with a yellow center and one closed bud. Low and wide. No water, no stems showing.")}
+CR=" Bold, instantly readable silhouette, bulging three-dimensional masses with broad flat lit faces and deep shadowed cracks, seen slightly from above, wide and firmly planted, with a flat base. One rock formation, whole, centered. No grass, no water."
+ROCKS={"boulder":(96,"A big weathered granite boulder, cool light grey with darker speckles, broad and rounded with a few chunky flat facets and one deep crack, with two smaller boulders leaning against it."),
+"mossyrock":(96,"A pile of three or four big dark grey boulders of different sizes stacked together, thick bright green moss draped over their tops, and a couple of tiny ferns growing in the gaps."),
+"ledge":(128,"A low, wide desert sandstone outcrop: stepped, stacked horizontal layers in bands of red, orange and cream, overhanging ledges, crumbling square corners, and a few fallen blocks at its foot. Much wider than tall."),
+"arch":(128,"A natural desert sandstone arch: one thick, chunky span of banded red-orange rock with a big open hole through the middle that you can see through, standing on two broad uneven feet."),
+"basalt":(96,"A cluster of dark blue-grey basalt columns like the Giant's Causeway: many tightly packed six-sided stone prisms with flat hexagonal tops at stepped heights, like a staircase, low at the front and sides and higher at the back. Wider than tall."),
+"basking":(96,"A basking rock: one very wide, low, smooth, flat-topped slab of warm tan stone, big enough for a reptile to lie on, resting on two smaller stones, with a sunlit top and a dark gap beneath. Much wider than tall."),
+"snowrock":(96,"A group of big angular blue-grey boulders in the arctic, with thick rounded caps of white snow on top and a few pale blue icicles hanging from the edges."),
+"fossilrock":(64,"A broken slab of pale tan and grey rock, split open to show one large spiral ammonite fossil in relief on its flat front face, with a few smaller chips of rock at its foot.")}
 N8=[(i,j) for i in(-1,0,1) for j in(-1,0,1) if i or j]
 def clean(a):
     a=a.convert("RGBA"); W,H=a.size; p=a.load(); n=Counter(); px={}
@@ -72,7 +81,7 @@ def clean(a):
     for q,c in px.items(): d[q]=c+(255,)
     return o.crop(o.getbbox()),dict(n)
 def main(name,seed,out):
-    size,d=P[name]; j=req("POST","/generate-with-style-v2",{"style_images":[style(p,size) for p in REF],"description":d+C,"style_description":SD,"seed":seed,"no_background":True})["background_job_id"]
+    size,d=(P.get(name) or ROCKS[name]); j=req("POST","/generate-with-style-v2",{"style_images":[style(p,size) for p in REF],"description":d+(CR if name in ROCKS else C),"style_description":SD,"seed":seed,"no_background":True})["background_job_id"]
     for _ in range(90):
         time.sleep(6); r=req("GET",f"/background-jobs/{j}")
         if r["status"] not in("processing","pending","queued"): break

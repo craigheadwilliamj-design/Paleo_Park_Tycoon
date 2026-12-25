@@ -29,7 +29,8 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Placeable clutter: merged; not in the preview yet.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
 - **14 more plants: merged; not in the preview yet** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
 - **Reeds, cattails and lily pads: merged; not in the preview yet.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
-- PixelLab: about 10 generations a request; 1,300 of 5,458 left on 2026-12-25.
+- PixelLab: about 10 generations a request; 1,220 of 5,458 left on 2026-12-25.
+- **Big rocks: 8 kinds of candidates drawn, waiting for the user's picks.** In `art/rocks/candidates/` as `<rock>-11-<n>.png` (the sheet counts from 1), prompts in `ROCKS`, `tools/sprites/plants.py`. Not in the game yet; delete the folder once picked.
 - Still open from that list, not picked yet:
   - The clock runs 4 AM to 4 PM, then jumps to 4 AM; guests arrive evenly at every hour.
   - Keepers, mechanics and guards can't be let go and exhibits can't be renamed: `World.fire` and `World.rename` have no button. The daily books (`books.last`) aren't shown either.
