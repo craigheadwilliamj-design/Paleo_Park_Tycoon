@@ -10,14 +10,16 @@ import { walk, tileOf, placeAt } from "./movers.js";
 import { habitatScore, fitProblem, roomShare } from "./habitat.js";
 import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick } from "./rng.js";
+import { newSelf, quirk, quirkSum, called } from "./quirks.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
 // The needs this species has: swimmers never get thirsty.
 export const needsOf = s => NEEDS.filter(k => k !== "thirst" || s.moves !== "swim");
 
 export function newAnimal(state, sp, exId) {
-  return { id: state.nextId++, sp, ex: exId, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], act: "idle", t: 0,
+  const a = { id: state.nextId++, sp, ex: exId, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], act: "idle", t: 0,
            need: { hunger: 20, thirst: 20, enrich: 20 }, stress: 0, health: 100, happy: 70, escaped: false };
+  return Object.assign(a, newSelf(state, a));
 }
 
 // The animals living in an exhibit: a crate sitting in it doesn't count.
@@ -213,20 +215,20 @@ function drinkSpots(state, derived, a) {
 // or "wait" if it stands by for a turn; finish: what doing it changes, once its time runs out at the spot. ctx: { state, derived, bus, s, t, ex }.
 const ACTIONS = {
   test: {   // push on the pen's weakest fence tile; only when the fence is under its danger, likelier when bored
-    score: (a, c) => (c.t && c.t.security < c.s.danger ? 60 + Math.max(a.need.enrich, ANIMAL.bored) * 0.5 : 0),
+    score: (a, c) => (c.t && c.t.security < c.s.danger ? 60 + Math.max(a.need.enrich, ANIMAL.bored) * 0.5 * quirk(a, "fence") : 0),
     start(a, c) {
       const t = c.t; if (!headTo(c.state, c.derived, a, [t.weakest], { squeeze: true })) return false;
       a.t = 60;
-      if (!c.state.testing[t.weakest]) c.bus.emit("notify", { text: `${c.s.name} is testing the fence.`, ex: a.ex });
+      if (!c.state.testing[t.weakest]) c.bus.emit("notify", { text: `${called(a)} is testing the fence.`, ex: a.ex });
       return true;
     },
     finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 10); },
   },
   eat: {
-    score: (a, c) => (c.ex && (c.ex.food[c.s.foodType] || 0) > 0 && !hadTurn(c.state, a, "eat", "hunger") ? a.need.hunger : 0),
+    score: (a, c) => (c.ex && (c.ex.food[c.s.foodType] || 0) > 0 && !hadTurn(c.state, a, "eat", "hunger") ? a.need.hunger * quirk(a, "eat") : 0),
     start(a, c) {
       const at = tilesOf(c.state, c.t ? c.t.feeders : []), go = squeeze => headTo(c.state, c.derived, a, at, { squeeze });
-      let went = go(desperate(a.need.hunger));
+      let went = go(desperate(a.need.hunger * quirk(a, "squeeze")));
       if (went === "taken") { if (standBy(c.state, c.derived, a, "eat", at)) return "wait"; went = go(true); }
       if (went) a.t = 10;
       return went;
@@ -254,18 +256,18 @@ const ACTIONS = {
     finish(a) { a.need.thirst = 0; },
   },
   maul: {   // a big bored animal attacks a fence tile: wear only, so a kept-up fence still holds
-    score: (a, c) => (c.t && c.t.fences.length && c.s.size >= ANIMAL.big && a.need.enrich >= ANIMAL.maulFrom ? a.need.enrich * 0.9 : 0),
+    score: (a, c) => (c.t && c.t.fences.length && c.s.size >= ANIMAL.big && a.need.enrich * quirk(a, "fence") >= ANIMAL.maulFrom ? a.need.enrich * 0.9 : 0),
     start(a, c) {
       if (headTo(c.state, c.derived, a, [pick(c.state, c.t.fences)], { beside: false }) !== true && !headTo(c.state, c.derived, a, c.t.fences, { beside: false, squeeze: true })) return false;
       const f = a.look;
       a.fence = f; a.t = 45;
-      if (a.noted !== c.state.day) { a.noted = c.state.day; c.bus.emit("notify", { text: `${c.s.name} is attacking the fence.`, ex: a.ex }); }
+      if (a.noted !== c.state.day) { a.noted = c.state.day; c.bus.emit("notify", { text: `${called(a)} is attacking the fence.`, ex: a.ex }); }
       return true;
     },
     finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 30); delete a.fence; },
   },
   rest: {   // lie down for a while: not a need, just more likely in its off hours, on each animal's own rolls so the park never naps at once
-    score: (a, c) => (c.s.rests === false ? 0 : (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + rand(c.state) * 20),
+    score: (a, c) => (c.s.rests === false ? 0 : (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + quirkSum(a, "lie") + rand(c.state) * 20),
     start(a, c) {   // where it is, or the nearest spot that's free and out of the way
       const spots = idleSpots(c.state, c.derived, a);
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
@@ -274,7 +276,7 @@ const ACTIONS = {
     finish() {},
   },
   hover: {   // a fish never lies down: now and then it stops and hangs in the water a while, day and night alike
-    score: (a, c) => (c.s.rests === false ? ANIMAL.hover.want + rand(c.state) * 20 : 0),
+    score: (a, c) => (c.s.rests === false ? ANIMAL.hover.want + quirkSum(a, "lie") + rand(c.state) * 20 : 0),
     start(a, c) {
       const spots = idleSpots(c.state, c.derived, a);
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
@@ -283,7 +285,7 @@ const ACTIONS = {
     finish() {},
   },
   play: {   // an enrichment prop in the pen
-    score: (a, c) => (c.t && c.t.props.length ? a.need.enrich : 0),
+    score: (a, c) => (c.t && c.t.props.length ? a.need.enrich * quirk(a, "play") : 0),
     start(a, c) { if (headTo(c.state, c.derived, a, tilesOf(c.state, c.t.props), { squeeze: desperate(a.need.enrich) }) !== true) return false; a.t = 15; return true; },   // all taken: it does something else
     finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 70); },
   },
@@ -336,7 +338,7 @@ export function animalTick(state, derived, bus, dt) {
       const rate = (100 / (ANIMAL.fullDays[k] * DAY_MIN)) * ((s.drain && s.drain[k]) || 1);
       a.need[k] = Math.min(100, a.need[k] + rate * dt);
     }
-    if (!walk(g, a, SPEED.animal * (s.speed || 1), dt)) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
+    if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt)) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
     if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for
     if (a.act === "test") testFence(state, derived, bus, a, dt);
     if (a.act === "maul" && a.fence !== undefined) g.cond[a.fence] = Math.max(0, g.cond[a.fence] - (WEAR.mauledPerHour * dt) / 60);
@@ -380,7 +382,9 @@ export function updateWellbeing(state, derived, bus) {
     const wt = k => S.weights[k] ?? 1, needPart = keys.reduce((n, k) => n + wt(k) * Math.max(0, (a.need[k] - 70) / 30), 0) / keys.reduce((n, k) => n + wt(k), 0);
     // Short of its minimum room: 1 at half of it, and past that how many times over full the pen is.
     const share = t ? roomShare(state, a.sp, t, here) : 1, cramped = share < 1 ? Math.min(H.crampedMax, Math.max(2 * (1 - share), 1 / share - 1)) : 0;
-    const target = 100 * Math.min(1, S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
+    const calls = 100 * Math.min(1, S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
+    // Its nerves raise or lower that, but being skittish never by itself makes it ill.
+    const target = Math.min(calls * quirk(a, "stress"), Math.max(calls, H.stressFrom - 1));
     a.stress += (target - a.stress) * S.ease;
     // Hunger and thirst past starveFrom cost health, faster the closer they get to 100.
     const starving = ["hunger", "thirst"].filter(k => keys.includes(k))
@@ -392,7 +396,7 @@ export function updateWellbeing(state, derived, bus) {
     if (starving || sick || cramped || a.stress >= H.stressFrom) a.health -= starving * H.starve + sick * H.boredSick + cramped * frail * H.cramped + (a.stress >= H.stressFrom ? H.stressed : 0);
     else if (a.stress < H.stressFrom / 2) a.health += H.heal;
     a.health = Math.max(0, Math.min(100, a.health));
-    if (a.health < H.weak && !a.weak) { a.weak = true; bus.emit("notify", { text: `${s.name} is sickly.`, urgent: true }); }
+    if (a.health < H.weak && !a.weak) { a.weak = true; bus.emit("notify", { text: `${called(a)} is sickly.`, urgent: true }); }
     else if (a.health >= H.weak + 10) a.weak = false;
     warn(state, bus, a, "bored", a.need.enrich >= ANIMAL.boredAt, a.need.enrich < ANIMAL.bored);
     warn(state, bus, a, "cramped", share < 1, share >= 1);
@@ -415,11 +419,11 @@ export function settleAnimals(state, derived, bus) {
       if (here && state.exhibits.some(e => e.id === here)) { a.ex = here; continue; }
       if (SPECIES[a.sp].moves === "swim") {
         a.path = []; a.act = "idle"; a.t = 0;
-        if (!(state.openPens || []).some(e => e.id === a.ex)) { crateUp(state, derived, a); bus.emit("notify", { text: `${SPECIES[a.sp].name} is in a crate.` }); }
+        if (!(state.openPens || []).some(e => e.id === a.ex)) { crateUp(state, derived, a); bus.emit("notify", { text: `${called(a)} is in a crate.` }); }
         continue;
       }
       a.home = a.ex; a.escaped = true; a.ex = 0; a.path = []; a.act = "idle"; a.t = 0;
-      bus.emit("notify", { text: `${SPECIES[a.sp].name} has escaped!`, urgent: true });
+      bus.emit("notify", { text: `${called(a)} has escaped!`, urgent: true });
     }
   }
 }

@@ -15,6 +15,7 @@ import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsI
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
+import { called } from "./quirks.js";
 import { Bus } from "./events.js";
 import { afford, charge } from "./money.js";
 
@@ -24,7 +25,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed),
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {},
   };
 }
 
@@ -293,9 +294,10 @@ export class World {
     if (!this.spend(cost, "build")) return "Not enough money.";
     e.biome = biome; this.changed(); return "";
   }
-  rename(exId, name) {
-    const e = this.state.exhibits.find(e => e.id === exId), n = String(name).replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
-    if (!e) return "No exhibit there.";
+  // An exhibit or an animal: ids are never shared.
+  rename(id, name) {
+    const e = [...this.state.exhibits, ...this.state.animals].find(e => e.id === id), n = String(name).replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
+    if (!e) return "Nothing there.";
     if (!n) return "No name.";
     e.name = n; return "";
   }
@@ -385,7 +387,7 @@ export class World {
     const a = this.state.animals.find(a => a.id === id);
     if (!a) return;
     crateUp(this.state, this.derived, a);
-    this.note(`${SPECIES[a.sp].name} is in a crate.`);
+    this.note(`${called(a)} is in a crate.`);
   }
   // An animal whose health ran out: gone, with any job about it.
   died(id) {
@@ -394,7 +396,7 @@ export class World {
     s.animals = s.animals.filter(b => b !== a);
     s.jobs = s.jobs.filter(j => j.animal !== id);
     s.books.today.deaths = (s.books.today.deaths || 0) + 1;
-    this.note(`${SPECIES[a.sp].name} has died.`, true);
+    this.note(`${called(a)} has died.`, true);
   }
 
   // ---- crates, moving and selling animals ----
@@ -473,7 +475,7 @@ export class World {
     for (const j of s.jobs.filter(j => j.animal === id)) this.dropJob(j);
     s.animals = s.animals.filter(b => b !== a);
     s.money += got; s.books.today.sold += got;
-    this.note(`Sold a ${SPECIES[a.sp].name} for $${got.toLocaleString("en-US")}.`);
+    this.note(`Sold ${called(a)} for $${got.toLocaleString("en-US")}.`);
     return "";
   }
   // who: an applicant's id, or a role for the first one waiting for that job.

@@ -7,6 +7,7 @@ import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
 import { rand, range, pick } from "./rng.js";
 import { stars, trait, total, walkSpeed, workTime, carries, wageOf, replaceApplicant } from "./people.js";
+import { called } from "./quirks.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
 
@@ -284,7 +285,7 @@ function haul(state, derived, bus, s, job) {
     : job.ex ? uncrateProblem(state, derived, target)
     : !walkable(g, job.tile, "staff") || isFence(g, job.tile) ? "Can't put it there." : "";
   setDown(state, derived, s, why ? -1 : job.tile);
-  if (why) { s.job = 0; dropJob(state, job); bus.emit("notify", { text: `${SPECIES[a.sp].name} is in a crate. ${why}` }); return; }
+  if (why) { s.job = 0; dropJob(state, job); bus.emit("notify", { text: `${called(a)} is in a crate. ${why}` }); return; }
   finish(state, bus, s, job);
   if (!job.ex) return;
   letOut(state, derived, a);

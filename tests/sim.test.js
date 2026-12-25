@@ -11,7 +11,7 @@ import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
-import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES } from "../src/sim/data.js";
+import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
@@ -503,7 +503,7 @@ test("animals stop on free spots, never on each other, a mixed pen too", () => {
 
 test("at a full feeder the others wait close by for a turn, and everyone gets one", () => {
   const { w, e } = pen("lyst", 8, 6, { feeder: [21, 21] });   // in a corner: few spots
-  for (let k = 0; k < 6; k++) w.spawn("lyst", e.id).need.hunger = 60 + k;
+  for (let k = 0; k < 6; k++) { const a = w.spawn("lyst", e.id); a.need.hunger = 60 + k; a.traits = []; }   // a greedy one would shove in
   const ate = new Set(); let waited = 0;
   for (let k = 0; k < 600; k++) {
     for (const a of w.state.animals) a.need.thirst = a.need.enrich = 0;
@@ -636,8 +636,8 @@ test("a neglected animal gets stressed, sickly, and dies; a cared-for one stays 
   assert.ok(a.stress > 30, "hunger piles up into stress");
   assert.ok(a.health < 100, "starving costs health");
   for (let d = 0; d < 10 && w.state.animals.length; d++) w.advance(DAY_MIN);
-  assert.ok(w.state.bell.some(n => /Lystrosaurus is sickly/.test(n.text)), "the bell warns first");
-  assert.ok(w.state.bell.some(n => /Lystrosaurus has died/.test(n.text)));
+  assert.ok(w.state.bell.some(n => /Lystrosaurus 1 is sickly/.test(n.text)), "the bell warns first");
+  assert.ok(w.state.bell.some(n => /Lystrosaurus 1 has died/.test(n.text)));
   assert.equal(w.state.animals.length, 0);
 
   const park = buildPark();
@@ -682,7 +682,7 @@ test("boredom: small animals get sick, slower than starving; big ones attack the
   const g = big.w.state.grid, fences = big.w.derived.ex.get(big.e.id).fences;
   let lowest = 100;
   for (let h = 0; h < 48; h++) { big.w.advance(60); lowest = Math.min(lowest, ...fences.map(f => g.cond[f])); }
-  assert.ok(big.w.state.bell.some(n => /Dimetrodon is attacking the fence/.test(n.text)));
+  assert.ok(big.w.state.bell.some(n => /Dimetrodon \d+ is attacking the fence/.test(n.text)));
   assert.ok(lowest < 100 - 4 * 0.4 * 4, "mauled tiles wear faster than the nightly wear alone");
   assert.equal(d.health, 100, "a big bored animal doesn't get sick");
   assert.ok(!d.escaped, "concrete, kept up, still holds");
@@ -1501,6 +1501,45 @@ test("an exhibit takes a name, keeps it through a save, and refuses an empty one
   assert.equal(w.rename(e.id, "x".repeat(99)), ""); assert.equal(e.name.length, 24);
   w.rename(e.id, "Lizard Lawn"); w.changed();
   assert.equal(deserialize(serialize(w.state)).exhibits.find(x => x.id === e.id).name, "Lizard Lawn");
+});
+
+test("animals are numbered by species as they arrive, take a name, and keep who they are through a save", () => {
+  const { w, e } = buildPark(), s = w.state, [a, b, c] = ["lyst", "lyst", "arth"].map(sp => w.spawn(sp, e.id));
+  assert.deepEqual([a, b, c].map(x => x.name), ["Lystrosaurus 1", "Lystrosaurus 2", "Arthropleura 1"]);
+  w.sellAnimal(b.id);
+  assert.equal(w.spawn("lyst", e.id).name, "Lystrosaurus 3", "a number is never used again");
+  assert.equal(w.rename(a.id, "  Biscuit "), ""); assert.equal(a.name, "Biscuit");
+  assert.equal(w.rename(a.id, " "), "No name.");
+  const back = deserialize(serialize(s)), old = JSON.parse(serialize(s));
+  assert.deepEqual(back.animals.map(x => [x.name, x.traits]), s.animals.map(x => [x.name, x.traits]));
+  w.died(a.id); assert.ok(s.bell.some(n => n.text === "Biscuit the Lystrosaurus has died."));
+  // A park from before names.
+  delete old.named; for (const x of old.animals) { delete x.name; delete x.traits; }
+  const was = deserialize(JSON.stringify(old));
+  assert.deepEqual(was.animals.map(x => x.name), ["Lystrosaurus 1", "Arthropleura 1", "Lystrosaurus 2"]);
+  assert.ok(was.animals.every(x => x.traits.length)); assert.equal(was.named.lyst, 2);
+});
+
+test("animals get one trait or two of different kinds, all of them turn up, and they change how it lives", () => {
+  const { w, e } = buildPark(), many = Array.from({ length: 300 }, () => w.spawn("lyst", e.id).traits), seen = new Set(many.flat());
+  assert.equal(seen.size, Object.keys(ANIMAL_TRAITS).length);
+  assert.ok(many.every(t => t.length === 1 || t.length === 2 && ANIMAL_TRAITS[t[0]].kind !== ANIMAL_TRAITS[t[1]].kind));
+  const two = many.filter(t => t.length === 2).length / 300; assert.ok(two > 0.25 && two < 0.45, `${two} have two`);
+  // The same day lived with each trait: how often it lies down, and how stressed a poor pen makes it.
+  const live = trait => {
+    const { w, e } = buildPark(), a = w.spawn("lyst", e.id); a.traits = [trait]; let lay = 0, n = 0;
+    w.setBiome(e.id, "tundra");
+    for (let m = 0; m < DAY_MIN * 4; m += 5) { w.advance(5); Object.assign(a.need, { hunger: 0, thirst: 0, enrich: 0 }); const h = hourOf(w.state.clock); if (h >= 8 && h < 19) { n++; lay += a.act === "rest"; } }
+    return { lay: lay / n, stress: a.stress };
+  };
+  const [lazy, restless, jumpy, easy] = ["lazy", "restless", "skittish", "easygoing"].map(live);
+  assert.ok(lazy.lay > restless.lay + 0.1, `lazy ${lazy.lay}, restless ${restless.lay}`);
+  // In a pen that's only just too small, nerves alone don't make one ill.
+  const tight = buildPark("concrete"), four = Array.from({ length: 4 }, () => tight.w.spawn("coty", tight.e.id));
+  tight.w.setBiome(tight.e.id, "grassland"); for (const a of four) a.traits = ["skittish"];
+  for (let h = 0; h < 48; h++) { for (const a of four) Object.assign(a.need, { hunger: 0, thirst: 0, enrich: 0 }); tight.w.advance(60); }
+  assert.ok(four.every(a => a.stress > 60 && a.stress < 70), `${four.map(a => a.stress)}`);
+  assert.ok(jumpy.stress > easy.stress * 1.4 && easy.stress > 0, `skittish ${jumpy.stress}, easygoing ${easy.stress}`);
 });
 
 test("nobody pays to see a park with no animals", () => {
