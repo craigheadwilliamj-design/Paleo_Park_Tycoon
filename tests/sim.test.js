@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newPark, World } from "../src/sim/world.js";
+import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside } from "../src/sim/guests.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
@@ -1261,6 +1262,28 @@ test("version 5 saves: a one-tile log grows onto a free tile in its exhibit, or 
   const full = new World(deserialize(serialize(w.state))).state;
   assert.ok(!full.buildings.some(q => q.id === b.id) && ![...full.grid.bld].includes(b.id));
   assert.equal(full.money, w.state.money + BUILDINGS.log.price);
+});
+
+test("rocks: solid, but small animals walk through an arch's gap and big ones go around", () => {
+  const w = newPark(7), g = w.state.grid, at = (x, y) => y * g.w + x;
+  w.setSandbox(true);
+  w.paint("fence:palisade", ring(8, 8, 30, 24));
+  const e = w.state.exhibits[0].id;
+  assert.equal(w.place("arch", 16, 16), "");
+  assert.deepEqual([16, 17, 18, 19, 20, 21, 22].map(x => !!g.struct[at(x, 16)]), [true, true, true, false, true, true, true]);
+  // Crossing from right above the gap to right below it.
+  const cross = sp => { const a = { sp, ex: e, x: 19.5, y: 14.5, path: [] }; return wayTo(w.state, w.derived, a, [at(19, 18)]); };
+  assert.ok(cross("lyst").includes(at(19, 16)), "a small one goes through");
+  assert.ok(cross("trex").length && !cross("trex").includes(at(19, 16)), "a big one goes around");
+  assert.equal(w.place("cycad", 19, 16), "", "the gap is open ground");
+  assert.equal(w.rotateBuilding(w.state.buildings.find(b => b.type === "arch").id, 1), "Something is in the way.");
+  assert.equal(w.bulldoze([[17, 16]]), "");
+  assert.ok(g.struct[at(19, 16)] && !g.struct[at(16, 16)], "bulldozing the arch leaves what's in its gap");
+  // A path can run under one on park ground.
+  w.paint("path", line(43, 30, 43, 34));
+  assert.equal(w.place("arch", 40, 32), "");
+  assert.equal(g.struct[at(43, 32)], S_PATH);
+  assert.equal(w.place("arch", 41, 34), "Something is in the way.");
 });
 
 test("water plants: lily pads on open water, reeds on the edge, nothing blocked", () => {

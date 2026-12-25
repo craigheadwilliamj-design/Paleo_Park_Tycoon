@@ -3,7 +3,7 @@
 // biome and animals) by matching the most overlap with their old tiles.
 import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS } from "./data.js";
-import { neighbours, fenceId, isFence } from "./grid.js";
+import { neighbours, fenceId, isFence, bldTiles } from "./grid.js";
 
 export function findRegions(g) {
   const n = g.w * g.h, region = new Int32Array(n).fill(-1), list = [];
@@ -26,6 +26,7 @@ export function findRegions(g) {
 // last belonged to, so a pen opened for a moment (a wall being replaced) keeps its exhibit when it closes again:
 // until then the exhibit waits in state.openPens.
 export function rebuildExhibits(state, derived) {
+  derived.gaps = new Set(state.buildings.filter(b => BUILDINGS[b.type].gap).flatMap(b => bldTiles(state.grid, b.x, b.y, BUILDINGS[b.type], b.rot, true)));
   const g = state.grid, { region, list } = findRegions(g), prev = g.ex, n = g.w * g.h;
   const old = new Map([...state.exhibits, ...(state.openPens || [])].map(e => [e.id, e])), claimed = new Set(), next = [];
   const exOf = new Int32Array(n);

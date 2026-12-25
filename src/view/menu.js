@@ -65,7 +65,7 @@ const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.i
 function categories() {
   return [
     { id: "build", label: "Buildings", items: GROUPS.map(([g, label]) => buildingTools(g).length && asList(label, buildingTools(g))).filter(Boolean) },
-    { id: "land", label: "Landscaping", items: [asList("Prehistoric Plants", buildingTools("plants")), asList("Modern Plants", buildingTools("modern")), asList("Water Plants", decorTools("water")), asList("Grasses", decorTools("grass")), asList("Ferns & Leaves", decorTools("leaves")), asList("Rocks & Sticks", decorTools("rocks")), asList("Water", [
+    { id: "land", label: "Landscaping", items: [asList("Prehistoric Plants", buildingTools("plants")), asList("Modern Plants", buildingTools("modern")), asList("Rocks", buildingTools("rock")), asList("Water Plants", decorTools("water")), asList("Grasses", decorTools("grass")), asList("Ferns & Leaves", decorTools("leaves")), asList("Rocks & Sticks", decorTools("rocks")), asList("Water", [
       { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: "/tile", icon: ICON.shallow, tip: "Animals wade and drink." },
       { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: "/tile", icon: ICON.deep, tip: "Swimmers only. Staff can't cross it." },
     ])] },

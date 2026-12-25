@@ -7,7 +7,7 @@ import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
 import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, scoutCost,
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
-import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, frontTiles, autoRot } from "./grid.js";
+import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
 import { rebuildExhibits } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn } from "./animals.js";
@@ -228,7 +228,8 @@ export class World {
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
       if (!inside(g, xx, yy)) return "Off the map.";
       const i = idx(g, xx, yy), own = skip && g.bld[i] === skip;
-      if (!own && (g.struct[i] !== 0 || g.water[i])) return "Something is in the way.";
+      const gap = isGap(def, this.facing(type, x, y, rot), xx - x) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
+      if (!own && !gap && (g.struct[i] !== 0 || g.water[i])) return "Something is in the way.";
       if ([...this.state.animals, ...this.state.staff, ...this.state.guests].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";

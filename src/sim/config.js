@@ -29,6 +29,7 @@ export const WEAR = {
 
 // Animals (animals.js). Needs run 0 (met) to 100 (desperate).
 export const ANIMAL = {
+  gapSize: 3,         // the biggest size that fits through a gap in a rock
   fullDays: { hunger: 3, thirst: 2, enrich: 2 },   // park days for a need to go from met to desperate
   daylight: [120, 600],  // park minutes of the day that count as day; night is the rest
   lie: { awake: 8, asleep: 28, nap: [30, 70] },   // how much an animal wants to lie down in its active and off hours (wander scores 25 to 35), and nap minutes

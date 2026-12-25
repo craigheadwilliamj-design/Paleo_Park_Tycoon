@@ -111,9 +111,9 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 
 // Buildings. w and h in tiles (sized against people, who are 28 px tall: a stand's eaves sit just over a head), facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
 // People use a building only from the tiles in front of it; anySide: from any side (feeders and props).
-// fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today).
+// fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today, rock).
 // frames: the sprite is a strip of that many pictures side by side; the view picks one (feeders: what's in them and how full).
-// plant: drawn at its own size, standing on its footprint's bottom edge and spilling past it; turning one flips it. anywhere: inside an exhibit or out.
+// plant (rocks too): drawn at its own size, standing on its footprint's bottom edge and spilling past it; turning one flips it. gap: columns of it that stay open ground, for animals up to size ANIMAL.gapSize. anywhere: inside an exhibit or out.
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night.
 export const BUILDINGS = {
   entrance: { name: "Entrance", sprite: "art/buildings/entrance.png", spriteBack: "art/buildings/entrance.png", spriteSide: "art/buildings/entrance.png",   w: 5, h: 2, price: 0, fixed: true, color: "#c9a16a" },
@@ -147,6 +147,14 @@ export const BUILDINGS = {
   saguaro:       { name: "Saguaro", sprite: "art/plants/saguaro.png", plant: true, w: 1, h: 1, price: 140, anywhere: true, anySide: true, menu: "modern", tip: "A tall desert cactus with upturned arms.", color: "#4f8a3a" },
   creosote:      { name: "Creosote Bush", sprite: "art/plants/creosote.png", plant: true, w: 2, h: 1, price: 50, anywhere: true, anySide: true, menu: "modern", tip: "A desert shrub with small yellow flowers.", color: "#8a8a30" },
   welwitschia:   { name: "Welwitschia", sprite: "art/plants/welwitschia.png", plant: true, w: 3, h: 1, price: 70, anywhere: true, anySide: true, menu: "modern", tip: "A desert sprawl of long, tattered leaves.", color: "#7f9080" },
+  boulder:       { name: "Boulder", sprite: "art/rocks/boulder.png", plant: true, w: 5, h: 2, price: 120, anywhere: true, anySide: true, menu: "rock", tip: "Weathered grey granite.", color: "#a5adb5" },
+  mossyboulder:  { name: "Mossy Boulders", sprite: "art/rocks/mossyboulder.png", plant: true, w: 5, h: 2, price: 150, anywhere: true, anySide: true, menu: "rock", tip: "Dark stones under thick moss.", color: "#4a5a3a" },
+  snowyboulder:  { name: "Snowy Boulders", sprite: "art/rocks/snowyboulder.png", plant: true, w: 5, h: 2, price: 150, anywhere: true, anySide: true, menu: "rock", tip: "Snow on top, icicles at the edges.", color: "#8fb0c8" },
+  baskingrock:   { name: "Basking Rock", sprite: "art/rocks/baskingrock.png", plant: true, w: 4, h: 2, price: 90, anywhere: true, anySide: true, menu: "rock", tip: "A flat slab, warm in the sun.", color: "#c0a468" },
+  fossilrock:    { name: "Fossil Rock", sprite: "art/rocks/fossilrock.png", plant: true, w: 3, h: 1, price: 60, anywhere: true, anySide: true, menu: "rock", tip: "Split open on an ammonite.", color: "#b8ab8a" },
+  basalt:        { name: "Basalt Columns", sprite: "art/rocks/basalt.png", plant: true, w: 5, h: 2, price: 220, anywhere: true, anySide: true, menu: "rock", tip: "Six-sided steps of cooled lava.", color: "#2f3a48" },
+  ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
+  arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
 };
 
 // ---- Science (science.js) ----

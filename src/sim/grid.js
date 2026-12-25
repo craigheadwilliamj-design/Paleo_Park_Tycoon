@@ -39,9 +39,12 @@ export function neighbours(g, i) {
 // A turned building swaps its width and height; a turned plant only flips. People use it only from the tiles just past its front edge, unless its type has anySide.
 export const FACING = ["south", "west", "north", "east"];
 export const bldSize = (def, rot = 0) => (rot & 1 && !def.plant ? [def.h, def.w] : [def.w, def.h]);
-export function bldTiles(g, x, y, def, rot = 0) {
+// Is column u of its footprint a gap (def.gap)? A flipped one's gaps are flipped too.
+export const isGap = (def, rot, u) => !!def.gap && def.gap.includes(rot & 1 ? def.w - 1 - u : u);
+// The tiles a building stands on, without its gaps, or (gaps) just those.
+export function bldTiles(g, x, y, def, rot = 0, gaps = false) {
   const [w, h] = bldSize(def, rot), out = [];
-  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (inside(g, xx, yy)) out.push(idx(g, xx, yy));
+  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (inside(g, xx, yy) && isGap(def, rot, xx - x) === gaps) out.push(idx(g, xx, yy));
   return out;
 }
 export function frontTiles(g, x, y, def, rot = 0) {

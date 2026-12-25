@@ -84,7 +84,7 @@ export function draw(ctx, world, cam, ui) {
     if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z, false); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
   }
   const walkers = [
-    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + 0.9 }, b } : { k: "b", m: b }),
+    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b } : { k: "b", m: b }),
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c, b, own } of walkers) {
@@ -236,7 +236,7 @@ const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
 function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
   const im = spriteImg(def.sprite); if (!im) return 1;
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
-  const behind = (x, y) => Math.abs(x - cx) < w && y < b.y + 0.9 && y > top + 0.4;
+  const behind = (x, y) => Math.abs(x - cx) < w && y < foot - 0.1 && y > top + 0.4;
   const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
   const want = tool || state.animals.some(a => !a.carried && behind(a.x, a.y)) ? FADE.to : 1, now = fades.get(b) ?? want;
   const next = now < want ? Math.min(want, now + FADE.step) : Math.max(want, now - FADE.step);
