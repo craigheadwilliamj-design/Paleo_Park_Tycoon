@@ -48,6 +48,20 @@ export const ANIMAL = {
   health: { starveFrom: 90, starve: 1.5, boredSick: 0.5, cramped: 0.5, crampedMax: 4, stressed: 0.5, stressFrom: 70, heal: 2, weak: 30 },   // hunger or thirst over starveFrom costs health, ramping up to starve points an hour at 100 (boredSick for boredom, small animals only; cramped: disease at half its minimum room, up to crampedMax times that in a fuller pen); stressed: lost an hour under high stress; heal: gained an hour when all is well
 };
 
+// Herds, friends and rivals (social.js). An hour is 60 park minutes: 12 a day.
+export const SOCIAL = {
+  friend: 50, rival: -40,          // a bond (-100 to 100) from which two are friends, or rivals
+  chemistry: [-0.6, 1], loner: 0.2, trait: 0.3,   // how two are bound to get on, less for a species that doesn't herd, and what one suiting or clashing trait adds or takes
+  grow: [0.035, 0.07],             // share of the way a bond moves an hour in the same pen, and side by side: friends in two or three days
+  fade: 0.008, missAfter: 4,       // share a bond loses an hour apart, and hours apart before they miss each other
+  near: 3, room: 1.5,               // tiles past their bodies that count as side by side, and that company keeps to
+  graze: 4, moveOn: 0.12,          // tiles a herd's leader keeps to while the herd grazes, and how often it moves them all on instead
+  stray: 0.08, alone: 0.6,         // how often a herd animal, and a loner, goes its own way
+  newDays: 2, griefDays: 3,        // days a newcomer hangs back, and days friends grieve
+  calm: 0.85, grief: 20, happy: [6, -12],   // a friend's company times the stress target, missing one added to it, and happiness for each
+  spat: { reach: 5, mins: 8, every: [240, 600], stress: 4 },   // tiles past its body it goes to pick a fight, how long it lasts, park minutes between them, and the stress it leaves
+};
+
 // Walking speeds, tiles a park minute.
 export const SPEED = { guest: 1.6, staff: 2.2, animal: 0.3 };
 

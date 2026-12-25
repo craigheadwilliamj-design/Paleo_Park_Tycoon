@@ -47,6 +47,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   animals.js          needs, ACTIONS utility table, wellbeing, crates
   staff.js            job board: planJobs, claiming, feed/repair/catch/haul jobs, what staff do when free
   quirks.js           who an animal is: its name and traits
+  social.js           herds, friends, rivals and missing someone
   people.js           who staff are: names, looks, traits, stars, applicants, wages
   guests.js           arrivals, needs, stands, viewing, rating, litter, panic
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing

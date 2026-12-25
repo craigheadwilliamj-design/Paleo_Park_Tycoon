@@ -2,15 +2,16 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay } from "./day.js";
-import { SPEED, WEAR, W_NONE, ANIMAL, DAY_MIN } from "./config.js";
+import { SPEED, WEAR, W_NONE, ANIMAL, SOCIAL, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { habitatScore, fitProblem, roomShare } from "./habitat.js";
 import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
-import { rand, range, pick } from "./rng.js";
+import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
+import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, pickFight, coolOff } from "./social.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
 // The needs this species has: swimmers never get thirsty.
@@ -18,7 +19,7 @@ export const needsOf = s => NEEDS.filter(k => k !== "thirst" || s.moves !== "swi
 
 export function newAnimal(state, sp, exId) {
   const a = { id: state.nextId++, sp, ex: exId, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], act: "idle", t: 0,
-           need: { hunger: 20, thirst: 20, enrich: 20 }, stress: 0, health: 100, happy: 70, escaped: false };
+           need: { hunger: 20, thirst: 20, enrich: 20 }, stress: 0, health: 100, happy: 70, escaped: false, pen: { ex: 0, at: 0 }, missing: "" };
   return Object.assign(a, newSelf(state, a));
 }
 
@@ -133,6 +134,23 @@ function idleSpots(state, derived, a) {
   const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, tilesOf(state, [...t.feeders, ...t.props])).keys()].filter(i => body.has(i));
   const clear = free.filter(i => !used.some(j => overlap(g, a.sp, i, a.sp, j)));
   return clear.length ? clear : free;
+}
+
+// Of the free spots, those by the company it wants just now (social.js) and away from its rivals. A newcomer keeps its distance.
+function company(state, a, spots) {
+  if (a.escaped || spots.length < 2) return spots;
+  const g = state.grid, len = b => SPECIES[b.sp].body[0], gap = b => (len(a) + len(b)) / 2 + SOCIAL.room;
+  const far = b => { const j = b.path.length ? b.path[b.path.length - 1] : tileOf(g, b); return i => Math.hypot(i % g.w - j % g.w, ((i / g.w) | 0) - ((j / g.w) | 0)); };
+  const foes = rivalsOf(state, a).filter(b => together(a, b)).map(b => [far(b), gap(b)]), clear = spots.filter(i => foes.every(([d, r]) => d(i) > r));
+  if (clear.length) spots = clear;
+  if (leaderOf(state, a) === a) {   // it grazes about one patch, and now and then moves the herd on: those standing about follow at once
+    if (!chance(state, SOCIAL.moveOn)) { const own = far({ ...a, path: [] }), patch = spots.filter(i => own(i) <= SOCIAL.graze); return patch.length ? patch : spots; }
+    for (const b of state.animals) if (b !== a && b.sp === a.sp && together(a, b) && b.act === "wander") b.t = Math.min(b.t, range(state, 0, 6));
+    return spots;
+  }
+  const to = seeks(state, a); if (!to) return spots;
+  const d = far(to), r = gap(to), by = isNew(state, a) ? spots.filter(i => d(i) > r && d(i) <= 2 * r) : spots.filter(i => d(i) <= r);
+  return by.length ? by : isNew(state, a) ? spots : [...spots].sort((i, j) => d(i) - d(j)).slice(0, 4);
 }
 
 // An escaped animal roams to land tiles within a few tiles of where it is.
@@ -268,8 +286,8 @@ const ACTIONS = {
   },
   rest: {   // lie down for a while: not a need, just more likely in its off hours, on each animal's own rolls so the park never naps at once
     score: (a, c) => (c.s.rests === false ? 0 : (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + quirkSum(a, "lie") + rand(c.state) * 20),
-    start(a, c) {   // where it is, or the nearest spot that's free and out of the way
-      const spots = idleSpots(c.state, c.derived, a);
+    start(a, c) {   // where it is, or the nearest spot that's free, out of the way and by its company
+      const spots = company(c.state, a, idleSpots(c.state, c.derived, a));
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
       a.t = range(c.state, ...ANIMAL.lie.nap); return true;
     },
@@ -292,17 +310,37 @@ const ACTIONS = {
   wander: {
     score: (a, c) => 25 + rand(c.state) * 10,
     start(a, c) {
-      const spots = idleSpots(c.state, c.derived, a);
+      const spots = company(c.state, a, idleSpots(c.state, c.derived, a));
       if (spots.length) goTo(c.state, c.derived, a, [pick(c.state, spots)]);
       a.t = range(c.state, 5, 20); return true;
     },
     clockMoving: s => !!s.cruise,   // its time runs while it swims, or a cruiser would wander for ever
     arrived(a, c) {   // a cruiser (fish, sea reptiles) never stops mid-wander: it heads somewhere else
       if (!c.s.cruise || a.escaped) return;
-      const spots = idleSpots(c.state, c.derived, a);
+      const spots = company(c.state, a, idleSpots(c.state, c.derived, a));
       if (spots.length > 1) goTo(c.state, c.derived, a, [pick(c.state, spots)]);
     },
     finish() {},
+  },
+  spat: {   // square up to a rival standing about nearby: all show, it only leaves them both a bit stressed. a.spat: { with, on: they're at it }
+    score: (a, c) => (offHours(c.state, c.s) || !pickFight(c.state, a) ? 0 : 45),
+    start(a, c) {
+      const g = c.state.grid, b = pickFight(c.state, a), at = tileOf(g, b), x = at % g.w, reach = Math.ceil((c.s.body[0] + SPECIES[b.sp].body[0]) / 2);
+      coolOff(c.state, a);
+      const ok = new Set(roomy(c.derived, a, standable(c.state, c.derived, a))), sides = [x - reach, x + reach].filter(n => n >= 0 && n < g.w).map(n => at - x + n).filter(i => ok.has(i));
+      if (!sides.length || claim(c.state, c.derived, a, sides) !== true) return false;
+      a.look = at; a.t = SOCIAL.spat.mins; a.spat = { with: b.id, on: false };
+      coolOff(c.state, b); b.act = "spat"; b.spat = { with: a.id, on: false }; b.look = a.path.length ? a.path[a.path.length - 1] : tileOf(g, a);   // the other stands its ground
+      b.t = a.path.length * 1.5 / (SPEED.animal * (c.s.speed || 1) * quirk(a, "walk")) + SOCIAL.spat.mins;
+      return true;
+    },
+    arrived(a, c) {   // once they're both standing face to face
+      const b = c.state.animals.find(b => b.id === a.spat.with);
+      if (!b || b.crated || b.act !== "spat" || b.spat.with !== a.id) { a.t = 0; return; }   // the other has gone
+      if (a.spat.on) return;
+      if (!a.path.length && !b.path.length && Math.abs(a.x - b.x) <= (c.s.body[0] + SPECIES[b.sp].body[0]) / 2 + 1 && Math.abs(a.y - b.y) < 0.5) { a.spat.on = b.spat.on = true; a.t = b.t = SOCIAL.spat.mins; }
+    },
+    finish(a) { if (a.spat && a.spat.on) a.stress = Math.min(100, a.stress + SOCIAL.spat.stress); },
   },
   wait: { score: () => 0, finish() {} },   // standing by for a turn (standBy): it looks again every few minutes
 };
@@ -312,7 +350,7 @@ const ctxOf = (state, derived, bus, a) =>
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
-  delete a.look;
+  delete a.look; delete a.spat;
   const options = Object.entries(ACTIONS).map(([k, act]) => [k, act.score(a, c)]).filter(([, n]) => n > 0);
   options.sort((p, q) => q[1] - p[1]);
   for (const [k] of options) {
@@ -383,8 +421,9 @@ export function updateWellbeing(state, derived, bus) {
     // Short of its minimum room: 1 at half of it, and past that how many times over full the pen is.
     const share = t ? roomShare(state, a.sp, t, here) : 1, cramped = share < 1 ? Math.min(H.crampedMax, Math.max(2 * (1 - share), 1 / share - 1)) : 0;
     const calls = 100 * Math.min(1, S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
-    // Its nerves raise or lower that, but being skittish never by itself makes it ill.
-    const target = Math.min(calls * quirk(a, "stress"), Math.max(calls, H.stressFrom - 1));
+    // Its nerves and its friends raise or lower that, but being skittish or missing someone never by itself makes it ill.
+    const pal = friendsOf(state, a).some(b => together(a, b));
+    const target = Math.min(calls * quirk(a, "stress") * (pal ? SOCIAL.calm : 1) + (a.missing ? SOCIAL.grief : 0), Math.max(calls, H.stressFrom - 1));
     a.stress += (target - a.stress) * S.ease;
     // Hunger and thirst past starveFrom cost health, faster the closer they get to 100.
     const starving = ["hunger", "thirst"].filter(k => keys.includes(k))
@@ -401,7 +440,8 @@ export function updateWellbeing(state, derived, bus) {
     warn(state, bus, a, "bored", a.need.enrich >= ANIMAL.boredAt, a.need.enrich < ANIMAL.bored);
     warn(state, bus, a, "cramped", share < 1, share >= 1);
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
-    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)));
+    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0));
+    a.happy = Math.max(0, Math.min(100, a.happy));
     if (a.escaped) a.happy = Math.min(a.happy, 20);
   }
   for (const a of state.animals.filter(a => !a.crated && a.health <= 0)) bus.emit("animalDied", { animal: a.id });

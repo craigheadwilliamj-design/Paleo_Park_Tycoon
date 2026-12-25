@@ -50,6 +50,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a placeholder block.
+// herd (optional): it moves and rests as a herd, round a leader. Without it, a loner that can still make friends (social.js).
 // rests (optional): false for a fish or the Anomalocaris, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
 export const SPECIES = {
@@ -59,7 +60,7 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.7 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [10, 37, 97, 55], west: [15, 37, 102, 55] } } },
-  lyst: { name: "Lystrosaurus", size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
+  lyst: { name: "Lystrosaurus", herd: true, size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
           body: [2, 1], group: [3, 10], foodType: "greens", food: 5, appeal: 3, price: 3500, moves: "land", color: "#b08a5a",
           sprite: { name: "lystrosaurus", frame: [112, 64], frames: 16, anchor: [56, 55], scale: 0.5, cycle: 1.0,   // box: standing
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
@@ -71,7 +72,7 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 14, s: 2.8 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 17, 109, 62], west: [19, 17, 109, 62] } } },
-  coty: { name: "Cotylorhynchus", size: 4, active: "day", period: "Permian", stars: 1.5, len: 4.5, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
+  coty: { name: "Cotylorhynchus", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4.5, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
           body: [5, 2], group: [2, 5], foodType: "greens", food: 24, appeal: 8, price: 13000, moves: "land", color: "#2a2f45",
           sprite: { name: "cotylorhynchus", frame: [128, 72], frames: 16, anchor: [64, 60], shadow: 10, cycle: 1.9,   // box: without the lunge and the snot bubble
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
@@ -82,7 +83,7 @@ export const SPECIES = {
           sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [40, 22, 184, 70], west: [39, 22, 183, 70] } } },
-  saca: { name: "Sacabambaspis", size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+  saca: { name: "Sacabambaspis", herd: true, size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [1, 1], group: [4, 12], foodType: "greens", food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, cruise: true, color: "#8a7a3a",
           sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
@@ -92,7 +93,7 @@ export const SPECIES = {
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
-  tikt: { name: "Tiktaalik", size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5,
+  tikt: { name: "Tiktaalik", herd: true, size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5,
           body: [4, 1], group: [2, 6], foodType: "fish", food: 5, appeal: 5, price: 4500, moves: "both", color: "#6b7a4a",
           sprite: { name: "tiktaalik", frame: [192, 80], frames: 16, anchor: [96, 57], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 14, s: 2.4 }, attack: { frames: 16, s: 1.5 },
@@ -305,16 +306,17 @@ export const TRAITS = {
 };
 // What an animal is like (quirks.js). It never gets two of the same kind. Fields multiply its numbers, except lie, which adds:
 // eat, play: how much it wants to; squeeze: how soon it shoves in at a full feeder; lie: how much it likes lying down (a fish: hovering);
-// walk: speed; stress: how high its stress goes; fence: how readily it goes for the fence; show: fun it gives guests.
+// walk: speed; stress: how high its stress goes; fence: how readily it goes for the fence; show: fun it gives guests;
+// lead: likelier to lead a herd; stray: how often it leaves its company; likes, clash: traits it gets on with or not; warm (adds): gets on with anyone.
 export const ANIMAL_TRAITS = {
-  greedy: { name: "Greedy", icon: "meat", kind: "food", eat: 1.5, squeeze: 1.7 },
-  playful: { name: "Playful", icon: "ball", kind: "play", play: 1.5 },
-  showoff: { name: "Show-off", icon: "star", kind: "guests", show: 1.3 },
-  lazy: { name: "Lazy", icon: "moon", kind: "energy", lie: 8, walk: 0.85 },
-  restless: { name: "Restless", icon: "path", kind: "energy", lie: -8, walk: 1.2 },
-  bold: { name: "Bold", icon: "fence", kind: "nerve", fence: 1.15, stress: 0.9 },
-  skittish: { name: "Skittish", icon: "alert", kind: "nerve", stress: 1.25, walk: 1.1 },
-  easygoing: { name: "Easygoing", icon: "sun", kind: "nerve", stress: 0.75 },
+  greedy: { name: "Greedy", icon: "meat", kind: "food", eat: 1.5, squeeze: 1.7, clash: ["greedy"] },
+  playful: { name: "Playful", icon: "ball", kind: "play", play: 1.5, likes: ["playful", "restless"] },
+  showoff: { name: "Show-off", icon: "star", kind: "guests", show: 1.3, clash: ["showoff"] },
+  lazy: { name: "Lazy", icon: "moon", kind: "energy", lie: 8, walk: 0.85, likes: ["lazy"], clash: ["restless"] },
+  restless: { name: "Restless", icon: "path", kind: "energy", lie: -8, walk: 1.2, stray: 2 },
+  bold: { name: "Bold", icon: "fence", kind: "nerve", fence: 1.15, stress: 0.9, lead: 2, stray: 1.5, clash: ["bold"] },
+  skittish: { name: "Skittish", icon: "alert", kind: "nerve", stress: 1.25, walk: 1.1, stray: 0.3, likes: ["skittish"] },
+  easygoing: { name: "Easygoing", icon: "sun", kind: "nerve", stress: 0.75, warm: 0.25 },
 };
 export const NAMES = ("Ada Alma Amir Bea Bo Bruno Cleo Dev Dot Eli Emi Enzo Fern Finn Gus Hana Hugo Ida Ines Iris Ivo Jade Jonah June Kai Kit Leo Lena Lola Lou "
   + "Mabel Marco Maya Milo Mina Moss Nadia Nell Nico Noor Olive Omar Oscar Otis Pearl Pip Priya Quinn Rafa Remy Rosa Ruth Sam Sana Silas Sol Tess Theo Uma Vera Walt Wes Yuki Zara Zeke").split(" ");

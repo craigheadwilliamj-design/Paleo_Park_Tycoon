@@ -381,7 +381,7 @@ function stillFrame(a, sp, w) {
   w.restFrom = undefined;
   const feed = a.act === "drink" && !sp.drink ? "eat" : a.act;   // drinking borrows the eating loop unless it has its own
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
-  if (a.act === "maul" && sp.attack) return ["attack", loop("attack", off)];   // at the fence, biting it
+  if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
   return sp.idle ? ["idle", loop("idle", off)] : ["stand", 0];
 }
 function walkFrame(a, sp, w) {

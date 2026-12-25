@@ -13,6 +13,7 @@ import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
+import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
@@ -1514,10 +1515,11 @@ test("animals are numbered by species as they arrive, take a name, and keep who 
   assert.deepEqual(back.animals.map(x => [x.name, x.traits]), s.animals.map(x => [x.name, x.traits]));
   w.died(a.id); assert.ok(s.bell.some(n => n.text === "Biscuit the Lystrosaurus has died."));
   // A park from before names.
-  delete old.named; for (const x of old.animals) { delete x.name; delete x.traits; }
+  delete old.named; delete old.bonds; for (const x of old.animals) { delete x.name; delete x.traits; delete x.pen; delete x.missing; }
   const was = deserialize(JSON.stringify(old));
   assert.deepEqual(was.animals.map(x => x.name), ["Lystrosaurus 1", "Arthropleura 1", "Lystrosaurus 2"]);
   assert.ok(was.animals.every(x => x.traits.length)); assert.equal(was.named.lyst, 2);
+  new World(was).advance(DAY_MIN); assert.ok(Object.keys(was.bonds).length, "and they start getting to know each other");
 });
 
 test("animals get one trait or two of different kinds, all of them turn up, and they change how it lives", () => {
@@ -1540,6 +1542,60 @@ test("animals get one trait or two of different kinds, all of them turn up, and 
   for (let h = 0; h < 48; h++) { for (const a of four) Object.assign(a.need, { hunger: 0, thirst: 0, enrich: 0 }); tight.w.advance(60); }
   assert.ok(four.every(a => a.stress > 60 && a.stress < 70), `${four.map(a => a.stress)}`);
   assert.ok(jumpy.stress > easy.stress * 1.4 && easy.stress > 0, `skittish ${jumpy.stress}, easygoing ${easy.stress}`);
+});
+
+// Days pass with every need met.
+const easyDays = (w, days, each = () => {}) => { for (let k = 0; k < days * 180; k++) { w.advance(4); for (const a of w.state.animals) Object.assign(a.need, { hunger: 10, thirst: 10, enrich: 10 }); each(k); } };
+const bondOf = (w, a, b) => w.state.bonds[`${Math.min(a.id, b.id)}:${Math.max(a.id, b.id)}`];
+
+test("a herd keeps closer together than loners would, round one leader", () => {
+  const spread = herd => {
+    const was = SPECIES.lyst.herd; SPECIES.lyst.herd = herd;
+    try {
+      const { w, e } = pen("lyst", 20, 14), all = Array.from({ length: 6 }, () => w.spawn("lyst", e.id)); let d = 0, n = 0;
+      easyDays(w, 5, k => { w.state.bonds = {}; if (k > 180) for (const a of all) for (const b of all) if (a !== b) { d += Math.hypot(a.x - b.x, a.y - b.y); n++; } });
+      if (herd) assert.equal(new Set(all.map(a => leaderOf(w.state, a))).size, 1); else assert.equal(leaderOf(w.state, all[0]), null);
+      return d / n;
+    } finally { SPECIES.lyst.herd = was; }
+  };
+  const [herd, loners] = [spread(true), spread(false)]; assert.ok(herd < loners * 0.85, `${herd} against ${loners}`);
+});
+
+test("sharing a pen makes friends and rivals; friends miss each other apart, and a death is grieved without killing anyone", () => {
+  const { w, e } = pen("lyst", 20, 14), s = w.state, [a, b, c] = Array.from({ length: 3 }, () => w.spawn("lyst", e.id));
+  for (const x of [a, b, c]) x.traits = ["greedy"].slice(1);
+  w.advance(60); bondOf(w, a, b).c = 1; bondOf(w, a, c).c = -1; bondOf(w, b, c).c = 0;
+  easyDays(w, 4);
+  assert.deepEqual([friendsOf(s, a), rivalsOf(s, a), friendsOf(s, c)], [[b], [c], []]);
+  assert.ok(s.bell.some(n => n.text === "Lystrosaurus 1 and Lystrosaurus 2 are friends."));
+  assert.deepEqual(deserialize(serialize(s)).bonds, s.bonds);
+  w.crate(b.id); easyDays(w, 1);
+  assert.equal(a.missing, b.name); assert.ok(s.bell.some(n => /miss each other/.test(n.text)));
+  const sad = a.happy; assert.equal(w.uncrate(b.id), ""); easyDays(w, 1);
+  assert.equal(a.missing, ""); assert.ok(a.happy > sad, `${a.happy} with, ${sad} without`);
+  w.died(b.id);
+  assert.equal(a.missing, b.name); assert.equal(c.missing, ""); assert.ok(!Object.keys(s.bonds).some(k => k.split(":").includes(String(b.id))));
+  easyDays(w, 2); assert.ok(a.missing && a.stress < 70 && a.health === 100, "sad, not ill");
+  easyDays(w, 2); assert.equal(a.missing, "", "it passes");
+});
+
+test("rivals squabble side by side, both at once, and nobody is hurt", () => {
+  for (const sp of ["lyst", "dime", "anom"]) {
+    const { w, e } = pen(sp, 20, 14), [a, b] = [w.spawn(sp, e.id), w.spawn(sp, e.id)]; let on = 0;
+    w.advance(60); bondOf(w, a, b).c = -1; bondOf(w, a, b).v = -100;
+    easyDays(w, 6, () => {
+      if (!(a.act === "spat" && a.spat.on && a.t > 1)) return;
+      on++; assert.ok(b.act === "spat" && b.spat.on); assert.ok(Math.abs(a.y - b.y) < 0.5 && Math.sign(b.x - a.x) === a.face && a.face === -b.face, "face to face");
+    });
+    assert.ok(on > 0, sp + " squabbled"); assert.ok(a.health === 100 && b.health === 100);
+  }
+});
+
+test("a newcomer hangs back for its first days, and never leads", () => {
+  const { w, e } = pen("lyst", 20, 14), s = w.state; for (let k = 0; k < 3; k++) w.spawn("lyst", e.id).traits = ["playful"];
+  easyDays(w, 2); const late = w.spawn("lyst", e.id); late.traits = ["bold"]; w.advance(60);
+  assert.ok(isNew(s, late)); assert.ok(!isNew(s, s.animals[0])); assert.notEqual(leaderOf(s, late), late);
+  easyDays(w, 2.2); assert.ok(!isNew(s, late)); assert.equal(leaderOf(s, late), late, "a bold one leads once it knows the pen");
 });
 
 test("nobody pays to see a park with no animals", () => {

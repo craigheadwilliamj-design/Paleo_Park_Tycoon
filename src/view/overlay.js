@@ -17,7 +17,7 @@ export const jobOf = (state, s) => state.jobs.find(j => j.id === s.job && j.by =
 // Jobs nobody can do as things stand.
 export const stuck = state => state.jobs.filter(j => j.why && !j.by);
 const MOST_FACES = 6;   // more staff than this and they stand together by job
-const WANT = { Starving: "meat", Hungry: "meat", Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence", Sickly: "meh", Stressed: "meh" };
+const WANT = { Starving: "meat", Hungry: "meat", Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence", Sickly: "meh", Stressed: "meh", Sad: "sad" };
 // What's in an animal's bubble: what it's missing, or now and then a heart when all is well.
 function thought(state, a) {
   if (a.carried || a.crated) return "";

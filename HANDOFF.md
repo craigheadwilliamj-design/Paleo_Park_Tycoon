@@ -66,7 +66,8 @@ The user asked for it ahead of the beta list, approved every GIF ("Storm looks a
 ## In progress: the animals' lives
 The user wants the animals to have lives and experiences, and to "start small".
 - Names and traits: merged and in the preview. Every animal has an editable name (pencil on its page; "Lystrosaurus 1" and so on by default, as the user asked) and one or two of eight traits. How it works: `docs/architecture.md` "Animals" (`quirks.js`). ❓ The list of traits and their strengths are guesses the user hasn't commented on.
-- Offered, not answered: herds, pairs and reactions to a death; reacting to keepers, storms and crowds; a short life story on the page.
+- Herds, friends, rivals and grief: GIFs approved (a herd moving, a squabble), merged and in the preview. How it works: `docs/architecture.md` "Animals" (`social.js`). The small animals' attack clips now show, in squabbles. ❓ Which species herd, and all the strengths, are guesses. Bonds are only between animals of one species.
+- Offered, not answered: reacting to keepers, storms and crowds; a short life story on the page.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
@@ -98,5 +99,5 @@ The user wants the animals to have lives and experiences, and to "start small".
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, on `claude/quirky-gates-egutsc`: `tests/sim.test.js` 91/91, `tests/smoke.js` ok (4 days, about 186 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, on `claude/quirky-gates-egutsc`: `tests/sim.test.js` 95/95, `tests/smoke.js` ok (4 days, about 186 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

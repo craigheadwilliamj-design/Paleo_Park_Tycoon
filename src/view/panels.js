@@ -4,6 +4,7 @@ import { BIOMES, BUILDINGS, SPECIES, TASTES } from "../sim/data.js";
 import { ANIMAL, FOOD, NAME_MAX } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf } from "../sim/animals.js";
+import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
 import { condition, worstFence } from "../sim/exhibits.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
@@ -20,12 +21,13 @@ const title = (t, extra = "") => `<header><h2>${esc(t)}</h2>${extra}${X}</header
 const pencil = x => `<button class="x g" data-name="${x.id}" aria-label="Rename">${ico("pencil", 24)}</button>`;
 const naming = (ui, x, label) => ui.naming !== x.id ? "" : `<header class="naming"><input id="name-box" maxlength="${NAME_MAX}" value="${esc(x.name)}" aria-label="${label}" autocomplete="off" enterkeyhint="done"><button class="x g" data-name-ok aria-label="Save name">${ico("check", 24)}</button>${X}</header>`;
 const row = (k, v) => `<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+const note = (icon, text) => `<span class="what">${ico(icon, 24)}<span>${text}</span></span>`;
 const need = (label, icon, share) => `<div class="row"><span>${label}</span>${pips(icon, share)}</div>`;
 const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", play: "Playing",
-  maul: "Attacking the fence", wander: "Wandering", wait: "Waiting for a turn", idle: "Standing", held: "Held" };
+  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", wait: "Waiting for a turn", idle: "Standing", held: "Held" };
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
 // What's wrong with an animal, worst first, a word each.
 export function troubles(a) {
@@ -36,6 +38,7 @@ export function troubles(a) {
   if (a.cramped) out.push("Cramped");
   if (n.enrich >= ANIMAL.boredAt) out.push("Bored");
   if (a.stress >= H.stressFrom) out.push("Stressed");
+  if (a.missing) out.push("Sad");
   return out;
 }
 const mood = a => a.escaped ? "Escaped" : troubles(a)[0] || (a.happy >= 75 ? "Happy" : a.happy >= 40 ? "Content" : "Unhappy");
@@ -87,6 +90,12 @@ export function exhibitPanel(ui, e) {
     + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button></footer>`;
 }
 
+// Its friends and rivals, a card each to go to them.
+function circle(s, a) {
+  const card = icon => b => `<button class="card pal" data-pick-animal="${b.id}">${animalPic(b.sp, 80, 44)}${ico(icon, 24, "mood")}<span>${esc(b.name)}</span></button>`;
+  const box = (name, icon, list) => list.length ? `<div class="in"><h3>${name}</h3><div class="tiles">${list.slice(0, 6).map(card(icon)).join("")}</div></div>` : "";
+  return box("Friends", "heart", friendsOf(s, a)) + box("Rivals", "storm", rivalsOf(s, a));
+}
 // An animal's own page: a big portrait with a keeper for scale (one who loves it, if there is one) and its mood stamped across, how it is, and what it is.
 export function animalPage(ui, a) {
   const sp = SPECIES[a.sp], s = ui.world.state, e = s.exhibits.find(e => e.id === a.ex);
@@ -98,9 +107,9 @@ export function animalPage(ui, a) {
   const t = troubles(a);
   return (naming(ui, a, "Animal name") || title(a.name, pencil(a)))
     + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person(s.staff.find(m => m.loves === a.sp) || s.staff.find(m => m.role === "keeper") || { role: "keeper", look: 0 }, z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`
-    + (why || t.length > 1 ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).map(x => flag(x + ".")).join("")}</div>` : "")
+    + (why || t.length > 1 || a.missing ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).filter(x => x !== "Sad").map(x => flag(x + ".")).join("")}${a.missing ? flag(`Misses ${a.missing}.`) : ""}</div>` : "")
     + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}</div>`
-    + `<div class="in">${animalTraits(a)}</div>`
+    + `<div class="in">${animalTraits(a)}${leaderOf(s, a) === a ? note("paw", "Leads the herd") : isNew(s, a) ? note("leaf", "New here") : ""}</div>` + circle(s, a)
     + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
 }
 
