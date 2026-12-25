@@ -63,6 +63,11 @@ The user asked for it ahead of the beta list, approved every GIF ("Storm looks a
 - **The last three from that list: merged and in the preview.** A pencil renames an exhibit; no animals to see means no guests; a pen's fence getting Damaged gives a message, a flag and a red hammer on the map.
 - **Guests you can tap: built to the mockup the user picked ("Build this look"), merged and in the preview.** Their page, thoughts over the crowd, and a Guests board with reviews (tap the stars or the guest count). Tastes moved ratings by under 0.2 stars in five test parks.
 
+## In progress: the animals' lives
+The user wants the animals to have lives and experiences, and to "start small".
+- Names and traits: merged and in the preview. Every animal has an editable name (pencil on its page; "Lystrosaurus 1" and so on by default, as the user asked) and one or two of eight traits. How it works: `docs/architecture.md` "Animals" (`quirks.js`). ❓ The list of traits and their strengths are guesses the user hasn't commented on.
+- Offered, not answered: herds, pairs and reactions to a death; reacting to keepers, storms and crowds; a short life story on the page.
+
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
 - Plants drawn by rule in Python were turned down twice as "way too flat and realistic". PixelLab with our own art as the style reference (`tools/sprites/plants.py`), asked for chunky, rounded, playful shapes with real light and shadow, was the answer. Try it early for anything organic.
@@ -93,5 +98,5 @@ The user asked for it ahead of the beta list, approved every GIF ("Storm looks a
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, on the interface branch: `tests/sim.test.js` 80/80, `tests/smoke.js` ok (4 days, about 180 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, on `claude/quirky-gates-egutsc`: `tests/sim.test.js` 91/91, `tests/smoke.js` ok (4 days, about 186 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

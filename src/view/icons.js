@@ -1,6 +1,6 @@
 // Pictures for the UI as HTML: icons from art/ui/icons.png (tools/sprites/icons.py), and animals and people cut from the
 // game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
-import { SPECIES, TRAITS } from "../sim/data.js";
+import { SPECIES, TRAITS, ANIMAL_TRAITS } from "../sim/data.js";
 import { staffRow, STAFF_SHEET, guestLook, GUEST_LOOKS } from "./display.js";
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -38,5 +38,7 @@ export const guestPic = (id, k = 3) => guestCut(id, k, [2, 0, 20, 36]);
 export const guestMug = id => guestCut(id, 2, [1, 1, 22, 28]);
 export const face = who => staffCut(who, 3, [4, 4, 16, 16]);
 export const starRow = (n, px = 20) => `<span class="stars" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => ico("star", px, i <= n ? "" : "off")).join("")}</span>`;
-// A person's favorite animal and traits, a line each.
-export const traitRows = p => [...(p.loves ? [["paw", `Loves ${SPECIES[p.loves].name}`]] : []), ...p.traits.map(t => [TRAITS[t].icon, TRAITS[t].name])].map(([i, n]) => `<span class="what">${ico(i, 24)}<span>${esc(n)}</span></span>`).join("");
+const traitLines = list => list.map(([i, n]) => `<span class="what">${ico(i, 24)}<span>${esc(n)}</span></span>`).join("");
+// A person's favorite animal and traits, a line each, and an animal's traits.
+export const animalTraits = a => traitLines(a.traits.map(t => [ANIMAL_TRAITS[t].icon, ANIMAL_TRAITS[t].name]));
+export const traitRows = p => traitLines([...(p.loves ? [["paw", `Loves ${SPECIES[p.loves].name}`]] : []), ...p.traits.map(t => [TRAITS[t].icon, TRAITS[t].name])]);

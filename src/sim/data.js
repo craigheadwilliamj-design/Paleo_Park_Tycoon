@@ -303,6 +303,19 @@ export const TRAITS = {
   clumsy: { name: "Clumsy", icon: "meh", work: 1.5, flaw: true, cost: 0.6 },
   slow: { name: "Takes it easy", icon: "sun", walk: 0.8, flaw: true, cost: 0.6 },
 };
+// What an animal is like (quirks.js). It never gets two of the same kind. Fields multiply its numbers, except lie, which adds:
+// eat, play: how much it wants to; squeeze: how soon it shoves in at a full feeder; lie: how much it likes lying down (a fish: hovering);
+// walk: speed; stress: how high its stress goes; fence: how readily it goes for the fence; show: fun it gives guests.
+export const ANIMAL_TRAITS = {
+  greedy: { name: "Greedy", icon: "meat", kind: "food", eat: 1.5, squeeze: 1.7 },
+  playful: { name: "Playful", icon: "ball", kind: "play", play: 1.5 },
+  showoff: { name: "Show-off", icon: "star", kind: "guests", show: 1.3 },
+  lazy: { name: "Lazy", icon: "moon", kind: "energy", lie: 8, walk: 0.85 },
+  restless: { name: "Restless", icon: "path", kind: "energy", lie: -8, walk: 1.2 },
+  bold: { name: "Bold", icon: "fence", kind: "nerve", fence: 1.15, stress: 0.9 },
+  skittish: { name: "Skittish", icon: "alert", kind: "nerve", stress: 1.25, walk: 1.1 },
+  easygoing: { name: "Easygoing", icon: "sun", kind: "nerve", stress: 0.75 },
+};
 export const NAMES = ("Ada Alma Amir Bea Bo Bruno Cleo Dev Dot Eli Emi Enzo Fern Finn Gus Hana Hugo Ida Ines Iris Ivo Jade Jonah June Kai Kit Leo Lena Lola Lou "
   + "Mabel Marco Maya Milo Mina Moss Nadia Nell Nico Noor Olive Omar Oscar Otis Pearl Pip Priya Quinn Rafa Remy Rosa Ruth Sam Sana Silas Sol Tess Theo Uma Vera Walt Wes Yuki Zara Zeke").split(" ");
 

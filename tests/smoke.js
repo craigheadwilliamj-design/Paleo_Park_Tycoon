@@ -384,6 +384,13 @@ for (const [text, how] of [["Dawn <b>Ridge", "Enter"], ["Not this", "Escape"], [
   await page.waitForTimeout(350); names.push(await nameOf(), await page.evaluate(() => document.querySelector("#side h2")?.textContent));
 }
 if (names.join("|") !== "Dawn <b>Ridge|Dawn <b>Ridge|Dawn <b>Ridge|Dawn <b>Ridge|Sail Bay|Sail Bay|Fern Gully|Fern Gully") fails.push("naming an exhibit: " + names.join("|"));
+// Naming an animal on its own page, where its traits show.
+await page.evaluate(() => { const { ui, world: w } = window.__ppt, a = w.state.animals.find(a => a.ex && !a.crated && !a.escaped); ui.closePanel(); ui.selected = a; ui.info = true; ui.refresh(); });
+await page.click("#side [data-name]"); await page.keyboard.type("Biscuit <i>"); await page.waitForTimeout(400); await page.keyboard.press("Enter"); await page.waitForTimeout(350);
+const pet = await page.evaluate(() => { const { ui } = window.__ppt, a = ui.selected; return [a.name, document.querySelector("#side h2")?.textContent, document.querySelectorAll("#side .in .what").length === a.traits.length].join("|"); });
+if (pet !== "Biscuit <i>|Biscuit <i>|true") fails.push("naming an animal: " + pet);
+if (process.argv.includes("--pet")) await page.screenshot({ path: process.argv[process.argv.indexOf("--pet") + 1] });
+await page.evaluate(() => { const { ui, world: w } = window.__ppt; ui.closePanel(); ui.selectedEx = w.state.exhibits[0].id; ui.refresh(); });
 const mark = await page.evaluate(() => {
   const { ui, world: w } = window.__ppt, e = w.state.exhibits[0], f = w.derived.ex.get(e.id).fences[3], count = () => document.querySelectorAll("#bubbles .bad").length, was = w.state.grid.cond[f];
   const before = count(); w.state.grid.cond[f] = 5; ui.refresh(); const during = count(), flagged = /Damaged fence/.test(document.getElementById("side").textContent);

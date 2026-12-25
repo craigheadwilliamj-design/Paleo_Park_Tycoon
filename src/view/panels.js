@@ -10,12 +10,15 @@ import { wages } from "../sim/staff.js";
 import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
 import { parkDraw } from "../sim/guests.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
-import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, guestPic, guestMug } from "./icons.js";
+import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
 import { jobOf, stuck } from "./overlay.js";
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const X = `<button class="x" data-close aria-label="Close">X</button>`;
 const title = (t, extra = "") => `<header><h2>${esc(t)}</h2>${extra}${X}</header>`;
+// The pencil that renames an exhibit or an animal, and the header with the box to type in once it's pressed.
+const pencil = x => `<button class="x g" data-name="${x.id}" aria-label="Rename">${ico("pencil", 24)}</button>`;
+const naming = (ui, x, label) => ui.naming !== x.id ? "" : `<header class="naming"><input id="name-box" maxlength="${NAME_MAX}" value="${esc(x.name)}" aria-label="${label}" autocomplete="off" enterkeyhint="done"><button class="x g" data-name-ok aria-label="Save name">${ico("check", 24)}</button>${X}</header>`;
 const row = (k, v) => `<div class="row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
 const need = (label, icon, share) => `<div class="row"><span>${label}</span>${pips(icon, share)}</div>`;
 const flag = why => `<span class="flag">${esc(why)}</span>`;
@@ -73,11 +76,11 @@ export function exhibitPanel(ui, e) {
         return `<div class="in"><h3>${esc(SPECIES[sp].name)}</h3>${need("Biome", "leaf", h.biome)}${need("Space", "fence", h.space)}${need("Water", "drop", h.water)}${need("Group", "paw", h.group)}</div>`;
       }).join("");
   } else {
-    body = (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(SPECIES[x.sp].name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(SPECIES[x.sp].name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
-      + (a ? `<div class="in">${needsOf(SPECIES[a.sp]).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
+    body = (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(x.name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(x.name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
+      + (a ? `<div class="in"><h3>${esc(a.name)}</h3>${needsOf(SPECIES[a.sp]).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
   }
-  const head = ui.naming === e.id ? `<header class="naming"><input id="ex-name" maxlength="${NAME_MAX}" value="${esc(e.name)}" aria-label="Exhibit name" autocomplete="off" enterkeyhint="done"><button class="x g" data-name-ok aria-label="Save name">${ico("check", 24)}</button>${X}</header>`
-    : title(e.name, `<button class="x g" data-name="${e.id}" aria-label="Rename">${ico("pencil", 24)}</button><button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`);
+  const head = naming(ui, e, "Exhibit name")
+    || title(e.name, pencil(e) + `<button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`);
   return head
     + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : `<span class="none">Empty</span>`)
     + (flags ? `<div class="flags">${flags}</div>` : "") + body
@@ -93,11 +96,12 @@ export function animalPage(ui, a) {
   // One scale for both, so the keeper really is as big beside it as on the map: 34 px of person.
   const box = sp.sprite.box.east, k = sp.sprite.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
   const t = troubles(a);
-  return title(sp.name)
+  return (naming(ui, a, "Animal name") || title(a.name, pencil(a)))
     + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person(s.staff.find(m => m.loves === a.sp) || s.staff.find(m => m.role === "keeper") || { role: "keeper", look: 0 }, z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`
     + (why || t.length > 1 ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).map(x => flag(x + ".")).join("")}</div>` : "")
     + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}</div>`
-    + `<div class="in">${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
+    + `<div class="in">${animalTraits(a)}</div>`
+    + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
 }
 
 // A guest building's trade, or the food shed's stock.
@@ -118,10 +122,10 @@ function doing(state, s) {
   const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
   if (j) {
     const a = j.animal && state.animals.find(a => a.id === j.animal);
-    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? SPECIES[a.sp].name : "an animal"}`];
+    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
   }
   const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
-  if (m && m.do === "watch" && a) return ["heart", `Watching ${SPECIES[a.sp].name}`];
+  if (m && m.do === "watch" && a) return ["heart", `Watching ${a.name}`];
   return m && m.do === "check" ? ["fence", "Checking the fences"] : m && m.do === "guests" ? ["guest", "With the guests"] : ["sun", "On a stroll"];
 }
 // Work for these roles that nobody can get to, and why.

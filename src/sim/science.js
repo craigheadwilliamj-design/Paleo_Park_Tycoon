@@ -183,7 +183,7 @@ export function scienceTick(state, bus, dt) {
     sc.clones = sc.clones.filter(x => x !== c);
     const a = newAnimal(state, c.sp, 0);
     a.crated = true; crateBeside(state, a); state.animals.push(a);
-    bus.emit("notify", { text: `${SPECIES[c.sp].name} clone is ready in a crate.` });
+    bus.emit("notify", { text: `${a.name} clone is ready in a crate.` });
   }
 }
 

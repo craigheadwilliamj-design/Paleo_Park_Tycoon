@@ -2,7 +2,7 @@
 
 export const SAVE_VERSION = 6;
 
-export const NAME_MAX = 24;                // letters in an exhibit's name
+export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
 export const DAY_MIN = 720;              // park minutes a day, midnight to midnight (day.js turns them into clock hours)
 export const HOURS = { open: [9, 21], day: [6, 20] };   // clock hours: when guests can be here, and when day animals are up
@@ -31,6 +31,7 @@ export const WEAR = {
 
 // Animals (animals.js). Needs run 0 (met) to 100 (desperate).
 export const ANIMAL = {
+  secondTrait: 0.35,  // share of animals with two traits
   gapSize: 3,         // the biggest size that fits through a gap in a rock
   fullDays: { hunger: 3, thirst: 2, enrich: 2 },   // park days for a need to go from met to desperate
   lie: { awake: 8, asleep: 34, nap: [30, 70] },   // how much an animal wants to lie down in its active and off hours (wander scores 25 to 35), and nap minutes
