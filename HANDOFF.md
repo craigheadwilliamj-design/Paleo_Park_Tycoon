@@ -12,7 +12,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 |---|---|
 | 10 animals, all animations | ✅ done |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
-| Plants (5 for the beta, 20 now) | ✅ done (looks only) |
+| Plants (5 for the beta, 19 now) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
@@ -27,7 +27,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Fences and hitboxes: built and approved from the GIF, merged (PR #47); ❓ not checked whether the preview has it.** Bodies in tiles (`body`, data.js; `src/sim/body.js`), whole body inside the side fences, head to food and water, taps on the whole picture, minimum room 4x the body (sick below it) and a full Space meter at 8x. No minimum width rule: the user turned it down.
 - **Animals no longer stop on top of each other: built on `claude/great-mendel-y97nhp`, not merged or in the preview yet.** They take free spots, wait for a turn at a full feeder or bank, and squeeze in when close to starving (`docs/architecture.md` "Bodies"). On the same branch: overcrowding kills by disease and stress, as the user asked, thinning the pen until the rest have room.
 - **Placeable clutter: built on `claude/beautiful-hawking-fff3tj`, not merged or in the preview yet.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
-- **15 more plants: in the game on the same branch** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on.
+- **14 more plants: in the game on the same branch** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
 - **Reeds, cattails and lily pads: candidates drawn, waiting for the user's picks.** In `art/plants/candidates/` as `<plant>-<seed>-<n>.png`; the sheet counts from 1 in n order (reeds seed 12, cattails 11, lily pads 1-16 seed 12, 17-32 seed 11). They need a new rule first: buildings and plants can't stand on water. Delete the folder once picked. Kelp and other sea plants come after.
 - PixelLab: about 10 generations a request; 1,300 of 5,458 left on 2026-12-25.
 - Still open from that list, not picked yet:
