@@ -41,6 +41,9 @@ The user said the interface felt "like a zoo data sim, not a game" and picked Pa
 ## Done: day and night
 The user picked the look from a mockup of four times of day ("Build this look") and approved the full-day GIF. Merged into `main` on 2026-12-25 and in the preview: a 24 hour clock over the same 720 park minutes, opening hours 9 AM to 9 PM with a midday rush (income measured the same as before), day and night animals keeping their hours, tint, free lamps along guest paths, lit buildings, fireflies, a moon icon. How it works: `docs/architecture.md` (`light.js`, `day.js`). Peak crowds are about three times bigger, because the same guests come in fewer hours.
 
+## Done: weather
+The user asked for it ahead of the beta list, approved every GIF ("Storm looks amazing"), and it's merged and in the preview. Looks only: rain with splashes and umbrellas, storms with lightning, snow that settles and melts, morning fog, four-day seasons that set the odds, an icon in the top bar. How it works: `docs/architecture.md` (`weather.js`). Not done: plants and turf changing color by season, snow on animals. ❓ Not tried on a real phone. Snow settles in every pen, desert included; the user hasn't commented on that.
+
 ## After that: polish
 - The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
 - The water's motion is approved as it is: calm ripples and light at the banks. The raised strip of water inside the sea walls stays still.
@@ -82,7 +85,7 @@ The user picked the look from a mockup of four times of day ("Build this look") 
 
 ## After the beta
 - Plant tags, browsing, hiding and the Cover meter; more plants (about 15 in the plan) and species (`docs/plan.md` roster).
-- Staff morale and break rooms, museum and rides, custodians, power plants, weather.
+- Staff morale and break rooms, museum and rides, custodians, power plants.
 - Offered, not answered: animals showing through the sea walls' front window, small crates on the cart too, an animated drone, a sitting pose for benches.
 
 ## Branches

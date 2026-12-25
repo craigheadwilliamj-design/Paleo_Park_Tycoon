@@ -8,7 +8,8 @@ import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
-import { skyAt, lampsOf, drawLamp, drawLight } from "./light.js";
+import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
+import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
 const shades = new Map();
@@ -23,6 +24,7 @@ export function shade(hex, k) {
 export function draw(ctx, world, cam, ui) {
   const { state, derived } = world, g = state.grid, z = cam.zoom, T = TILE * z;
   tickAnim(state);
+  const sky = weatherAt(state); snowLies = sky.cover;
   const W = ctx.canvas.width, H = ctx.canvas.height;
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#26301f"; ctx.fillRect(0, 0, W, H);
@@ -34,6 +36,8 @@ export function draw(ctx, world, cam, ui) {
   // Ground, water and paths, already painted (ground.js): just the part in view.
   ctx.drawImage(groundCanvas(world), x0 * TILE, y0 * TILE, (x1 - x0) * TILE, (y1 - y0) * TILE, sx(x0), sy(y0), (x1 - x0) * T, (y1 - y0) * T);
   drawWater(ctx, world, animT, { x: cam.x, y: cam.y, w: W / z, h: H / z }, X => Math.round((X - cam.x) * z), Y => Math.round((Y - cam.y) * z), z);
+  drawSnow(ctx, world, cam, sky.cover);
+  drawSplashes(ctx, world, cam, sky, animT);
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
@@ -84,7 +88,7 @@ export function draw(ctx, world, cam, ui) {
     if (!d || !d.sprites) continue;
     if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z, false); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
   }
-  const lit = skyAt(state.clock).lit;
+  const lit = lightNow(state, sky).lit;
   const walkers = [
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
     ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b } : { k: "b", m: b }),
@@ -105,10 +109,11 @@ export function draw(ctx, world, cam, ui) {
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
-    else drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m));
+    else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
   }
 
-  drawLight(ctx, world, cam, animT);   // before the marks, so they stay bright at night
+  drawAir(ctx, cam, sky, animT);
+  drawLight(ctx, world, cam, animT, ticking);   // before the marks, so they stay bright at night
 
   // Tool preview and hover.
   if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
@@ -325,10 +330,12 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
 // south_r/south_l); that side alternates with each new run up or down. Views the sprite lacks (its box
 // lists the ones it has) fall back to the profile.
 const spriteImgs = new Map();
+let snowLies = 0;   // how much snow lies this frame, 0 to 1
 function spriteImg(path) {
   let im = spriteImgs.get(path);
   if (!im) { im = new Image(); im.src = path; spriteImgs.set(path, im); }
-  return im.complete && im.naturalWidth ? im : null;
+  if (!im.complete || !im.naturalWidth) return null;
+  return snowLies && SNOWS_ON.test(path) ? snowOn(path, im, snowLies) : im;
 }
 function facingOf(m, sp, w) {
   const side = (m.face || 1) > 0 ? "east" : "west", ns = m.fy < 0 ? "north" : "south";
@@ -355,10 +362,11 @@ function walkState(a, sp) {
 // Standing and resting loops run on a view clock: real seconds, but only while the park clock moves, so
 // they freeze on pause and don't race at 4x. Lying down and getting up follow the park clock instead
 // (the rest action's minutes), so the animal is up before it walks off at any speed.
-let animT = 0, lastNow = 0, lastClock = -1;
+let animT = 0, lastNow = 0, lastClock = -1, ticking = false;
 function tickAnim(state) {
   const now = performance.now(), key = state.day * 1e4 + state.clock;
-  if (key !== lastClock && lastNow) animT += Math.min(0.25, (now - lastNow) / 1000);
+  ticking = key !== lastClock;
+  if (ticking && lastNow) animT += Math.min(0.25, (now - lastNow) / 1000);
   lastNow = now; lastClock = key;
 }
 // Which strip and frame a still animal shows: [strip, frame].

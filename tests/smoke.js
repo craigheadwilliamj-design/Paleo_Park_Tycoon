@@ -407,6 +407,18 @@ const crowd = await page.evaluate(() => {
 });
 if (!crowd.page || !crowd.sees || !crowd.board || !crowd.goneHome || !crowd.bubbles) fails.push("guests: " + JSON.stringify(crowd));
 
+// Weather: each kind changes the picture and shows in the bar, snow lies on the ground but not on the paths, and the sim never notices.
+const air = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, { draw } = await import("./src/view/renderer.js"), { forceWeather } = await import("./src/view/weather.js"), c = document.getElementById("view"), ctx = c.getContext("2d");
+  const speed = ui.speed, clock = w.state.clock, g = w.state.grid; ui.speed = 0; w.state.clock = 360;
+  const before = JSON.stringify([w.state.seed, w.state.animals.length, w.state.money]);
+  const path = g.struct.findIndex((s, i) => s === 1 && g.struct[i + 1] === 1 && g.struct[i - 1] === 1), at = i => ctx.getImageData(Math.round(((i % g.w) * 16 + 8 - cam.x) * cam.zoom), Math.round((((i / g.w) | 0) * 16 + 8 - cam.y) * cam.zoom), 1, 1).data.slice(0, 3).join();
+  const look = f => { forceWeather({ kind: "", amount: 0, cover: 0, ...f }); draw(ctx, w, cam, {}); ui.refresh(); const d = ctx.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 40) n = (n * 31 + d[i] * 7 + d[i + 1]) | 0; return [n, document.getElementById("h-sky").dataset.is, at(path)]; };
+  const out = { clear: look({}), rain: look({ kind: "rain", amount: 0.8 }), snow: look({ kind: "snow", amount: 0.8 }), fog: look({ kind: "fog", amount: 0.8 }), storm: look({ kind: "storm", amount: 0.8 }), lying: look({ cover: 1 }) };
+  out.same = before === JSON.stringify([w.state.seed, w.state.animals.length, w.state.money]);
+  forceWeather({ kind: "" }); w.state.clock = clock; ui.speed = speed; ui.refresh(); return out;
+});
+if (new Set(["clear", "rain", "snow", "fog", "storm", "lying"].map(k => air[k][0])).size !== 6 || ["rain", "snow", "fog", "storm"].some(k => air[k][1] !== k) || air.clear[1] !== "sun" || air.lying[2] !== air.clear[2] || !air.same) fails.push("weather: " + JSON.stringify(air));
 // Day and night: the same view is darker at night, the lamps are found, and the bar shows the moon.
 const sky = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, { draw } = await import("./src/view/renderer.js"), { lampsOf } = await import("./src/view/light.js"), c = document.getElementById("view"), ctx = c.getContext("2d");

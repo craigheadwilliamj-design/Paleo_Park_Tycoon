@@ -1560,3 +1560,21 @@ test("a low score names what went wrong, a high one what they loved", () => {
   assert.equal(grumbleInfo("bladder far").text, "Can't reach a restroom.");
   assert.equal(visitStars(s, { ...base, panic: true }), 0.5); assert.equal(review(s, { ...base, panic: true }).about, "loose");
 });
+
+test("weather follows the day and hour: dry at first, snow only in winter and lying after it, every kind turns up", async () => {
+  const { weatherAt, flashAt } = await import("../src/view/weather.js"), at = (day, clock) => weatherAt({ day, clock }), seen = {}, snowy = new Set();
+  let last = at(1, 0), jump = 0, deepest = 0;
+  for (let day = 1; day <= 160; day++) for (let clock = 0; clock < 720; clock += 10) {
+    const w = at(day, clock);
+    if (day === 1) assert.equal(w.kind, "");
+    if (w.kind) seen[w.kind] = (seen[w.kind] || 0) + 1;
+    if (w.kind === "snow") snowy.add(w.season);
+    jump = Math.max(jump, w.kind === last.kind ? Math.abs(w.amount - last.amount) : Math.max(w.amount, last.amount), Math.abs(w.cover - last.cover)); deepest = Math.max(deepest, w.cover); last = w;
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ["fog", "rain", "snow", "storm"]);
+  const storm = { kind: "storm", amount: 1 }; let lit = 0; for (let t = 0; t < 120; t += 0.05) if (flashAt(storm, t) > 0) lit++;
+  assert.ok(lit > 60 && lit < 600, "lightning now and then: " + lit); assert.equal(flashAt({ kind: "rain", amount: 1 }, 5), 0);
+  assert.ok(snowy.has("Winter") && !snowy.has("Summer") && !snowy.has("Fall"), [...snowy].join());
+  assert.ok(deepest > 0.7, "snow piles up"); assert.ok(jump < 0.4, "it comes and goes gradually: " + jump);
+  assert.deepEqual(at(14, 300), at(14, 300));
+});
