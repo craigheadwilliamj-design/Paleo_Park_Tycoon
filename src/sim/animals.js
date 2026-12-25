@@ -253,6 +253,13 @@ export function updateWellbeing(state, derived, bus) {
     a.health = Math.max(0, Math.min(100, a.health));
     if (a.health < H.weak && !a.weak) { a.weak = true; bus.emit("notify", { text: `${s.name} is sickly.`, urgent: true }); }
     else if (a.health >= H.weak + 10) a.weak = false;
+    // Bored: said once for a species in a pen, and again only after they've all cheered up.
+    if (a.need.enrich < ANIMAL.bored) a.bored = false;
+    else if (a.need.enrich >= ANIMAL.boredAt && !a.bored) {
+      const pen = t && state.exhibits.find(e => e.id === a.ex);
+      if (pen && !animalsIn(state, a.ex).some(b => b.sp === a.sp && b.bored)) bus.emit("notify", { text: `${s.name} in ${pen.name}: bored.`, urgent: true });
+      a.bored = true;
+    }
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
     a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)));
     if (a.escaped) a.happy = Math.min(a.happy, 20);

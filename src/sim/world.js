@@ -11,7 +11,7 @@ import { findRegions } from "./exhibits.js";
 import { rebuildExhibits } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown } from "./staff.js";
-import { guestTick } from "./guests.js";
+import { guestTick, guestsReach } from "./guests.js";
 import { Bus } from "./events.js";
 import { afford, charge } from "./money.js";
 
@@ -188,6 +188,10 @@ export class World {
     if (def.serves) return front.some(i => g.struct[i] === S_PATH) ? "" : "No path at the front.";
     return front.some(i => walkable(g, i, "staff")) ? "" : "Front is blocked.";
   }
+  // Read only: why a standing building isn't doing its job, or "".
+  buildingProblem(b) {
+    return this.frontProblem(b.type, b.x, b.y, b.rot) || (BUILDINGS[b.type].serves && !guestsReach(this.state, b) ? "No path from the entrance." : "");
+  }
   // Why a building of this type can't stand with its top left corner at x, y, or "". skip: a building to ignore (the one being moved).
   spotProblem(type, x, y, skip = 0, rot) {
     const def = BUILDINGS[type], g = this.state.grid, d = this.derived;
@@ -239,6 +243,7 @@ export class World {
   putBuilding(type, x, y, rot) {
     const def = BUILDINGS[type], g = this.state.grid;
     const b = { id: this.state.nextId++, type, x, y, rot: this.facing(type, x, y, rot) };
+    if (def.serves) b.uses = { today: 0, last: 0 };   // guests served
     if (type === "shed") b.stock = Object.fromEntries(FOOD_TYPES.map(t => [t, FOOD.firstDelivery]));
     if (def.lab === "timetravel" && !this.state.science.drones) this.state.science.drones = 1;   // comes with one drone
     for (const i of bldTiles(g, x, y, def, b.rot)) { clearTile(g, i); g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
@@ -486,6 +491,7 @@ export class World {
       const f = FENCES[Object.keys(FENCES)[g.fence[i] - 1]];
       g.cond[i] = Math.max(0, g.cond[i] - WEAR.perDay * (f ? f.wear : 1) * (1 - effect(s, "wearCut")));
     }
+    for (const x of s.buildings) if (x.uses) x.uses = { today: 0, last: x.uses.today };
     s.litter = 0;   // swept up overnight until custodians exist
     s.books.last = b; s.books.today = emptyBooks(); s.day++;
     this.changed();

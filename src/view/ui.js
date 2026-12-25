@@ -3,7 +3,7 @@
 import { TILE } from "./display.js";
 import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
 import { bldSize, FACING } from "../sim/grid.js";
-import { DAY_MIN, STAFF, ANIMAL } from "../sim/config.js";
+import { DAY_MIN, STAFF, ANIMAL, FOOD } from "../sim/config.js";
 import { habitatScore, fitProblem } from "../sim/habitat.js";
 import { animalsIn, needsOf, uncrateProblem } from "../sim/animals.js";
 import { sellPrice } from "../sim/world.js";
@@ -18,7 +18,18 @@ const meter = (label, full) => `<div class="row"><span>${label}</span><span clas
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence.", eat: "Eating.", drink: "Drinking.", rest: "Resting.", play: "Playing.",
   maul: "Attacking the fence.", wander: "Wandering.", idle: "Standing.", held: "Held." };
+// What's wrong with an animal, a word or two each: the chips on its panel and its exhibit's.
+function troubles(a) {
+  const H = ANIMAL.health, n = a.need, out = [];
+  if (a.health < H.weak) out.push("Sickly");
+  if (n.hunger >= H.starveFrom) out.push("Starving"); else if (n.hunger >= 80) out.push("Hungry");
+  if (SPECIES[a.sp].moves !== "swim") { if (n.thirst >= H.starveFrom) out.push("Parched"); else if (n.thirst >= 80) out.push("Thirsty"); }
+  if (n.enrich >= ANIMAL.boredAt) out.push("Bored");
+  if (a.stress >= H.stressFrom) out.push("Stressed");
+  return out;
+}
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
+const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || b.stock); };
 const $ = id => document.getElementById(id);
 const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
 const fmtClock = c => { const h = Math.floor(c / 60) + 4, m = Math.floor(c % 60); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h % 24 < 12 ? "AM" : "PM"}`; };
@@ -30,7 +41,7 @@ export class UI {
     this.selected = null; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
     this.buildTools(); this.bindInput();
   }
-  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.selected, selectedEx: this.selectedEx }; }
+  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
@@ -100,8 +111,10 @@ export class UI {
   putDown() {
     const m = this.moving; this.moving = null; this.ghost = null; $("stat").textContent = "";
     const b = this.world.state.buildings.find(b => b.id === m.id);
-    this.say(!m.moved && b && m.rot === (b.rot || 0) ? this.world.rotateBuilding(m.id, 1) : this.world.moveBuilding(m.id, m.x, m.y, m.rot));
+    this.say((!m.moved && b && m.rot === (b.rot || 0) ? this.world.rotateBuilding(m.id, 1) : this.world.moveBuilding(m.id, m.x, m.y, m.rot)) || this.idle(b));
   }
+  // What a building that just went down is missing, for the status bar.
+  idle(b) { const why = b && this.world.buildingProblem(b); return why ? `${BUILDINGS[b.type].name}: ${why}` : ""; }
   // R (Shift+R back), or the Turn button: turn the building being placed or carried a quarter turn. Placing, it faces a path on its own until turned.
   turn(dir) {
     if (this.moving) {
@@ -232,10 +245,10 @@ export class UI {
   }
   click([x, y], kind) {
     const w = this.world, g = w.state.grid;
-    if (kind === "place") { const type = this.tool.slice(6); this.say(w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot())); this.placeGhost([x, y]); return; }
-    // Select: the nearest animal or crate under the cursor, else a lab, else the exhibit.
+    if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return; }
+    // Select: the nearest animal or crate under the cursor, else a building with a panel (labs, guest buildings, the shed), else the exhibit.
     const a = w.state.animals.find(a => !a.carried && Math.abs(a.x - (x + 0.5)) < 1.2 && Math.abs(a.y - (y + 0.5)) < 1.2);
-    const on = x >= 0 && y >= 0 && x < g.w && y < g.h, b = !a && on && w.state.buildings.find(b => b.id === g.bld[y * g.w + x] && BUILDINGS[b.type].lab);
+    const on = x >= 0 && y >= 0 && x < g.w && y < g.h, b = !a && on && w.state.buildings.find(b => b.id === g.bld[y * g.w + x] && hasPanel(b));
     this.selected = a || null;
     this.selectedBld = b ? b.id : 0;
     this.selectedEx = a || b ? 0 : on ? w.derived.exOf[y * g.w + x] : 0;
@@ -294,10 +307,11 @@ export class UI {
     if (this.holdPanel || this.pressing) { labLive(this, side); return; }   // the slider is being dragged, or a button pressed
     let html = "";
     const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), lab = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
-    if (lab) html = labHtml(this, lab);
+    const isLab = lab && BUILDINGS[lab.type].lab;
+    if (lab) html = isLab ? labHtml(this, lab) : this.buildingPanel(lab);
     else if (e) html = this.exhibitPanel(e);
     else if (this.selected) html = this.animalPanel(this.selected);
-    side.classList.toggle("full", !!lab);   // the labs open full size over the map
+    side.classList.toggle("full", !!isLab);   // the labs open full size over the map
     if (html !== this.lastPanel) {
       this.lastPanel = html; side.innerHTML = html;
       side.onclick = ev => {
@@ -318,7 +332,7 @@ export class UI {
       };
       side.onchange = ev => { if (ev.target.dataset.biome) { this.say(w.setBiome(Number(ev.target.dataset.biome), ev.target.value)); this.lastPanel = null; this.panel(); } };
     }
-    if (lab) labLive(this, side);
+    if (isLab) labLive(this, side);
   }
 
   bindPanel(side) {
@@ -330,6 +344,18 @@ export class UI {
     $("bell").onclick = ev => { if (ev.target.closest("[data-bellclose]")) $("bell").hidden = true; };
   }
 
+  // A guest building's trade, or the food shed's stock.
+  buildingPanel(b) {
+    const def = BUILDINGS[b.type], why = this.world.buildingProblem(b), row = (k, v) => `<div class="row"><span>${k}</span><b>${esc(v)}</b></div>`;
+    const net = (def.sale || 0) - (def.cost || 0);
+    const body = b.stock
+      ? `<h4>Food</h4>` + Object.entries(b.stock).map(([k, n]) => meter(`${k[0].toUpperCase() + k.slice(1)} <b>${Math.round(n)}</b>`, Math.min(100, 100 * n / FOOD.shedCap))).join("")
+      : (def.sale ? row("Price", fmtMoney(def.sale)) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+        + (def.sale ? row("Profit today", fmtMoney(net * b.uses.today)) + row("Profit yesterday", fmtMoney(net * b.uses.last)) : "");
+    return `<div class="row"><h3>${esc(def.name)}</h3><button class="xclose" data-close aria-label="Close">×</button></div>
+      <div><span class="chip ${why ? "bad" : "good"}">${esc(why || (def.serves ? "Open" : "Working"))}</span></div>
+      ${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}`;
+  }
   exhibitPanel(e) {
     const w = this.world, s = w.state, t = w.derived.ex.get(e.id), here = animalsIn(s, e.id);
     const crates = s.animals.filter(a => a.crated && !a.carried && a.ex === e.id);
@@ -346,6 +372,7 @@ export class UI {
       const n = here.filter(a => a.sp === sp).length, [lo, hi] = SPECIES[sp].group;
       if (n < lo) chips.push([`Too few ${SPECIES[sp].name}.`, "bad"]); else if (n > hi) chips.push([`Too many ${SPECIES[sp].name}.`, "bad"]);
     }
+    for (const x of new Set(here.flatMap(a => troubles(a).map(x => `${SPECIES[a.sp].name}: ${x.toLowerCase()}.`)))) chips.push([x, "bad"]);
     for (const j of s.jobs.filter(j => j.ex === e.id && j.why)) chips.push([j.why, "bad"]);
     const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";
     const species = [...new Set(here.map(a => a.sp))];
@@ -377,14 +404,10 @@ export class UI {
   }
   // Status chips over two tabs: Info (where it is, what it's doing, its species) and Health (meters and needs).
   animalPanel(a) {
-    const sp = SPECIES[a.sp], H = ANIMAL.health, s = this.world.state;
+    const sp = SPECIES[a.sp], s = this.world.state;
     const chips = [];
     if (a.escaped) chips.push("Escaped.");
-    if (a.health < H.weak) chips.push("Sickly.");
-    if (a.need.hunger >= H.starveFrom) chips.push("Starving."); else if (a.need.hunger >= 80) chips.push("Hungry.");
-    if (sp.moves !== "swim") { if (a.need.thirst >= H.starveFrom) chips.push("Parched."); else if (a.need.thirst >= 80) chips.push("Thirsty."); }
-    if (a.need.enrich >= 80) chips.push("Bored.");
-    if (a.stress >= H.stressFrom) chips.push("Stressed.");
+    chips.push(...troubles(a).map(x => x + "."));
     const job = s.jobs.find(j => j.kind === "haul" && j.animal === a.id);
     if (job && job.why) chips.push(job.why);
     else if (job && !job.by && !s.staff.some(x => x.role === "keeper")) chips.push("No keeper.");
