@@ -38,3 +38,9 @@ export function headSpots(g, sp, targets) {
   }
   return out;
 }
+
+// How many tiles two animals' bodies share with their feet on tiles i and j (0: clear of each other).
+export function overlap(g, sp, i, sp2, j) {
+  const [l, d] = SPECIES[sp].body, [l2, d2] = SPECIES[sp2].body, x = (l + l2) / 2 - Math.abs(i % g.w - j % g.w), y = (d + d2) / 2 - Math.abs(((i / g.w) | 0) - ((j / g.w) | 0));
+  return x > 0 && y > 0 ? x * y : 0;
+}

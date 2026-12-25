@@ -18,7 +18,7 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
 const meter = (label, full) => `<div class="row"><span>${label}</span><span class="meter"><i class="${full < 25 ? "bad" : full < 50 ? "low" : ""}" style="width:${Math.round(full)}%"></i></span></div>`;
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence.", eat: "Eating.", drink: "Drinking.", rest: "Resting.", play: "Playing.",
-  maul: "Attacking the fence.", wander: "Wandering.", idle: "Standing.", held: "Held." };
+  maul: "Attacking the fence.", wander: "Wandering.", wait: "Waiting for a turn.", idle: "Standing.", held: "Held." };
 // What's wrong with an animal, a word or two each: the chips on its panel and its exhibit's.
 function troubles(a) {
   const H = ANIMAL.health, n = a.need, out = [];

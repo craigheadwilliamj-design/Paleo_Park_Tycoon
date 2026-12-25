@@ -32,6 +32,8 @@ export const ANIMAL = {
   fullDays: { hunger: 3, thirst: 2, enrich: 2 },   // park days for a need to go from met to desperate
   daylight: [120, 600],  // park minutes of the day that count as day; night is the rest
   lie: { awake: 8, asleep: 28, nap: [30, 70] },   // how much an animal wants to lie down in its active and off hours (wander scores 25 to 35), and nap minutes
+  turn: 3,               // minutes between looks while it waits for a turn at a feeder or the water
+  squeezeFrom: 85,       // need from which it squeezes in beside the others instead of waiting (health falls from starveFrom)
   bored: 60,             // enrichment need over this makes testing the fence likelier
   big: 3,                // size class from which a bored animal attacks its fence; smaller ones get sick instead
   boredAt: 80,           // enrichment need from which the game calls an animal bored: the chip, and one message a species a pen
