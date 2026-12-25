@@ -1466,6 +1466,16 @@ test("the gates keep hours: guests come from nine, peak around midday, and are h
   s.clock = minuteAt(22); assert.ok(!isOpen(s));
 });
 
+test("fish never rest: they swim and stop to hover, day and night", () => {
+  for (const sp of ["dunk", "saca"]) {
+    const { w, e } = pen(sp, 14, 9), did = {}; w.spawn(sp, e.id);
+    for (let c = 0; c < DAY_MIN * 2; c += 2) { w.advance(2); for (const a of w.state.animals) { Object.assign(a.need, { hunger: 0, enrich: 0 }); a.health = 100; const k = a.act + (a.path.length ? " moving" : ""); did[k] = (did[k] || 0) + 1; } }
+    assert.ok(!did.rest && !did["rest moving"], sp + " rested");
+    assert.ok(did.hover > 40, `${sp} hovers: ${JSON.stringify(did)}`);
+    assert.ok(did["wander moving"] > did.hover, `${sp} mostly swims: ${JSON.stringify(did)}`);
+  }
+});
+
 test("day animals sleep at night and night animals by day", () => {
   const { w, e } = buildPark("concrete"), s = w.state, lying = {};
   w.setBiome(e.id, "desert");
