@@ -55,9 +55,10 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 export const SPECIES = {
   arth: { name: "Arthropleura", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
           body: [5, 1], group: [1, 6], foodType: "greens", food: 4, appeal: 4, price: 5000, moves: "land", color: "#5a3b2a",
-          sprite: { name: "arthropleura", frame: [96, 32], frames: 8, anchor: [48, 28], cycle: 0.5,
-                    idle: { frames: 12, s: 3.0 }, lie: { frames: 9, min: 4 }, rest: { frames: 8, s: 3.6 }, eat: { frames: 12, s: 2.4 },
-                    box: { east: [13, 10, 86, 28], west: [10, 10, 83, 28] } } },
+          sprite: { name: "arthropleura", frame: [112, 60], frames: 16, anchor: [56, 54], cycle: 1.0,   // box: without the feelers
+                    idle: { frames: 16, s: 3.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.7 },
+                    attack: { frames: 16, s: 1.5 },
+                    box: { east: [10, 37, 97, 55], west: [15, 37, 102, 55] } } },
   lyst: { name: "Lystrosaurus", size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
           body: [2, 1], group: [3, 10], foodType: "greens", food: 5, appeal: 3, price: 3500, moves: "land", color: "#b08a5a",
           sprite: { name: "lystrosaurus", frame: [112, 64], frames: 16, anchor: [56, 55], scale: 0.5, cycle: 1.0,   // box: standing

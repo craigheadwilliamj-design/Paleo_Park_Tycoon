@@ -10,7 +10,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 
 | Piece | State |
 |---|---|
-| 10 animals, all animations | ✅ done; being redrawn to match the plants (T. rex, Cotylorhynchus, Dunkleosteus, Dimetrodon and Lystrosaurus done) |
+| 10 animals, all animations | ✅ done; being redrawn to match the plants (T. rex, Cotylorhynchus, Dunkleosteus, Dimetrodon, Lystrosaurus and Arthropleura done) |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
@@ -23,9 +23,10 @@ The user: the plants' art went in "a wonderful direction and the animals look cr
 - **Dunkleosteus: done and merged.** Swim, idle, eat and attack approved. No lie down or sleep, by the user's word ("They're fish"), so fish (it and the Sacabambaspis) no longer nap in the sim: they stop and hover. For the next fish: the tail swings side to side, never up and down ("like a dolphin"), the head must not be frozen while the body moves, and the idle is only a gentle bob with a slow jaw (a tail sway "doesn't look very natural"). PixelLab adds food and tongues to eats and attacks: take them out. ❓ Ask whether the Mosasaurus, Anomalocaris and Tiktaalik should still nap.
 - **Dimetrodon: done and merged.** Walk, idle, lie down, sleep, eat and attack approved. Check every frame for sail-colored pixels that aren't part of the sail (the user spotted a single one on his neck). PixelLab draws a red tongue even when told not to, and turns the eye into an angry squint: black the mouth out and put the drawing's eye back.
 - **Lystrosaurus: done and merged.** Walk, idle, lie down, sleep, eat and attack approved. Small animals are drawn at twice the size and shown at half (72 px, `scale: 0.5`). For the next ones: a grazing head reaches forward and down, never tucked in under the chest ("he bends his neck... inward??"); an attack needs some drama (a tusk jab was "kinda lame", a rearing paw swipe was a yes); PixelLab adds motion streaks to a swipe, trim them to the arm. ❓ His attack never shows in the game: only big animals attack fences. Offered to look at small ones using theirs.
-- **The other five: waiting for the user's pictures** (they have each current sprite as a large transparent PNG). Same steps for each; six rex clips cost about 20 generations. The user generated the rex picture with another AI, so it's fine to ship.
+- **Arthropleura: in the game on branch `claude/zealous-feynman-w4jdwx`, not merged or published.** All six clips approved. Animated by script for 0 generations (`docs/architecture.md` "Drawing"); worth trying first on anything with many small moving parts, like the Anomalocaris's flaps. Asleep his eyes stay open, by the user's word ("He bug. He have compound eyes"); the Anomalocaris has compound eyes too. ❓ His attack never shows in the game either (small animal).
+- **The other four: waiting for the user's pictures** (they have each current sprite as a large transparent PNG). Same steps for each; six rex clips cost about 20 generations. The user generated the rex picture with another AI, so it's fine to ship.
 - Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (19.8% on 2026-12-25).
-- The Pixel Editor's pack still has the old frames of all five: rebuild and republish it before the user edits the new ones.
+- The Pixel Editor's pack still has the old frames of all six: rebuild and republish it before the user edits the new ones.
 
 ## Done: the new interface ("Park Lodge")
 The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. Merged into `main` on 2026-12-25 and in the preview; the user played it and liked it.
