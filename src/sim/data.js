@@ -43,7 +43,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
-// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Lystrosaurus is 0.5, the Anomalocaris and Sacabambaspis 0.25).
+// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Lystrosaurus and Tiktaalik are 0.5, the Anomalocaris and Sacabambaspis 0.25).
 // shadow (optional): how many px ahead of the anchor its shadow sits (3), for a drawing anchored behind its feet: the T. rex is anchored mid-body, so its long tail stays inside the fence.
 // swim (optional): moving through water it plays <name>-swim-<facing>.png instead of the walk (frames, cycle: tiles a stroke).
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
@@ -94,9 +94,9 @@ export const SPECIES = {
                     box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
   tikt: { name: "Tiktaalik", size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5,
           body: [4, 1], group: [2, 6], foodType: "fish", food: 5, appeal: 5, price: 4500, moves: "both", color: "#6b7a4a",
-          sprite: { name: "tiktaalik", frame: [96, 32], frames: 8, anchor: [48, 28], cycle: 0.4, swim: { frames: 8, cycle: 0.8 },
-                    idle: { frames: 4, s: 2.4 }, lie: { frames: 7, min: 4 }, rest: { frames: 4, s: 3.2 }, eat: { frames: 12, s: 1.7 },
-                    box: { east: [13, 11, 83, 29], west: [13, 11, 83, 29] } } },
+          sprite: { name: "tiktaalik", frame: [192, 80], frames: 16, anchor: [96, 57], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 },   // box: standing
+                    idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 14, s: 2.4 }, attack: { frames: 16, s: 1.5 },
+                    box: { east: [19, 30, 172, 57], west: [19, 30, 172, 57] } } },
   trex: { name: "Tyrannosaurus rex", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12, danger: 5, biomes: ["temperate", "grassland"], water: 0.05,
           body: [10, 2], group: [1, 2], foodType: "meat", food: 60, appeal: 25, price: 80000, moves: "land", color: "#6a5a3a",
           sprite: { name: "tyrannosaurus", frame: [240, 120], frames: 16, anchor: [120, 108], shadow: 20, cycle: 4.8,   // box: without the lunge and the tail whip, so taps and the outline stay on it
