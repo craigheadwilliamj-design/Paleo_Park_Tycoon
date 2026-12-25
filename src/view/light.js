@@ -63,12 +63,13 @@ function lampArt() {
   posts = [false, true].map(on => {
     const c = document.createElement("canvas"); [c.width, c.height] = POST;
     const q = c.getContext("2d");
-    for (const [x, y, w, h, col] of [[2, 35, 7, 2, "#00000033"], [3, 12, 4, 24, "#1c1512"], [4, 12, 2, 23, "#5a4a3e"], [1, 2, 8, 11, "#1c1512"], [2, 4, 6, 7, on ? "#fff0b0" : "#d8d0b4"],
+    for (const [x, y, w, h, col] of [[3, 12, 4, 24, "#1c1512"], [4, 12, 2, 23, "#5a4a3e"], [1, 2, 8, 11, "#1c1512"], [2, 4, 6, 7, on ? "#fff0b0" : "#d8d0b4"],
       [4, 4, 1, 7, on ? "#fffbe0" : "#f0ead6"], [0, 1, 10, 3, "#1c1512"], [1, 2, 8, 1, "#6a5a4a"]]) { q.fillStyle = col; q.fillRect(x, y, w, h); }
     return c;
   });
   return posts;
 }
+export const lampPicture = () => lampArt()[0];   // for its shadow (shadows.js)
 // A lamp on the tile whose top left corner is at px, py.
 export function drawLamp(ctx, lamp, px, py, z, lit) { ctx.drawImage(lampArt()[lit > lamp.on ? 1 : 0], px + 3 * z, py - 22 * z, POST[0] * z, POST[1] * z); }
 

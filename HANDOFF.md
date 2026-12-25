@@ -47,6 +47,9 @@ The user asked for it ahead of the beta list, approved every GIF ("Storm looks a
 ## Done: weather and shelters for the animals
 The user: "I only really want weather to affect animals. And we'd need to add shelters", and picked A3, B1 and C3 in three sizes. (Of the other ideas, keepers and crowds stirring the animals and a life story aren't wanted.) Approved from the GIF, merged and in the preview: sheltering, huddling, sleeping under a roof, nine shelters under Fences > Shelters. How it works: `docs/architecture.md` "Weather and shelter". ❓ Balance: over a year a herd with no shelter is out in it 17% of the time and only a little less happy overall; `WEATHER` in config.js turns it up. PixelLab left after the shelters (16.9% on 2026-12-25).
 
+## Done: shadows
+The user asked for a shadow rework to suit the new props, marked up the plant and rock shadows in red until they were satisfied, and approved it. On `claude/great-bohr-0wr2z3`, not merged or published yet. Every shadow is worked out from the prop's own picture, no PixelLab (the user is "dangerously low on generations": don't use it without their express permission). How it works: `docs/architecture.md` "Drawing" (`shadows.js`). ❓ Not tried on a real phone; in a headless browser with no GPU a frame went from about 4 ms to about 10.
+
 ## After that: polish
 - The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
 - The water's motion is approved as it is: calm ripples and light at the banks. The raised strip of water inside the sea walls stays still.
@@ -102,5 +105,5 @@ The user wants the animals to have lives and experiences, and to "start small".
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, on `claude/quirky-gates-egutsc`: `tests/sim.test.js` 95/95, `tests/smoke.js` ok (4 days, about 186 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-25, on `claude/great-bohr-0wr2z3`: `tests/sim.test.js` 100/100, `tests/smoke.js` ok (4 days, about 186 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

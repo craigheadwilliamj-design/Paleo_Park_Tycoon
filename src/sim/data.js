@@ -4,15 +4,16 @@
 // wear: multiplier on WEAR.perDay. holds: what water the wall keeps (land fences keep fresh water painted inside).
 // tank: drawn as a raised tank this many px high, water up to its rim (sheet layout in tools/sprites/fences.py).
 // tech: the research step that unlocks it (none: available from the start).
+// casts: how many px tall it is for its shadow (view/shadows.js); none for glass and wire, which let the light through.
 export const FENCES = {
-  hedge:    { name: "Hedge",        tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a", sprite: "art/fences/hedge.png" },
-  palisade: { name: "Log Palisade", tier: 2, price: 40,  wear: 1.2, color: "#7a5532", sprite: "art/fences/palisade.png" },
+  hedge:    { name: "Hedge", casts: 11, tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a", sprite: "art/fences/hedge.png" },
+  palisade: { name: "Log Palisade", casts: 14, tier: 2, price: 40,  wear: 1.2, color: "#7a5532", sprite: "art/fences/palisade.png" },
   glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, tech: "glass", color: "#9cc9cf", sprite: "art/fences/glass.png" },
-  stone:    { name: "Stone Wall",   tier: 4, price: 150, wear: 0.8, tech: "stone", color: "#8b8a82", sprite: "art/fences/stone.png" },
-  concrete: { name: "Concrete",     tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6", sprite: "art/fences/concrete.png" },
+  stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, tech: "stone", color: "#8b8a82", sprite: "art/fences/stone.png" },
+  concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6", sprite: "art/fences/concrete.png" },
   electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, tech: "electric", color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
-  aquarium: { name: "Aquarium Wall", tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 20 },
-  lagoon:   { name: "Lagoon Wall",  tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 28 },
+  aquarium: { name: "Aquarium Wall", casts: 16, tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 20 },
+  lagoon:   { name: "Lagoon Wall", casts: 24, tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 28 },
 };
 export const FENCE_IDS = Object.keys(FENCES);
 
@@ -44,7 +45,6 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
 // scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Lystrosaurus and Tiktaalik are 0.5, the Anomalocaris and Sacabambaspis 0.25).
-// shadow (optional): how many px ahead of the anchor its shadow sits (3), for a drawing anchored behind its feet: the T. rex is anchored mid-body, so its long tail stays inside the fence.
 // swim (optional): moving through water it plays <name>-swim-<facing>.png instead of the walk (frames, cycle: tiles a stroke).
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
@@ -69,13 +69,13 @@ export const SPECIES = {
                     box: { east: [20, 26, 92, 56], west: [20, 26, 92, 56] } } },
   dime: { name: "Dimetrodon", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
           body: [5, 1], group: [1, 4], foodType: "meat", food: 12, appeal: 7, price: 9000, moves: "land", color: "#b4552a",
-          sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], shadow: 10, cycle: 2.0,   // box: without the lunge
+          sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 2.0,   // box: without the lunge
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 14, s: 2.8 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 17, 109, 62], west: [19, 17, 109, 62] } } },
   coty: { name: "Cotylorhynchus", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4.5, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
           body: [5, 2], group: [2, 5], foodType: "greens", food: 24, appeal: 8, price: 13000, moves: "land", color: "#2a2f45",
-          sprite: { name: "cotylorhynchus", frame: [128, 72], frames: 16, anchor: [64, 60], shadow: 10, cycle: 1.9,   // box: without the lunge and the snot bubble
+          sprite: { name: "cotylorhynchus", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 1.9,   // box: without the lunge and the snot bubble
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
@@ -101,7 +101,7 @@ export const SPECIES = {
                     box: { east: [19, 30, 172, 57], west: [19, 30, 172, 57] } } },
   trex: { name: "Tyrannosaurus rex", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12, danger: 5, biomes: ["temperate", "grassland"], water: 0.05,
           body: [10, 2], group: [1, 2], foodType: "meat", food: 60, appeal: 25, price: 80000, moves: "land", color: "#6a5a3a",
-          sprite: { name: "tyrannosaurus", frame: [240, 120], frames: 16, anchor: [120, 108], shadow: 20, cycle: 4.8,   // box: without the lunge and the tail whip, so taps and the outline stay on it
+          sprite: { name: "tyrannosaurus", frame: [240, 120], frames: 16, anchor: [120, 108], cycle: 4.8,   // box: without the lunge and the tail whip, so taps and the outline stay on it
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 12, min: 7 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
@@ -120,6 +120,7 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today, rock).
 // frames: the sprite is a strip of that many pictures side by side; the view picks one (feeders: what's in them and how full).
 // plant (rocks too): drawn at its own size, standing on its footprint's bottom edge and spilling past it; turning one flips it. gap: columns of it that stay open ground, for animals up to size ANIMAL.gapSize. anywhere: inside an exhibit or out.
+// long (optional): its shadow drawn this many times longer (view/shadows.js).
 // roof: a shelter, for animals up to that size class: they walk in through its gaps out of the weather, and sleep there. back: rows at the back
 // that its gaps don't go through (the back wall). front: the part of its picture that stands in front of whoever is inside.
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night. lit: its lights are on after dark.
@@ -161,7 +162,7 @@ export const BUILDINGS = {
   ginkgo:        { name: "Ginkgo", sprite: "art/plants/ginkgo.png", plant: true, w: 2, h: 1, price: 200, anywhere: true, anySide: true, menu: "modern", tip: "A living fossil, all gold.", color: "#e0b020" },
   magnolia:      { name: "Magnolia", sprite: "art/plants/magnolia.png", plant: true, w: 1, h: 1, price: 160, anywhere: true, anySide: true, menu: "modern", tip: "Big pale flowers. Its family knew the dinosaurs.", color: "#3a6a3a" },
   blackspruce:   { name: "Black Spruce", sprite: "art/plants/blackspruce.png", plant: true, w: 1, h: 1, price: 150, anywhere: true, anySide: true, menu: "modern", tip: "A narrow spire from the northern bogs.", color: "#2a4a55" },
-  saguaro:       { name: "Saguaro", sprite: "art/plants/saguaro.png", plant: true, w: 1, h: 1, price: 140, anywhere: true, anySide: true, menu: "modern", tip: "A tall desert cactus with upturned arms.", color: "#4f8a3a" },
+  saguaro:       { name: "Saguaro", sprite: "art/plants/saguaro.png", plant: true, long: 2, w: 1, h: 1, price: 140, anywhere: true, anySide: true, menu: "modern", tip: "A tall desert cactus with upturned arms.", color: "#4f8a3a" },
   creosote:      { name: "Creosote Bush", sprite: "art/plants/creosote.png", plant: true, w: 2, h: 1, price: 50, anywhere: true, anySide: true, menu: "modern", tip: "A desert shrub with small yellow flowers.", color: "#8a8a30" },
   welwitschia:   { name: "Welwitschia", sprite: "art/plants/welwitschia.png", plant: true, w: 3, h: 1, price: 70, anywhere: true, anySide: true, menu: "modern", tip: "A desert sprawl of long, tattered leaves.", color: "#7f9080" },
   boulder:       { name: "Boulder", sprite: "art/rocks/boulder.png", plant: true, w: 5, h: 2, price: 120, anywhere: true, anySide: true, menu: "rock", tip: "Weathered grey granite.", color: "#a5adb5" },

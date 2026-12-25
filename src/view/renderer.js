@@ -9,6 +9,8 @@ import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
+import { drawShadows, strength, castAnimal, castPerson, castBox } from "./shadows.js";
+import { underRoof } from "../sim/weather.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
@@ -38,6 +40,14 @@ export function draw(ctx, world, cam, ui) {
   drawWater(ctx, world, animT, { x: cam.x, y: cam.y, w: W / z, h: H / z }, X => Math.round((X - cam.x) * z), Y => Math.round((Y - cam.y) * z), z);
   drawSnow(ctx, world, cam, sky.cover);
   drawSplashes(ctx, world, cam, sky, animT);
+
+  const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
+  drawShadows(ctx, world, cam, rawImg, dark, movingId, q => {
+    const at = m => [Math.round((m.x * TILE - cam.x) * z), Math.round((m.y * TILE - cam.y) * z)];
+    const near = m => m.x > x0 - 9 && m.x < x1 + 9 && m.y > y0 - 9 && m.y < y1 + 9;
+    for (const a of state.animals) if (!a.carried && near(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p)) { castPerson(q, ...at(p), z); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+  });
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
@@ -81,14 +91,12 @@ export function draw(ctx, world, cam, ui) {
   // Fences, buildings, walkers and crates, sorted by their feet so nearer ones draw on top. A carried crate rides on
   // its keeper. A building sorts from its back edge: guests on a bench or at a counter stay in front of it.
   // The building being moved draws only as the ghost.
-  const movingId = ui.ghost && ui.ghost.id;
   const stands = [];   // water plants (clutter with its own sprite), a little past the view because they're bigger than a tile
   for (let y = y0; y < Math.min(g.h, y1 + 4); y++) for (let x = Math.max(0, x0 - 2); x < Math.min(g.w, x1 + 2); x++) {
     const own = placedDecor(g, y * g.w + x), d = own && DECOR[own.type];
     if (!d || !d.sprites) continue;
-    if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z, false); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
+    if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
   }
-  const lit = lightNow(state, sky).lit;
   const walkers = [
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
     ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: b }),
@@ -98,13 +106,14 @@ export function draw(ctx, world, cam, ui) {
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c, b, own, front } of walkers) {
     if (k === "l") { drawLamp(ctx, b, sx(b.x), sy(b.y), z, lit); continue; }
-    if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z, !g.water[b.y * g.w + b.x]); ctx.globalAlpha = 1; continue; }
-    if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot, false); ctx.globalAlpha = 1; continue; }
+    if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; continue; }
+    if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
+    if (k === "a" && underRoof(state, derived, m)) { ctx.globalAlpha = dark; shadeAnimal(ctx, m, fx, fy, z, false); ctx.globalAlpha = 1; }   // the shelter's floor covered the first one
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
     else if (k === "c") {
       const [w, h] = drawCrate(ctx, SPECIES[m.sp], fx, fy + T * 0.25, z);
@@ -130,7 +139,7 @@ export function draw(ctx, world, cam, ui) {
   } else if (ui.ghost && ui.ghost.decor) {   // clutter
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
-    ctx.save(); ctx.globalAlpha = 0.7; (DECOR[gh.decor].sprites ? drawStand(ctx, gh.decor, gh.look, px, py, T, z, false) : drawDecor(ctx, gh.decor, gh.look, px, py, z)); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.7; (DECOR[gh.decor].sprites ? drawStand(ctx, gh.decor, gh.look, px, py, T, z) : drawDecor(ctx, gh.decor, gh.look, px, py, z)); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
   } else if (ui.ghost && ui.ghost.type) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);
@@ -215,9 +224,8 @@ function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
 // class. Returns its width and height on screen.
 const crateSize = spec => (spec.size <= 2 ? 0 : spec.size === 3 ? 1 : 2);
 const CRATE = { cell: 24, sizes: [[12, 12], [16, 15], [22, 20]] };
-function drawCrate(ctx, spec, fx, fy, z, held) {
+function drawCrate(ctx, spec, fx, fy, z) {
   const n = crateSize(spec), [w, h] = CRATE.sizes[n], c = CRATE.cell, im = spriteImg("art/buildings/crates.png");
-  if (!held) { ctx.fillStyle = "#00000033"; ctx.fillRect(Math.round(fx - (w / 2 + 1) * z), Math.round(fy - z), Math.round((w + 2) * z), Math.round(2 * z)); }
   if (im) ctx.drawImage(im, n * c, spec.water > 0.5 ? c : 0, c, c, Math.round(fx - c / 2 * z), Math.round(fy - c * z), Math.round(c * z), Math.round(c * z));
   else { ctx.fillStyle = "#9c6e3a"; ctx.fillRect(fx - w / 2 * z, fy - h * z, w * z, h * z); }
   return [w * z, h * z];
@@ -227,17 +235,22 @@ function drawCrate(ctx, spec, fx, fy, z, held) {
 // with the ground covered (turn: px of travel for the half turn after which a wheel looks the same).
 const CART = { w: 32, h: 18, bed: 8, ahead: 24, turn: 9.4 };
 function drawHaul(ctx, m, spec, fx, fy, z) {
-  if (!crateSize(spec)) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow("keeper", m.look)); drawCrate(ctx, spec, fx, fy - (personPx() - 3) * z, z, true); return; }
+  if (!crateSize(spec)) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow("keeper", m.look)); drawCrate(ctx, spec, fx, fy - (personPx() - 3) * z, z); return; }
   const im = spriteImg("art/buildings/cart.png"), dir = m.fx, up = !dir && m.fy < 0, step = steps.get(m);
   const cart = (cx, cy, cell) => {
-    ctx.fillStyle = "#00000033"; ctx.fillRect(Math.round(cx - 14 * z), Math.round(cy - z), Math.round(28 * z), Math.round(2 * z));
     if (im) { ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); if (dir < 0) ctx.scale(-1, 1); ctx.drawImage(im, cell * CART.w, 0, CART.w, CART.h, -CART.w / 2 * z, -CART.h * z, CART.w * z, CART.h * z); ctx.restore(); }
-    drawCrate(ctx, spec, cx, cy - CART.bed * z, z, true);
+    drawCrate(ctx, spec, cx, cy - CART.bed * z, z);
   };
   if (up) cart(fx, fy - 9 * z, 5);
   if (dir) cart(fx + dir * CART.ahead * z, fy, Math.floor(((step ? step.d : 0) * TILE / CART.turn % 1) * 4));
   drawPerson(ctx, m, fx, fy, z, "staff", staffRow("keeper", m.look, "Push"));
   if (!dir && !up) cart(fx, fy + 11 * z, 4);
+}
+
+function castHaul(q, m, spec, fx, fy, z) {
+  const n = crateSize(spec); if (!n) return;
+  const [x, y] = m.fx ? [m.fx * CART.ahead, 0] : m.fy < 0 ? [0, -9] : [0, 11];
+  castBox(q, fx + x * z, fy + y * z, 28, CART.bed + CRATE.sizes[n][1], z);
 }
 
 // Which picture of the feeder strip to show: 0 empty, then half and full of the food its exhibit has most of.
@@ -272,13 +285,11 @@ function inside(def, b, sx, sy, z) {
   const foot = Math.round(sy(b.y) + def.h * TILE * z - 2 * z), up = heights.get(def.front) * z, x = sx(b.x + def.gap[0]);
   return [x, foot - up, sx(b.x + def.gap[def.gap.length - 1] + 1) - x, up];
 }
-// A plant at its own size, its middle over its footprint's and its foot just above the bottom edge, with a patch of shade under it. Odd turns flip it.
-function drawPlant(ctx, def, px, py, T, z, rot = 0, shade = true) {
+// A plant at its own size, its middle over its footprint's and its foot just above the bottom edge. Odd turns flip it.
+function drawPlant(ctx, def, px, py, T, z, rot = 0) {
   const im = spriteImg(def.sprite), fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T - 2 * z);
   if (!im) { ctx.fillStyle = def.color; ctx.fillRect(px, py, def.w * T, def.h * T); return; }
-  const w = im.naturalWidth * z, h = im.naturalHeight * z, half = Math.max(w * 0.27, def.w * T * 0.48);
-  ctx.fillStyle = "#00000033";
-  if (shade) for (let r = -3; r < 3; r++) { const s = Math.round(half * Math.sqrt(1 - ((r + 0.5) / 3) ** 2)); ctx.fillRect(fx - s, Math.round(fy + (r - 1) * z), 2 * s, Math.round(fy + r * z) - Math.round(fy + (r - 1) * z)); }
+  const w = im.naturalWidth * z, h = im.naturalHeight * z;
   ctx.save(); ctx.translate(fx, fy - h); if (rot & 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
 }
 
@@ -290,9 +301,9 @@ function standDef(type, look) {
   return standDefs.get(k);
 }
 const standAt = (x, y) => { const k = x + "," + y; if (!spots.has(k)) spots.set(k, { x, y }); return spots.get(k); };   // the same object every frame, for plantFade
-function drawStand(ctx, type, look, px, py, T, z, shade) {
+function drawStand(ctx, type, look, px, py, T, z) {
   const def = standDef(type, look), im = DECOR[type].flat && spriteImg(def.sprite);
-  drawPlant(ctx, def, px, py + (im ? Math.round((im.naturalHeight - TILE) / 2 + 2) * z : 0), T, z, def.flip, shade);
+  drawPlant(ctx, def, px, py + (im ? Math.round((im.naturalHeight - TILE) / 2 + 2) * z : 0), T, z, def.flip);
 }
 
 // Building sprites share the footprint width and sit on its bottom edge; other buildings keep placeholders.
@@ -347,11 +358,14 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
 // lists the ones it has) fall back to the profile.
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
-function spriteImg(path) {
+function rawImg(path) {   // null until it's loaded
   let im = spriteImgs.get(path);
   if (!im) { im = new Image(); im.src = path; spriteImgs.set(path, im); }
-  if (!im.complete || !im.naturalWidth) return null;
-  return snowLies && SNOWS_ON.test(path) ? snowOn(path, im, snowLies) : im;
+  return im.complete && im.naturalWidth ? im : null;
+}
+function spriteImg(path) {
+  const im = rawImg(path);
+  return im && snowLies && SNOWS_ON.test(path) ? snowOn(path, im, snowLies) : im;
 }
 function facingOf(m, sp, w) {
   const side = (m.face || 1) > 0 ? "east" : "west", ns = m.fy < 0 ? "north" : "south";
@@ -363,9 +377,6 @@ function facingOf(m, sp, w) {
   } else w.fy = 0;
   return sp.box[v] ? v : side;
 }
-// Where the head points on screen (for the shadow, which sits under the trunk, a little ahead of the feet).
-const AHEAD = { east: [1, 0], west: [-1, 0], northeast: [0.7, -0.7], northwest: [-0.7, -0.7], southeast: [0.7, 0.7], southwest: [-0.7, 0.7],
-                north: [0, -1], south: [0, 1], north_r: [0.35, -0.95], north_l: [-0.35, -0.95], south_r: [0.35, 0.95], south_l: [-0.35, 0.95] };
 // The walk frame follows the distance walked (one cycle every `cycle` tiles), so the feet don't
 // slide whatever the game speed. View-only bookkeeping, never saved; ids offset the start so a
 // group doesn't step in time.
@@ -415,26 +426,32 @@ export function bodyBox(a) {
   return [x + b[0] * k, y + b[1] * k, x + b[2] * k, y + b[3] * k];
 }
 
+// What an animal shows now: its picture, which frame of it, and the way it faces. im is null until it's loaded.
+function poseOf(a, sp, wet) {
+  const moving = a.path && a.path.length > 0, w = walkState(a, sp), facing = facingOf(a, sp, w), f = walkFrame(a, sp, w);
+  const [strip, frame] = !moving ? stillFrame(a, sp, w) : wet && sp.swim ? ["swim", swimFrame(sp, w)] : ["walk", f];
+  w.fresh = false;
+  const path = [strip, "stand"].map(s => `art/animals/${sp.name}-${s}-${facing}.png`).find(p => rawImg(p)), im = path ? rawImg(path) : null, [w0] = frameSize(sp);
+  return { im, path, facing, sf: im && im.naturalWidth > w0 ? frame : 0 };
+}
+const frameSize = sp => (Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame]);
+function shadeAnimal(q, a, fx, fy, z, wet) {
+  const s = SPECIES[a.sp], sp = s.sprite, len = displayPx(s.len), pose = sp && poseOf(a, sp, wet);
+  if (!pose || !pose.im) { castBox(q, fx, fy, len, len * 0.42, z); return; }
+  const [w, h] = frameSize(sp);
+  castAnimal(q, { key: pose.path + pose.sf, im: pose.im, sx: pose.sf * w, w, h, anchor: sp.anchor, scale: sp.scale || 1 }, fx, fy, z);
+}
 function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
   const s = SPECIES[a.sp], sp = s.sprite;
   if (sp) {
-    const moving = a.path && a.path.length > 0, w = walkState(a, sp), facing = facingOf(a, sp, w), f = walkFrame(a, sp, w);
-    const [strip, sf] = !moving ? stillFrame(a, sp, w) : wet && sp.swim ? ["swim", swimFrame(sp, w)] : ["walk", f];
-    w.fresh = false;
-    const im = spriteImg(`art/animals/${sp.name}-${strip}-${facing}.png`) || spriteImg(`art/animals/${sp.name}-stand-${facing}.png`);
+    const { im, facing, sf } = poseOf(a, sp, wet);
     if (im) {
       // scale: the sprite drawn smaller than its pixels (a drawing too big for the size curve). Crisp from zoom 2;
       // at zoom 1 its pixels are under a screen pixel, so that one draw is smoothed instead of dropping every other one.
       const k = z * (sp.scale || 1);
-      const [FW, FH] = Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame], x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
-      // shadow: a stepped oval under the trunk
-      const [ax, ay] = AHEAD[facing], hw = Math.round((b2 - b0) * 0.28 * (sp.scale || 1)), cx = fx + Math.round(ax * (sp.shadow || 3)) * z, cy = fy + Math.round(ay * 3) * z;
-      ctx.fillStyle = "#00000033";
-      ctx.fillRect(cx - hw * z, cy - z, 2 * hw * z, 2 * z);
-      ctx.fillRect(cx - Math.round(hw * 0.7) * z, cy - 2 * z, 2 * Math.round(hw * 0.7) * z, z);
-      ctx.fillRect(cx - Math.round(hw * 0.7) * z, cy + z, 2 * Math.round(hw * 0.7) * z, z);
+      const [FW, FH] = frameSize(sp), x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
       if (k < 1) ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(im, im.naturalWidth > FW ? sf * FW : 0, 0, FW, FH, x, y, FW * k, FH * k);
+      ctx.drawImage(im, sf * FW, 0, FW, FH, x, y, FW * k, FH * k);
       ctx.imageSmoothingEnabled = false;
       if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1;
         ctx.strokeRect(x + b0 * k - 2, y + b1 * k - 2, (b2 - b0) * k + 4, (b3 - b1) * k + 4); }
@@ -449,7 +466,6 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 function drawBlock(ctx, a, s, fx, fy, z, sel) {
   const len = displayPx(s.len) * z, h = Math.max(3 * z, Math.round(len * 0.42)), dir = a.face || 1;
   const x = Math.round(fx - len / 2), y = Math.round(fy - h);
-  ctx.fillStyle = "#00000033"; ctx.fillRect(x, fy - z, len, 2 * z);                         // shadow
   ctx.fillStyle = s.color; ctx.fillRect(x, y + h * 0.25, len, h * 0.55);                      // body
   ctx.fillStyle = shade(s.color, 0.2); ctx.fillRect(x, y + h * 0.25, len, Math.max(z, h * 0.12));   // lit back
   const hw = Math.max(2 * z, len * 0.22);
@@ -470,7 +486,6 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
   w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
   const moving = m.path && m.path.length > 0, [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
   const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / PERSON.cycle) * PERSON.frames) % PERSON.frames : 0;
-  ctx.fillStyle = "#00000033"; ctx.fillRect(fx - 6 * z, fy - z, 12 * z, 2 * z);
   const im = spriteImg(`art/people/${sheet}.png`);
   if (!im) return;
   ctx.save(); ctx.translate(fx, fy);
