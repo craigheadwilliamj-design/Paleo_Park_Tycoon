@@ -52,7 +52,7 @@ Recent merges set the context for what's fresh and most likely to need follow-up
 - ✅ 2026-12-25: trash bin and the three labs (`tools/sprites/labs.py`: Research greenhouse, Time Travel control center, Genetics clean lab, all sides), approved by the user, merged into `main` and published. The user wants modern naturalist architecture with a dash of official facility sterility, nothing kooky.
 - ✅ 2026-12-25: feeder (shows its food and how full it is), two-tile enrichment log (save version 6, `growLogs`), crates and swimmers' tanks, approved by the user, merged into `main` and published.
 - ✅ 2026-12-25: keepers push medium and bigger crates on a cart (`drawHaul`, renderer.js; `cart()`, buildings.py; staff.png row 4), GIF approved by the user, merged into `main` and published.
-- In progress: about five plants for the beta, a few looks shown to the user before the full set. After that: ground, paths and water.
+- In progress: about five plants for the beta, three looks (fine, bold, soft) of horsetails, cycad, tree fern, monkey puzzle and scale tree drafted in `tools/sprites/plants.py` and shown to the user, awaiting a pick. Not in the game yet: no planting tool, tags, browsing or Cover meter. After that: ground, paths and water.
 
 ## Next steps (as documented)
 No prioritized task list is written down. What the docs point to:
