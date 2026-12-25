@@ -258,8 +258,8 @@ const buildingArt = await page.evaluate(async () => {
     return original.call(this, im, ...args);
   };
   const render = view => { calls = []; draw(ctx, w, cam, view || {}); return calls; };
-  // The renderer loads its images lazily; wait for all twenty placed instances to draw sprites.
-  for (let n = 0; n < 100 && render().length !== 20; n++) await new Promise(r => setTimeout(r, 10));
+  // The renderer loads its images lazily; wait for all twenty placed instances and the entrance to draw sprites.
+  for (let n = 0; n < 100 && render().length !== 21; n++) await new Promise(r => setTimeout(r, 10));
   const placed = render(), out = [];
   for (let row = 0; row < types.length; row++) {
     const type = types[row], def = BUILDINGS[type];

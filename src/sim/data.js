@@ -112,8 +112,8 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits).
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night.
 export const BUILDINGS = {
-  entrance: { name: "Entrance",   w: 5, h: 2, price: 0, fixed: true, color: "#c9a16a" },
-  shed:     { name: "Food Shed",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
+  entrance: { name: "Entrance", sprite: "art/buildings/entrance.png", spriteBack: "art/buildings/entrance.png", spriteSide: "art/buildings/entrance.png",   w: 5, h: 2, price: 0, fixed: true, color: "#c9a16a" },
+  shed:     { name: "Food Shed", sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
   feeder:   { name: "Feeder",     w: 1, h: 1, price: 300, inside: true, anySide: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
   log:      { name: "Enrichment Log", w: 1, h: 1, price: 200, inside: true, anySide: true, enrich: 1, menu: "exhibits", tip: "Goes inside an exhibit. Animals play with it when they're bored.", color: "#7a5a3a" },
   research: { name: "Research Lab", w: 7, h: 5, price: 9000, upkeep: 120, unique: true, lab: "research", ask: true, menu: "science", tip: "Researchers work down the research tracks here.", color: "#5a4a8c" },
