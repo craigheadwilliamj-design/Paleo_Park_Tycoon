@@ -62,6 +62,19 @@ export const SOCIAL = {
   spat: { reach: 5, mins: 8, every: [240, 600], stress: 4 },   // tiles past its body it goes to pick a fight, how long it lasts, park minutes between them, and the stress it leaves
 };
 
+// The weather and the animals (weather.js, animals.js).
+export const WEATHER = {
+  from: 0.3,                       // how hard it has to come down (0 to 1) before they take notice
+  minds: { rain: 0.3, storm: 1, snow: 0.8 },   // how much most animals mind being out in it (a species' own: weather, data.js)
+  felt: 0.5,                       // minding it this much, one caught out gets stressed
+  want: 80,                        // how much they want to get in, times how much they mind (wander scores 25 to 35, a need up to 100)
+  settle: 18,                      // how much less than that they want to lie down once they're in
+  stay: [15, 30], huddle: [8, 16], // minutes between looks at the sky, under a roof and bunched up in the open
+  close: 2,                        // tiles past their bodies a huddling herd keeps to
+  stress: 40, happy: -15,          // stress target and happiness for one caught out, times how much it minds
+  likes: 8,                        // happiness for one that likes this weather
+};
+
 // Walking speeds, tiles a park minute.
 export const SPEED = { guest: 1.6, staff: 2.2, animal: 0.3 };
 

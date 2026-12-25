@@ -2,7 +2,7 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay } from "./day.js";
-import { SPEED, WEAR, W_NONE, ANIMAL, SOCIAL, DAY_MIN } from "./config.js";
+import { SPEED, WEAR, W_NONE, ANIMAL, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
@@ -11,6 +11,7 @@ import { habitatScore, fitProblem, roomShare } from "./habitat.js";
 import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
+import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, pickFight, coolOff } from "./social.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -71,7 +72,7 @@ export function freeCrates(state) {
 
 // Into a crate where it stands.
 export function crateUp(state, derived, a) {
-  a.crated = true; a.escaped = false; a.path = []; a.act = "idle"; a.t = 0; delete a.home; delete a.fence; delete a.waits;
+  a.crated = true; a.out = ""; a.escaped = false; a.path = []; a.act = "idle"; a.t = 0; delete a.home; delete a.fence; delete a.waits;
   a.ex = derived.exOf[tileOf(state.grid, a)] || 0;
 }
 // Why a crate can't open where it sits, or "".
@@ -161,9 +162,25 @@ function roamSpots(state, a) {
   return out;
 }
 
-// Big animals don't fit through a gap (an arch's).
-const fits = (derived, a) => (SPECIES[a.sp].size > ANIMAL.gapSize && derived.gaps.size ? i => !derived.gaps.has(i) : () => true);
+// Big animals don't fit through a small gap (an arch's, a shelter's).
+const fits = (derived, a) => (derived.gaps.size ? i => !(derived.gaps.get(i) < SPECIES[a.sp].size) : () => true);
 function stayIn(derived, a) { const fit = fits(derived, a); return i => derived.exOf[i] === a.ex && fit(i); }
+
+// ---- shelter ----
+const roomIn = (def, sp) => def.roof >= SPECIES[sp].size && def.w >= SPECIES[sp].body[0];
+// Is there a shelter in the pen that takes this species at all?
+export const hasShelter = (state, t, sp) => state.buildings.some(b => t.shelters.includes(b.id) && roomIn(BUILDINGS[b.type], sp));
+// The tiles under a roof its size with its whole body inside, leaving out a shelter with a rival in it.
+function roofSpots(state, derived, a) {
+  const g = state.grid, half = Math.floor(SPECIES[a.sp].body[0] / 2), foes = new Set();
+  if (!derived.roofs.size || a.escaped) return [];
+  for (const b of rivalsOf(state, a)) if (!b.crated) { const at = derived.roofs.get(b.path.length ? b.path[b.path.length - 1] : tileOf(g, b)); if (at) foes.add(at.id); }
+  return standable(state, derived, a).filter(i => {
+    const b = derived.roofs.get(i); if (!b || foes.has(b.id)) return false;
+    const def = BUILDINGS[b.type], x = i % g.w;
+    return roomIn(def, a.sp) && x - half >= b.x && x + half < b.x + def.w;
+  });
+}
 
 // The way to the nearest of these tiles, or null.
 export function wayTo(state, derived, a, goals) {
@@ -285,11 +302,40 @@ const ACTIONS = {
     finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 30); delete a.fence; },
   },
   rest: {   // lie down for a while: not a need, just more likely in its off hours, on each animal's own rolls so the park never naps at once
-    score: (a, c) => (c.s.rests === false ? 0 : (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + quirkSum(a, "lie") + rand(c.state) * 20),
-    start(a, c) {   // where it is, or the nearest spot that's free, out of the way and by its company
+    score(a, c) {   // not out in weather it minds; under a roof it lies some of it out
+      if (c.s.rests === false || c.out) return 0;
+      const base = (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + quirkSum(a, "lie") + rand(c.state) * 20;
+      return c.minds > 0 && !a.escaped && underRoof(c.state, c.derived, a) ? base + WEATHER.want * c.minds - WEATHER.settle : base;
+    },
+    start(a, c) {   // under a roof for the night, or where it is, or the nearest spot that's free, out of the way and by its company
+      const roofs = offHours(c.state, c.s) || c.minds > 0 ? roofSpots(c.state, c.derived, a) : [];
+      if (roofs.length && claim(c.state, c.derived, a, roofs) === true) { a.t = range(c.state, ...ANIMAL.lie.nap); return true; }
       const spots = company(c.state, a, idleSpots(c.state, c.derived, a));
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
       a.t = range(c.state, ...ANIMAL.lie.nap); return true;
+    },
+    finish() {},
+  },
+  shelter: {   // out of the weather, under a roof with room for it
+    score: (a, c) => (a.escaped || c.minds <= 0 || !c.t || !c.t.shelters.length ? 0 : WEATHER.want * c.minds),
+    start(a, c) {
+      const spots = roofSpots(c.state, c.derived, a);
+      if (!spots.length || claim(c.state, c.derived, a, spots) !== true) return false;
+      a.t = range(c.state, ...WEATHER.stay); return true;
+    },
+    finish() {},
+  },
+  huddle: {   // no room under a roof: a herd bunches up round its leader
+    score: (a, c) => (a.escaped || !c.out || !c.s.herd ? 0 : WEATHER.want * c.out - 5),
+    start(a, c) {
+      const g = c.state.grid, boss = leaderOf(c.state, a); if (!boss) return false;
+      a.path = []; a.t = range(c.state, ...WEATHER.huddle);
+      if (boss === a) return true;
+      const at = boss.path.length ? boss.path[boss.path.length - 1] : tileOf(g, boss), d = i => Math.hypot(i % g.w - at % g.w, ((i / g.w) | 0) - ((at / g.w) | 0));
+      if (d(tileOf(g, a)) <= c.s.body[0] / 2 + WEATHER.close && !crowding(c.state, a)(tileOf(g, a))) return true;
+      const by = idleSpots(c.state, c.derived, a).sort((i, j) => d(i) - d(j)).slice(0, 4);
+      if (by.length) goTo(c.state, c.derived, a, by);
+      return true;
     },
     finish() {},
   },
@@ -345,8 +391,9 @@ const ACTIONS = {
   wait: { score: () => 0, finish() {} },   // standing by for a turn (standBy): it looks again every few minutes
 };
 
-const ctxOf = (state, derived, bus, a) =>
-  ({ state, derived, bus, s: SPECIES[a.sp], t: derived.ex.get(a.ex), ex: state.exhibits.find(e => e.id === a.ex) });
+// minds: how much it minds this weather anywhere; out: how much it's caught out in it just now.
+const ctxOf = (state, derived, bus, a, sky = skyNow(state)) =>
+  ({ minds: minds(a, sky), out: Math.max(0, exposure(state, derived, a, sky)), state, derived, bus, s: SPECIES[a.sp], t: derived.ex.get(a.ex), ex: state.exhibits.find(e => e.id === a.ex) });
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
@@ -368,7 +415,7 @@ function choose(c, a) {
 const offHours = (state, s) => ((s.active || "day") === "day") !== isDay(state);
 
 export function animalTick(state, derived, bus, dt) {
-  const g = state.grid;
+  const g = state.grid, sky = skyNow(state);
   for (const a of state.animals) {
     if (a.crated) continue;
     const s = SPECIES[a.sp];
@@ -376,12 +423,13 @@ export function animalTick(state, derived, bus, dt) {
       const rate = (100 / (ANIMAL.fullDays[k] * DAY_MIN)) * ((s.drain && s.drain[k]) || 1);
       a.need[k] = Math.min(100, a.need[k] + rate * dt);
     }
+    if (a.act === "rest" && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt)) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
     if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for
     if (a.act === "test") testFence(state, derived, bus, a, dt);
     if (a.act === "maul" && a.fence !== undefined) g.cond[a.fence] = Math.max(0, g.cond[a.fence] - (WEAR.mauledPerHour * dt) / 60);
-    if ((a.t -= dt) > 0) { if (ACTIONS[a.act] && ACTIONS[a.act].arrived) ACTIONS[a.act].arrived(a, ctxOf(state, derived, bus, a)); continue; }
-    const c = ctxOf(state, derived, bus, a);
+    if ((a.t -= dt) > 0) { if (ACTIONS[a.act] && ACTIONS[a.act].arrived) ACTIONS[a.act].arrived(a, ctxOf(state, derived, bus, a, sky)); continue; }
+    const c = ctxOf(state, derived, bus, a, sky);
     if (ACTIONS[a.act]) ACTIONS[a.act].finish(a, c);
     choose(c, a);
   }
@@ -411,7 +459,7 @@ function warn(state, bus, a, what, on, off) {
 // Hourly: stress eases toward what the needs, the habitat and being loose call for; health falls while a need
 // sits at 100 or stress stays high, and heals when all is well; at 0 the animal dies. Happiness sums it up.
 export function updateWellbeing(state, derived, bus) {
-  const S = ANIMAL.stress, H = ANIMAL.health;
+  const S = ANIMAL.stress, H = ANIMAL.health, sky = skyNow(state);
   for (const a of state.animals) {
     if (a.crated) continue;
     const s = SPECIES[a.sp], keys = needsOf(s), t = !a.escaped && derived.ex.get(a.ex);
@@ -421,9 +469,12 @@ export function updateWellbeing(state, derived, bus) {
     // Short of its minimum room: 1 at half of it, and past that how many times over full the pen is.
     const share = t ? roomShare(state, a.sp, t, here) : 1, cramped = share < 1 ? Math.min(H.crampedMax, Math.max(2 * (1 - share), 1 / share - 1)) : 0;
     const calls = 100 * Math.min(1, S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
-    // Its nerves and its friends raise or lower that, but being skittish or missing someone never by itself makes it ill.
+    // Caught out in weather it minds. a.out: which, for the view.
+    const felt = exposure(state, derived, a, sky), wet = felt >= WEATHER.felt ? felt : 0;
+    a.out = wet ? sky.kind : "";
+    // Its nerves and its friends raise or lower that, but the weather, being skittish or missing someone never by itself makes it ill.
     const pal = friendsOf(state, a).some(b => together(a, b));
-    const target = Math.min(calls * quirk(a, "stress") * (pal ? SOCIAL.calm : 1) + (a.missing ? SOCIAL.grief : 0), Math.max(calls, H.stressFrom - 1));
+    const target = Math.min(calls * quirk(a, "stress") * (pal ? SOCIAL.calm : 1) + (a.missing ? SOCIAL.grief : 0) + WEATHER.stress * wet, Math.max(calls, H.stressFrom - 1));
     a.stress += (target - a.stress) * S.ease;
     // Hunger and thirst past starveFrom cost health, faster the closer they get to 100.
     const starving = ["hunger", "thirst"].filter(k => keys.includes(k))
@@ -440,7 +491,7 @@ export function updateWellbeing(state, derived, bus) {
     warn(state, bus, a, "bored", a.need.enrich >= ANIMAL.boredAt, a.need.enrich < ANIMAL.bored);
     warn(state, bus, a, "cramped", share < 1, share >= 1);
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
-    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0));
+    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + WEATHER.happy * wet + (felt < 0 ? WEATHER.likes : 0));
     a.happy = Math.max(0, Math.min(100, a.happy));
     if (a.escaped) a.happy = Math.min(a.happy, 20);
   }

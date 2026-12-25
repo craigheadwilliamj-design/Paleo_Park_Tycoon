@@ -50,6 +50,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a placeholder block.
+// weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
 // herd (optional): it moves and rests as a herd, round a leader. Without it, a loner that can still make friends (social.js).
 // rests (optional): false for a fish or the Anomalocaris, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
@@ -93,7 +94,7 @@ export const SPECIES = {
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
-  tikt: { name: "Tiktaalik", herd: true, size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5,
+  tikt: { name: "Tiktaalik", herd: true, size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5, weather: { rain: -1 },
           body: [4, 1], group: [2, 6], foodType: "fish", food: 5, appeal: 5, price: 4500, moves: "both", color: "#6b7a4a",
           sprite: { name: "tiktaalik", frame: [192, 80], frames: 16, anchor: [96, 57], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 14, s: 2.4 }, attack: { frames: 16, s: 1.5 },
@@ -119,12 +120,23 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today, rock).
 // frames: the sprite is a strip of that many pictures side by side; the view picks one (feeders: what's in them and how full).
 // plant (rocks too): drawn at its own size, standing on its footprint's bottom edge and spilling past it; turning one flips it. gap: columns of it that stay open ground, for animals up to size ANIMAL.gapSize. anywhere: inside an exhibit or out.
+// roof: a shelter, for animals up to that size class: they walk in through its gaps out of the weather, and sleep there. back: rows at the back
+// that its gaps don't go through (the back wall). front: the part of its picture that stands in front of whoever is inside.
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night. lit: its lights are on after dark.
 export const BUILDINGS = {
   entrance: { name: "Entrance", sprite: "art/buildings/entrance.png", spriteBack: "art/buildings/entrance.png", spriteSide: "art/buildings/entrance.png",   w: 5, h: 2, price: 0, fixed: true, color: "#c9a16a" },
   shed:     { name: "Food Shed", lit: true, sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
   feeder:   { name: "Feeder", sprite: "art/buildings/feeder.png", spriteBack: "art/buildings/feeder.png", spriteSide: "art/buildings/feeder.png", frames: 9,   w: 1, h: 1, price: 300, inside: true, anySide: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
   log:      { name: "Enrichment Log", sprite: "art/buildings/log.png", spriteBack: "art/buildings/log.png", spriteSide: "art/buildings/log-side.png", w: 2, h: 1, price: 200, inside: true, anySide: true, enrich: 1, menu: "exhibits", tip: "Goes inside an exhibit. Animals play with it when they're bored.", color: "#7a5a3a" },
+  shelter_timber_s: { name: "Small Barn", sprite: "art/buildings/shelter-timber-s.png", front: "art/buildings/shelter-timber-s-front.png", plant: true, w: 7, h: 3, gap: [1, 2, 3, 4, 5], back: 1, roof: 2, price: 700, inside: true, anySide: true, menu: "shelter", tip: "Green shingles on heavy log posts. Small animals can get out of the weather here.", color: "#4f6f45" },
+  shelter_timber_m: { name: "Medium Barn", sprite: "art/buildings/shelter-timber-m.png", front: "art/buildings/shelter-timber-m-front.png", plant: true, w: 12, h: 3, gap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], back: 1, roof: 4, price: 1800, inside: true, anySide: true, menu: "shelter", tip: "Green shingles on heavy log posts. Animals up to large can get out of the weather here.", color: "#4f6f45" },
+  shelter_timber_l: { name: "Large Barn", sprite: "art/buildings/shelter-timber-l.png", front: "art/buildings/shelter-timber-l-front.png", plant: true, w: 15, h: 4, gap: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: 1, roof: 5, price: 4500, inside: true, anySide: true, menu: "shelter", tip: "Green shingles on heavy log posts. Any animal, even the biggest, can get out of the weather here.", color: "#4f6f45" },
+  shelter_rock_s: { name: "Small Rock Den", sprite: "art/buildings/shelter-rock-s.png", front: "art/buildings/shelter-rock-s-front.png", plant: true, w: 7, h: 3, gap: [2, 3, 4], back: 1, roof: 2, price: 500, inside: true, anySide: true, menu: "shelter", tip: "A stone slab on stacked boulders. Small animals can get out of the weather here.", color: "#a79c84" },
+  shelter_rock_m: { name: "Medium Rock Den", sprite: "art/buildings/shelter-rock-m.png", front: "art/buildings/shelter-rock-m-front.png", plant: true, w: 12, h: 3, gap: [2, 3, 4, 5, 6, 7, 8, 9], back: 1, roof: 4, price: 1600, inside: true, anySide: true, menu: "shelter", tip: "A stone slab on stacked boulders. Animals up to large can get out of the weather here.", color: "#a79c84" },
+  shelter_rock_l: { name: "Large Rock Den", sprite: "art/buildings/shelter-rock-l.png", front: "art/buildings/shelter-rock-l-front.png", plant: true, w: 15, h: 4, gap: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: 1, roof: 5, price: 4200, inside: true, anySide: true, menu: "shelter", tip: "A stone slab on stacked boulders. Any animal, even the biggest, can get out of the weather here.", color: "#a79c84" },
+  shelter_thatch_s: { name: "Small Hut", sprite: "art/buildings/shelter-thatch-s.png", front: "art/buildings/shelter-thatch-s-front.png", plant: true, w: 7, h: 3, gap: [1, 2, 3, 4, 5], back: 1, roof: 2, price: 600, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Small animals can get out of the weather here.", color: "#c9973f" },
+  shelter_thatch_m: { name: "Medium Hut", sprite: "art/buildings/shelter-thatch-m.png", front: "art/buildings/shelter-thatch-m-front.png", plant: true, w: 11, h: 3, gap: [1, 2, 3, 4, 5, 6, 7, 8, 9], back: 1, roof: 4, price: 1500, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Animals up to large can get out of the weather here.", color: "#c9973f" },
+  shelter_thatch_l: { name: "Large Hut", sprite: "art/buildings/shelter-thatch-l.png", front: "art/buildings/shelter-thatch-l-front.png", plant: true, w: 15, h: 4, gap: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: 1, roof: 5, price: 3800, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Any animal, even the biggest, can get out of the weather here.", color: "#c9973f" },
   research: { name: "Research Lab", lit: true, w: 7, h: 5, price: 9000, upkeep: 120, unique: true, sprite: "art/buildings/research.png", spriteBack: "art/buildings/research-back.png", spriteSide: "art/buildings/research-side.png", lab: "research", ask: true, menu: "science", tip: "Researchers work down the research tracks here.", color: "#5a4a8c" },
   timetravel: { name: "Time Travel Lab", lit: true, w: 7, h: 5, price: 15000, upkeep: 200, unique: true, sprite: "art/buildings/timetravel.png", spriteBack: "art/buildings/timetravel-back.png", spriteSide: "art/buildings/timetravel-side.png", lab: "timetravel", ask: true, menu: "science", tip: "Drones scout fossil sites and bring back genomes. Comes with one drone.", color: "#2f7a7e" },
   genetics: { name: "Genetics Lab", lit: true, w: 7, h: 5, price: 12000, upkeep: 160, unique: true, sprite: "art/buildings/genetics.png", spriteBack: "art/buildings/genetics-back.png", spriteSide: "art/buildings/genetics-side.png", lab: "genetics", ask: true, menu: "science", tip: "Geneticists clone animals with a complete genome.", color: "#8e3a46" },
@@ -306,7 +318,7 @@ export const TRAITS = {
 };
 // What an animal is like (quirks.js). It never gets two of the same kind. Fields multiply its numbers, except lie, which adds:
 // eat, play: how much it wants to; squeeze: how soon it shoves in at a full feeder; lie: how much it likes lying down (a fish: hovering);
-// walk: speed; stress: how high its stress goes; fence: how readily it goes for the fence; show: fun it gives guests;
+// walk: speed; stress: how high its stress goes; fence: how readily it goes for the fence; rain, storm, snow: how much it minds being out in it; show: fun it gives guests;
 // lead: likelier to lead a herd; stray: how often it leaves its company; likes, clash: traits it gets on with or not; warm (adds): gets on with anyone.
 export const ANIMAL_TRAITS = {
   greedy: { name: "Greedy", icon: "meat", kind: "food", eat: 1.5, squeeze: 1.7, clash: ["greedy"] },
@@ -314,8 +326,8 @@ export const ANIMAL_TRAITS = {
   showoff: { name: "Show-off", icon: "star", kind: "guests", show: 1.3, clash: ["showoff"] },
   lazy: { name: "Lazy", icon: "moon", kind: "energy", lie: 8, walk: 0.85, likes: ["lazy"], clash: ["restless"] },
   restless: { name: "Restless", icon: "path", kind: "energy", lie: -8, walk: 1.2, stray: 2 },
-  bold: { name: "Bold", icon: "fence", kind: "nerve", fence: 1.15, stress: 0.9, lead: 2, stray: 1.5, clash: ["bold"] },
-  skittish: { name: "Skittish", icon: "alert", kind: "nerve", stress: 1.25, walk: 1.1, stray: 0.3, likes: ["skittish"] },
+  bold: { name: "Bold", icon: "fence", kind: "nerve", fence: 1.15, stress: 0.9, rain: 0, storm: 0.7, lead: 2, stray: 1.5, clash: ["bold"] },
+  skittish: { name: "Skittish", icon: "alert", kind: "nerve", stress: 1.25, rain: 2, storm: 1.3, walk: 1.1, stray: 0.3, likes: ["skittish"] },
   easygoing: { name: "Easygoing", icon: "sun", kind: "nerve", stress: 0.75, warm: 0.25 },
 };
 export const NAMES = ("Ada Alma Amir Bea Bo Bruno Cleo Dev Dot Eli Emi Enzo Fern Finn Gus Hana Hugo Ida Ines Iris Ivo Jade Jonah June Kai Kit Leo Lena Lola Lou "

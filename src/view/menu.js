@@ -67,7 +67,7 @@ const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([
     { tool: "gate", label: "Gate", cost: PRICE.gate, icon: ICON.gate, tip: "Keepers walk in through it. Goes on a fence." },
     { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside. Goes on a fence." },
-    ...buildingTools("exhibits")])]] },
+    ...buildingTools("exhibits")])], ["Shelters", cards(buildingTools("shelter"))]] },
   { id: "build", label: "Buildings", icon: "hammer", tabs: [["Guests", cards(buildingTools("guest"))], ["Staff", cards(buildingTools("staff"))], ["Science", cards(buildingTools("science"))]] },
   { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", cards(buildingTools("plants"))], ["Modern", cards(buildingTools("modern"))], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
     { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: " a tile", icon: ICON.shallow, tip: "Animals wade and drink." },

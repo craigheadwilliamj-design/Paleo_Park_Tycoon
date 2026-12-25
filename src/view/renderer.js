@@ -91,12 +91,15 @@ export function draw(ctx, world, cam, ui) {
   const lit = lightNow(state, sky).lit;
   const walkers = [
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
-    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b } : { k: "b", m: b }),
+    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: b }),
+    // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
+    ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].roof).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
-  for (const { k, m, ty, art, c, b, own } of walkers) {
+  for (const { k, m, ty, art, c, b, own, front } of walkers) {
     if (k === "l") { drawLamp(ctx, b, sx(b.x), sy(b.y), z, lit); continue; }
     if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z, !g.water[b.y * g.w + b.x]); ctx.globalAlpha = 1; continue; }
+    if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot, false); ctx.globalAlpha = 1; continue; }
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
@@ -112,7 +115,7 @@ export function draw(ctx, world, cam, ui) {
     else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
   }
 
-  drawAir(ctx, cam, sky, animT);
+  drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
   drawLight(ctx, world, cam, animT, ticking);   // before the marks, so they stay bright at night
 
   // Tool preview and hover.
@@ -250,11 +253,24 @@ const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
 function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
   const im = spriteImg(def.sprite); if (!im) return 1;
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
-  const behind = (x, y) => Math.abs(x - cx) < w && y < foot - 0.1 && y > top + 0.4;
+  const behind = (x, y) => Math.abs(x - cx) < w && y < (def.roof ? b.y + def.back : foot - 0.1) && y > top + 0.4;
   const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
   const want = tool || state.animals.some(a => !a.carried && behind(a.x, a.y)) ? FADE.to : 1, now = fades.get(b) ?? want;
   const next = now < want ? Math.min(want, now + FADE.step) : Math.max(want, now - FADE.step);
   fades.set(b, next); return next;
+}
+// The inside of a shelter on screen: as high as the opening in its front picture, as wide as its gaps.
+const heights = new Map();
+function inside(def, b, sx, sy, z) {
+  const im = spriteImg(def.sprite), front = spriteImg(def.front); if (!im || !front) return null;
+  if (!heights.has(def.front)) {
+    const h = im.naturalHeight, c = document.createElement("canvas"); c.width = 1; c.height = h;
+    const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(front, -(im.naturalWidth >> 1), 0);
+    const px = q.getImageData(0, 0, 1, h).data; let y = h - 1; while (y > 0 && px[y * 4 + 3] < 128) y--;
+    heights.set(def.front, h - 1 - y);
+  }
+  const foot = Math.round(sy(b.y) + def.h * TILE * z - 2 * z), up = heights.get(def.front) * z, x = sx(b.x + def.gap[0]);
+  return [x, foot - up, sx(b.x + def.gap[def.gap.length - 1] + 1) - x, up];
 }
 // A plant at its own size, its middle over its footprint's and its foot just above the bottom edge, with a patch of shade under it. Odd turns flip it.
 function drawPlant(ctx, def, px, py, T, z, rot = 0, shade = true) {

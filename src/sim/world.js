@@ -50,6 +50,7 @@ export class World {
     const fits = i => { const own = placedDecor(g, i); return own ? !decorSpot(g, own.type, i) : !g.struct[i] && !g.water[i]; };
     for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && !fits(i)) g.decor[i] = 0;
     rebuildExhibits(this.state, this.derived);
+    for (const i of this.derived.roofs.keys()) if (!placedDecor(g, i)) g.decor[i] = CLEARED;   // nothing grows on a shelter's floor
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
     recheck(this.state);
@@ -235,7 +236,7 @@ export class World {
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
       if (!inside(g, xx, yy)) return "Off the map.";
       const i = idx(g, xx, yy), own = skip && g.bld[i] === skip;
-      const gap = isGap(def, this.facing(type, x, y, rot), xx - x) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
+      const gap = isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
       if (!own && !gap && (g.struct[i] !== 0 || g.water[i])) return "Something is in the way.";
       if ([...this.state.animals, ...this.state.staff, ...this.state.guests].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
       const e = d.exOf[i] || 0;

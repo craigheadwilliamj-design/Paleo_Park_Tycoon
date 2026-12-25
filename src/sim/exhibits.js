@@ -1,7 +1,7 @@
 // Regions and exhibits. A region is a 4-connected patch of tiles that aren't fence; one that never reaches
 // the map edge is an exhibit. Exhibits are rebuilt after every grid change, keeping their id (and so their name,
 // biome and animals) by matching the most overlap with their old tiles.
-import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND } from "./config.js";
+import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND, ANIMAL } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS } from "./data.js";
 import { neighbours, fenceId, isFence, bldTiles } from "./grid.js";
 
@@ -26,7 +26,11 @@ export function findRegions(g) {
 // last belonged to, so a pen opened for a moment (a wall being replaced) keeps its exhibit when it closes again:
 // until then the exhibit waits in state.openPens.
 export function rebuildExhibits(state, derived) {
-  derived.gaps = new Set(state.buildings.filter(b => BUILDINGS[b.type].gap).flatMap(b => bldTiles(state.grid, b.x, b.y, BUILDINGS[b.type], b.rot, true)));
+  derived.gaps = new Map(); derived.roofs = new Map();   // tile -> the biggest size that fits through there, and tile -> the shelter over it
+  for (const b of state.buildings) {
+    const def = BUILDINGS[b.type]; if (!def.gap) continue;
+    for (const i of bldTiles(state.grid, b.x, b.y, def, b.rot, true)) { derived.gaps.set(i, def.roof || ANIMAL.gapSize); if (def.roof) derived.roofs.set(i, b); }
+  }
   const g = state.grid, { region, list } = findRegions(g), prev = g.ex, n = g.w * g.h;
   const old = new Map([...state.exhibits, ...(state.openPens || [])].map(e => [e.id, e])), claimed = new Set(), next = [];
   const exOf = new Int32Array(n);
@@ -58,12 +62,12 @@ export function rebuildExhibits(state, derived) {
 
 // What an exhibit holds, for habitat scores, security and viewing. Never saved.
 export function tally(state, derived, e) {
-  const g = state.grid, t = { id: e.id, tiles: [], land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], props: [] };
+  const g = state.grid, t = { id: e.id, tiles: [], land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], props: [], shelters: [] };
   const fenceSet = new Set(), viewSet = new Set();
   for (let i = 0; i < derived.exOf.length; i++) if (derived.exOf[i] === e.id) {
     t.tiles.push(i);
     if (g.water[i] === W_SHALLOW) t.shallow++; else if (g.water[i] === W_DEEP) t.deep++; else t.land++;
-    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = b.type === "feeder" ? t.feeders : BUILDINGS[b.type].enrich ? t.props : null; if (list && !list.includes(b.id)) list.push(b.id); } }
+    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = b.type === "feeder" ? t.feeders : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].roof ? t.shelters : null; if (list && !list.includes(b.id)) list.push(b.id); } }
     for (const j of neighbours(g, i)) if (isFence(g, j)) fenceSet.add(j);
   }
   for (const f of fenceSet) {
