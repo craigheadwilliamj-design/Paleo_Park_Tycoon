@@ -154,53 +154,94 @@ def r3():
 # --- time travel
 def hut(a,x0,x1,ramp,y=68):
     wall(a,x0+4,x1-4,y,ramp,True); roof(a,x0,x1,y-26,y-1,6)
-def t1():
-    a=new(); hut(a,0,36,TIN); hut(a,75,111,TIN); 
-    cx,cy=56,63
-    disc(a,cx,cy,43,lambda x,y,d:(lambda k,g:STONE[0] if g<.07 or abs(d-30)<1 else STONE[4] if y<-10 and x<8 and d>38 else STONE[3] if x+y<0 else STONE[2])(0,(math.atan2(y,x)/(math.pi/8))%1))
-    for k in range(16):          # carved marks, lit
-        an=(k+.5)*math.pi/8; x,y=cx+36*math.cos(an),cy+36*math.sin(an)
-        for i in(-1,0,1):
-            for j in(-1,0,1):
-                if abs(i)+abs(j)<2: a.put(round(x+i),round(y+j),TEAL[4 if i==j==0 else 3])
-    disc(a,cx,cy,29,lambda x,y,d:swirl(x,y,d,29))
-    for s,(l,r) in enumerate(((22,90),(17,95))):          # steps
-        y=GY-9+s*5; a.box(l,y,r,y+5,STONE[3]); [a.put(x,y+1,STONE[4]) for x in range(l+1,r)]
-    for y in range(GY-8,GY): [a.put(x,y,TEAL[2] if (x+y)%5 else TEAL[3]) for x in range(46,67) if y%5]
-    board2(a,"TIME TRAVEL",56,14); return a
-def t2():
-    a=new(); wall(a,6,105,68,TIN); roof(a,1,110,42,67,9)
-    for x0 in(12,82): win(a,x0,74,x0+17,90,TEAL[1]); [a.put(x0+3+i,77+j,swirl(i-6,j-5,math.hypot(i-6,j-5),9)) for i in range(12) for j in range(11)]
-    def gear(cx,cy,r):
-        n=10; ins=lambda x,y:(lambda d,an:d<=r-.4 or d<=r+2.4 and math.cos(an*n)>.1)(math.hypot(x-cx,y-cy),math.atan2(y-cy,x-cx))
-        def f(x,y):
-            d=math.hypot(x-cx,y-cy); return OL if d<1.6 else BRONZE[2] if d<3.6 else BRONZE[0] if d<r-3.5 and abs(x-cx)>1 and abs(y-cy)>1 else BRONZE[3 if x-cx+y-cy<0 else 2]
-        shape(a,cx-r-4,cx+r+4,cy-r-4,cy+r+4,ins,f)
-    a.box(34,26,78,GY,WOOD[2]); a.planks(39,27,73,94,TIN); footing(a,39,73,95,104); [a.put(x,GY-2+k,OL if k==2 else CREAM[2 if k==0 else 0]) for x in range(39,74) for k in range(3)]; post(a,34,26); post(a,73,26)
-    for y in range(0,27):       # steep tower roof
-        h=round(4+22*(y/26)**.9); [a.put(56+x,y,ROOF[0] if abs(x)==h or y in(0,26) or y%6==5 else ROOF[4 if y%6==0 else 3 if x<0 else 2]) for x in range(-h,h+1)]
-    gear(26,55,9); gear(87,54,11)
-    disc(a,56,43,16,lambda x,y,d:BRONZE[3 if x+y<0 else 2] if d>12.5 else CREAM[3] if d<11.5 else OL)
-    for k in range(12): an=k*math.pi/6; a.put(round(56+10*math.cos(an)),round(43+10*math.sin(an)),OL if k%3 else hx("#a8322c"))
-    for k in range(9): a.put(56,43-k,OL); a.put(57,43-k,OL) if k<6 else None
-    for k in range(6): a.put(56-k,43+k//2,OL); a.put(56-k,44+k//2,OL)
-    a.put(56,43,TEAL[2]); board2(a,"TIME TRAVEL",56,61); doors(a,56,GY-29,8,[hx(c) for c in("#0f3f4a","#1a5d68","#2a7a80","#3f9490")]); return a
-def t3():
-    a=new(); cx=56
-    hull=lambda x,y:abs(x-cx)<=54 and y<=GY and (y>62 or math.hypot((x-cx)/54.4,(y-62)/46.4)<=1)
-    shape(a,0,W-1,10,GY,hull,lambda x,y:hx("#3a5a58") if (x+4)%9==0 else hx("#7fa8a0") if (x+4)%9==1 else hx("#557f7a") if x<76 else hx("#466c68"))
-    m=lambda g:lambda x,y:abs(x-cx)<=g and y<=GY and (y>68 or math.hypot((x-cx)/(g+.4),(y-68)/(g-3.4))<=1)
-    shape(a,10,100,28,GY,m(40),lambda x,y:BRONZE[3] if x<cx else BRONZE[2])
-    shape(a,10,100,28,GY,m(36),lambda x,y:(lambda d:TEAL[0] if d>27 else swirl(x-cx,y-68,d,27))(math.hypot(x-cx,y-68)))
-    for y in range(GY-12,GY):    # floor with a lit runway
-        for x in range(-35,36): a.put(cx+x,y,hx("#3c4448") if (x+y)%9 else hx("#4c565a"))
-        if (GY-y)%4==1:
-            for s in(-1,1): [a.put(cx+s*(12+(y-GY+12)//2)+i,y,AMB[3]) for i in(0,1)]
-    a.rows(["ooooooo.........ooooooo","oSSSSSo.........oSSSSSo","ooooooo.........ooooooo","...oo...ooooooo...oo...","...oo.ooWWWWWWWoo.oo...","...ooooWWWWWWWWWoooo...","...oSSoWooooooowoSSo...","....oooWoTTtTToooooo...","......owoooooooww......".replace("ww......","wo......"),".......owwwwwwwo.......","......o.ooooooo.o......",".....o...........o....."],45,82,{"o":OL,"S":WHITE[1],"W":WHITE[3],"w":WHITE[1],"T":AMB[2],"t":AMB[4]})
-    for x in(1,104): a.box(x,GY-7,x+7,GY,CREAM[2])
-    for s in(-46,46): 
-        a.box(cx+s-3,72,cx+s+3,80,AMB[3]); a.put(cx+s-1,74,AMB[4])
-    board2(a,"TIME TRAVEL",56,14); return a
+# Modern park architecture (timber, stone, glass, green roofs) with white facility panels and one teal stripe. No portals,
+# clocks or gears: the user found those too kooky.
+def panels(a,x0,x1,y0,y1,stripe=True):
+    for y in range(y0,y1+1):
+        for x in range(x0,x1+1):
+            k=(x-x0)%18; a.put(x,y,WHITE[1] if k==17 else WHITE[3] if k==0 else WHITE[2] if y>y0+2 else WHITE[0])
+    if stripe:
+        for x in range(x0,x1+1):
+            for k in range(4): a.put(x,y0+5+k,TIN[2] if k<3 else TIN[1])
+def plinth(a,x0,x1,h=9):
+    footing(a,x0,x1,GY-h-3,GY-4)
+    for x in range(x0,x1+1):
+        for k in range(4): a.put(x,GY-3+k,OL if k in(0,3) else CREAM[2 if k==1 else 0])
+    for y in range(GY-h-3,GY+1): a.put(x0,y,OL); a.put(x1,y,OL)
+def slab(a,x0,x1,y,h=9):              # a low roof: green shingles over a timber fascia
+    a.box(x0,y,x1,y+h+4,WOOD[2])
+    for x in range(x0+1,x1):
+        for k in range(1,h): a.put(x,y+k,ROOF[4] if k==1 else ROOF[0] if k==h-1 or k==5 else ROOF[3 if k<5 else 2])
+        a.put(x,y+h,WOOD[3]); a.put(x,y+h+3,WOOD[1])
+def pane(x,y,lit=False):
+    return (GLS[3] if (x+y)%31<5 else GLS[2]) if not lit else (hx("#e8f4e4") if (x+y)%31<4 else hx("#bcdcd0"))
+def glass(a,x0,y0,x1,y1,step=0,frame=WHITE,f=pane):
+    a.box(x0,y0,x1,y1,frame[2]); a.box(x0+1,y0+1,x1-1,y1-1,OL)
+    for y in range(y0+2,y1-1):
+        for x in range(x0+2,x1-1): a.put(x,y,OL if step and (x-x0)%step==0 else f(x,y))
+def gdoors(a,cx,y0,w=9):
+    a.box(cx-w-2,y0-2,cx+w+2,GY,WHITE[2]); a.box(cx-w,y0,cx+w,GY,OL)
+    for y in range(y0+1,GY):
+        for x in range(cx-w+1,cx+w): a.put(x,y,OL if x==cx else pane(x,y))
+    for x in(cx-3,cx+3):
+        for y in range(GY-17,GY-10): a.put(x,y,WHITE[3] if y<GY-11 else WHITE[0])
+def stone(a,x0,x1,y0):
+    for y in range(y0,GY+1):
+        for x in range(x0,x1+1):
+            r=(y-y0)//6; q=(x-x0+(r%2)*5)%10; v=0 if q==9 or (y-y0)%6==5 else 3 if (y-y0)%6==0 else 2
+            a.put(x,y,OL if x in(x0,x1) or y in(y0,GY) else STONE[v])
+def mast(a,x,y0,y1):
+    for y in range(y0,y1+1): a.put(x-1,y,OL); a.put(x,y,WHITE[1]); a.put(x+1,y,OL)
+    for y in range(y0+5,y1-3,8): [a.put(x+i,y,OL) for i in range(-5,6)]; [a.put(x+i,y-1,OL) for i in(-5,5)]
+    a.box(x-1,y0-2,x+1,y0,hx("#d8584a"))
+DRONE=["ooooooo.........ooooooo","oSSSSSo.........oSSSSSo","ooooooo.........ooooooo","...oo...ooooooo...oo...","...oo.ooWWWWWWWoo.oo...","...ooooWWWWWWWWWoooo...","...oSSoWoooooooWoSSo...","....oooWoTTTTToWooo....","......owoooooowo.......",".......owwwwwwo........","......o.oooooo.o.......",".....o..........o......"]
+DK={"o":OL,"S":WHITE[1],"W":WHITE[3],"w":WHITE[1],"T":TIN[2]}
+def screens(a,x0,y0,n):               # a wall of plain monitors
+    for k in range(n):
+        x=x0+k*11; a.box(x,y0,x+9,y0+7,hx("#24383c"))
+        for i in range(1,9): a.put(x+i,y0+5-((i*(k+3))%4),TIN[3])
+def t1():      # operations station: a stone core, a long low roof, ribbon windows, a radio mast
+    a=new(); mast(a,22,8,40)
+    a.box(84,39,100,49,WHITE[1]); [a.put(x,40,WHITE[3]) for x in range(85,100)]      # an air handler
+    for y in(43,45,47): [a.put(x,y,STONE[0]) for x in range(87,98)]
+    panels(a,36,105,62,95); plinth(a,36,105)
+    for y in range(62,GY): a.put(105,y,OL)
+    stone(a,7,37,40); slab(a,3,41,33,7); slab(a,34,110,49)
+    glass(a,80,74,101,88,7); glass(a,13,58,31,72,6)
+    a.box(14,82,30,95,WHITE[2]); a.box(16,84,28,93,TIN[2])      # a plain facility plaque
+    for y,l in((86,9),(88,7),(90,10)): [a.put(18+i,y,WHITE[3]) for i in range(l)]
+    gdoors(a,58,GY-30); post(a,40,63); post(a,71,63); board2(a,"TIME TRAVEL",73,48,TIN[0]); return a
+def t2():      # drone depot: a timber gable over white panels, a bay with a drone on its pad, and a staff door
+    a=new(); panels(a,6,105,58,95); plinth(a,6,105)
+    for y in range(58,GY): a.put(6,y,OL); a.put(105,y,OL)
+    gable(a,56,54,24,48,11)
+    a.box(37,66,97,GY,WHITE[1]); a.box(39,68,95,GY,OL)          # the bay, its shutter rolled up
+    for y in range(69,GY):
+        for x in range(40,95): a.put(x,y,WHITE[3 if (y-69)%3==0 else 1 if (y-69)%3==1 else 0] if y<76 else OL if y==76 else hx("#38484a") if y<96 else hx("#4c5a5c"))
+    screens(a,42,79,2); a.box(82,79,92,95,WOOD[1])
+    for y in(84,90): [a.put(x,y,OL) for x in range(82,93)]
+    for x in range(46,86): a.put(x,103,CREAM[3] if x%6<3 else OL)
+    a.box(50,99,82,102,WHITE[1]); a.rows(DRONE,55,87,DK)
+    a.box(12,GY-30,30,GY,WHITE[1]); a.box(14,GY-28,28,GY,TIN[2]); glass(a,17,GY-25,25,GY-15)
+    for x in(25,26): a.put(x,GY-11,WHITE[3])
+    post(a,5,60); post(a,101,60); board2(a,"TIME TRAVEL",56,46,TIN[0]); return a
+def t3():      # control centre: a glazed timber hall between two white wings, screens and desks inside
+    a=new()
+    for x0,x1 in((5,32),(79,106)):
+        panels(a,x0,x1,66,95); plinth(a,x0,x1)
+        for y in range(66,GY): a.put(x0,y,OL); a.put(x1,y,OL)
+    slab(a,1,36,55); slab(a,75,110,55)
+    glass(a,9,77,21,90,4); glass(a,90,77,102,90,4)
+    lit=lambda x,y:pane(x,y,True)
+    for y in range(28,GY):                                     # the glazed front, right up into the gable
+        for x in range(28,84):
+            if y>28+(28*abs(x-56)/34): a.put(x,y,OL if (x-56)%11==0 or y in(62,) else lit(x,y))
+    for x0 in(34,68): screens(a,x0,76,1); a.box(x0-1,86,x0+10,88,WOOD[3]); [a.put(x0+q,y,OL) for q in(0,9) for y in range(89,GY-8)]
+    footing(a,30,82,GY-9,GY-4); [a.put(x,GY-3+k,OL if k in(0,3) else CREAM[2 if k==1 else 0]) for x in range(28,85) for k in range(4)]
+    gable(a,56,34,18,46,10,fill=False)
+    for dx in range(-30,31):
+        for k in range(4): a.put(56+dx,29+round(28*abs(dx)/34)+k,OL if k==3 else WOOD[2])
+    gdoors(a,56,GY-30,8); post(a,26,56); post(a,81,56); board2(a,"TIME TRAVEL",56,58,TIN[0]); return a
 # --- genetics
 def egg(a,cx,by,w,h,c=CREAM,glow=True):
     for y in range(h):
