@@ -19,7 +19,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 ## In progress: the animals redrawn to match the plants
 The user: the plants' art went in "a wonderful direction and the animals look crazy next to it". They want the same animals, fine true-size pixels and clean shading, not realism. Turned down: shading added by script ("awful"), added markings ("extra shit"), realistic redraws. What works: the user makes the picture themselves from the current sprite, and it is snapped to game pixels and animated.
 - **T. rex: done, on branch `claude/zealous-feynman-w4jdwx`, not merged or published.** All six clips approved from GIFs. How it was made: `docs/architecture.md` "Drawing". The old hand-cleaned frames are in git history.
-- **The other nine: waiting for the user's pictures** (they have each current sprite as a large transparent PNG). Same steps for each; six rex clips cost about 20 generations. ❓ The user hasn't said whether they made the rex picture themselves: ask before publishing.
+- **The other nine: waiting for the user's pictures** (they have each current sprite as a large transparent PNG). Same steps for each; six rex clips cost about 20 generations. The user generated the rex picture with another AI, so it's fine to ship.
 - Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (21.1% on 2026-12-25).
 - The Pixel Editor's pack still has the old rex frames: rebuild and republish it before the user edits the new ones.
 
