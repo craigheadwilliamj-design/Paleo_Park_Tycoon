@@ -202,7 +202,7 @@ export class World {
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";
     }
     if (def.inside && !ex) return `${def.name}s go inside an exhibit.`;
-    if (!def.inside && ex) return "Not inside an exhibit.";
+    if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
     return "";
   }
   // Move a building so its top left corner is at x, y, facing rot (left out: the way it faces now). Free, and it keeps everything it holds.

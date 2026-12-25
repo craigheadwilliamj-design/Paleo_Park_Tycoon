@@ -96,7 +96,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - **Guests & economy:** arrivals by rating, ticket and draw; snack, restroom, bench, bin, gift stand; litter; panic near loose dangerous animals; star rating. Money via ticket and stands, costs via building, wages, nightly food delivery, lab upkeep. Sandbox mode bypasses money.
 - **Science / genome collection:** Research Lab (tracks of steps that unlock fences and effects), Time Travel Lab (timeline of real fossil sites, drones, scouting to discover species, expeditions to collect genome %), Genetics Lab (clone at 100% genome into a crate). Only `starter` species can be bought outright.
 - **Save:** versioned JSON in localStorage, `migrate()` upgrades old saves.
-- **Not built yet:** see the "Not built yet" section of `docs/architecture.md` (plants, power plants, custodians, morale, attractions, weather, most sprites, real art...).
+- **Not built yet:** see the "Not built yet" section of `docs/architecture.md` (plant tags and browsing, power plants, custodians, morale, attractions, weather, most sprites, real art...).
 
 ## 5. Art and animation
 

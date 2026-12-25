@@ -35,9 +35,9 @@ export function neighbours(g, i) {
 }
 
 // Buildings turn in quarter turns, clockwise: rot 0 has its front on the south edge (the way the art is drawn), 1 west, 2 north, 3 east.
-// A turned building swaps its width and height. People use it only from the tiles just past its front edge, unless its type has anySide.
+// A turned building swaps its width and height; a turned plant only flips. People use it only from the tiles just past its front edge, unless its type has anySide.
 export const FACING = ["south", "west", "north", "east"];
-export const bldSize = (def, rot = 0) => (rot & 1 ? [def.h, def.w] : [def.w, def.h]);
+export const bldSize = (def, rot = 0) => (rot & 1 && !def.plant ? [def.h, def.w] : [def.w, def.h]);
 export function bldTiles(g, x, y, def, rot = 0) {
   const [w, h] = bldSize(def, rot), out = [];
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (inside(g, xx, yy)) out.push(idx(g, xx, yy));
@@ -58,6 +58,7 @@ export function frontTiles(g, x, y, def, rot = 0) {
 // The way a building at x, y should face when nobody chose: toward a guest path for a building guests use (or the entrance),
 // else toward any tile staff can stand on. Only turns that keep its footprint; south first, then the sides, north last.
 export function autoRot(g, x, y, def) {
+  if (def.plant) return 0;
   const turns = (def.w === def.h ? [0, 1, 3, 2] : [0, 2]);
   const wants = def.serves || def.fixed ? (i => g.struct[i] === S_PATH) : (i => walkable(g, i, "staff"));
   return turns.find(r => frontTiles(g, x, y, def, r).some(wants)) ?? 0;

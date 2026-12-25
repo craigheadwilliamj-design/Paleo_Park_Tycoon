@@ -29,6 +29,7 @@ const ICON = {
   water: (c) => `<path d="M4 9l6-4 9 2 2 7-5 6-9-1-3-5z" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 12c2-1.5 4 1.5 6 0" fill="none" stroke="${shade(c[0], 0.35)}" stroke-width="1.4" stroke-linecap="round"/>`,
   fence: (c) => `<rect x="2" y="7" width="20" height="5" fill="${shade(c, 0.15)}"/><rect x="2" y="12" width="20" height="7" fill="${shade(c, -0.25)}"/>`,
   building: (c) => `<rect x="3" y="11" width="18" height="9" fill="${shade(c, -0.3)}"/><rect x="3" y="5" width="18" height="8" fill="${c}"/>`,
+  picture: path => `<image href="${path}" width="24" height="24"/>`,
   // the four categories
   build: '<path d="M3 11l9-7 9 7M5 10v10h14V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6" fill="currentColor"/>',
   land: '<g transform="translate(12 12) rotate(40) scale(1.2) translate(-12 -12)"><path d="M9 1.5h6v3.5H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 5h2v9h-2z" fill="currentColor"/><path d="M7.5 13.5h9v4.5c0 2.5-2 4-4.5 5-2.5-1-4.5-2.5-4.5-5z" fill="currentColor"/></g>',
@@ -45,6 +46,7 @@ const fenceTools = () => Object.entries(FENCES).map(([id, f]) => ({ tool: `fence
   tip: `Security tier ${f.tier}${f.power ? ", needs power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}.` }));
 const buildingTools = group => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed)
   .map(([id, b]) => ({ tool: `place:${id}`, label: b.name, cost: b.price, icon: ICON.building(b.color), tip: b.tip }));
+const plantTools = () => buildingTools("plants").map(t => ({ ...t, icon: ICON.picture(BUILDINGS[t.tool.slice(6)].sprite) }));
 const asList = (label, list, icon) => ({ label, list, icon: icon || list[0].icon });
 const GROUPS = [["guest", "Guest"], ["staff", "Staff"], ["science", "Science"]];
 // Steps by id, for the "Research: ..." tooltip on a locked tool.
@@ -53,7 +55,7 @@ const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.i
 function categories() {
   return [
     { id: "build", label: "Buildings", items: GROUPS.map(([g, label]) => buildingTools(g).length && asList(label, buildingTools(g))).filter(Boolean) },
-    { id: "land", label: "Landscaping", items: [asList("Water", [
+    { id: "land", label: "Landscaping", items: [asList("Plants", plantTools()), asList("Water", [
       { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: "/tile", icon: ICON.water(PARK_WATER), tip: "Animals wade and drink." },
       { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: "/tile", icon: ICON.water([PARK_WATER[1], shade(PARK_WATER[1], -0.3)]), tip: "Swimmers only. Staff can't cross it." },
     ])] },

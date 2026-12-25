@@ -108,10 +108,11 @@ export function draw(ctx, world, cam, ui) {
   // The building being moved draws only as the ghost.
   const movingId = ui.ghost && ui.ghost.id;
   const walkers = [
-    ...walls, ...state.buildings.filter(b => b.id !== movingId).map(b => ({ k: "b", m: b })),
+    ...walls, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + 0.9 }, b } : { k: "b", m: b }),
     ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
-  for (const { k, m, ty, art, c } of walkers) {
+  for (const { k, m, ty, art, c, b } of walkers) {
+    if (k === "p") { drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); continue; }
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
@@ -228,11 +229,22 @@ function feederFrame(state, derived, b) {
   return most < 1 ? 0 : 1 + have.indexOf(most) * 2 + (most > t.feeders.length * FOOD.feederCap * 0.5 ? 1 : 0);
 }
 
+// A plant at its own size, its middle over its footprint's and its foot just above the bottom edge, with a patch of shade under it. Odd turns flip it.
+function drawPlant(ctx, def, px, py, T, z, rot = 0) {
+  const im = spriteImg(def.sprite), fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T - 2 * z);
+  if (!im) { ctx.fillStyle = def.color; ctx.fillRect(px, py, def.w * T, def.h * T); return; }
+  const w = im.naturalWidth * z, h = im.naturalHeight * z, half = Math.max(w * 0.27, def.w * T * 0.48);
+  ctx.fillStyle = "#00000033";
+  for (let r = -3; r < 3; r++) { const s = Math.round(half * Math.sqrt(1 - ((r + 0.5) / 3) ** 2)); ctx.fillRect(fx - s, Math.round(fy + (r - 1) * z), 2 * s, Math.round(fy + r * z) - Math.round(fy + (r - 1) * z)); }
+  ctx.save(); ctx.translate(fx, fy - h); if (rot & 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
+}
+
 // Building sprites share the footprint width and sit on its bottom edge; other buildings keep placeholders.
 // Buildings select their front, back or shared side sprite by rot (grid.js); east mirrors the west side.
 // Missing directions keep the placeholder. It marks its front: a door in the wall facing the camera, a door on
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
+  if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
   const path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;
   const im = path && spriteImg(path);

@@ -398,6 +398,27 @@ test("drones and incubators keep their numbers, and every trip leaves a report",
   for (const y of [500e6, 290e6, 66.5e6, 30000, 100]) assert.ok(Math.abs(yearsAt(uAt(y)).years / y - 1) < 1e-6, y + " years ago");
 });
 
+test("plants go in a pen or on park ground, block their tiles, flip when turned and survive a save", () => {
+  const { w, ex, e } = buildPark(), g = w.state.grid, money = w.state.money;
+  assert.equal(w.place("cycad", ex - 9, 33), "", "in a pen");
+  assert.equal(w.place("scaletree", 6, 6), "", "on park ground");
+  assert.equal(w.state.money, money - BUILDINGS.cycad.price - BUILDINGS.scaletree.price);
+  assert.equal(w.derived.ex.get(e.id).feeders.length, 1, "a plant isn't a feeder");
+  for (const who of ["land", "staff", "guest", "both"]) assert.equal(walkable(g, idx(g, ex - 9, 33), who), false);
+  assert.notEqual(w.place("horsetail", ex - 19, 33), "", "not across a fence");
+  assert.notEqual(w.place("puzzle", ex - 15, 31), "", "not in water");
+  const tree = w.state.buildings.find(b => b.type === "scaletree"), id = tree.id;
+  assert.equal(w.rotateBuilding(id, 1), "");
+  assert.deepEqual([tree.x, tree.y, tree.rot], [6, 6, 1]);
+  assert.deepEqual([6, 7, 8].map(x => g.bld[idx(g, x, 6)]), [id, id, id], "same three tiles after a flip");
+  assert.equal(w.moveBuilding(id, 10, 8), "");
+  assert.equal(g.struct[idx(g, 6, 6)], 0);
+  const back = new World(deserialize(serialize(w.state)));
+  assert.equal(back.state.buildings.filter(b => BUILDINGS[b.type].plant).length, 2);
+  assert.equal(w.bulldoze([[11, 8]]), "");
+  assert.ok(!w.state.buildings.some(b => b.id === id));
+});
+
 test("a bored animal plays with an enrichment log; without one boredom only grows", () => {
   const { w, e, ex } = buildPark();
   w.setBiome(e.id, "desert");
