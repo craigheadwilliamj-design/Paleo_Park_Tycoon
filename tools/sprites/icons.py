@@ -425,6 +425,50 @@ rrrkkkkrrr
 rrkrrrrkrR
 .rrrrrrrR.
 ..RRRRRR..""",
+    "rain": """
+..wwww....
+.wwwwwww..
+wwwwwwwwww
+wwwwwwwwww
+mmmmmmmmmm
+..........
+.b..b..b..
+.b..b..b..
+...b..b..b
+...b..b..b""",
+    "snow": """
+..wwww....
+.wwwwwww..
+wwwwwwwwww
+wwwwwwwwww
+mmmmmmmmmm
+..........
+.w...w...w
+...w...w..
+.w...w...w
+...w...w..""",
+    "fog": """
+..........
+..wwwwww..
+..........
+wwwwwwwww.
+..........
+.mmmmmmmmm
+..........
+wwwwwwww..
+..........
+..mmmmmm..""",
+    "storm": """
+..mmmm....
+.mmmmmmm..
+mmmmmmmmmm
+mmmmmmmmmm
+...yyy....
+b.yyy..b..
+b.yyyy.b..
+....yy...b
+.b.yy....b
+.b.y......""",
 }
 
 

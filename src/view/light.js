@@ -3,6 +3,7 @@
 import { TILE } from "./display.js";
 import { hash } from "../sim/decor.js";
 import { hourOf } from "../sim/day.js";
+import { weatherAt, gloom, flashAt } from "./weather.js";
 import { S_NONE, S_PATH, W_NONE } from "../sim/config.js";
 import { BUILDINGS } from "../sim/data.js";
 import { bldSize, frontTiles } from "../sim/grid.js";
@@ -15,6 +16,12 @@ const SKY = [
 export function skyAt(clock) {
   const h = hourOf(clock) % 24, i = SKY.findIndex(k => k[0] > h), [h0, a, l0] = SKY[i - 1], [h1, b, l1] = SKY[i], t = (h - h0) / (h1 - h0);
   return { tint: a.map((c, k) => Math.round(c + (b[k] - c) * t)), lit: l0 + (l1 - l0) * t };
+}
+
+// The hour's light with the weather's on top: dull days are darker and bring the lamps on.
+export function lightNow(state, sky = weatherAt(state)) {
+  const { tint, lit } = skyAt(state.clock), g = gloom(sky);
+  return { tint: tint.map((c, k) => Math.round(c * g.tint[k] / 255)), lit: Math.max(lit, g.lit) };
 }
 
 // ---- lamps ----
@@ -82,9 +89,10 @@ function pool(r, rgb, power) {
 const WARM = [255, 232, 190], GLOW = [52, 26, 2];
 
 let map = null;   // the light over the view, one pixel a map pixel
-// Tint what's been drawn so far. t: seconds on the view's clock, for the fireflies.
-export function drawLight(ctx, world, cam, t) {
-  const { state } = world, { tint, lit } = skyAt(state.clock), z = cam.zoom;
+// Tint what's been drawn so far. t: seconds on the view's clock, for the fireflies and lightning; running: that clock isn't paused.
+export function drawLight(ctx, world, cam, t, running = true) {
+  const { state } = world, sky = weatherAt(state), light = lightNow(state, sky), lit = light.lit, z = cam.zoom;
+  const flash = running ? flashAt(sky, t) : 0, tint = light.tint.map((c, k) => Math.round(c + ([232, 240, 255][k] - c) * flash));   // none while paused, or it would stick
   if (!lit && tint.every(c => c === 255)) return;
   const X0 = Math.floor(cam.x), Y0 = Math.floor(cam.y), W = Math.ceil(ctx.canvas.width / z) + 2, H = Math.ceil(ctx.canvas.height / z) + 2;
   const at = [Math.round((X0 - cam.x) * z), Math.round((Y0 - cam.y) * z), W * z, H * z];
@@ -111,8 +119,9 @@ export function drawLight(ctx, world, cam, t) {
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.globalCompositeOperation = "multiply"; ctx.drawImage(map, ...at);
   ctx.globalCompositeOperation = "lighter"; each(ctx, GLOW, 2, lit, x => at[0] + (x - X0) * z, y => at[1] + (y - Y0) * z, z);
+  if (flash) { ctx.fillStyle = `rgba(150, 175, 230, ${flash * 0.3})`; ctx.fillRect(...at); }
   ctx.restore();
-  if (lit > 0.85) fireflies(ctx, world, t, (lit - 0.85) / 0.15, X0, Y0, W, H, (x, y) => [Math.round((x - cam.x) * z), Math.round((y - cam.y) * z)], z);
+  if (lit > 0.85 && !sky.kind && !sky.cover) fireflies(ctx, world, t, (lit - 0.85) / 0.15, X0, Y0, W, H, (x, y) => [Math.round((x - cam.x) * z), Math.round((y - cam.y) * z)], z);
 }
 
 // Fireflies drift over bare grass, each blinking on its own beat.

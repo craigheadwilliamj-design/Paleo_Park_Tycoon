@@ -33,7 +33,7 @@ function owner(g, exOf, x, y, dx, dy) {
 
 function paint(m, world) {
   const canvas = m.canvas; m.shore = []; m.open = [];
-  const { state, derived: { exOf } } = world, g = state.grid, { terrain, details, patches } = art;
+  const { state, derived: { exOf } } = world, g = state.grid, { terrain, patches } = art;
   canvas.width = g.w * TILE; canvas.height = g.h * TILE;
   const ctx = canvas.getContext("2d"), kindOf = new Map([[0, 0], ...state.exhibits.map(e => [e.id, KIND[e.biome]])]);
   const at = (x, y) => Math.max(0, Math.min(g.h - 1, y)) * g.w + Math.max(0, Math.min(g.w - 1, x));
@@ -72,18 +72,26 @@ function paint(m, world) {
     if (g.water[i] !== W_NONE && g.water[at(x - 1, y)] !== W_NONE && g.water[at(x + 1, y)] !== W_NONE) m.open.push({ x, y, kind: kindOf.get(exOf[i]) || 0, deep: g.water[i] === W_DEEP ? 1 : 0 });
   }
   // Clutter: what the player placed, and what grows by itself elsewhere.
-  if (details.ready) for (let i = 0; i < g.struct.length; i++) {
-    if (g.struct[i] || g.water[i]) continue;
-    const X = (i % g.w) * TILE, Y = ((i / g.w) | 0) * TILE, own = placedDecor(g, i);
-    if (own) { if (DECOR[own.type].from) drawDecor(ctx, own.type, own.look, X, Y, 1); continue; }   // the rest stand up (renderer.js)
-    const look = wildDecor(g, exOf, i);
-    if (look >= 0) drawDetail(ctx, kindOf.get(exOf[i]) || 0, look, X, Y, 1);
-  }
+  clutter(ctx, world, 0, 0, Math.max(canvas.width, canvas.height));
   // Paths go on last: their kerbs lie a little outside their tiles.
   for (const [struct, row, flat] of PATH_ROW) for (let y = -1; y < g.h; y++) for (let x = -1; x < g.w; x++) {
     const n = [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)].reduce((n, j) => n * 2 + (g.struct[j] === struct ? 1 : 0), 0);
     if (n && terrain.ready) ctx.drawImage(terrain, n * TILE, row * TILE, TILE, TILE, x * TILE + HALF, y * TILE + HALF, TILE, TILE);
     else if (n & 8 && x >= 0 && y >= 0) { ctx.fillStyle = flat; ctx.fillRect(x * TILE, y * TILE, TILE, TILE); }
+  }
+}
+
+// The clutter in a square of the map: its top left corner and size in map pixels. Also what the snow puts back on top (weather.js).
+export function clutter(ctx, world, X0, Y0, size) {
+  if (!art || !art.details.ready) return;
+  const { state, derived: { exOf } } = world, g = state.grid, kindOf = new Map(state.exhibits.map(e => [e.id, KIND[e.biome]]));
+  const from = v => Math.max(0, v / TILE - 1), to = (v, n) => Math.min(n, (v + size) / TILE + 2);   // pieces are bigger than their tile
+  for (let y = from(Y0); y < to(Y0, g.h); y++) for (let x = from(X0); x < to(X0, g.w); x++) {
+    const i = y * g.w + x, X = x * TILE - X0, Y = y * TILE - Y0, own = placedDecor(g, i);
+    if (g.struct[i] || g.water[i]) continue;
+    if (own) { if (DECOR[own.type].from) drawDecor(ctx, own.type, own.look, X, Y, 1); continue; }   // the rest stand up (renderer.js)
+    const look = wildDecor(g, exOf, i);
+    if (look >= 0) drawDetail(ctx, kindOf.get(exOf[i]) || 0, look, X, Y, 1);
   }
 }
 
