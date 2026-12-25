@@ -1,8 +1,9 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
 import { TILE, displayPx, personPx } from "./display.js";
-import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
-import { FENCES, BIOMES, BUILDINGS, SPECIES, FOOD_TYPES, PARK_GROUND, PARK_WATER } from "../sim/data.js";
+import { groundCanvas, drawWater, drawFloor, hash } from "./ground.js";
+import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
+import { FENCES, BUILDINGS, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
@@ -17,9 +18,6 @@ export function shade(hex, k) {
   shades.set(key, out);
   return out;
 }
-// A stable per-tile number, so ground detail never moves between frames or loads.
-const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-
 export function draw(ctx, world, cam, ui) {
   const { state, derived } = world, g = state.grid, z = cam.zoom, T = TILE * z;
   tickAnim(state);
@@ -29,45 +27,21 @@ export function draw(ctx, world, cam, ui) {
   const x0 = Math.max(0, Math.floor(cam.x / TILE)), y0 = Math.max(0, Math.floor(cam.y / TILE));
   const x1 = Math.min(g.w, Math.ceil((cam.x + W / z) / TILE) + 1), y1 = Math.min(g.h, Math.ceil((cam.y + H / z) / TILE) + 1);
   const sx = x => Math.round((x * TILE - cam.x) * z), sy = y => Math.round((y * TILE - cam.y) * z);
-  const biomeOf = i => { const id = derived.exOf[i]; const e = id && state.exhibits.find(e => e.id === id); return e ? BIOMES[e.biome] : null; };
+  const biomeOf = i => { const id = derived.exOf[i]; const e = id && state.exhibits.find(e => e.id === id); return e ? e.biome : null; };
 
-  // Ground and water.
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const i = y * g.w + x, b = biomeOf(i), px = sx(x), py = sy(y);
-    let base = b ? b.ground : PARK_GROUND;
-    if (!b) base = (y >> 1) & 1 ? shade(PARK_GROUND, -0.035) : PARK_GROUND;   // faint mowed stripes, two tiles wide
-    ctx.fillStyle = base; ctx.fillRect(px, py, T, T);
-    const r = hash(x, y);
-    if (r < 0.18) { ctx.fillStyle = shade(base, r < 0.09 ? -0.12 : 0.1); const s = Math.max(1, (z * 3) | 0); ctx.fillRect(px + ((r * 97) % 1) * (T - 2 * s), py + ((r * 53) % 1) * (T - 2 * s), 2 * s, s); }
-    if (g.water[i] !== W_NONE) {
-      const ramp = b ? b.water : PARK_WATER;
-      ctx.fillStyle = g.water[i] === W_DEEP ? ramp[1] : ramp[0]; ctx.fillRect(px, py, T, T);
-      if (r < 0.25) { ctx.fillStyle = shade(ctx.fillStyle, 0.18); ctx.fillRect(px + 3 * z, py + ((r * 61) % 1) * (T - 2 * z), 5 * z, z); }
-    }
-    if (g.struct[i] === S_PATH) {
-      ctx.fillStyle = "#c8b48a"; ctx.fillRect(px, py, T, T);
-      ctx.fillStyle = "#b3a079"; if (r < 0.3) ctx.fillRect(px + ((r * 41) % 1) * (T - 2 * z), py + ((r * 29) % 1) * (T - 2 * z), 2 * z, 2 * z);
-    }
-    if (g.struct[i] === S_STAFF) {   // staff only: grey service concrete with a yellow edge line where it meets anything else
-      ctx.fillStyle = "#9c9a90"; ctx.fillRect(px, py, T, T);
-      ctx.fillStyle = "#8a887e"; if (r < 0.3) ctx.fillRect(px + ((r * 41) % 1) * (T - 2 * z), py + ((r * 29) % 1) * (T - 2 * z), 2 * z, 2 * z);
-      ctx.fillStyle = "#d9b84a"; const u = Math.max(1, z | 0);
-      if (y === 0 || g.struct[i - g.w] !== S_STAFF) ctx.fillRect(px, py, T, u);
-      if (y === g.h - 1 || g.struct[i + g.w] !== S_STAFF) ctx.fillRect(px, py + T - u, T, u);
-      if (x === 0 || g.struct[i - 1] !== S_STAFF) ctx.fillRect(px, py, u, T);
-      if (x === g.w - 1 || g.struct[i + 1] !== S_STAFF) ctx.fillRect(px + T - u, py, u, T);
-    }
-  }
+  // Ground, water and paths, already painted (ground.js): just the part in view.
+  ctx.drawImage(groundCanvas(world), x0 * TILE, y0 * TILE, (x1 - x0) * TILE, (y1 - y0) * TILE, sx(x0), sy(y0), (x1 - x0) * T, (y1 - y0) * T);
+  drawWater(ctx, world, animT, { x: cam.x, y: cam.y, w: W / z, h: H / z }, X => Math.round((X - cam.x) * z), Y => Math.round((Y - cam.y) * z), z);
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
   const isFence = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.struct[y * g.w + x] === S_FENCE;
   const fallen = (x, y) => condition(g.cond[y * g.w + x]) === "damaged" && !(g.flags[y * g.w + x] & F_GATE) && !isFence(x, y - 1) && !isFence(x, y + 1);
-  // What lies under a tile that isn't fence, for running it in under the fence beside it: the pen's water or ground, or null outside pens.
+  // What lies on a tile that isn't fence, for a sea wall beside it to hold up: the pen's water or ground (drawFloor), or null outside pens.
   const floorAt = (x, y) => {
     if (x < 0 || y < 0 || x >= g.w || y >= g.h || isFence(x, y)) return null;
-    const i = y * g.w + x, b = biomeOf(i);
-    return b && (g.water[i] === W_NONE ? b.ground : b.water[g.water[i] === W_DEEP ? 1 : 0]);
+    const i = y * g.w + x, biome = biomeOf(i);
+    return biome && { biome, level: g.water[i] === W_NONE ? 0 : g.water[i] === W_DEEP ? 2 : 1 };
   };
   const walls = [];
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -78,11 +52,6 @@ export function draw(ctx, world, cam, ui) {
     if (art && spriteImg(art)) {
       // A gate sorts from its tile's back edge, so staff passing through stay in front of it.
       walls.push({ k: "f", m: { x, y: y + (g.flags[i] & F_GATE ? 0.3 : 0.6) }, ty: y, art, c });
-      // The ground of a pen beside it runs in under the fence, a quarter tile at a time.
-      for (const [dx, dy] of QUARTERS) {
-        const col = floorAt(x + dx, y) || floorAt(x, y + dy) || floorAt(x + dx, y + dy);
-        if (col) { const h = Math.ceil(T / 2); ctx.fillStyle = col; ctx.fillRect(dx > 0 ? px + T - h : px, dy > 0 ? py + T - h : py, h, h); }
-      }
       continue;
     }
     let col = f.color;
@@ -154,7 +123,7 @@ export function draw(ctx, world, cam, ui) {
 
 // One fence tile from its sheet (laid out in tools/sprites/fences.py): the cell follows which neighbours are fence,
 // the row its condition and where the tile is. A gate has its own cell; a chute goes over the wall.
-const QUARTERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]], FENCE_CELL = [16, 40];
+const FENCE_CELL = [16, 40];
 function drawFence(ctx, im, px, py, T, z, x, y, cond, isFence, flags, damaged) {
   const n = isFence(x, y - 1), e = isFence(x + 1, y), s = isFence(x, y + 1), w = isFence(x - 1, y), [cw, ch] = FENCE_CELL;
   const row = (cond === "damaged" ? 24 : cond === "worn" ? 12 : 0) + 4 * Math.floor(hash(x, y) * 3) + (x & 1) + 2 * (y & 1), down = (n || s) && !(e && w) ? 1 : 0;
@@ -184,7 +153,7 @@ function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
   const down = (n || s) && !(e.on && w.on) ? 1 : 0;
   for (const k of [0, 1]) {
     const it = sides[k], floor = it.on ? it.below : sides[1 - k].below, kind = it.other || me, rise = Math.round((kind.tank - 16) * z);
-    if (it.on && floor) { ctx.fillStyle = floor; ctx.fillRect(px + k * half, py - rise, k ? T - half : half, T + rise); }
+    if (it.on && floor) drawFloor(ctx, floor, x * TILE + k * 8, y * TILE - (kind.tank - 16), 8, kind.tank, px + k * half, py - rise, z);
     if (it.other) part(spriteImg(kind.sprite), floor ? 26 : 10, row % (12 * ch), k);
   }
   const im = spriteImg(me.sprite), backs = [0, 1].map(k => !!(sides[k].on ? sides[k].below : sides[1 - k].below));

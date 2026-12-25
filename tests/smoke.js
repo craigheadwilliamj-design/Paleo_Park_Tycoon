@@ -254,7 +254,7 @@ const buildingArt = await page.evaluate(async () => {
   const ctx = canvas.getContext("2d"), original = ctx.drawImage, cam = { x: 0, y: 0, zoom: 2 };
   let calls = [];
   ctx.drawImage = function(im, ...args) {
-    calls.push({ path: new URL(im.src).pathname, mirrored: this.getTransform().a < 0, alpha: this.globalAlpha });
+    if (im.src) calls.push({ path: new URL(im.src).pathname, mirrored: this.getTransform().a < 0, alpha: this.globalAlpha });   // the ground is a canvas, not a sprite
     return original.call(this, im, ...args);
   };
   const render = view => { calls = []; draw(ctx, w, cam, view || {}); return calls; };
@@ -276,6 +276,25 @@ const buildingArt = await page.evaluate(async () => {
   return out;
 });
 if (buildingArt.length) fails.push("building art: " + buildingArt.join(", "));
+
+// Ground art: a pond gets its sheet's bank, and the ground is painted again when the water goes.
+const ground = await page.evaluate(async () => {
+  const { groundCanvas } = await import("./src/view/ground.js");
+  const { newPark } = await import("./src/sim/world.js");
+  const w = newPark(7); w.setSandbox(true);
+  const pond = [[10, 10], [11, 10], [10, 11], [11, 11]];
+  w.paint("water:shallow", pond);
+  const colors = () => new Set(new Uint32Array(groundCanvas(w).getContext("2d").getImageData(152, 152, 48, 48).data.buffer)).size;
+  let wet = 0;
+  for (let n = 0; n < 100 && (wet = colors()) < 8; n++) await new Promise(r => setTimeout(r, 10));
+  const blue = () => { const [r, , b] = groundCanvas(w).getContext("2d").getImageData(176, 176, 1, 1).data; return b > r + 12; };
+  // Moving water: something is drawn on the pond over a few seconds, and nothing once it's gone.
+  const { drawWater } = await import("./src/view/ground.js"), c = document.createElement("canvas"); c.width = c.height = 320;
+  const moves = () => { const x = c.getContext("2d"); x.clearRect(0, 0, 320, 320); for (let t = 0; t < 15; t += 0.2) drawWater(x, w, t, { x: 0, y: 0, w: 320, h: 320 }, X => X, Y => Y, 1); return x.getImageData(0, 0, 320, 320).data.some(v => v); };
+  const before = blue(), moving = moves(); w.paint("water:none", pond);
+  return { wet, before, moving, after: blue(), still: !moves() };
+});
+if (ground.wet < 8 || !ground.before || ground.after || !ground.moving || !ground.still) fails.push("ground art: " + JSON.stringify(ground));
 
 const shot = process.argv.indexOf("--shot");
 if (shot > 0) await page.screenshot({ path: process.argv[shot + 1] });

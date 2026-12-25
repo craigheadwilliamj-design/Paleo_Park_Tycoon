@@ -16,12 +16,13 @@ export const FENCES = {
 };
 export const FENCE_IDS = Object.keys(FENCES);
 
-// Exhibit biomes. ground and water are placeholder colors until the art lands (sea uses its own water ramp).
+// Exhibit biomes. ground, and water (shallow, deep), are the colors tools/sprites/ground.py puts the ground art on: run it
+// again after changing one or adding a biome.
 export const BIOMES = {
   none:      { name: "Bare Dirt",  ground: "#8a7354", water: ["#5d8fa8", "#3f6e8a"] },
   grassland: { name: "Grassland",  ground: "#a3a04a", water: ["#5f99a6", "#3d7486"] },
   temperate: { name: "Temperate",  ground: "#5f8a3e", water: ["#4f8aa0", "#33677f"] },
-  wetland:   { name: "Wetland",    ground: "#5e6b3a", water: ["#6b7a4a", "#4b5a34"] },
+  wetland:   { name: "Wetland",    ground: "#5e6b3a", water: ["#465a46", "#2e3e32"] },
   desert:    { name: "Desert",     ground: "#d8c08a", water: ["#7fc0bf", "#4f9a9f"] },
   tropical:  { name: "Tropical",   ground: "#3f7a3a", water: ["#3fb3b0", "#21848c"] },
   boreal:    { name: "Boreal",     ground: "#4f5e44", water: ["#4b6470", "#2f4652"] },
