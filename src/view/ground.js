@@ -84,16 +84,23 @@ function paint(m, world) {
 // The clutter in a square of the map: its top left corner and size in map pixels. Also what the snow puts back on top (weather.js).
 export function clutter(ctx, world, X0, Y0, size) {
   if (!art || !art.details.ready) return;
-  const { state, derived: { exOf } } = world, g = state.grid, kindOf = new Map(state.exhibits.map(e => [e.id, KIND[e.biome]]));
+  const g = world.state.grid;
   const from = v => Math.max(0, v / TILE - 1), to = (v, n) => Math.min(n, (v + size) / TILE + 2);   // pieces are bigger than their tile
-  for (let y = from(Y0); y < to(Y0, g.h); y++) for (let x = from(X0); x < to(X0, g.w); x++) {
-    const i = y * g.w + x, X = x * TILE - X0, Y = y * TILE - Y0, own = placedDecor(g, i);
-    if (g.struct[i] || g.water[i]) continue;
-    if (own) { if (DECOR[own.type].from) drawDecor(ctx, own.type, own.look, X, Y, 1); continue; }   // the rest stand up (renderer.js)
-    const look = wildDecor(g, exOf, i);
-    if (look >= 0) drawDetail(ctx, kindOf.get(exOf[i]) || 0, look, X, Y, 1);
-  }
+  for (const { x, y, row, col } of clutterOf(world, from(X0), from(Y0), to(X0, g.w), to(Y0, g.h))) drawDetail(ctx, row, col, x * TILE - X0, y * TILE - Y0, 1);
 }
+// The clutter lying in a box of tiles, by its row and column in the sheet: what the player placed, and what grows by itself.
+export function clutterOf({ state, derived: { exOf } }, x0 = 0, y0 = 0, x1 = state.grid.w, y1 = state.grid.h) {
+  const g = state.grid, kindOf = new Map(state.exhibits.map(e => [e.id, KIND[e.biome]])), out = [];
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = y * g.w + x, own = placedDecor(g, i);
+    if (g.struct[i] || g.water[i]) continue;
+    if (own) { const d = DECOR[own.type]; if (d.from) out.push({ x, y, row: KIND[d.from] || 0, col: d.looks[own.look] }); continue; }   // the rest stand up (renderer.js)
+    const look = wildDecor(g, exOf, i);
+    if (look >= 0) out.push({ x, y, row: kindOf.get(exOf[i]) || 0, col: look });
+  }
+  return out;
+}
+export const detailArt = () => (art && art.details.ready ? { im: art.details, cell: CELL } : null);
 
 // A piece of clutter on the tile whose top left corner is at px, py: by its row and column in the sheet, or by its type and look.
 const drawDetail = (ctx, row, col, px, py, z) => { if (art && art.details.ready) ctx.drawImage(art.details, col * CELL, row * CELL, CELL, CELL, px + (HALF - CELL / 2) * z, py + (TILE - 2 - CELL) * z, CELL * z, CELL * z); };
