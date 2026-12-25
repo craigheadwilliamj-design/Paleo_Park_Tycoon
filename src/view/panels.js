@@ -19,7 +19,7 @@ const need = (label, icon, share) => `<div class="row"><span>${label}</span>${pi
 const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
-const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", play: "Playing",
+const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", play: "Playing",
   maul: "Attacking the fence", wander: "Wandering", wait: "Waiting for a turn", idle: "Standing", held: "Held" };
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
 // What's wrong with an animal, worst first, a word each.

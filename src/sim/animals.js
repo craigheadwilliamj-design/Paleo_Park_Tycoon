@@ -265,11 +265,20 @@ const ACTIONS = {
     finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 30); delete a.fence; },
   },
   rest: {   // lie down for a while: not a need, just more likely in its off hours, on each animal's own rolls so the park never naps at once
-    score: (a, c) => (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + rand(c.state) * 20,
+    score: (a, c) => (c.s.rests === false ? 0 : (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + rand(c.state) * 20),
     start(a, c) {   // where it is, or the nearest spot that's free and out of the way
       const spots = idleSpots(c.state, c.derived, a);
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
       a.t = range(c.state, ...ANIMAL.lie.nap); return true;
+    },
+    finish() {},
+  },
+  hover: {   // a fish never lies down: now and then it stops and hangs in the water a while, day and night alike
+    score: (a, c) => (c.s.rests === false ? ANIMAL.hover.want + rand(c.state) * 20 : 0),
+    start(a, c) {
+      const spots = idleSpots(c.state, c.derived, a);
+      if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
+      a.t = range(c.state, ...ANIMAL.hover.mins); return true;
     },
     finish() {},
   },

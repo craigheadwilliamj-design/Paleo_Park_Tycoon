@@ -33,6 +33,7 @@ export const ANIMAL = {
   gapSize: 3,         // the biggest size that fits through a gap in a rock
   fullDays: { hunger: 3, thirst: 2, enrich: 2 },   // park days for a need to go from met to desperate
   lie: { awake: 8, asleep: 34, nap: [30, 70] },   // how much an animal wants to lie down in its active and off hours (wander scores 25 to 35), and nap minutes
+  hover: { want: 18, mins: [10, 25] },   // a fish that never rests stops to hover instead: how much it wants to (as lie above), and for how long
   turn: 3,               // minutes between looks while it waits for a turn at a feeder or the water
   squeezeFrom: 85,       // need from which it squeezes in beside the others instead of waiting (health falls from starveFrom)
   bored: 60,             // enrichment need over this makes testing the fence likelier

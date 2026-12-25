@@ -43,13 +43,14 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
-// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Anomalocaris is 0.5, the Sacabambaspis 0.25, the Dunkleosteus 0.75 of its doubled pixels).
+// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Anomalocaris is 0.5, the Sacabambaspis 0.25).
 // shadow (optional): how many px ahead of the anchor its shadow sits (3), for a drawing anchored behind its feet: the T. rex is anchored mid-body, so its long tail stays inside the fence.
 // swim (optional): moving through water it plays <name>-swim-<facing>.png instead of the walk (frames, cycle: tiles a stroke).
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a placeholder block.
+// rests (optional): false for a fish, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
 export const SPECIES = {
   arth: { name: "Arthropleura", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
@@ -79,16 +80,16 @@ export const SPECIES = {
           sprite: { name: "anomalocaris", frame: [96, 40], frames: 8, anchor: [48, 39], scale: 0.5, cycle: 0.6,
                     idle: { frames: 8, s: 2.0 }, lie: { frames: 8, min: 4 }, rest: { frames: 8, s: 2.8 }, eat: { frames: 18, s: 1.8 },
                     box: { east: [14, 9, 88, 39], west: [8, 9, 82, 39] } } },
-  saca: { name: "Sacabambaspis", size: 1, active: "day", period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+  saca: { name: "Sacabambaspis", size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [1, 1], group: [4, 12], foodType: "greens", food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, cruise: true, color: "#8a7a3a",
           sprite: { name: "sacabambaspis", frame: [96, 42], frames: 12, anchor: [48, 41], scale: 0.25, cycle: 0.4,
                     idle: { frames: 16, s: 2.0 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.2 }, eat: { frames: 16, s: 2.4 },
                     box: { east: [10, 6, 85, 40], west: [11, 6, 86, 40] } } },
-  dunk: { name: "Dunkleosteus", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Devonian", stars: 2.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
+  dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 2.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [7, 2], group: [1, 2], foodType: "fish", food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, cruise: true, color: "#575048",
-          sprite: { name: "dunkleosteus", frame: [192, 92], frames: 12, anchor: [96, 84], scale: 0.75, cycle: 1.2,
-                    idle: { frames: 16, s: 2.0 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 18, s: 2.4 }, attack: { frames: 16, s: 1.2 },
-                    box: { east: [20, 8, 172, 80], west: [20, 8, 172, 80] } } },
+          sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
+                    idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
   tikt: { name: "Tiktaalik", size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5,
           body: [4, 1], group: [2, 6], foodType: "fish", food: 5, appeal: 5, price: 4500, moves: "both", color: "#6b7a4a",
           sprite: { name: "tiktaalik", frame: [96, 32], frames: 8, anchor: [48, 28], cycle: 0.4, swim: { frames: 8, cycle: 0.8 },
