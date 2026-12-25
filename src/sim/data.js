@@ -43,14 +43,14 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
-// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Anomalocaris is 0.5, the Sacabambaspis 0.25).
+// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Lystrosaurus is 0.5, the Anomalocaris and Sacabambaspis 0.25).
 // shadow (optional): how many px ahead of the anchor its shadow sits (3), for a drawing anchored behind its feet: the T. rex is anchored mid-body, so its long tail stays inside the fence.
 // swim (optional): moving through water it plays <name>-swim-<facing>.png instead of the walk (frames, cycle: tiles a stroke).
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a placeholder block.
-// rests (optional): false for a fish, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
+// rests (optional): false for a fish or the Anomalocaris, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
 export const SPECIES = {
   arth: { name: "Arthropleura", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
@@ -77,11 +77,11 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
-  anom: { name: "Anomalocaris", legs: "many", size: 1, active: "day", period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+  anom: { name: "Anomalocaris", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], group: [1, 3], foodType: "fish", food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, cruise: true, color: "#c46a4a",
-          sprite: { name: "anomalocaris", frame: [96, 40], frames: 8, anchor: [48, 39], scale: 0.5, cycle: 0.6,
-                    idle: { frames: 8, s: 2.0 }, lie: { frames: 8, min: 4 }, rest: { frames: 8, s: 2.8 }, eat: { frames: 18, s: 1.8 },
-                    box: { east: [14, 9, 88, 39], west: [8, 9, 82, 39] } } },
+          sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
+                    idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
+                    box: { east: [40, 22, 184, 70], west: [39, 22, 183, 70] } } },
   saca: { name: "Sacabambaspis", size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [1, 1], group: [4, 12], foodType: "greens", food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, cruise: true, color: "#8a7a3a",
           sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
