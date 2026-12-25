@@ -10,7 +10,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 
 | Piece | State |
 |---|---|
-| 10 animals, all animations | ✅ done; being redrawn to match the plants (T. rex, Cotylorhynchus, Dunkleosteus and Dimetrodon done) |
+| 10 animals, all animations | ✅ done; being redrawn to match the plants (T. rex, Cotylorhynchus, Dunkleosteus, Dimetrodon and Lystrosaurus done) |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
@@ -22,9 +22,10 @@ The user: the plants' art went in "a wonderful direction and the animals look cr
 - **Cotylorhynchus: done, same branch, not merged or published.** All six clips approved, with the closed eye and the snot bubble the user asked for in its sleep. 22 generations.
 - **Dunkleosteus: done, same branch, not merged or published.** Swim, idle, eat and attack approved. No lie down or sleep, by the user's word ("They're fish"), so fish (it and the Sacabambaspis) no longer nap in the sim: they stop and hover. For the next fish: the tail swings side to side, never up and down ("like a dolphin"), the head must not be frozen while the body moves, and the idle is only a gentle bob with a slow jaw (a tail sway "doesn't look very natural"). PixelLab adds food and tongues to eats and attacks: take them out. ❓ Ask whether the Mosasaurus, Anomalocaris and Tiktaalik should still nap.
 - **Dimetrodon: done, same branch, not merged or published.** Walk, idle, lie down, sleep, eat and attack approved. Check every frame for sail-colored pixels that aren't part of the sail (the user spotted a single one on his neck). PixelLab draws a red tongue even when told not to, and turns the eye into an angry squint: black the mouth out and put the drawing's eye back.
-- **The other six: waiting for the user's pictures** (they have each current sprite as a large transparent PNG). Same steps for each; six rex clips cost about 20 generations. The user generated the rex picture with another AI, so it's fine to ship.
-- Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (20.1% on 2026-12-25).
-- The Pixel Editor's pack still has the old frames of all four: rebuild and republish it before the user edits the new ones.
+- **Lystrosaurus: done, same branch, not merged or published.** Walk, idle, lie down, sleep, eat and attack approved. Small animals are drawn at twice the size and shown at half (72 px, `scale: 0.5`). For the next ones: a grazing head reaches forward and down, never tucked in under the chest ("he bends his neck... inward??"); an attack needs some drama (a tusk jab was "kinda lame", a rearing paw swipe was a yes); PixelLab adds motion streaks to a swipe, trim them to the arm. ❓ His attack never shows in the game: only big animals attack fences. Offered to look at small ones using theirs.
+- **The other five: waiting for the user's pictures** (they have each current sprite as a large transparent PNG). Same steps for each; six rex clips cost about 20 generations. The user generated the rex picture with another AI, so it's fine to ship.
+- Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (19.8% on 2026-12-25).
+- The Pixel Editor's pack still has the old frames of all five: rebuild and republish it before the user edits the new ones.
 
 ## Done: the new interface ("Park Lodge")
 The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. Merged into `main` on 2026-12-25 and in the preview; the user played it and liked it.
@@ -49,7 +50,7 @@ The user picked the look from a mockup of four times of day ("Build this look") 
 - **Placeable clutter: merged and in the preview.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
 - **14 more plants: merged and in the preview** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
 - **Reeds, cattails and lily pads: merged and in the preview.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
-- PixelLab: about 10 generations a request; 1,097 of 5,458 left on 2026-12-25.
+- PixelLab: about 10 generations a request; 1,082 of 5,458 left on 2026-12-25.
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
 - **Stuck clone crates and the olive screen: merged (PR #51) and in the preview.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
 - Still open from that list, not picked yet:

@@ -60,9 +60,10 @@ export const SPECIES = {
                     box: { east: [13, 10, 86, 28], west: [10, 10, 83, 28] } } },
   lyst: { name: "Lystrosaurus", size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
           body: [2, 1], group: [3, 10], foodType: "greens", food: 5, appeal: 3, price: 3500, moves: "land", color: "#b08a5a",
-          sprite: { name: "lystrosaurus", frame: [96, 40], frames: 8, anchor: [48, 37], scale: 0.5, cycle: 0.32,
-                    idle: { frames: 12, s: 2.0 }, lie: { frames: 9, min: 6 }, rest: { frames: 8, s: 3.2 }, eat: { frames: 25, s: 3.1 },
-                    box: { east: [12, 5, 83, 37], west: [13, 5, 84, 37] } } },
+          sprite: { name: "lystrosaurus", frame: [112, 64], frames: 16, anchor: [56, 55], scale: 0.5, cycle: 1.0,   // box: standing
+                    idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
+                    attack: { frames: 15, s: 1.5 },
+                    box: { east: [20, 26, 92, 56], west: [20, 26, 92, 56] } } },
   dime: { name: "Dimetrodon", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
           body: [5, 1], group: [1, 4], foodType: "meat", food: 12, appeal: 7, price: 9000, moves: "land", color: "#b4552a",
           sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], shadow: 10, cycle: 2.0,   // box: without the lunge
