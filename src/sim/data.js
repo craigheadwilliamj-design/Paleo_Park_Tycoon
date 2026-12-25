@@ -65,10 +65,10 @@ export const SPECIES = {
                     box: { east: [12, 5, 83, 37], west: [13, 5, 84, 37] } } },
   dime: { name: "Dimetrodon", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
           body: [5, 1], group: [1, 4], foodType: "meat", food: 12, appeal: 7, price: 9000, moves: "land", color: "#b4552a",
-          sprite: { name: "dimetrodon", frame: [96, 56], frames: 8, anchor: [48, 48], cycle: 1.25,
-                    idle: { frames: 8, s: 3.2 }, lie: { frames: 16, min: 6 }, rest: { frames: 7, s: 4.0 }, eat: { frames: 8, s: 1.6 },
-                    attack: { frames: 8, s: 1.2 },
-                    box: { east: [7, 13, 84, 50], west: [12, 13, 89, 50] } } },
+          sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], shadow: 10, cycle: 2.0,   // box: without the lunge
+                    idle: { frames: 16, s: 3.4 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 14, s: 2.8 },
+                    attack: { frames: 16, s: 1.5 },
+                    box: { east: [19, 17, 109, 62], west: [19, 17, 109, 62] } } },
   coty: { name: "Cotylorhynchus", size: 4, active: "day", period: "Permian", stars: 1.5, len: 4.5, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
           body: [5, 2], group: [2, 5], foodType: "greens", food: 24, appeal: 8, price: 13000, moves: "land", color: "#2a2f45",
           sprite: { name: "cotylorhynchus", frame: [128, 72], frames: 16, anchor: [64, 60], shadow: 10, cycle: 1.9,   // box: without the lunge and the snot bubble
