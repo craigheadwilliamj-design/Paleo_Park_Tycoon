@@ -28,7 +28,7 @@ const need = (label, icon, share) => `<div class="row"><span>${label}</span>${pi
 const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
-const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", play: "Playing",
+const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", hide: "Hiding", nose: "Poking around", thread: "Swimming through", play: "Playing",
   maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", huddle: "Huddling", wait: "Waiting for a turn", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
 const OUT = { rain: "Soaked", storm: "Soaked", snow: "Cold" };   // caught out in it
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];

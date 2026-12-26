@@ -2020,6 +2020,18 @@ test("a sea arch stands in a sea exhibit, and small animals swim through it", ()
   assert.equal(w.decorate("coral", 25, 25), "", "the gap is open");
 });
 
+test("sea animals use the scenery: small fish hide in the kelp and thread the arch, others nose at the coral", () => {
+  const { w, e } = pen("saca", 16, 10), g = w.state.grid, at = (x, y) => y * g.w + x, seen = {};
+  const watch = (sp, n, steps) => { for (let k = 0; k < n; k++) w.spawn(sp, e.id); for (let k = 0; k < steps; k++) { w.advance(1); for (const a of w.state.animals) { a.need.hunger = 0; a.need.enrich = Math.min(a.need.enrich, 20); (seen[a.act] = seen[a.act] || []).push({ sp: a.sp, i: at(Math.floor(a.x), Math.floor(a.y)), still: !a.path.length }); } } };
+  watch("saca", 5, 300); for (const k of ["hide", "nose", "thread"]) assert.ok(!seen[k], "nothing to do in a bare pen");
+  for (const [x, y] of [[23, 23], [24, 26], [34, 24], [33, 28], [23, 29]]) assert.equal(w.decorate("kelp", x, y), "");
+  w.decorate("coral", 32, 22); let tries = 0; while (w.place("sea_arch", 27, 26) && tries++ < 60) w.advance(1);
+  watch("anom", 1, 900);
+  assert.ok(seen.hide.every(s => s.sp === "saca") && seen.hide.some(s => s.still && (placedDecor(g, s.i) || {}).type === "kelp"), "in the fronds");
+  assert.ok(seen.nose.every(s => s.sp === "anom") && seen.nose.some(s => s.still && Math.abs(s.i % g.w - 32) <= 2), "at the coral");
+  assert.ok(seen.thread.some(s => s.i === at(28, 26) || s.i === at(29, 26)), "through the arch");
+});
+
 test("an animal that has just been playing is more fun to watch, and older saves know what toys are", () => {
   const { w, e } = pen("dodo", 20, 12), a = w.spawn("dodo", e.id), dull = exhibitDraw(w.state, e.id), fun = funOf(1, [a]);
   a.lively = 60; assert.ok(exhibitDraw(w.state, e.id) > dull && funOf(1, [a]) > fun);

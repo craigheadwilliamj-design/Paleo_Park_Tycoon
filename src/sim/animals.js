@@ -2,7 +2,7 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay } from "./day.js";
-import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
+import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
@@ -14,6 +14,7 @@ import { newSelf, quirk, quirkSum, called } from "./quirks.js";
 import { treat, hadGo, playTick } from "./play.js";
 import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
+import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -258,6 +259,24 @@ const fed = (a, n) => { a.need.hunger = Math.max(0, a.need.hunger - (n / SPECIES
 // The items in its pen worth a go just now, best first.
 const toysFor = (a, c) => (c.t && c.t.props.length ? c.state.buildings.filter(b => c.t.props.includes(b.id)).map(b => [treat(a, b), b]).filter(([n]) => n > 0).sort((p, q) => q[0] - p[0]).map(p => p[1]) : []);
 
+// ---- scenery (scenery.js) ----
+// How much it wants to do this with some of the scenery (c.sights is looked up once a choice). No roll without any, so a bare pen's luck is as it was.
+const drawn = use => (a, c) => { if (c.sights === undefined) c.sights = sights(c.state, c.derived, a); return c.sights && c.sights[use].length ? SCENERY.want + rand(c.state) * 20 : 0; };
+const amused = a => { a.need.enrich = Math.max(0, a.need.enrich - SCENERY.fun); };
+// Take it there, and those of its herd close by with it. go(b): send b off, false if it can't.
+function withSchool(c, a, act, go) {
+  if (!go(a)) return false;
+  seenIt(c.state, a);
+  for (const b of schoolOf(c.state, a).slice(0, SCENERY.most)) if (go(b)) { b.act = act; delete b.look; delete b.waits; seenIt(c.state, b); }
+  return true;
+}
+// One route by way of all these stops, or null.
+function trip(state, derived, a, stops) {
+  const g = state.grid, out = []; let from = a;
+  for (const i of stops) { const p = wayTo(state, derived, from, [i]); if (!p) return null; out.push(...p); from = { ...a, x: i % g.w + 0.5, y: ((i / g.w) | 0) + 0.5 }; }
+  return out;
+}
+
 // What an animal can do. score: how much it wants to (0 = not at all); start: head off, false if it can't;
 // or "wait" if it stands by for a turn; finish: what doing it changes, once its time runs out at the spot. ctx: { state, derived, bus, s, t, ex }.
 const ACTIONS = {
@@ -402,6 +421,42 @@ const ACTIONS = {
     },
     finish() {},
   },
+  hide: {   // a small one shelters among the fronds, and its herd with it
+    score: drawn("hide"),
+    start: (a, c) => withSchool(c, a, "hide", b => {
+      const crowd = crowding(c.state, b), ok = new Set(roomy(c.derived, b, standable(c.state, c.derived, b))), free = c.sights.hide.filter(i => ok.has(i) && !crowd(i));
+      if (!free.length || !goTo(c.state, c.derived, b, [pick(c.state, free)])) return false;
+      b.t = range(c.state, ...SCENERY.hide); return true;
+    }),
+    finish: amused,
+  },
+  nose: {   // poke at something growing there: from one side, then the other
+    score: drawn("nose"),
+    start(a, c) {
+      const at = pick(c.state, c.sights.nose);
+      if (headTo(c.state, c.derived, a, [at], { beside: false }) !== true) return false;
+      a.t = range(c.state, ...SCENERY.nose); a.half = a.t / 2; seenIt(c.state, a); return true;
+    },
+    arrived(a, c) {
+      if (!(a.t <= a.half) || a.look === undefined) return;
+      delete a.half;
+      const g = c.state.grid, x = a.look % g.w, side = Math.sign(a.x - x - 0.5);
+      headTo(c.state, c.derived, a, [a.look], { beside: false, spots: new Map([...headSpots(g, a.sp, [a.look])].filter(([i]) => Math.sign(i % g.w - x) === -side)) });
+    },
+    finish: amused,
+  },
+  thread: {   // through a gap in the rocks, round, and through again, its herd behind it
+    score: drawn("thread"),
+    start(a, c) {
+      const b = pick(c.state, c.sights.thread), gaps = gapsOf(c.state, b);
+      return withSchool(c, a, "thread", m => {
+        const ok = new Set(standable(c.state, c.derived, m)), path = trip(c.state, c.derived, m, lapsOf(c.state, m, b, pick(c.state, gaps), i => ok.has(i)));
+        if (!path) return false;
+        m.path = path; m.t = SCENERY.thread; return true;
+      });
+    },
+    finish: amused,
+  },
   hunt: {   // after a smaller animal in the pen; hunts.js has it from there
     score: (a, c) => huntScore(c.state, c.derived, a, c.ex ? c.ex.food[c.s.foodType] || 0 : 0),
     start: (a, c) => startHunt(c.state, c.derived, c.bus, a),
@@ -436,7 +491,7 @@ const ctxOf = (state, derived, bus, a, sky = skyNow(state)) =>
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
-  delete a.look; delete a.spat; delete a.hunt; delete a.from; delete a.toy; delete a.had;
+  delete a.look; delete a.spat; delete a.hunt; delete a.from; delete a.toy; delete a.had; delete a.half;
   const options = Object.entries(ACTIONS).map(([k, act]) => [k, act.score(a, c)]).filter(([, n]) => n > 0);
   options.sort((p, q) => q[1] - p[1]);
   for (const [k] of options) {

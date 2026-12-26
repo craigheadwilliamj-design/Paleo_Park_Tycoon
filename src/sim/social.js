@@ -7,7 +7,7 @@ import { range, chance, pick } from "./rng.js";
 import { quirk, called } from "./quirks.js";
 
 const key = (a, b) => (a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`);
-const now = state => state.day * DAY_MIN + state.clock;
+export const now = state => state.day * DAY_MIN + state.clock;
 const settled = a => a.ex && !a.escaped && !a.crated;
 export const together = (a, b) => settled(a) && settled(b) && a.ex === b.ex;
 export const feeling = (state, a, b) => state.bonds[key(a, b)]?.v || 0;
