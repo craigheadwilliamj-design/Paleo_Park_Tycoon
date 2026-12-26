@@ -400,6 +400,7 @@ if (!pals[1] || await page.evaluate(() => window.__ppt.ui.selected.id) !== pals[
 await page.evaluate(() => { const { ui, world: w } = window.__ppt; ui.closePanel(); ui.selectedEx = w.state.exhibits[0].id; ui.refresh(); });
 const mark = await page.evaluate(() => {
   const { ui, world: w } = window.__ppt, e = w.state.exhibits[0], f = w.derived.ex.get(e.id).fences[3], count = () => document.querySelectorAll("#bubbles .bad").length, was = w.state.grid.cond[f];
+  for (const i of w.derived.ex.get(e.id).fences) w.state.grid.cond[i] = 100; ui.refresh();   // the park has been running: one may have worn down already
   const before = count(); w.state.grid.cond[f] = 5; ui.refresh(); const during = count(), flagged = /Damaged fence/.test(document.getElementById("side").textContent);
   w.state.grid.cond[f] = was; ui.refresh(); return [before, during, flagged, count()];
 });
