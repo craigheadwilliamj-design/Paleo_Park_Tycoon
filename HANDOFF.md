@@ -113,8 +113,9 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - ✅ The user tried the preview on their phone: runs smoothly. (With no graphics card, two tanks filling a 2800 x 1800 view took about 60 ms a frame against 30 before.)
 - A hunt in a tank plays through, and what's left of the prey lies on the bottom, tinted by the water.
 - **Clam feeder (2 x 1, merged and in the preview):** stands on the bottom of a sea exhibit, so tanks need no beach. Keepers fill it, and put out frozen fish, from the gate without wading in. The shell is the user's picture, shrunk (`art/buildings/feeder-clam.png`, 9 frames like the wooden feeder's). The food in it is drawn by code, and that's final: the user doesn't want separate food art. The wooden feeder is land only.
-- **Tanks lit at night (approved from the GIF, merged and in the preview; the user has yet to check its speed on their phone):** the water and front windows glow after dark and light the path. All code, looks only.
-- Offered, not answered: taller front glass with fewer posts (needs the user's art), sea scenery.
+- **Tanks lit at night (approved from the GIF, merged and in the preview; runs smoothly on the user's phone):** the water and front windows glow after dark and light the path. All code, looks only.
+- **Big front windows (approved from the GIF, merged and in the preview; the user has yet to check its speed on their phone):** the user picked drawing them by script. Taller walls (36 and 60 px), a post every 4 tiles, and clear glass showing the real water; swimmers dip past it at the front.
+- Offered, not answered: sea scenery.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
@@ -139,7 +140,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 ## After the beta
 - Plant tags, browsing, hiding and the Cover meter; more plants (about 15 in the plan) and species (`docs/plan.md` roster).
 - Staff morale and break rooms, museum and rides, custodians, power plants.
-- Offered, not answered: animals showing through the sea walls' front window, small crates on the cart too, an animated drone, a sitting pose for benches.
+- Offered, not answered: small crates on the cart too, an animated drone, a sitting pose for benches.
 
 ## Branches
 - PR #45 (`claude/awesome-gates-n27lta`, ground art and moving water) is merged into `main` and in the preview. `claude/lucid-dijkstra-v3c23f` is merged into `main`.

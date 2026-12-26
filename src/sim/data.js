@@ -12,8 +12,8 @@ export const FENCES = {
   stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, tech: "stone", color: "#8b8a82", sprite: "art/fences/stone.png" },
   concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6", sprite: "art/fences/concrete.png" },
   electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, tech: "electric", color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
-  aquarium: { name: "Aquarium Wall", casts: 16, tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 20 },
-  lagoon:   { name: "Lagoon Wall", casts: 24, tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 28 },
+  aquarium: { name: "Aquarium Wall", casts: 28, tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 36 },
+  lagoon:   { name: "Lagoon Wall", casts: 44, tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 60 },
 };
 export const FENCE_IDS = Object.keys(FENCES);
 
