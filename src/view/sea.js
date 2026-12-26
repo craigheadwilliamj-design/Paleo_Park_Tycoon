@@ -21,29 +21,29 @@ export function seaPens(world) {
   return m.pens;
 }
 
-// The pieces of a pen's water, in map pixels: { x, y, w, h, key, floor, end }: key what they sort by, floor and end the rows its tiles start and stop at. Under a wall the water runs on to its rim or window.
+// The pieces of a pen's water, in map pixels: { x, y, w, h, key, floor, end, glass }: key what they sort by, floor and end the rows its tiles start and stop at, glass how tall the window in front of it is (0: none). Under a wall the water runs on to its rim or window.
 function layOut({ state: { grid: g }, derived: { exOf } }, e) {
   const wet = (x, y) => exOf[y * g.w + x] === e.id && g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] !== W_NONE;
   const wall = (x, y) => (g.struct[y * g.w + x] === S_FENCE && FENCES[fenceId(g, y * g.w + x)].tank) || 0;
-  const rects = [], add = (x, y, w, h, key, floor, end) => rects.push({ x, y, w, h, key, floor, end });
+  const rects = [], add = (x, y, w, h, key, floor, end, glass) => rects.push({ x, y, w, h, key, floor, end, glass });
   for (let x = 0; x < g.w; x++) for (let y = 0; y < g.h; y++) {
     if (!wet(x, y)) continue;
     let n = 1; while (y + n < g.h && wet(x, y + n)) n++;
     const back = wall(x, y - 1), front = wall(x, y + n), key = back ? y - 0.45 : y - 0.4, X = x * TILE;
     const top = y * TILE - (back ? back - RIM : 0), end = (y + n) * TILE + (front ? 10 : 0);
-    add(X, top, TILE, end - top, key, y * TILE, (y + n) * TILE);
+    add(X, top, TILE, end - top, key, y * TILE, (y + n) * TILE, front);
     for (const d of [-1, 1]) for (let r = 0; r < n; r++) {
       if (!wall(x + d, y + r)) continue;
       const from = r; while (r + 1 < n && wall(x + d, y + r + 1)) r++;
       const a = from ? (y + from) * TILE : top, b = r === n - 1 ? end : (y + r + 1) * TILE;
-      add(d < 0 ? X - 8 : X + TILE, a, 8, b - a, key, y * TILE, (y + n) * TILE);
+      add(d < 0 ? X - 8 : X + TILE, a, 8, b - a, key, y * TILE, (y + n) * TILE, front);
     }
     y += n;
   }
   if (!rects.length) return null;
   // Side by side and alike is one piece: a plain box of a tank draws much faster than its strips.
   rects.sort((a, b) => a.y - b.y || a.h - b.h || a.key - b.key || a.x - b.x);
-  for (let k = rects.length - 1; k; k--) { const a = rects[k - 1], b = rects[k]; if (a.x + a.w === b.x && ["y", "h", "key", "floor", "end"].every(n => a[n] === b[n])) { a.w += b.w; rects.splice(k, 1); } }
+  for (let k = rects.length - 1; k; k--) { const a = rects[k - 1], b = rects[k]; if (a.x + a.w === b.x && ["y", "h", "key", "floor", "end", "glass"].every(n => a[n] === b[n])) { a.w += b.w; rects.splice(k, 1); } }
   const x = Math.min(...rects.map(r => r.x)), y = Math.min(...rects.map(r => r.y));
   const pen = { id: e.id, wet, mine: (x, y) => exOf[y * g.w + x] === e.id, rects, x, y, w: Math.max(...rects.map(r => r.x + r.w)) - x, h: Math.max(...rects.map(r => r.y + r.h)) - y };
   pen.deep = rects.some(r => g.water[Math.floor((r.y + r.h / 2) / TILE) * g.w + Math.min(g.w - 1, Math.floor((r.x + r.w / 2) / TILE))] === W_DEEP);
@@ -149,11 +149,11 @@ export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body
     });
     const here = swimmers(p.id).map(({ a, box: raw }) => {   // up and down in the water, slowly, each in its own time; never out through the surface at the back
       const tall = raw[3] - raw[1], rise = 0.5 + 0.5 * Math.sin(t * 0.35 + a.id * 2.4), slide = slideOf(p, a, raw, t);
-      const lift = Math.round(Math.min((p.deep ? 9 : 4) * rise, raw[1] - (topAt(p, a.x * TILE, a.y * TILE) + 2)));
+      const float = Math.min((p.deep ? 9 : 4) * rise, raw[1] - (topAt(p, a.x * TILE, a.y * TILE) + 2)), [near, foot] = byGlass(p, a.x * TILE, a.y * TILE), lift = Math.round(float + (raw[3] - foot + float * 0.3 - float) * near);   // at the front it swims past the window
       drifts.set(a, { x: slide, y: -lift, t }); now.add(a);
-      return { a, x: a.x * TILE + slide, box: [raw[0] + slide, raw[1], raw[2] + slide, raw[3]], tall, rise, lift };
+      return { a, x: a.x * TILE + slide, box: [raw[0] + slide, raw[1], raw[2] + slide, raw[3]], tall, rise, lift, floor: near ? foot + 3 : 1e9 };
     }).sort((m, n) => m.a.y - n.a.y);
-    for (const s of here) { q.globalAlpha = 0.3 - 0.1 * s.rise; shade(q, s.a, sx(s.x), sy(s.a.y * TILE + (p.deep ? 7 : 3) + Math.max(0, -s.lift))); }
+    for (const s of here) { q.globalAlpha = 0.3 - 0.1 * s.rise; shade(q, s.a, sx(s.x), sy(Math.min(s.floor, s.a.y * TILE + (p.deep ? 7 : 3) + Math.max(0, -s.lift)))); }
     q.globalAlpha = 1;
     for (const s of here) {
       const pad = s.a.act === "play" ? 64 : 24, w = Math.ceil((s.box[2] - s.box[0] + 2 * pad) * z), h = Math.ceil((s.tall + 2 * pad) * z); one = sized(one, w, h);
@@ -203,6 +203,13 @@ function slideOf(p, a, box, t) {
   if (!was) return Math.round(want);
   const k = Math.min(1, Math.max(0, t - was.t) * 4), next = was.x + (want - was.x) * k;
   return Math.abs(want - next) < 0.5 ? want : next;
+}
+// How near a spot is to the front window, 0 to 1, and where a swimmer's belly is when it's right at it.
+const GLASS = { from: 1.5, full: -0.5 };   // tiles further off than the window is tall
+function byGlass(p, X, Y) {
+  const r = p.rects.find(r => X >= r.x && X < r.x + r.w && Y >= r.y && Y < r.y + r.h); if (!r || !r.glass) return [0, 0];
+  const k = Math.max(0, Math.min(1, (GLASS.from - (r.end - Y - r.glass) / TILE) / (GLASS.from - GLASS.full)));
+  return [k * k * (3 - 2 * k), r.end + 3];
 }
 // Where the water starts over a spot in it.
 function topAt(p, X, Y) { const r = p.rects.find(r => X >= r.x && X < r.x + r.w && Y >= r.y && Y < r.y + r.h); return r ? r.y + (r.y === r.floor ? EDGE.at : 0) : p.y; }
@@ -257,19 +264,19 @@ export function tanksIn(world, cam, W, H) {
 }
 // Could something standing at m, up to `tall` tiles high, be in front of a tank?
 export const coversTank = (world, m, tall) => seaPens(world).some(p => m.x > p.x / TILE - 4 && m.x < (p.x + p.w) / TILE + 4 && m.y > p.y / TILE - 1 && m.y < (p.y + p.h) / TILE + tall);
-// The window in a tile of front wall. paint(q) draws the wall on a tile's cell (16 x 40): its glass is what can be seen through.
+// The window in a tile of front wall. paint(q) draws the wall on a tile's cell (16 x 72): its glass is what can be seen through.
 const panes = new WeakMap();
 export function glowGlass(q, world, x, y, px, py, z, paint) {
-  const p = seaPens(world).find(p => p.wet(x, y - 1) || p.wet(x - 1, y - 1) || p.wet(x + 1, y - 1)); if (!p) return;
+  const p = seaPens(world).find(p => p.wet(x, y - 1) || !p.mine(x, y - 1) && (p.wet(x - 1, y - 1) || p.wet(x + 1, y - 1))); if (!p) return;
   let mine = panes.get(p); if (!mine) panes.set(p, mine = new Map());
   const key = x + "," + y; let c = mine.get(key);
   if (!c) {
-    c = document.createElement("canvas"); c.width = 16; c.height = 40; const o = c.getContext("2d", { willReadFrequently: true }); paint(o);
-    const d = o.getImageData(0, 0, 16, 40), col = LAMP.glass[p.deep ? 1 : 0], seen = (u, v) => { const n = (v * 16 + u) * 4; return d.data[n + 3] > 140 && d.data[n + 3] < 250; }, out = o.createImageData(16, 40);
-    for (let u = 0; u < 16; u++) { let on = false; for (let v = 0; v < 34; v++) { on = on || seen(u, v); if (on) out.data.set([...col, 255], (v * 16 + u) * 4); } }
+    c = document.createElement("canvas"); c.width = 16; c.height = 72; const o = c.getContext("2d", { willReadFrequently: true }); paint(o);
+    const d = o.getImageData(0, 0, 16, 72), col = LAMP.glass[p.deep ? 1 : 0], seen = (u, v) => { const n = (v * 16 + u) * 4; return d.data[n + 3] > 15 && d.data[n + 3] < 250; }, out = o.createImageData(16, 72);
+    for (let u = 0; u < 16; u++) { let on = false; for (let v = 0; v < 66; v++) { on = on || seen(u, v); if (on) out.data.set([...col, 255], (v * 16 + u) * 4); } }
     o.putImageData(out, 0, 0); mine.set(key, c);
   }
-  q.drawImage(c, px, py - 24 * z, 16 * z, 40 * z);
+  q.drawImage(c, px, py - 56 * z, 16 * z, 72 * z);
 }
 // The light that falls out through the front windows and over the rim, for the map of lights: q draws in map pixels from X0, Y0.
 export function spillTanks(q, world, alpha, X0, Y0, W, H) {

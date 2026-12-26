@@ -163,7 +163,7 @@ export function snowOn(path, im, cover) {
   if (capped.has(key)) return capped.get(key);
   const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"); c.width = c.naturalWidth = w; c.height = c.naturalHeight = h;
   const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(im, 0, 0);
-  const pic = q.getImageData(0, 0, w, h), src = pic.data.slice(), out = pic.data, solid = (x, y) => y >= 0 && y < h && src[(y * w + x) * 4 + 3] > 127;
+  const pic = q.getImageData(0, 0, w, h), src = pic.data.slice(), out = pic.data, solid = (x, y) => y >= 0 && y < h && src[(y * w + x) * 4 + 3] > 127, any = (x, y) => y >= 0 && src[(y * w + x) * 4 + 3] > 12;   // any: something there, if only glass
   const lum = (x, y) => { const k = (y * w + x) * 4; return src[k] * 0.3 + src[k + 1] * 0.59 + src[k + 2] * 0.11; };
   const put = (x, y, col) => { if (solid(x, y)) { const k = (y * w + x) * 4; out[k] = col[0]; out[k + 1] = col[1]; out[k + 2] = col[2]; } };
   // Then what faces up inside the outline: a plant's brightest leaves, a rock's brightest stone, a building's green roof.
@@ -175,7 +175,7 @@ export function snowOn(path, im, cover) {
   hills = hills || smooth(CHUNK, [64, 16, 4], 5);
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
     if (!solid(x, y)) continue;
-    if (!solid(x, y - 1) && solid(x, y + 2)) {   // a top edge thick enough to hold some
+    if (!any(x, y - 1) && solid(x, y + 2)) {   // a top edge thick enough to hold some
       const n = deep + (hash(x >> 1, y) < 0.5 ? 1 : 0);
       put(x, y, RIM);   // keeps its outline against the white behind it
       for (let j = 1; j <= n; j++) put(x, y + j, WHITE);

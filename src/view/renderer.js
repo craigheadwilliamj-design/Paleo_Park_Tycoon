@@ -169,7 +169,7 @@ export function draw(ctx, world, cam, ui) {
     if (it.k === "w") glowPiece(glow, it, cam);
     else if (coversTank(world, it.m, it.k === "p" || it.k === "d" ? 9 : 3)) {
       glow.save(); glow.globalCompositeOperation = "destination-out"; put(glow, it); glow.restore();
-      if (it.k === "f") glowGlass(glow, world, it.m.x, it.ty, sx(it.m.x), sy(it.ty), z, q => drawTank(q, g, 0, 24, TILE, 1, it.m.x, it.ty, it.c, isFence, () => null));
+      if (it.k === "f") glowGlass(glow, world, it.m.x, it.ty, sx(it.m.x), sy(it.ty), z, q => drawTank(q, g, 0, 56, TILE, 1, it.m.x, it.ty, it.c, isFence, () => null));
     }
   }
   for (const b of state.buildings) { const s = smashes.get(b), age = s ? animT - s.at : 9; if (age < BURST && b.id !== movingId) drawBurst(ctx, BUILDINGS[b.type].bursts, b.id, sx(b.x + BUILDINGS[b.type].w / 2), sy(b.y + BUILDINGS[b.type].h) - 11 * z, z, age, 10); }
@@ -241,7 +241,7 @@ function brackets(ctx, x, y, w, h, z) {
 
 // One fence tile from its sheet (laid out in tools/sprites/fences.py): the cell follows which neighbours are fence,
 // the row its condition and where the tile is. A gate has its own cell; a chute goes over the wall.
-const FENCE_CELL = [16, 40];
+const FENCE_CELL = [16, 40], TANK_CELL = [16, 72];
 function drawFence(ctx, im, px, py, T, z, x, y, cond, isFence, flags, damaged) {
   const n = isFence(x, y - 1), e = isFence(x + 1, y), s = isFence(x, y + 1), w = isFence(x - 1, y), [cw, ch] = FENCE_CELL;
   const row = (cond === "damaged" ? 24 : cond === "worn" ? 12 : 0) + 4 * Math.floor(hash(x, y) * 3) + (x & 1) + 2 * (y & 1), down = (n || s) && !(e && w) ? 1 : 0;
@@ -255,12 +255,17 @@ function drawFence(ctx, im, px, py, T, z, x, y, cond, isFence, flags, damaged) {
   if (flags & F_CHUTE) cell(18 + down);
 }
 
+// Which place along a sea wall's front a tile has (the four variants in its sheet): a post every fourth tile, but none right beside the corner.
+function placeIn(x, y, isFence) {
+  let a = 0, b = 0; while (isFence(x - a - 1, y)) a++; while (isFence(x + b + 1, y)) b++;
+  return a % 4 || (b > 0 && b < 2) ? a % 4 || 2 : 0;
+}
 // One tile of a sea wall. The pen is drawn as a raised tank: a rim at the wall's height with the pen's water up to it,
 // and along the front a window. Each half of the tile is front or back depending on which side its pen is. Where a
 // wall of another height joins one running down the map, that half shows it running in behind this one.
 function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
-  const i = y * g.w + x, id = fenceId(g, i), me = FENCES[id], [cw, ch] = FENCE_CELL, half = Math.floor(T / 2), flags = g.flags[i];
-  const n = isFence(x, y - 1), s = isFence(x, y + 1), row = ((cond === "damaged" ? 24 : cond === "worn" ? 12 : 0) + 4 * Math.floor(hash(x, y) * 3) + (x & 1) + 2 * (y & 1)) * ch;
+  const i = y * g.w + x, id = fenceId(g, i), me = FENCES[id], [cw, ch] = TANK_CELL, half = Math.floor(T / 2), flags = g.flags[i];
+  const n = isFence(x, y - 1), s = isFence(x, y + 1), row = ((cond === "damaged" ? 24 : cond === "worn" ? 12 : 0) + 4 * Math.floor(hash(x, y) * 3) + placeIn(x, y, isFence)) * ch;
   const sides = [-1, 1].map(d => {
     const f = isFence(x + d, y) ? FENCES[fenceId(g, i + d)] : null;
     return { d, joined: f === me, other: (n || s) && f && f !== me && f.tank ? f : null, on: !!f, below: f && (s ? floorAt(x + d, y + 1) : floorAt(x, y + 1) || floorAt(x + d, y + 1)) };
