@@ -111,10 +111,10 @@ export const drawDecor = (ctx, type, look, px, py, z) => drawDetail(ctx, KIND[DE
 const BEAT = 0.2, ROUND = 24;   // seconds a step, steps between a spot's ripples
 const RIPPLE = [[[2, 0, 2]], [[1, 0, 4]], [[1, 0, 4], [0, 1, 1], [5, 1, 1]], [[0, 0, 6], [-1, 1, 1], [6, 1, 1]], [[-1, 0, 3], [4, 0, 3], [-2, 1, 1], [7, 1, 1]], [[-2, 1, 2], [6, 1, 2]]];   // [x, y, width] runs a step
 const LAP = [0, 0, 1, 1, 2, 2, 3];
-export function drawWater(ctx, world, t, view, sx, sy, z) {
+export function drawWater(ctx, world, t, view, sx, sy, z, banks = true) {
   const m = maps.get(world), step = Math.floor(t / BEAT), im = art.shore;
   const seen = (X, Y) => X > view.x - TILE && X < view.x + view.w && Y > view.y - TILE && Y < view.y + view.h;
-  if (im.ready) for (const s of m.shore) {
+  if (im.ready && banks) for (const s of m.shore) {
     const f = LAP[(step + Math.floor(s.off * ROUND)) % ROUND];
     if (f !== undefined && seen(s.X, s.Y)) ctx.drawImage(im, s.sx, (s.kind * 4 + f) * TILE + s.sy, HALF, HALF, sx(s.X), sy(s.Y), HALF * z, HALF * z);
   }
