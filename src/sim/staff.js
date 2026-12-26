@@ -1,12 +1,13 @@
 // The job board and the staff who work it. Systems post jobs; staff of the matching role claim the best one
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. Who they are is people.js.
-import { SPEED, FOOD, COND, STAFF, S_PATH, S_STAFF } from "./config.js";
+import { SPEED, FOOD, COND, STAFF, PLAY, S_PATH, S_STAFF } from "./config.js";
 import { SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
 import { rand, range, pick } from "./rng.js";
 import { stars, trait, total, walkSpeed, workTime, carries, wageOf, replaceApplicant } from "./people.js";
+import { canPlay, tiredOf } from "./play.js";
 import { called } from "./quirks.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
@@ -18,6 +19,8 @@ export function postJob(state, job) {
   if (state.jobs.some(j => j.key === job.key)) return;
   state.jobs.push({ id: state.nextId++, by: 0, why: "", ...job });
 }
+// Jobs that take food from a shed to a pen.
+const bringsFood = job => job.kind === "feed" || job.kind === "hang";
 const dropJob = (state, job) => { state.jobs = state.jobs.filter(j => j !== job); };
 
 // One pen's feed jobs: a type its animals eat that's under half full. Near empty with someone hungry, it can't wait.
@@ -40,12 +43,20 @@ function planFeed(state, derived, e) {
   return why;
 }
 
+// The food put out for a pen to play with (BUILDINGS hangs), nearly gone: more of it, once they've been fed, while anyone in there still cares for it.
+function planHangs(state, derived) {
+  const low = b => { const h = BUILDINGS[b.type].hangs, ex = h && derived.exOf[idx(state.grid, b.x, b.y)]; return ex && (b.left || 0) <= h.n * PLAY.restock && animalsIn(state, ex).some(a => canPlay(a.sp, b.type) && !tiredOf(a, b.type)) ? ex : 0; };
+  for (const j of state.jobs.filter(j => j.kind === "hang" && !j.by)) { const b = state.buildings.find(b => b.id === j.bld); if (!b || low(b) !== j.ex) dropJob(state, j); }
+  for (const b of state.buildings) { const ex = low(b); if (ex) postJob(state, { key: `hang:${b.id}`, kind: "hang", role: "keeper", ex, bld: b.id, type: BUILDINGS[b.type].hangs.type, pri: 1 }); }
+}
+
 // Look over the park and post what needs doing. Runs every quarter of a park hour.
 export function planJobs(state, derived, bus) {
   const g = state.grid;
   for (const j of state.jobs) if (j.by && !state.staff.some(s => s.id === j.by && s.job === j.id)) j.by = 0;   // nobody's really on it
   for (const j of state.jobs.filter(j => j.kind === "feed" && !j.by && !state.exhibits.some(e => e.id === j.ex))) dropJob(state, j);
   for (const e of state.exhibits) { const why = planFeed(state, derived, e); if (why && bus) bus.emit("notify", { text: `Hungry in ${e.name}: ${why}`, urgent: true }); }
+  planHangs(state, derived);
   for (const a of state.animals) if (a.escaped && !a.crated)
     postJob(state, { key: `catch:${a.id}`, kind: "catch", role: "guard", animal: a.id, pri: 5 });
   for (let i = 0; i < g.cond.length; i++)
@@ -81,14 +92,19 @@ function outsideGates(state, derived, exId) {
 // Goal tiles for each stage of a job. Returns [] when there is nowhere to go (the job gets a why).
 function goals(state, derived, stage, job) {
   const g = state.grid;
-  if (job.kind === "feed" && stage === "fetch")
+  if (bringsFood(job) && stage === "fetch")
     return state.buildings.filter(b => b.type === "shed" && (b.stock[job.type] || 0) > 0).flatMap(b => besideBuilding(state, b));
-  if (job.kind === "feed" && stage === "deliver") {
+  if (bringsFood(job) && stage === "deliver") {
     const t = derived.ex.get(job.ex);
     if (!t) return [];
     if (dangerousPen(state, job.ex))   // a chute: stand outside the pen, beside the chute
       return t.chutes.flatMap(c => neighbours(g, c).filter(j => derived.exOf[j] !== job.ex && walkable(g, j, "staff")));
-    return state.buildings.filter(b => t.feeders.includes(b.id)).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
+    const afloat = job.bld && state.buildings.find(b => b.id === job.bld);
+    if (afloat && g.water[idx(g, afloat.x, afloat.y)]) {   // out in the water: tossed in from the nearest bank, or the gate
+      const bank = [...t.tiles, ...t.gates].filter(j => walkable(g, j, "staff")), off = j => Math.hypot(j % g.w - afloat.x, Math.floor(j / g.w) - afloat.y), near = Math.min(...bank.map(off));
+      return bank.filter(j => off(j) < near + 2);
+    }
+    return state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
   }
   if (job.kind === "repair") return neighbours(g, job.tile).filter(j => walkable(g, j, "staff"));
   if (job.kind === "haul") {
@@ -112,15 +128,15 @@ function goals(state, derived, stage, job) {
 }
 
 function whyNot(state, derived, stage, job) {
-  if (job.kind === "feed" && stage === "fetch") {
+  if (bringsFood(job) && stage === "fetch") {
     const sheds = state.buildings.filter(b => b.type === "shed");
     return !sheds.length ? "No food shed." : sheds.some(b => (b.stock[job.type] || 0) > 0) ? "Can't reach the shed." : "Out of " + job.type + ".";
   }
-  if (job.kind === "feed") {
+  if (bringsFood(job)) {
     const t = derived.ex.get(job.ex);
-    if (t && !t.feeders.length) return "No feeder.";
+    if (!job.bld && t && !t.feeders.length) return "No feeder.";
     if (dangerousPen(state, job.ex)) return t && t.chutes.length ? "Can't reach the chute." : "No feeding chute.";
-    return t && t.gates.length ? "Can't reach the feeder." : "No keeper gate.";
+    return t && t.gates.length ? (job.bld ? `Can't reach the ${BUILDINGS[state.buildings.find(b => b.id === job.bld)?.type]?.name || "spot"}.` : "Can't reach the feeder.") : "No keeper gate.";
   }
   if (job.kind === "haul") {
     const a = state.animals.find(a => a.id === job.animal), ex = stage === "fetch" ? a && a.ex : job.ex, t = ex && derived.ex.get(ex);
@@ -131,7 +147,7 @@ function whyNot(state, derived, stage, job) {
 }
 
 const AT_WORK = ["fill", "pour", "work", "load", "unload", "dart"];   // stages done standing still, for s.t minutes
-const legs = job => (job.kind === "feed" || job.kind === "haul" ? ["fetch", "deliver"] : ["go"]);
+const legs = job => (bringsFood(job) || job.kind === "haul" ? ["fetch", "deliver"] : ["go"]);
 // Nobody can do this now: say why, and look again in a while. The one on it puts down what they carry.
 function giveUp(state, derived, s, job, why) {
   job.why = why; job.by = 0; job.wait = 30;
@@ -225,14 +241,22 @@ function lookOn(state, derived, s, dt) {
 
 function arrive(state, derived, bus, s, job) {
   const g = state.grid;
-  if (job.kind === "feed" && (s.stage === "fetch" || s.stage === "fill")) {
+  if (bringsFood(job) && (s.stage === "fetch" || s.stage === "fill")) {
     const here = tileOf(g, s);
     const shed = state.buildings.find(b => b.type === "shed" && (b.stock[job.type] || 0) > 0 && besideBuilding(state, b).includes(here));
     if (!shed) { s.stage = "fetch"; return startStage(state, derived, s, job); }
     if (s.stage === "fetch") { s.stage = "fill"; s.t = takes(state, s, job, STAFF.fillMin); return; }
-    const n = Math.min(carries(s, FOOD.carry), shed.stock[job.type]);
+    const b = job.kind === "hang" && state.buildings.find(b => b.id === job.bld), room = b ? BUILDINGS[b.type].hangs.n - (b.left || 0) : Infinity;   // no more than fits on it
+    const n = Math.min(carries(s, FOOD.carry), shed.stock[job.type], room);
     shed.stock[job.type] -= n; s.carry = { type: job.type, n }; s.stage = "deliver";
     return startStage(state, derived, s, job);
+  }
+  if (job.kind === "hang") {
+    const b = state.buildings.find(b => b.id === job.bld);
+    if (!b || !s.carry) { giveUp(state, derived, s, job, ""); return; }
+    if (s.stage === "deliver") { s.stage = "pour"; s.t = takes(state, s, job, STAFF.pourMin); return; }
+    b.left = Math.min(BUILDINGS[b.type].hangs.n, (b.left || 0) + s.carry.n); s.carry.n = 0; setDown(state, derived, s);
+    finish(state, bus, s, job); return;
   }
   if (job.kind === "feed") {
     const e = state.exhibits.find(e => e.id === job.ex), t = derived.ex.get(job.ex);

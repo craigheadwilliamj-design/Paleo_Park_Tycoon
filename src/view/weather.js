@@ -156,7 +156,7 @@ function chunk(world, X0, Y0, cover) {
 // ---- snow on what stands ----
 // A copy of a sprite with snow on whatever faces up: its top edges and, on plants, the tops of its clumps, which the art lights.
 const capped = new Map();
-export const SNOWS_ON = /^art\/(plants|rocks|fences|buildings)\/(?!crates|cart|feeder|snowy)/;
+export const SNOWS_ON = /^art\/(plants|rocks|fences|buildings)\/(?!ball|jet|crates|cart|feeder|snowy)/;
 export function snowOn(path, im, cover) {
   const deep = cover > 0.6 ? 2 : cover > 0.25 ? 1 : 0; if (!deep) return im;
   const key = path + deep;

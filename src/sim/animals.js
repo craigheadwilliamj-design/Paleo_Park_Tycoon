@@ -2,7 +2,7 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay } from "./day.js";
-import { SPEED, WEAR, W_NONE, ANIMAL, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
+import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
@@ -11,6 +11,7 @@ import { habitatScore, fitProblem, roomShare } from "./habitat.js";
 import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
+import { treat, hadGo, playTick } from "./play.js";
 import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
@@ -21,7 +22,7 @@ export const needsOf = s => NEEDS.filter(k => k !== "thirst" || s.moves !== "swi
 
 export function newAnimal(state, sp, exId) {
   const a = { id: state.nextId++, sp, ex: exId, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], act: "idle", t: 0,
-           need: { hunger: 20, thirst: 20, enrich: 20 }, stress: 0, health: 100, happy: 70, escaped: false, pen: { ex: 0, at: 0 }, missing: "" };
+           need: { hunger: 20, thirst: 20, enrich: 20 }, stale: {}, lively: 0, stress: 0, health: 100, happy: 70, escaped: false, pen: { ex: 0, at: 0 }, missing: "" };
   return Object.assign(a, newSelf(state, a));
 }
 
@@ -234,6 +235,8 @@ function standBy(state, derived, a, what, targets) {
 const hadTurn = (state, a, what, need) => a.act === what && state.animals.some(b => b !== a && b.ex === a.ex && !b.crated && b.waits === what && b.need[need] > a.need[need]);
 const desperate = n => n >= ANIMAL.squeezeFrom;
 const tilesOf = (state, ids) => state.buildings.filter(b => ids.includes(b.id)).flatMap(b => bldTiles(state.grid, b.x, b.y, BUILDINGS[b.type], b.rot));
+// The two tiles nearest an item's middle.
+const heartOf = (state, b, tiles) => { const mid = b.x + (BUILDINGS[b.type].w - 1) / 2, off = i => Math.abs(i % state.grid.w - mid); return [...tiles].sort((p, q) => off(p) - off(q)).slice(0, 2); };
 function waterSpots(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex);
   if (!t) return [];
@@ -249,6 +252,11 @@ function drinkSpots(state, derived, a) {
 
 // The dead animals in its pen, if it eats meat or fish.
 const meatFor = (a, c) => (eatsMeat(a.sp) && a.ex ? pilesIn(c.state, c.derived, a.ex) : []);
+
+// A day's food takes off a day's hunger.
+const fed = (a, n) => { a.need.hunger = Math.max(0, a.need.hunger - (n / SPECIES[a.sp].food) * (100 / ANIMAL.fullDays.hunger)); };
+// The items in its pen worth a go just now, best first.
+const toysFor = (a, c) => (c.t && c.t.props.length ? c.state.buildings.filter(b => c.t.props.includes(b.id)).map(b => [treat(a, b), b]).filter(([n]) => n > 0).sort((p, q) => q[0] - p[0]).map(p => p[1]) : []);
 
 // What an animal can do. score: how much it wants to (0 = not at all); start: head off, false if it can't;
 // or "wait" if it stands by for a turn; finish: what doing it changes, once its time runs out at the spot. ctx: { state, derived, bus, s, t, ex }.
@@ -278,11 +286,10 @@ const ACTIONS = {
     },
     finish(a, c) {
       if (!c.ex) return;
-      const fed = n => { a.need.hunger = Math.max(0, a.need.hunger - (n / c.s.food) * (100 / ANIMAL.fullDays.hunger)); };   // a day's food takes off a day's hunger
-      if (a.pile) { fed(eatPile(c.state, a.pile, c.s.food / 2)); delete a.pile; return; }
+      if (a.pile) { fed(a, eatPile(c.state, a.pile, c.s.food / 2)); delete a.pile; return; }
       const meal = Math.min(c.ex.food[c.s.foodType] || 0, c.s.food / 2), eaten = c.state.books.today.eaten;
       c.ex.food[c.s.foodType] -= meal; eaten[c.s.foodType] = (eaten[c.s.foodType] || 0) + meal;
-      fed(meal);
+      fed(a, meal);
     },
   },
   drink: {
@@ -358,10 +365,27 @@ const ACTIONS = {
     },
     finish() {},
   },
-  play: {   // an enrichment prop in the pen
-    score: (a, c) => (c.t && c.t.props.length ? a.need.enrich * quirk(a, "play") : 0),
-    start(a, c) { if (headTo(c.state, c.derived, a, tilesOf(c.state, c.t.props), { squeeze: desperate(a.need.enrich) }) !== true) return false; a.t = 15; return true; },   // all taken: it does something else
-    finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 70); },
+  play: {   // the best enrichment item in the pen that isn't old hat (play.js)
+    score: (a, c) => (toysFor(a, c).length ? a.need.enrich * quirk(a, "play") : 0),
+    start(a, c) {   // with every spot at one taken, the next best; at all of them, it does something else
+      for (const b of toysFor(a, c)) {
+        const at = tilesOf(c.state, [b.id]), go = (tiles, how) => headTo(c.state, c.derived, a, tiles, how) === true;
+        if (BUILDINGS[b.type].heart && go(heartOf(c.state, b, at), { beside: false }) || go(at, { squeeze: desperate(a.need.enrich) })) { a.toy = b.id; a.t = PLAY.mins; return true; }
+      }
+      return false;
+    },
+    arrived(a, c) {   // what goes all at once goes a little before its time is up
+      if (a.had || a.t > PLAY.savor) return;
+      const b = c.state.buildings.find(b => b.id === a.toy), h = b && BUILDINGS[b.type].hangs;
+      if (h && h.whole && b.left > 0) { const got = hadGo(c.state, a, b); if (got) { fed(a, got); a.had = true; } }
+    },
+    finish(a, c) {
+      if (a.had) return;
+      const b = c.state.buildings.find(b => b.id === a.toy), got = b && hadGo(c.state, a, b);
+      if (!got) return;
+      if (BUILDINGS[b.type].hangs) fed(a, got);
+      if (BUILDINGS[b.type].rolls && !c.state.animals.some(o => o !== a && o.act === "play" && o.toy === b.id)) c.bus.emit("rolled", { id: b.id });
+    },
   },
   wander: {
     score: (a, c) => 25 + rand(c.state) * 10,
@@ -412,7 +436,7 @@ const ctxOf = (state, derived, bus, a, sky = skyNow(state)) =>
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
-  delete a.look; delete a.spat; delete a.hunt; delete a.from;
+  delete a.look; delete a.spat; delete a.hunt; delete a.from; delete a.toy; delete a.had;
   const options = Object.entries(ACTIONS).map(([k, act]) => [k, act.score(a, c)]).filter(([, n]) => n > 0);
   options.sort((p, q) => q[1] - p[1]);
   for (const [k] of options) {
@@ -438,6 +462,7 @@ export function animalTick(state, derived, bus, dt) {
       const rate = (100 / (ANIMAL.fullDays[k] * DAY_MIN)) * ((s.drain && s.drain[k]) || 1);
       a.need[k] = Math.min(100, a.need[k] + rate * dt);
     }
+    playTick(a, dt);
     if (huntTick(state, derived, a, dt)) continue;
     if (a.act === "rest" && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt)) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }

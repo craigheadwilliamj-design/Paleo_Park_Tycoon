@@ -13,11 +13,13 @@ const mix = (id, k) => { let h = Math.imul(id + k * 7919, 2654435761); h = Math.
 const from = (list, id, k) => list[mix(id, k) % list.length];
 export const guestName = id => from(NAMES, id, 1);
 export const tasteOf = id => from(Object.keys(TASTES), id, 2);
-// Is this species their thing? A taste's numbers are a range, anything else a list.
-export const suits = (id, sp) => Object.entries(TASTES[tasteOf(id)].fits).every(([k, v]) => typeof v[0] === "number" ? SPECIES[sp][k] >= v[0] && SPECIES[sp][k] <= v[1] : v.includes(SPECIES[sp][k]));
+// Do a species' fields all fit? Numbers are a range, anything else a list.
+export const matches = (sp, fits) => Object.entries(fits).every(([k, v]) => typeof v[0] === "number" ? SPECIES[sp][k] >= v[0] && SPECIES[sp][k] <= v[1] : v.includes(SPECIES[sp][k]));
+// Is this species their thing?
+export const suits = (id, sp) => matches(sp, TASTES[tasteOf(id)].fits);
 
-// How much fun these animals are for this guest: appeal scaled by how happy the animal is, more for what they came to see.
-export const funOf = (id, animals) => animals.reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * quirk(a, "show") * GUESTS.taste[suits(id, a.sp) ? 0 : 1], 0);
+// How much fun these animals are for this guest: appeal scaled by how happy the animal is, more for one that has just been playing and for what they came to see.
+export const funOf = (id, animals) => animals.reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * (a.lively > 0 ? GUESTS.lively : 1) * quirk(a, "show") * GUESTS.taste[suits(id, a.sp) ? 0 : 1], 0);
 
 // A guest has watched a pen: remember what stood out there, and how it was (heart, happy or meh).
 export function watched(state, gst, exId, animals) {
