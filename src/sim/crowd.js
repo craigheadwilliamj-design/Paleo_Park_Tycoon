@@ -1,0 +1,179 @@
+// How guests move about: each at their own pace and on their own line, cutting corners, stepping round each other, and each
+// standing on a spot of their own at a pen or a stand. Whatever is left to chance here comes from the guest's own seed
+// (gst.seed), so how a crowd looks never shifts the rest of the park's luck.
+import { CROWD } from "./config.js";
+import { walkable, neighbours, isFence } from "./grid.js";
+import { route, flood } from "./paths.js";
+import { tileOf } from "./movers.js";
+import { rand, range } from "./rng.js";
+
+const open = (g, x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && walkable(g, Math.floor(y) * g.w + Math.floor(x), "guest");
+// Is it path all the way from one point to another?
+function clear(g, x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.2);
+  for (let k = 1; k <= n; k++) if (!open(g, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return false;
+  return true;
+}
+
+// Who is where, by tile: made once a tick, so looking round for a neighbour stays cheap in a packed park.
+export function crowdMap(state) {
+  const at = new Map(), g = state.grid;
+  for (const m of state.guests) { const i = tileOf(g, m); if (at.has(i)) at.get(i).push(m); else at.set(i, [m]); }
+  return at;
+}
+// How many are standing on each tile, or on their way to.
+function taken(state, but) {
+  const n = new Map(), g = state.grid;
+  for (const m of state.guests) if (m !== but && m.spot) { const i = Math.floor(m.spot[1]) * g.w + Math.floor(m.spot[0]); n.set(i, (n.get(i) || 0) + 1); }
+  return n;
+}
+
+// The way from here to a tile. Everyone likes a slightly different line, and nobody likes pushing through people standing about.
+export function wayTo(state, gst, goals) {
+  const g = state.grid, full = taken(state, gst), a = gst.id * 1.7, b = gst.id * 2.9;
+  const cost = i => 1 + CROWD.wander * (2 + Math.sin(i % g.w * 0.55 + a) + Math.sin(((i / g.w) | 0) * 0.55 + b)) + CROWD.push * Math.min(4, full.get(i) || 0);
+  return route(g, tileOf(g, gst), goals, "guest", null, true, cost);
+}
+
+// A point on tile i with the most room around it, near where they'd like to stand (dx, dy off the middle).
+function roomOn(state, gst, i, dx, dy) {
+  const g = state.grid, x = i % g.w, y = (i / g.w) | 0;
+  const near = state.guests.filter(m => m !== gst && m.spot && Math.abs(m.spot[0] - x - 0.5) < 1.5 && Math.abs(m.spot[1] - y - 0.5) < 1.5);
+  let best = null, most = -1;
+  for (let k = 0; k < 6; k++) {
+    const at = [x + 0.5 + (dx ?? range(gst, -0.38, 0.38)), y + 0.5 + (dy ?? range(gst, -0.3, 0.3))];
+    const room = near.reduce((n, m) => Math.min(n, Math.hypot(m.spot[0] - at[0], m.spot[1] - at[1])), 1);
+    if (room > most) { most = room; best = at; }
+  }
+  return best;
+}
+
+// Where people can stand to watch a pen: the path along its fence, and a row behind that where the path is wide enough.
+// Each: { i, row, look: the way to the pen }. Kept with the pen's tally, which is redone whenever the ground changes.
+export function standsOf(g, t, exId, exOf) {
+  if (t.stands) return t.stands;
+  const front = [], has = new Set();
+  for (const i of t.viewing) {
+    const x = i % g.w, y = (i / g.w) | 0;
+    const look = [[0, -1], [1, 0], [-1, 0], [0, 1]].find(([dx, dy]) => {
+      const X = x + dx, Y = y + dy, X2 = X + dx, Y2 = Y + dy;
+      return X2 >= 0 && Y2 >= 0 && X2 < g.w && Y2 < g.h && isFence(g, Y * g.w + X) && exOf[Y2 * g.w + X2] === exId;
+    });
+    if (look) { front.push({ i, row: 0, look }); has.add(i); }
+  }
+  const back = [];
+  for (const s of front) { const j = s.i - s.look[0] - s.look[1] * g.w; if (neighbours(g, s.i).includes(j) && walkable(g, j, "guest") && !has.has(j)) { back.push({ i: j, row: 1, look: s.look }); has.add(j); } }
+  return t.stands = [...front, ...back];
+}
+
+// Pick a place to watch a pen from: somewhere with room, not too far along, at the front if they can. squeeze: take one even if it's packed.
+// Sets the guest walking there and says so: "ok", "full" or "no" (can't get to it).
+export function goWatch(state, derived, gst, exId, squeeze) {
+  const g = state.grid, stands = standsOf(g, derived.ex.get(exId), exId, derived.exOf), dist = flood(g, tileOf(g, gst), "guest"), full = taken(state, gst);
+  let best = null, least = Infinity, reach = false;
+  for (const s of stands) {
+    if (dist[s.i] < 0) continue;
+    reach = true;
+    const n = full.get(s.i) || 0;
+    if (n >= CROWD.tile && !squeeze) continue;
+    const c = dist[s.i] * CROWD.far + n * CROWD.packed + s.row * CROWD.behind + rand(gst) * CROWD.whim;
+    if (c < least) { least = c; best = s; }
+  }
+  if (!best) return reach ? "full" : "no";
+  gst.path = wayTo(state, gst, [best.i]) || []; stand(state, gst, best);
+  return "ok";
+}
+// Up against the fence, or in the row behind, anywhere along the tile.
+function stand(state, gst, s) {
+  const lean = (s.row ? 0.05 : 0.22) + range(gst, -0.08, 0.08), [lx, ly] = s.look;
+  gst.spot = roomOn(state, gst, s.i, lx ? lx * lean : undefined, ly ? ly * lean : undefined); gst.look = s.look;
+}
+// Set off for one of these tiles (a stand's front, the way out), to a spot of their own on the emptiest of them. False if there's no way.
+export function goTo(state, gst, tiles) {
+  const g = state.grid, dist = flood(g, tileOf(g, gst), "guest"), full = taken(state, gst);
+  const list = tiles.filter(i => dist[i] >= 0).map(i => [i, dist[i] * 0.5 + (full.get(i) || 0) * 3 + rand(gst)]).sort((a, b) => a[1] - b[1]);
+  if (!list.length) return false;
+  gst.path = wayTo(state, gst, [list[0][0]]) || []; gst.spot = roomOn(state, gst, list[0][0]); gst.look = null;
+  return true;
+}
+// Nowhere to be for now: somewhere a little way off.
+export function goStroll(state, gst) {
+  const g = state.grid, dist = flood(g, tileOf(g, gst), "guest"), near = [];
+  for (let i = 0; i < dist.length; i++) if (dist[i] >= CROWD.stroll[0] && dist[i] <= CROWD.stroll[1]) near.push(i);
+  return near.length > 0 && goTo(state, gst, [near[Math.floor(rand(gst) * near.length)]]);
+}
+
+// Watching isn't standing still: now and then they turn after an animal, or shuffle along to where there's more to see.
+export function fidget(state, derived, gst, animals, dt) {
+  if (!gst.look || (gst.fidget = (gst.fidget ?? range(gst, ...CROWD.fidget)) - dt) > 0 || !animals.length) return;
+  gst.fidget = range(gst, ...CROWD.fidget);
+  const g = state.grid, t = derived.ex.get(gst.at), here = t && standsOf(g, t, gst.at, derived.exOf).find(s => s.i === tileOf(g, gst));
+  if (!here) return;
+  const a = animals[Math.floor(rand(gst) * animals.length)], dx = a.x - gst.x, dy = a.y - gst.y, [lx, ly] = here.look;
+  // Off to one side: turn that way. Else face the pen.
+  gst.look = ly && Math.abs(dx) > Math.abs(dy) * 1.5 ? [Math.sign(dx), 0] : lx && Math.abs(dy) > Math.abs(dx) * 1.5 ? [0, Math.sign(dy)] : here.look;
+  if (rand(gst) > CROWD.shuffle) return;
+  const side = ly ? Math.sign(dx) : Math.sign(dy) * g.w, next = t.stands.find(s => s.i === here.i + side && s.row === here.row);
+  if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && (taken(state, gst).get(next.i) || 0) < CROWD.tile) { const look = gst.look; stand(state, gst, next); gst.look = look; }
+}
+
+const paceOf = gst => (1 + (((gst.id * 37) % 21) / 20 - 0.5) * CROWD.pace) * (gst.panic ? CROWD.run : 1 - CROWD.weary * Math.max(0, (gst.tired - 50) / 50));
+
+// Move a guest along their path to their spot. Returns true once they're there. gst.path is still a list of tiles.
+export function amble(state, crowd, gst, speed, dt) {
+  const g = state.grid;
+  let left = speed * paceOf(gst) * dt, aside = null;
+  gst.going = false;
+  if (!gst.path.length && !gst.spot) return true;
+  while (left > 1e-9) {
+    const s = Math.min(left, 0.15); left -= s;
+    // Steer for the farthest point ahead they can see, up to a couple of tiles off: that's what cuts the corners.
+    while (gst.path.length > 1 && far(g, gst, 0) < CROWD.ahead && clear(g, gst.x, gst.y, ...aim(g, gst, 1))) gst.path.shift();
+    const last = gst.path.length < 2, [ax, ay] = aim(g, gst, 0), dx = ax - gst.x, dy = ay - gst.y, d = Math.hypot(dx, dy);
+    if (d <= s) { gst.x = ax; gst.y = ay; if (gst.path.length) gst.path.shift(); if (last) return true; continue; }
+    let hx = dx / d, hy = dy / d;
+    if (!last || d > 1) {   // round whoever is in the way, and no sharp turns
+      const [px, py] = aside || (aside = stepAside(g, crowd, gst, hx, hy));
+      const p = Math.hypot(px, py), k = p > 0.8 ? 0.8 / p : 1, turn = gst.hx === undefined ? 0 : CROWD.turn;
+      hx = (hx + px * k) * (1 - turn) + (gst.hx || 0) * turn; hy = (hy + py * k) * (1 - turn) + (gst.hy || 0) * turn;
+      const n = Math.hypot(hx, hy);
+      if (n < 0.2 || !open(g, gst.x + hx / n * s, gst.y + hy / n * s)) { hx = dx / d; hy = dy / d; } else { hx /= n; hy /= n; }
+    }
+    if (!open(g, gst.x + hx * s, gst.y + hy * s)) {
+      // Pushed out of line and up against an edge: back to the middle of this tile, from where the next one is always open.
+      const i = tileOf(g, gst), cx = i % g.w + 0.5 - gst.x, cy = ((i / g.w) | 0) + 0.5 - gst.y, c = Math.hypot(cx, cy);
+      if (c < 0.02) { gst.path = []; gst.spot = null; gst.plan = ""; gst.t = 0; return true; }   // the ground changed under them: think again
+      const k = Math.min(1, s / c); gst.x += cx * k; gst.y += cy * k; hx = cx / c; hy = cy / c;
+    } else { gst.x += hx * s; gst.y += hy * s; }
+    gst.hx = hx; gst.hy = hy; gst.going = true; face(gst, hx, hy);
+  }
+  return false;
+}
+// Which way to lean to get round whoever is in front, heading hx, hy.
+function stepAside(g, crowd, gst, hx, hy) {
+  let px = 0, py = 0;
+  const X = Math.floor(gst.x), Y = Math.floor(gst.y);
+  for (let y = Y - 1; y <= Y + 1; y++) for (let x = X - 1; x <= X + 1; x++) {
+    const here = crowd.get(y * g.w + x); if (!here) continue;
+    for (const m of here) {
+      const ox = gst.x - m.x, oy = gst.y - m.y, rr = ox * ox + oy * oy;
+      if (rr > CROWD.room * CROWD.room || m === gst || ox * hx + oy * hy > 0.1) continue;   // behind them: not in the way
+      const side = ox * -hy + oy * hx || (gst.id > m.id ? 1 : -1), k = Math.sign(side) * (1 - Math.sqrt(rr) / CROWD.room);
+      px -= hy * k; py += hx * k;
+    }
+  }
+  return [px, py];
+}
+// Where they mean to pass through tile k of their path: their own side of it, or their spot at the end.
+function aim(g, gst, k) {
+  const i = gst.path[k];
+  if (gst.spot && k >= gst.path.length - 1) return gst.spot;
+  return [i % g.w + 0.5 + ((gst.id * 13 % 17) / 16 - 0.5) * CROWD.lane, ((i / g.w) | 0) + 0.5 + ((gst.id * 29 % 19) / 18 - 0.5) * CROWD.lane];
+}
+const far = (g, gst, k) => { const [x, y] = aim(g, gst, k); return Math.hypot(x - gst.x, y - gst.y); };
+// People are drawn from the side, front or back. Near a diagonal they keep the one they had, so nobody flickers.
+function face(gst, hx, hy) {
+  const ax = Math.abs(hx), ay = Math.abs(hy), side = gst.fx ? ax * 1.5 > ay : ax > ay * 1.5;
+  gst.fx = side ? Math.sign(hx) : 0; gst.fy = side ? 0 : Math.sign(hy);
+  if (gst.fx) gst.face = gst.fx;
+}

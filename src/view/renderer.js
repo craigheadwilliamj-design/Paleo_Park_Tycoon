@@ -691,7 +691,7 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
   let w = steps.get(m);
   if (!w) steps.set(m, w = { x: m.x, y: m.y, d: 0 });
   w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
-  const moving = m.path && m.path.length > 0, [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
+  const moving = m.going ?? (m.path && m.path.length > 0), [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
   const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / PERSON.cycle) * PERSON.frames) % PERSON.frames : 0;
   const im = spriteImg(`art/people/${sheet}.png`);
   if (!im) return;
@@ -702,7 +702,8 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
 }
 // Which way a guest who has stopped looks: at the exhibit it watches, or the building it uses; otherwise wherever it last walked.
 function watchDir(state, derived, gst) {
-  if ((gst.path && gst.path.length) || (gst.plan !== "watch" && gst.plan !== "use")) return null;
+  if (gst.going || (gst.path && gst.path.length) || (gst.plan !== "watch" && gst.plan !== "use")) return null;
+  if (gst.plan === "watch" && gst.look) return gst.look;
   const g = state.grid, x = Math.floor(gst.x), y = Math.floor(gst.y);
   const hit = ([dx, dy]) => {
     const X = x + dx, Y = y + dy;

@@ -2112,3 +2112,38 @@ test("an older save's tanks start out clear, in a modern sea", () => {
   const { w } = tank(), raw = JSON.parse(serialize(w.state)); for (const e of raw.exhibits) delete e.water;
   const e = deserialize(JSON.stringify(raw)).exhibits[0]; assert.ok(e.water.sea === "modern" && e.water.murk === 0 && e.water.air === 100);
 });
+
+test("guests spread out along a pen, each on a spot of their own, and never leave the path", () => {
+  const { w, e, ex } = buildPark(), s = w.state, g = s.grid;
+  w.setBiome(e.id, "desert"); assert.equal(w.paint("path", line(ex - 20, 41, ex - 1, 41)), "");   // two tiles wide: room for a second row
+  for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+  w.advance(60);
+  const guest = id => ({ id, seed: id * 7919, x: ex + 0.5, y: 50.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 });
+  s.clock = minuteAt(12); s.guests = Array.from({ length: 24 }, (_, k) => guest(5000 + k));
+  const mine = new Set(s.guests.map(m => m.id)), tiles = new Set(), spots = new Set(), rows = new Set(); let angled = false;
+  for (let k = 0; k < 120; k++) {
+    const was = new Map(s.guests.map(m => [m.id, [m.x, m.y]]));
+    w.advance(0.25);
+    for (const m of s.guests) {
+      assert.ok(walkable(g, idx(g, Math.floor(m.x), Math.floor(m.y)), "guest"), "on the path");
+      const p = was.get(m.id); if (p && Math.abs(m.x - p[0]) > 0.05 && Math.abs(m.y - p[1]) > 0.05) angled = true;
+      if (mine.has(m.id) && m.plan === "watch" && !m.path.length && !m.going) { tiles.add(Math.floor(m.x)); rows.add(Math.floor(m.y)); spots.add(m.x.toFixed(2) + "," + m.y.toFixed(2)); }
+    }
+  }
+  assert.ok(tiles.size >= 6, "along the fence, not in one place: " + tiles.size);
+  assert.ok(spots.size >= 20, "no two on the same spot: " + spots.size);
+  assert.deepEqual([...rows].sort(), [40, 41], "some stand behind"); assert.ok(angled, "they cut corners");
+});
+
+test("a packed pen sends guests off for a while, but they still get their look", () => {
+  const { w, e, ex } = buildPark(), s = w.state, g = s.grid;
+  w.setBiome(e.id, "desert"); for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+  s.clock = minuteAt(12); w.advance(1);
+  const spot = w.derived.ex.get(e.id).viewing.flatMap(i => [i, i]), base = { face: 1, fx: 0, fy: 0, path: [], t: 0, fun: 0, hunger: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: e.id };
+  s.guests = spot.map((i, k) => { const at = [i % g.w + 0.5, Math.floor(i / g.w) + 0.5]; return { ...base, id: 6000 + k, seed: k, x: at[0], y: at[1], spot: at, plan: "watch", t: 9999 }; });
+  s.guests.push({ ...base, id: 7000, seed: 1, x: ex + 0.5, y: 50.5, plan: "" });
+  w.advance(0.5); const late = s.guests.find(m => m.id === 7000);
+  assert.equal(late.plan, "stroll", "no room: off for a stroll"); assert.deepEqual(late.seen, []);
+  for (let k = 0; k < 150 && !late.saw.length; k++) w.advance(1);
+  assert.equal(late.saw[0]?.ex, e.id, "it squeezed in in the end");
+});

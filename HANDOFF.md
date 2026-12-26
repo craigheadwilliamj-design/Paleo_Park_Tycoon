@@ -46,6 +46,13 @@ The user: the plants' art went in "a wonderful direction and the animals look cr
 - Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (13.8% on 2026-12-26).
 - The Pixel Editor's pack still has the old frames of all ten: rebuild and republish it before the user edits the new ones.
 
+## In progress: the park side, starting with guests
+The user: "the *park* building aspect is the weakest part of the game right now", the buildings hold up the least well visually, and guests "all pile up at one spot" and walk "like little robot bees".
+- **Walking and watching: approved from the GIF ("WAY more natural looking"), on `claude/laughing-brahmagupta-f7b5zd` and in the preview, not on `main` yet.** How it works: `docs/architecture.md` "Guests" (`crowd.js`). Income is unchanged; guests stay about 83 minutes, was 64. ❓ Not tried on a real phone.
+- After it: families in groups, little moments (these need art), then lines at stands and buying on impulse from shops they pass.
+- **Shops, agreed:** each sells one thing and has its own price, with a toggle to sync the price across all shops of that kind (on by default). No stocking, no vendors. What's nearby matters (plushies by a favorite animal). Plushies are about eight shapes in the animal's colors, not one picture an animal. Proposed list, not picked yet: popcorn, soda, burgers, ice cream, coffee, plushies, balloons, hats, umbrellas; carts 2x2, stands 4x4.
+- **Offered, not picked:** redrawing the buildings from the user's pictures in the shelters' materials, themed areas, a tougher rating, custodians.
+
 ## Done: more enrichment (merged and in the preview)
 The user liked the rule that animals tire of repeats and picked the first five items: scratching post, giant ball, carcass hang, forage box, bubble jet. How it works: `docs/architecture.md` "Animals" (`play.js`).
 - ✅ Built: the repeats rule, favorites, the five items under Fences > Enrichment (the log moved there), restocking, the guest bonus, "Loves" and "Tired of" on an animal's page.

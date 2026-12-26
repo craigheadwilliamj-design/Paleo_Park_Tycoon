@@ -63,6 +63,7 @@ export function migrate(s) {
     if (gst.tired === undefined) gst.tired = 0;
     if (gst.litter === undefined) gst.litter = 0;
     gst.saw = gst.saw || []; gst.miss = gst.miss || [];
+    if (gst.seed === undefined) { gst.seed = Math.imul(gst.id, 2654435761); gst.path = []; gst.plan = ""; gst.t = 0; }   // from when they walked in single file
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
   s.hr = s.hr || newHr(s.seed);

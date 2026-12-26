@@ -166,6 +166,26 @@ export const GUESTS = {
   litterMax: 40,         // litter on the paths in a day that costs every leaving guest half a star
 };
 
+// How guests walk and stand (crowd.js). Distances in tiles.
+export const CROWD = {
+  pace: 0.4,             // spread of walking speeds: this share of the usual between the slowest and the quickest
+  weary: 0.3,            // share of their speed a worn out guest loses
+  run: 1.6,              // times the speed of one running from a loose animal
+  wander: 0.35,          // how far out of the way their own idea of a nice line takes them
+  push: 1.5,             // what each person standing on a tile adds to walking through it, in tiles
+  lane: 0.7,             // how much of a tile's width they spread over
+  ahead: 2.2,            // how far ahead they look when cutting a corner
+  room: 0.7,             // how close others get before they step round
+  turn: 0.6,             // how slowly they turn, 0 to 1
+  tile: 2,               // watchers a tile holds before the next one looks elsewhere
+  far: 0.15, packed: 3, behind: 2.5, whim: 6,   // picking a place to watch from: what a tile's walk, each person on it, the second row and pure whim weigh
+  fidget: [1.5, 5],      // park minutes between turning after another animal
+  shuffle: 0.35,         // share of those times they also shuffle along
+  stroll: [4, 14],       // how far off they go for a while when a pen is packed
+  tries: 3,              // times they find a pen packed before they squeeze in anyway
+  linger: 3,             // minutes longer they watch when an animal has just been playing
+};
+
 export const FOOD = {
   order: 1.5,            // the nightly delivery covers this many days of what the animals need
   carry: 40,             // units a keeper carries a trip
