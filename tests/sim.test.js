@@ -14,7 +14,7 @@ import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
-import { preysOn, pileStage } from "../src/sim/hunts.js";
+import { preysOn, preyWarning, pileStage } from "../src/sim/hunts.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
@@ -1807,4 +1807,14 @@ test("guests watching a kill: hunter fans love it, gentle ones walk off and say 
   for (const m of [soft, fan, most]) for (let i = 0; i < 40; i++) assert.ok(!/undefined|\{a\}/.test(words({ ...review(s, m), id: i })));
   assert.equal(grumbleInfo("kill").text, "Saw a kill."); assert.deepEqual(deserialize(serialize(s)).guests.length, 5);
   const c = w.spawn("lyst", e.id); s.guests = [guest(find("gentle"))]; w.died(c.id); assert.deepEqual(s.guests[0].miss, [], "one that just died is no kill");
+});
+
+test("a buyer is told who would eat whom, and only as news the first time", () => {
+  const { w, e } = buildPark(), s = w.state, warn = sp => preyWarning(s, sp, e.id); w.setBiome(e.id, "desert");
+  assert.deepEqual(warn("dime"), { text: "", fresh: false }, "an empty pen");
+  w.spawn("lyst", e.id); assert.deepEqual(warn("dime"), { text: "Lystrosaurus is prey for Dimetrodon.", fresh: true }); assert.equal(warn("coty").text, "");
+  w.spawn("dime", e.id); assert.equal(warn("lyst").text, "Lystrosaurus is prey for Dimetrodon."); assert.ok(!warn("lyst").fresh && !warn("dime").fresh);
+  assert.match(warn("trex").text, /^\w+ and \w+ are prey for .+\.$/);
+  const c = s.animals.find(a => a.sp === "lyst"); w.crate(c.id); assert.equal(warn("dime").text, "", "crated is out of reach");
+  s.jobs.push({ id: 999, kind: "haul", ex: e.id, animal: c.id }); assert.match(warn("dime").text, /prey/, "on its way in counts");
 });

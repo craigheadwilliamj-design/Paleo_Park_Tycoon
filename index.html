@@ -81,6 +81,7 @@
   .cards { display: flex; gap: 8px; overflow-x: auto; scrollbar-color: var(--wood-lit) var(--wood-dark); scrollbar-width: thin; }
   .scard { flex: none; width: 128px; height: 152px; gap: 2px; padding: 4px 2px 6px; justify-content: flex-end; font-size: 18px; }
   .scard .art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; } .scard .art > svg:not(.pic) { width: 80px; height: 80px; }
+  .scard { position: relative; } .scard .risk { display: none; position: absolute; top: 4px; right: 4px; } .scard.risky .risk { display: block; }
   .scard b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .app { flex: none; width: 260px; height: 220px; display: grid; grid-template-columns: 80px 1fr; gap: 10px; padding: 8px; background: var(--cream); color: var(--bark); border: 4px solid var(--edge); }
   .app .mug { width: 80px; height: auto; align-items: flex-start; padding-top: 14px; } .app .what { line-height: 20px; } .app button { margin-top: auto; width: 100%; min-height: 38px; font-size: 20px; padding: 0; } .tabnote { margin-left: auto; align-self: center; padding: 0 6px 0 16px; color: var(--gold); white-space: nowrap; }
@@ -127,7 +128,8 @@
   @media (max-width: 760px) {
     #hud { top: 8px; left: 8px; right: 8px; grid-template-columns: 1fr auto; gap: 6px; } #hud .left { grid-column: 1 / -1; gap: 6px; } #hud .mid { justify-self: start; } #hud .right { flex-direction: column; gap: 6px; }
     .plate { height: 44px; padding: 0 8px 0 4px; gap: 4px; font-size: 22px; } #hud .left .plate { flex: 1; } .plate .sun { display: none; } .mid { padding-left: 8px; gap: 6px; } #h-clock { min-width: 74px; } .sq { width: 48px; height: 48px; }
-    #tools { top: auto; bottom: 88px; }
+    .adding #side { visibility: hidden; }
+    #tools { top: auto; bottom: 88px; width: max-content; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; } #ask { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; }
     #faces { top: 112px; left: 6px; } #faces .wood { display: none; } #faces em { left: 40px; }
     .dock { left: 0; right: 0; bottom: 0; gap: 0; } .dock button { flex: 1; width: auto; min-width: 0; height: 76px; font-size: 16px; }
     .hand { left: 8px; bottom: 84px; } #build.open .hand { display: none; }

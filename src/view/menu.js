@@ -55,7 +55,7 @@ const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.i
 const price = (cost, unit = "") => `<span class="price" data-cost="${cost}">${ico("coin")}${money(cost)}${unit}</span>`;
 const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${t.img}" alt="">`}</span><b>${esc(t.label)}</b>${price(t.cost, t.unit)}</button>`;
 const animalCard = ([id, s]) => s.starter
-  ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false"><span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${price(s.price)}</button>`
+  ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false">${ico("alert", 24, "risk")}<span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${price(s.price)}</button>`
   : `<button class="scard" data-genome="${id}"><span class="art">${animalPic(id, 108, 76)}</span><b></b><span class="price"></span></button>`;
 // Someone who wants the job: their face, stars and traits, and what taking them on costs.
 const hireCard = a => `<div class="app"><span class="mug ${a.role}">${person(a, 4)}</span><span class="bio"><h3>${esc(a.name)}</h3>${starRow(stars(a))}${traitRows(a)}<button class="o" data-hire="${a.id}" data-cost="${a.cost}">Hire $${a.cost}</button></span></div>`;
@@ -129,6 +129,10 @@ export class BuildMenu {
   setTool(tool) {
     this.tool = tool;
     this.el.querySelectorAll("[data-tool]").forEach(x => x.setAttribute("aria-pressed", x.dataset.tool === tool));
+  }
+  // Animals that would hunt, or be hunted, in the pen Add animal opened the shelf for get a red mark. warn(species): what it would set off, or "".
+  risks(warn) {
+    this.el.querySelectorAll('[data-tool^="buy:"]').forEach(x => { const t = warn(x.dataset.tool.slice(4)); x.classList.toggle("risky", !!t); if (x.title !== t) x.title = t; });
   }
   // Every HUD refresh: prices past the bank, tools that need research, one-a-park buildings already built, and what's known of each animal.
   refresh(state) {

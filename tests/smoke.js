@@ -176,13 +176,14 @@ const herd = await page.evaluate(async () => {
   c.dispatchEvent(new PointerEvent("pointermove", at(sx, sy)));
   out.ghost = !!(ui.ghost && ui.ghost.crate === a.id && ui.ghost.ok);
   c.dispatchEvent(new PointerEvent("pointerdown", at(sx, sy))); c.dispatchEvent(new PointerEvent("pointerup", at(sx, sy)));
+  out.asked = /prey for Dimetrodon/.test(document.getElementById("ask").textContent); document.querySelector("#ask [data-yes]")?.click();   // there are Dimetrodons in there
   out.ordered = w.state.jobs.some(j => j.kind === "haul" && j.animal === a.id) && ui.tool === "select";
   for (let k = 0; k < 200 && (a.crated || a.ex !== pa.id); k++) w.advance(2);
   out.moved = !a.crated && a.ex === pa.id && pb.id !== pa.id;
   ui.selected = null; ui.selectedEx = pa.id; ui.lastPanel = ""; ui.refresh();
   return out;
 });
-if (!herd.panel || !herd.info || !herd.sell || !herd.crated || !herd.uncrated || herd.tool !== "crate" || !herd.ghost || !herd.ordered || !herd.moved) fails.push("moving an animal: " + JSON.stringify(herd));
+if (!herd.panel || !herd.info || !herd.sell || !herd.crated || !herd.uncrated || herd.tool !== "crate" || !herd.ghost || !herd.asked || !herd.ordered || !herd.moved) fails.push("moving an animal: " + JSON.stringify(herd));
 // An animal that goes while its crate is being placed drops the tool, and the game keeps drawing.
 const vanished = await page.evaluate(async () => {
   const { world: w, ui } = window.__ppt, wait = () => new Promise(r => setTimeout(r, 400)), a = w.spawn("lyst", w.state.exhibits[1].id);
@@ -232,6 +233,16 @@ const boards = await page.evaluate(() => {
   const pen = s.exhibits[1], heads = () => s.animals.filter(a => a.sp === "lyst").length, h = heads();
   ui.selectedEx = pen.id; ui.refresh(); q("[data-add]").click(); q('[data-tool="buy:lyst"]').click(); out.addAnimal = heads() === h + 1 && ui.tool === "select";
   ui.closePanel(); q('[data-tool="buy:lyst"]').click(); const i = w.derived.ex.get(pen.id).tiles[0]; ui.click([i % s.grid.w, (i / s.grid.w) | 0], "buy"); out.buyTool = heads() === h + 2;
+  // A Dimetrodon's crate set down in with Lystrosaurus asks first. So does buying the first Lystrosaurus into its pen, from the map and the shelf; the second doesn't.
+  { const ask = () => /Lystrosaurus is prey for Dimetrodon/.test(q("#ask").textContent), at = [i % s.grid.w, (i / s.grid.w) | 0], was = pen.biome, rich = s.sandbox, r = []; s.sandbox = true; w.setBiome(pen.id, "desert");
+    const d = w.spawn("dime", pen.id); w.crate(d.id); d.ex = 0; const hauls = () => s.jobs.some(j => j.kind === "haul" && j.animal === d.id), spot = w.derived.ex.get(pen.id).tiles.map(i => [i % s.grid.w, (i / s.grid.w) | 0]).find(t => !w.dropProblem(d.id, ...t));
+    ui.startDrop(d.id); ui.drop(spot); r.push(ask() && !hauls()); q("[data-no]").click(); r.push(!ask() && !hauls() && ui.tool === "crate"); ui.drop(spot); q("[data-yes]").click(); r.push(hauls() && ui.tool === "select"); w.cancelMove(d.id);
+    const herd = s.animals.filter(a => a.sp === "lyst" && a.ex === pen.id); for (const a of herd) a.ex = -1; d.crated = false; d.ex = pen.id; const n = heads();
+    q('[data-cat="animals"]').click(); ui.setTool("buy:lyst"); ui.click(at, "buy"); r.push(ask() && heads() === n && !!ui.preview); q("[data-no]").click(); r.push(!ask() && heads() === n);
+    ui.setTool("select"); ui.selectedEx = pen.id; ui.refresh(); q("[data-add]").click(); ui.refresh(); const card = q('[data-tool="buy:lyst"]'); r.push(card.classList.contains("risky")); card.click(); r.push(ask() && heads() === n);
+    q("[data-yes]").click(); r.push(heads() === n + 1); card.click(); r.push(heads() === n + 2 && !ask());
+    out.preyWarning = r.every(Boolean); if (!out.preyWarning) console.log("prey warning", r.join());
+    for (const a of s.animals.filter(a => a === d || a.sp === "lyst" && a.ex === pen.id)) w.sellAnimal(a.id); for (const a of herd) a.ex = pen.id; w.setBiome(pen.id, was); s.sandbox = rich; ui.menu.open(null); ui.closePanel(); q('[data-tool="buy:lyst"]').click(); ui.setTool("select"); }
   q('[data-cat="animals"]').click();
   ui.selectedEx = pen.id; ui.refresh(); q('[data-view="biome"]').click(); q('[data-biome="temperate"]').click(); out.biome = pen.biome === "temperate"; w.setBiome(pen.id, "grassland"); ui.closePanel();
   ui.selectedEx = keep; ui.refresh();

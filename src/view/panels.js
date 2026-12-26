@@ -5,7 +5,7 @@ import { ANIMAL, FOOD, NAME_MAX } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
-import { preysOn } from "../sim/hunts.js";
+import { preysOn, preyFor } from "../sim/hunts.js";
 import { condition, worstFence } from "../sim/exhibits.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
@@ -70,7 +70,7 @@ export function exhibitPanel(ui, e) {
     if (n < lo) wrong.push(`Too few ${SPECIES[sp].name}.`); else if (n > hi) wrong.push(`Too many ${SPECIES[sp].name}.`);
   }
   const kinds = [...new Set(here.map(a => a.sp))];
-  for (const sp of kinds) { const by = kinds.filter(k => k !== sp && preysOn(k, sp)); if (by.length) wrong.push(`${SPECIES[sp].name} is prey for ${by.map(k => SPECIES[k].name).join(" and ")}.`); }
+  for (const sp of kinds) { const by = kinds.filter(k => k !== sp && preysOn(k, sp)); if (by.length) wrong.push(preyFor(sp, by)); }
   for (const j of s.jobs) if (j.ex === e.id && j.why) wrong.push(j.why);
   const flags = [...new Set(wrong)].map(flag).join("");
   const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";
