@@ -8,6 +8,7 @@ import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
+import { filterWall } from "../sim/water.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
@@ -151,6 +152,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
+    if (k === "b" && BUILDINGS[m.type].cleans) { drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m)); return; }
     if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
@@ -210,7 +212,7 @@ export function draw(ctx, world, cam, ui) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);
     if (!def.anySide) { ctx.fillStyle = "#ffd76a55"; for (const i of frontTiles(g, gh.x, gh.y, def, gh.rot)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); }   // where it's used from
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, bw * T, bh * T);
-    ctx.save(); ctx.globalAlpha = 0.55; drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.55; if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh)); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, bw * T - 1, bh * T - 1);
   }
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
@@ -411,6 +413,24 @@ function drawHung(ctx, b, px, py, T, z) {
   ctx.drawImage(fr, px, y, w * z, h * z);
 }
 // full: what's left of the food on it, 1 to 0 (hangs).
+// A water filter, plumbed into the tank wall it stands against: turned so its big pipe is on that side, and a branch of it run to a collar on the wall.
+const PIPE = ["#1e1414", "#54b7bb", "#388e91", "#29696f", "#1e1414"], COLLAR = ["#1e1414", "#9cb4ca", "#839eb5", "#536e87"], REACH = 37;   // REACH: where the wall starts, px from the filter's far edge
+function drawFilter(ctx, def, px, py, z, wall) {
+  const im = spriteImg(def.sprite); if (!im) return;
+  const w = im.naturalWidth, top = def.h * TILE - im.naturalHeight, flip = wall && (wall.dx < 0 || wall.dy < 0 && !wall.end);
+  ctx.save(); ctx.translate(px + (flip ? w * z : 0), py); ctx.scale(flip ? -z : z, z);
+  ctx.drawImage(im, 0, top);
+  const dot = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); };
+  if (wall && wall.dx) {
+    const y = top + (wall.end ? 19 : 8);
+    PIPE.forEach((c, k) => dot(c, k === 0 || k === 4 ? 30 : 29, y + k, REACH - 32, 1));
+    dot(COLLAR[0], REACH - 4, y - 2, 4, 9); COLLAR.slice(1).forEach((c, k) => dot(c, REACH - 3, y - 1 + k * 2 + (k ? 1 : 0), 3, k ? 2 : 3));
+  } else if (wall && wall.dy < 0) {
+    PIPE.forEach((c, k) => dot(c, 26 + k, top - 6, 1, k === 0 || k === 4 ? 9 : 11));
+    dot(COLLAR[0], 24, top - 9, 9, 4); COLLAR.slice(1).forEach((c, k) => dot(c, 25 + k * 2 + (k ? 1 : 0), top - 8, k ? 2 : 3, 2));
+  }
+  ctx.restore();
+}
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
   if (def.still) rot = 0;

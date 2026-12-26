@@ -141,7 +141,7 @@ function seaCards(ui, e, t, kinds) {
 // A water filter: how clogged it is and the tank it's on.
 function filterPanel(ui, b, def) {
   const s = ui.world.state, e = s.exhibits.find(e => e.id === filterPen(s, ui.world.derived, b)), why = !e ? "No tank." : !s.power.on ? "No power." : b.clog >= WATER.clogged ? "Clogged." : "";
-  return title(def.name) + (why ? `<div class="flags">${flag(why)}</div>` : "")
+  return title(def.name) + `<div class="scene shopfront"><img src="${def.sprite}" alt="" style="width:96px"><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Trouble" : "Working"}</span></div>` + (why ? `<div class="flags">${flag(why)}</div>` : "")
     + `<div class="in">${row("Tank", e ? e.name : "None")}${need("Flow", "gear", 1 - (b.clog || 0) / 100)}${row("Cleans", `${Math.round(filterRate(s, b))} a day`)}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
 }
 

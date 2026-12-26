@@ -19,16 +19,23 @@ const seaOf = e => SEAS[e.water.sea];
 export const seaKnown = (state, id) => !SITES.some(s => s.sea === id) || SITES.some(s => s.sea === id && state.science.seen[s.id]);
 export const seaPrice = t => WATER.turnCost * (t ? t.shallow + t.deep : 0);
 
-// The sea exhibit a filter at b's place cleans: the one behind the tank wall it stands against. 0: none.
-export function filterPen(state, derived, b) {
-  const g = state.grid;
-  for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) for (const f of neighbours(g, i)) {
-    if (!isFence(g, f) || !FENCES[fenceId(g, f)].holds) continue;
-    const ex = neighbours(g, f).map(j => derived.exOf[j]).find(id => id && isTank(state.exhibits.find(e => e.id === id)));
-    if (ex) return ex;
+// The tank wall a filter at b's place stands against: { ex: the sea exhibit behind it, dx, dy: which way it is, end: it runs along as far as the
+// filter's lower or right end }. null: none. A wall at its side comes before one behind or in front of it.
+export function filterWall(state, derived, b) {
+  const g = state.grid, tiles = bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
+    let ex = 0, end = false;
+    for (const i of tiles) {
+      const x = i % g.w + dx, y = Math.floor(i / g.w) + dy, f = y * g.w + x;
+      if (x < 0 || y < 0 || x >= g.w || y >= g.h || !isFence(g, f) || !FENCES[fenceId(g, f)].holds) continue;
+      if (dx ? y > b.y : x > b.x) end = true;
+      ex = ex || neighbours(g, f).map(j => derived.exOf[j]).find(id => id && isTank(state.exhibits.find(e => e.id === id))) || 0;
+    }
+    if (ex) return { ex, dx, dy, end };
   }
-  return 0;
+  return null;
 }
+export const filterPen = (state, derived, b) => filterWall(state, derived, b)?.ex || 0;
 export const filtersOf = (state, derived, exId) => state.buildings.filter(b => BUILDINGS[b.type].cleans && filterPen(state, derived, b) === exId);
 // What a filter cleans a day right now, in the same units as food. Clogging slows it only past half way.
 export const filterRate = (state, b) => (state.power.on ? BUILDINGS[b.type].cleans * Math.min(1, 2 * (1 - (b.clog || 0) / 100)) : 0);
