@@ -43,8 +43,8 @@ export function draw(ctx, world, cam, ui) {
   drawSnow(ctx, world, cam, sky.cover);
   drawSplashes(ctx, world, cam, sky, animT);
 
-  toys.clear();   // who's at something that shows on them (clip, crumbs)
-  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && BUILDINGS[b.type].clip) toys.set(a, b); }
+  toys.clear();   // who's at something that shows on them (clip, rubs, crumbs)
+  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && (BUILDINGS[b.type].clip || BUILDINGS[b.type].rubs)) toys.set(a, b); }
   const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
@@ -124,7 +124,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); continue; }
-    if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
+    if (k === "b") { if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); ctx.globalAlpha = 1; continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); continue; }
@@ -144,7 +144,7 @@ export function draw(ctx, world, cam, ui) {
   for (const [a, b] of toys) {
     const def = BUILDINGS[b.type], sp = SPECIES[a.sp].sprite; if (!def.crumbs || !sp) continue;
     const [bw, bh] = bldSize(def, b.rot), [l, , r] = sp.box[(a.face || 1) > 0 ? "east" : "west"], nose = a.x + (((a.face || 1) > 0 ? r : l) - sp.anchor[0]) * (sp.scale || 1) / TILE;
-    drawCrumbs(ctx, def.crumbs, a.id, sx(Math.max(b.x + 0.7, Math.min(b.x + bw - 0.7, nose))), sy(b.y + bh) - 12 * z, z, animT);
+    drawCrumbs(ctx, def.crumbs, a.id, sx(Math.max(b.x + 0.7, Math.min(b.x + bw - 0.7, nose))), sy(b.y + bh) - (def.rubs ? 24 : 12) * z, z, animT);
   }
 
   drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
@@ -380,7 +380,7 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
 // south. A sprite may instead have up/down views turned a little to one side (north_r/north_l,
 // south_r/south_l); that side alternates with each new run up or down. Views the sprite lacks (its box
 // lists the ones it has) fall back to the profile.
-const toys = new Map();   // this frame's animals at an item with a clip, and the item
+const toys = new Map();   // this frame's animals at an item that shows on them (clip, rubs), and the item
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
 function rawImg(path) {   // null until it's loaded
@@ -431,7 +431,7 @@ function stillFrame(a, sp, w) {
     return p < 1 ? ["lie", Math.max(0, Math.round(p * (sp.lie.frames - 1)))] : ["rest", loop("rest", off)];
   }
   w.restFrom = undefined;
-  const act = toys.has(a) ? BUILDINGS[toys.get(a).type].clip : a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
+  const act = toys.has(a) && BUILDINGS[toys.get(a).type].clip || a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
   if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
   if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
@@ -477,7 +477,12 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
       const k = z * (sp.scale || 1);
       const [FW, FH] = frameSize(sp), x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
       if (k < 1) ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(im, sf * FW, 0, FW, FH, x, y, FW * k, FH * k);
+      const at = toys.get(a), rock = at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
+      if (!rock) ctx.drawImage(im, sf * FW, 0, FW, FH, x, y, FW * k, FH * k);
+      else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < FH; n++) {   // rubbing: its body rocks over its planted feet, in bands
+        const top = n * deep, tall = Math.min(deep, FH - top), up = Math.max(0, Math.min(1, (sp.anchor[1] - top - deep) / (sp.anchor[1] - b1)));
+        ctx.drawImage(im, sf * FW, top, FW, tall, x + Math.round(rock * up) * z, y + top * k, FW * k, tall * k);
+      }
       ctx.imageSmoothingEnabled = false;
       if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1;
         ctx.strokeRect(x + b0 * k - 2, y + b1 * k - 2, (b2 - b0) * k + 4, (b3 - b1) * k + 4); }
