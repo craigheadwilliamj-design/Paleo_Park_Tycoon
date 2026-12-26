@@ -178,6 +178,12 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [28, 44, 188, 94], west: [28, 44, 188, 94] } } },
+  velo: { name: "Velociraptor", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 2.5, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
+          body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], food: 5, appeal: 12, price: 20000, moves: "land", color: "#48639b",
+          sprite: { name: "velociraptor", frame: [192, 112], frames: 16, anchor: [96, 100], scale: 0.5, cycle: 1.7,   // box: standing
+                    idle: { frames: 16, s: 3.4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.3 },
+                    attack: { frames: 14, s: 1.3 },
+                    box: { east: [36, 44, 156, 101], west: [36, 44, 156, 101] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -330,6 +336,7 @@ export const SITES = [
   { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl", "dryo"] },
   { id: "kemkem",    name: "Kem Kem Beds", where: "Errachidia, Morocco", period: "Cretaceous", from: 100e6, to: 94e6, at: { "cretaceous-late": [126, 47] }, fauna: ["spin", "carc"] },
   { id: "dinopark",  name: "Dinosaur Park Formation", where: "Alberta, Canada", period: "Cretaceous", from: 76.5e6, to: 74.4e6, at: { "cretaceous-late": [90, 16] }, fauna: ["styr"] },
+  { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo"] },
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"] },
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
