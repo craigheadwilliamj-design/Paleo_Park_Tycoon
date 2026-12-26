@@ -51,6 +51,7 @@ export function draw(ctx, world, cam, ui) {
   const seas = new Set(seaPens(world).map(p => p.id));
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE && !!SPECIES[a.sp].sprite;
   const sunk = b => BUILDINGS[b.type].bubbles && seas.has(derived.exOf[b.y * g.w + b.x]);
+  const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
   for (const b of state.buildings) {
@@ -63,7 +64,7 @@ export function draw(ctx, world, cam, ui) {
     const near = m => m.x > x0 - 9 && m.x < x1 + 9 && m.y > y0 - 9 && m.y < y1 + 9;
     for (const b of state.buildings) if ((BUILDINGS[b.type].half && !BUILDINGS[b.type].water || BUILDINGS[b.type].smashed) && b.id !== movingId && near(b)) { const path = iceLook(b), im = path && rawImg(path); if (im) { const [x, y] = at(b); castBall(q, path, im, x + Math.round((BUILDINGS[b.type].w * TILE - im.naturalWidth) / 2) * z, y + T - im.naturalHeight * z, z); } }
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
-    for (const p of state.piles) if (near(p)) castBox(q, ...at(p), ...pileBox(p), z);
+    for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
     for (const p of [...state.staff, ...state.guests]) if (near(p)) { castPerson(q, ...at(p), z); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
@@ -119,7 +120,8 @@ export function draw(ctx, world, cam, ui) {
   const water = fillTanks(ctx, world, cam, animT, {
     rain: q => drawSplashes(q, world, cam, sky, animT),
     swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) })),
-    low: (q, id) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; } },
+    low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
+      for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
     shade: (q, a, x, y) => shadeAnimal(q, a, x, y, z, true), body: (q, a, x, y) => drawAnimal(q, a, x, y, z, false, true), selected: ui.selected,
   });
   const walkers = [
@@ -128,7 +130,7 @@ export function draw(ctx, world, cam, ui) {
     ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b }),
     // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].roof).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
-    ...state.piles.map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
+    ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
     ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c, b, own, front, r } of walkers) {

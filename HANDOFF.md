@@ -111,7 +111,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - The beach edge is a wavy, sloping shoreline with foam; GIF approved.
 - Still rough: the front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
 - ✅ The user tried the preview on their phone: runs smoothly. (With no graphics card, two tanks filling a 2800 x 1800 view took about 60 ms a frame against 30 before.)
-- A hunt in a tank plays through, but the bones left behind lie on top of the water in full color, not under it.
+- A hunt in a tank plays through, and what's left of the prey lies on the bottom, tinted by the water. (This last bit is on the branch, not in the preview yet.)
 - Offered, not answered: taller front glass with fewer posts, sea scenery, a feeder that works in water (so no beach is needed), tanks lit at night.
 
 ## The user's taste

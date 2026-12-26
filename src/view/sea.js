@@ -127,7 +127,7 @@ function net(t) {
 
 let sheet = null, one = null;
 const sized = (c, w, h) => { c = c || document.createElement("canvas"); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } return c; };
-// Build the pens in view. swimmers: a pen's animals, { a, box } (box: their picture's edges in map px). low(q, id): what lies on the bottom.
+// Build the pens in view. swimmers: a pen's animals, { a, box } (box: their picture's edges in map px). low(q, id, sink): draws what lies on the bottom; sink(x, y, half, paint) draws a piece of it tinted by the water.
 // shade(q, a, x, y) and body(q, a, x, y) draw an animal's shadow and the animal, its feet at a screen spot. rain(q): drops landing. Returns pieces for the walkers' pass.
 export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body, selected }) {
   const z = cam.zoom, W = ctx.canvas.width, H = ctx.canvas.height, sx = X => Math.round((X - cam.x) * z), sy = Y => Math.round((Y - cam.y) * z), out = []; now.clear();
@@ -139,8 +139,14 @@ export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body
     for (const r of p.rects) { const x = sx(r.x), y = sy(r.y); q.rect(x, y, sx(r.x + r.w) - x, sy(r.y + r.h) - y); }
     q.clip();
     q.drawImage(p.floor, sx(p.x), sy(p.y), Math.round(p.w * z), Math.round(p.h * z));
-    low(q, p.id);
     const tint = mix(p.water[p.deep ? 1 : 0], INK, p.deep ? 0.1 : 0), css = `rgb(${tint.map(Math.round)})`;
+    // What lies on the bottom, with all the water over it: `half` px each way from its foot at x, y is room enough.
+    low(q, p.id, (x, y, half, paint) => {
+      const n = Math.ceil(2 * half * z); one = sized(one, n, n);
+      const o = one.getContext("2d"); o.clearRect(0, 0, n, n); o.imageSmoothingEnabled = false; paint(o, n >> 1, n >> 1);
+      o.globalCompositeOperation = "source-atop"; o.globalAlpha = p.deep ? 0.6 : 0.42; o.fillStyle = css; o.fillRect(0, 0, n, n); o.globalAlpha = 1; o.globalCompositeOperation = "source-over";
+      q.drawImage(one, 0, 0, n, n, sx(x * TILE) - (n >> 1), sy(y * TILE) - (n >> 1), n, n);
+    });
     const here = swimmers(p.id).map(({ a, box: raw }) => {   // up and down in the water, slowly, each in its own time; never out through the surface at the back
       const tall = raw[3] - raw[1], rise = 0.5 + 0.5 * Math.sin(t * 0.35 + a.id * 2.4), slide = slideOf(p, a, raw, t);
       const lift = Math.round(Math.min((p.deep ? 9 : 4) * rise, raw[1] - (topAt(p, a.x * TILE, a.y * TILE) + 2)));
