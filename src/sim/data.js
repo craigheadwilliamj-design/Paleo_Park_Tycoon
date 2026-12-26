@@ -57,13 +57,13 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
 export const SPECIES = {
   arth: { name: "Arthropleura", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
-          body: [5, 1], group: [1, 6], foodType: "greens", toys: ["dig"], food: 4, appeal: 4, price: 5000, moves: "land", color: "#5a3b2a",
+          body: [5, 1], group: [1, 6], foodType: "greens", toys: ["forage"], food: 4, appeal: 4, price: 5000, moves: "land", color: "#5a3b2a",
           sprite: { name: "arthropleura", frame: [112, 60], frames: 16, anchor: [56, 54], cycle: 1.0,   // box: without the feelers
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.7 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [10, 37, 97, 55], west: [15, 37, 102, 55] } } },
   lyst: { name: "Lystrosaurus", herd: true, size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
-          body: [2, 1], group: [3, 10], foodType: "greens", toys: ["dig"], food: 5, appeal: 3, price: 3500, moves: "land", color: "#b08a5a",
+          body: [2, 1], group: [3, 10], foodType: "greens", toys: ["forage"], food: 5, appeal: 3, price: 3500, moves: "land", color: "#b08a5a",
           sprite: { name: "lystrosaurus", frame: [112, 64], frames: 16, anchor: [56, 55], scale: 0.5, cycle: 1.0,   // box: standing
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
                     attack: { frames: 15, s: 1.5 },
@@ -119,7 +119,7 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [36, 27, 156, 93], west: [36, 27, 156, 93] } } },
   dodo: { name: "Dodo", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 1, danger: 1, biomes: ["tropical", "temperate"], water: 0.05,
-          body: [2, 1], group: [3, 8], foodType: "greens", toys: ["dig"], food: 3, appeal: 4, price: 5000, moves: "land", color: "#5a6b8c",
+          body: [2, 1], group: [3, 8], foodType: "greens", toys: ["forage"], food: 3, appeal: 4, price: 5000, moves: "land", color: "#5a6b8c",
           sprite: { name: "dodo", frame: [112, 72], frames: 16, anchor: [56, 62], scale: 0.5, cycle: 0.95,   // box: standing
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 14, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 12, s: 1.2 },
@@ -168,7 +168,7 @@ export const BUILDINGS = {
   shed:     { name: "Food Shed", lit: true, sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
   feeder:   { name: "Feeder", sprite: "art/buildings/feeder.png", spriteBack: "art/buildings/feeder.png", spriteSide: "art/buildings/feeder.png", frames: 9,   w: 1, h: 1, price: 300, inside: true, anySide: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
   log:      { name: "Enrichment Log", sprite: "art/buildings/log.png", spriteBack: "art/buildings/log.png", spriteSide: "art/buildings/log-side.png", w: 2, h: 1, price: 200, inside: true, anySide: true, enrich: 1, menu: "enrich", tip: "Goes inside an exhibit. Animals play with it when they're bored.", color: "#7a5a3a" },
-  dig:      { name: "Dig Pit", w: 3, h: 2, price: 150, inside: true, anySide: true, enrich: 1, fits: { size: [1, 3] }, menu: "enrich", tip: "Loose earth with snacks buried in it. For animals up to medium.", color: "#8a6238" },
+  forage:   { name: "Forage Box", w: 3, h: 2, price: 150, inside: true, anySide: true, enrich: 1, fits: { size: [1, 3] }, menu: "enrich", tip: "Soil and leaves with snacks buried in them. For animals up to medium size.", color: "#8a6238" },
   scratcher: { name: "Scratching Post", w: 1, h: 1, price: 350, inside: true, anySide: true, enrich: 1, menu: "enrich", tip: "A rough trunk to rub up against. Big plant eaters love it.", color: "#a07a4a" },
   ball:     { name: "Giant Ball", sprite: "art/buildings/ball.png", plain: "art/buildings/ball-plain.png", spriteBack: "art/buildings/ball.png", spriteSide: "art/buildings/ball.png", w: 2, h: 2, price: 450, inside: true, anySide: true, enrich: 1, water: "any", rolls: true, menu: "enrich", tip: "Rolls about the pen. Goes on land or in water, where it floats.", color: "#c8452f" },
   carcass:  { name: "Carcass Hang", w: 2, h: 1, price: 600, inside: true, anySide: true, enrich: 1, hangs: { type: "meat", n: 40 }, menu: "enrich", tip: "For meat eaters. Keepers hang up more from the food shed.", color: "#8e3a34" },

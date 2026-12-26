@@ -1843,19 +1843,19 @@ const boredIn = (sp, n, size, items, days = 9) => {   // how bored they are on a
   return sum / c;
 };
 test("the same toy gets old: different ones beat more of the same", () => {
-  const one = boredIn("lyst", 4, [24, 14], ["log"]), three = boredIn("lyst", 4, [24, 14], ["log", "log", "log"]), mixed = boredIn("lyst", 4, [24, 14], ["log", "dig"]);
-  assert.ok(mixed < one - 10 && mixed < three - 10, `${one} with a log, ${three} with three, ${mixed} with a log and a pit`);
+  const one = boredIn("lyst", 4, [24, 14], ["log"]), three = boredIn("lyst", 4, [24, 14], ["log", "log", "log"]), mixed = boredIn("lyst", 4, [24, 14], ["log", "forage"]);
+  assert.ok(mixed < one - 10 && mixed < three - 10, `${one} with a log, ${three} with three, ${mixed} with a log and a box`);
 });
 
 test("a go wears an item off for that animal, a favorite does more, and time brings it back", () => {
   const { w, e } = pen("dodo", 20, 12), a = w.spawn("dodo", e.id), b = w.spawn("dodo", e.id);
-  w.place("log", 24, 26); w.place("dig", 32, 26);
-  const [log, dig] = ["log", "dig"].map(t => w.state.buildings.find(b => b.type === t));
-  assert.ok(treat(a, dig) > treat(a, log), "dodos love a dig pit");
+  w.place("log", 24, 26); w.place("forage", 32, 26);
+  const [log, box] = ["log", "forage"].map(t => w.state.buildings.find(b => b.type === t));
+  assert.ok(treat(a, box) > treat(a, log), "dodos love a forage box");
   a.need.enrich = 80; hadGo(w.state, a, log); const after = a.need.enrich;
   assert.ok(after < 20 && a.lively > 0 && treat(a, log) < treat(b, log), "only this one is sicker of it");
   hadGo(w.state, a, log); assert.equal(treat(a, log), 0, "sick of it");
-  assert.equal(hadGo(w.state, a, log), false); assert.ok(treat(a, dig) > 0);
+  assert.equal(hadGo(w.state, a, log), false); assert.ok(treat(a, box) > 0);
   playTick(a, DAY_MIN * 3); assert.equal(treat(a, log), 1); assert.equal(a.lively, 0);
 });
 
