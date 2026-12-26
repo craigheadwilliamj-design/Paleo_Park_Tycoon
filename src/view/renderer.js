@@ -124,6 +124,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); continue; }
+    if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; continue; }
     if (k === "b") { if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
@@ -144,7 +145,8 @@ export function draw(ctx, world, cam, ui) {
   for (const [a, b] of toys) {
     const def = BUILDINGS[b.type], sp = SPECIES[a.sp].sprite; if (!def.crumbs || !sp) continue;
     const [bw, bh] = bldSize(def, b.rot), [l, , r] = sp.box[(a.face || 1) > 0 ? "east" : "west"], nose = a.x + (((a.face || 1) > 0 ? r : l) - sp.anchor[0]) * (sp.scale || 1) / TILE;
-    drawCrumbs(ctx, def.crumbs, a.id, sx(Math.max(b.x + 0.7, Math.min(b.x + bw - 0.7, nose))), sy(b.y + bh) - (def.rubs ? 24 : 12) * z, z, animT);
+    const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : 0.7;
+    drawCrumbs(ctx, def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(b.y + bh) - up * z, z, animT);
   }
 
   drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
@@ -333,6 +335,16 @@ function drawStand(ctx, type, look, px, py, T, z) {
 // Buildings select their front, back or shared side sprite by rot (grid.js); east mirrors the west side.
 // Missing directions keep the placeholder. It marks its front: a door in the wall facing the camera, a door on
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
+// An item with something hung on it: the frame, and what's left swinging from its beam, further the lower down it is. It swings while an animal's at it and settles after.
+const swings = new WeakMap();
+function drawHung(ctx, b, px, py, T, z) {
+  const def = BUILDINGS[b.type], { frame, parts, from } = def.hung, fr = spriteImg(frame), im = spriteImg(parts); if (!fr) return;
+  const w = fr.naturalWidth, h = fr.naturalHeight, y = py + def.h * T - h * z, s = swings.get(b) || { far: 0, t: animT }, busy = [...toys.values()].includes(b);
+  s.far += ((busy ? 6 : 0) - s.far) * Math.min(1, (animT - s.t) * (busy ? 2.5 : 0.8)); s.t = animT; swings.set(b, s);
+  const share = (b.left || 0) / def.hangs.n, look = share > 0.6 ? 0 : share > 0 ? 1 : 2, lean = Math.sin(animT * 3.6 + b.id) * s.far;
+  for (let r = from; r < h; r++) ctx.drawImage(im, look * w, r, w, 1, px + Math.round(lean * (r - from) / (h - from - 8)) * z, y + r * z, w * z, z);
+  ctx.drawImage(fr, px, y, w * z, h * z);
+}
 // full: what's left of the food on it, 1 to 0 (hangs).
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
@@ -439,6 +451,7 @@ function stillFrame(a, sp, w) {
   }
   w.restFrom = undefined;
   const act = toys.has(a) && BUILDINGS[toys.get(a).type].clip || a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
+  if (toys.has(a) && act === "attack" && sp.attack) return ["attack", loop("attack", off)];
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
   if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
   if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
