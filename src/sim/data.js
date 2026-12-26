@@ -190,6 +190,12 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.7 },
                     box: { east: [28, 63, 188, 141], west: [28, 63, 188, 141] } } },
+  mega: { name: "Megatherium", size: 4, active: "day", period: "Quaternary", stars: 3, len: 6, danger: 3, biomes: ["grassland", "temperate"], water: 0.05,
+          body: [7, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 32, appeal: 15, price: 36000, moves: "land", color: "#8f4f3d",
+          sprite: { name: "megatherium", frame: [208, 136], frames: 16, anchor: [104, 126], cycle: 3,   // box: standing
+                    idle: { frames: 16, s: 4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.6 }, eat: { frames: 16, s: 3 },
+                    attack: { frames: 16, s: 1.8 },
+                    box: { east: [44, 47, 164, 127], west: [44, 47, 164, 127] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -347,6 +353,7 @@ export const SITES = [
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"] },
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
+  { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega"] },
   { id: "berelyokh", name: "Berelyokh Mammoth Graveyard", where: "Yakutia, Russia", period: "Quaternary", from: 15000, to: 12000, at: { pleistocene: [182, 9] }, fauna: ["mamm"] },
   { id: "maresonges", name: "Mare aux Songes", where: "Mauritius", period: "Quaternary", from: 4300, to: 4100, at: { holocene: [170, 83] }, fauna: ["dodo"] },
 ];

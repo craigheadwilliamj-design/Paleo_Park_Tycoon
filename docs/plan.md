@@ -126,7 +126,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 39. Macrauchenia
 40. Megaloceros
 41. Desmatosuchus
-42. Megatherium
+42. Megatherium (built early, at the user's request)
 43. Dire Wolf
 44. Erythrosuchus
 45. Ornitholestes
