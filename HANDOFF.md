@@ -112,7 +112,8 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Still rough: the front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
 - ✅ The user tried the preview on their phone: runs smoothly. (With no graphics card, two tanks filling a 2800 x 1800 view took about 60 ms a frame against 30 before.)
 - A hunt in a tank plays through, and what's left of the prey lies on the bottom, tinted by the water.
-- Offered, not answered: taller front glass with fewer posts, sea scenery, a feeder that works in water (so no beach is needed), tanks lit at night.
+- **Water feeder (on `claude/friendly-bell-8fol7n`, not merged or in the preview):** feeders go in a sea exhibit's water and stand on the bottom, so tanks need no beach. Keepers fill them, and put out frozen fish, from the gate without wading in. Uses the land feeder's picture until the user draws one.
+- Offered, not answered: taller front glass with fewer posts, sea scenery, tanks lit at night.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
@@ -144,5 +145,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-26, on `claude/affectionate-volta-3l18e2`: `tests/sim.test.js` 122/122, `tests/smoke.js` ok (4 days, about 176 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-26, on `claude/affectionate-volta-3l18e2`: `tests/sim.test.js` 125/125, `tests/smoke.js` ok (4 days, about 176 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

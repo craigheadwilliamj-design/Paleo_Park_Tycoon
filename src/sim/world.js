@@ -235,7 +235,8 @@ export class World {
   // Why a building of this type can't stand with its top left corner at x, y, or "". skip: a building to ignore (the one being moved).
   spotProblem(type, x, y, skip = 0, rot) {
     const def = BUILDINGS[type], g = this.state.grid, d = this.derived;
-    const [w, h] = bldSize(def, this.facing(type, x, y, rot)), wet = def.water && inside(g, x, y) && g.water[idx(g, x, y)] > 0;   // one that goes on either is all in or all out
+    const sea = def.water === "sea" && inside(g, x, y) && this.state.exhibits.some(e => e.id === d.exOf[idx(g, x, y)] && BIOMES[e.biome].sea), water = def.water === "sea" ? sea : def.water;
+    const [w, h] = bldSize(def, this.facing(type, x, y, rot)), wet = water && inside(g, x, y) && g.water[idx(g, x, y)] > 0;   // one that goes on either is all in or all out
     let ex = null;
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
       if (!inside(g, xx, yy)) return "Off the map.";
@@ -243,7 +244,7 @@ export class World {
       const gap = isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
       if (!own && !gap && g.struct[i] !== 0) return "Something is in the way.";
       if (def.water === "on" && !g.water[i]) return "Needs water.";
-      if (def.water ? (g.water[i] > 0) !== wet : !own && !gap && g.water[i]) return "Something is in the way.";
+      if (water ? (g.water[i] > 0) !== wet : !own && !gap && g.water[i]) return "Something is in the way.";
       if ([...this.state.animals, ...this.state.staff, ...this.state.guests].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";

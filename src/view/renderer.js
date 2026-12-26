@@ -50,7 +50,7 @@ export function draw(ctx, world, cam, ui) {
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Set(seaPens(world).map(p => p.id));
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE && !!SPECIES[a.sp].sprite;
-  const sunk = b => BUILDINGS[b.type].bubbles && seas.has(derived.exOf[b.y * g.w + b.x]);
+  const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea" && g.water[b.y * g.w + b.x] !== W_NONE) && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
@@ -120,7 +120,7 @@ export function draw(ctx, world, cam, ui) {
   const water = fillTanks(ctx, world, cam, animT, {
     rain: q => drawSplashes(q, world, cam, sky, animT),
     swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) })),
-    low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
+    low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b); sink(b.x + def.w / 2, b.y + def.h, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
     shade: (q, a, x, y) => shadeAnimal(q, a, x, y, z, true), body: (q, a, x, y) => drawAnimal(q, a, x, y, z, false, true), selected: ui.selected,
   });

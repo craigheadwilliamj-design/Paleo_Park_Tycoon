@@ -2,7 +2,7 @@
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. Who they are is people.js.
 import { SPEED, FOOD, COND, STAFF, PLAY, S_PATH, S_STAFF } from "./config.js";
-import { SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
+import { BIOMES, SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
 import { rand, range, pick } from "./rng.js";
@@ -99,12 +99,14 @@ function goals(state, derived, stage, job) {
     if (!t) return [];
     if (dangerousPen(state, job.ex))   // a chute: stand outside the pen, beside the chute
       return t.chutes.flatMap(c => neighbours(g, c).filter(j => derived.exOf[j] !== job.ex && walkable(g, j, "staff")));
-    const afloat = job.bld && state.buildings.find(b => b.id === job.bld);
-    if (afloat && g.water[idx(g, afloat.x, afloat.y)]) {   // out in the water: tossed in from the nearest bank, or the gate
+    const to = state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))), afloat = to.find(b => g.water[idx(g, b.x, b.y)]);
+    const beside = to.filter(b => !g.water[idx(g, b.x, b.y)]).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
+    if (afloat && BIOMES[state.exhibits.find(e => e.id === job.ex)?.biome]?.sea) return [...beside, ...t.gates];   // nobody wades into a tank: from the gate
+    if (afloat) {   // out in the water: tossed in from the nearest bank, or the gate
       const bank = [...t.tiles, ...t.gates].filter(j => walkable(g, j, "staff")), off = j => Math.hypot(j % g.w - afloat.x, Math.floor(j / g.w) - afloat.y), near = Math.min(...bank.map(off));
       return bank.filter(j => off(j) < near + 2);
     }
-    return state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
+    return beside;
   }
   if (job.kind === "repair") return neighbours(g, job.tile).filter(j => walkable(g, j, "staff"));
   if (job.kind === "haul") {

@@ -140,11 +140,11 @@ export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body
     q.clip();
     q.drawImage(p.floor, sx(p.x), sy(p.y), Math.round(p.w * z), Math.round(p.h * z));
     const tint = mix(p.water[p.deep ? 1 : 0], INK, p.deep ? 0.1 : 0), css = `rgb(${tint.map(Math.round)})`;
-    // What lies on the bottom, with all the water over it: `half` px each way from its foot at x, y is room enough.
-    low(q, p.id, (x, y, half, paint) => {
+    // What lies on the bottom, with all the water over it: `half` px each way from its foot at x, y is room enough, k how much of the water's color it takes.
+    low(q, p.id, (x, y, half, paint, k = 1) => {
       const n = Math.ceil(2 * half * z); one = sized(one, n, n);
       const o = one.getContext("2d"); o.clearRect(0, 0, n, n); o.imageSmoothingEnabled = false; paint(o, n >> 1, n >> 1);
-      o.globalCompositeOperation = "source-atop"; o.globalAlpha = p.deep ? 0.6 : 0.42; o.fillStyle = css; o.fillRect(0, 0, n, n); o.globalAlpha = 1; o.globalCompositeOperation = "source-over";
+      o.globalCompositeOperation = "source-atop"; o.globalAlpha = (p.deep ? 0.6 : 0.42) * k; o.fillStyle = css; o.fillRect(0, 0, n, n); o.globalAlpha = 1; o.globalCompositeOperation = "source-over";
       q.drawImage(one, 0, 0, n, n, sx(x * TILE) - (n >> 1), sy(y * TILE) - (n >> 1), n, n);
     });
     const here = swimmers(p.id).map(({ a, box: raw }) => {   // up and down in the water, slowly, each in its own time; never out through the surface at the back
