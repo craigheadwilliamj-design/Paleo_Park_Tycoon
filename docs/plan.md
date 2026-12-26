@@ -137,7 +137,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 50. Kentrosaurus
 51. Apatosaurus
 52. Argentinosaurus
-53. Diplodocus
+53. Diplodocus (built early, at the user's request)
 54. Therizinosaurus
 55. Jaekelopterus
 56. Nothosaurus

@@ -142,6 +142,12 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [24, 25, 168, 94], west: [24, 25, 168, 94] } } },
+  dipl: { name: "Diplodocus", herd: true, size: 5, active: "day", period: "Jurassic", stars: 4, len: 26, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
+          body: [19, 2], group: [3, 6], foodType: "greens", food: 60, appeal: 24, price: 65000, moves: "land", color: "#48525c",
+          sprite: { name: "diplodocus", frame: [384, 112], frames: 16, anchor: [192, 101], cycle: 3.2,   // box: standing
+                    idle: { frames: 16, s: 4.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.8 }, eat: { frames: 16, s: 3.4 },
+                    attack: { frames: 16, s: 1.6 },
+                    box: { east: [22, 35, 362, 102], west: [22, 35, 362, 102] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -268,6 +274,7 @@ export const SITES = [
   { id: "hennessey", name: "Hennessey Formation", where: "Oklahoma, USA", period: "Permian", from: 276e6, to: 272e6, at: { permian: [114, 60] }, fauna: ["coty"] },
   { id: "karoolate", name: "Karoo, Daptocephalus Zone", where: "Eastern Cape, South Africa", period: "Permian", from: 256e6, to: 252.2e6, at: { permian: [116, 114] }, fauna: ["lyst"] },
   { id: "trossingen", name: "Trossingen Formation", where: "Trossingen, Germany", period: "Triassic", from: 211e6, to: 204e6, at: { triassic: [136, 37] }, fauna: ["plat"] },
+  { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl"] },
   { id: "kemkem",    name: "Kem Kem Beds", where: "Errachidia, Morocco", period: "Cretaceous", from: 100e6, to: 94e6, at: { "cretaceous-late": [126, 47] }, fauna: ["spin"] },
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"] },
