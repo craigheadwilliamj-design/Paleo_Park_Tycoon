@@ -18,7 +18,7 @@ const SEASONS = [
   { name: "Winter", rain: 0.05, storm: 0, snow: 0.45, fog: 0.15, melt: 0.035 },   // melt: how much of a full cover goes in an hour. storm: the share of rains that are storms
 ];
 const SETTLE = 0.2, WASH = 0.25;   // how much snow an hour of heavy snowfall lays, and an hour of heavy rain takes
-const seasonOn = day => SEASONS[Math.floor((day - 1) / SEASON_DAYS) % SEASONS.length];
+export const seasonOn = day => SEASONS[Math.floor((day - 1) / SEASON_DAYS) % SEASONS.length];
 
 function spellIn(n) {   // the spell in stretch n of the park's life: { kind, from, to, peak } in hours, or null
   if (n < 3) return null;   // a new park opens dry

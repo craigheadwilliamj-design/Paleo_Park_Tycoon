@@ -78,3 +78,62 @@ export function drawCloud(ctx, c, pair, fx, fy, z, t, sea) {
 }
 const sizes = new WeakMap();   // how big each cloud is, for when the prey is no longer there to measure
 const sizeOf = (c, pair) => { if (c.stage === "cloud" && pair.every(Boolean) || !sizes.has(c)) sizes.set(c, measure(c, pair)); return sizes.get(c); };
+
+// Bits thrown up by an animal rooting about in something: a handful every so often, up and out and down again. x, y: where its nose is.
+const TOSS = 0.9, BITS = 12;   // seconds from one handful to the next, and bits in it
+export function drawCrumbs(ctx, colors, id, x, y, z, t) {
+  const at = t / TOSS + id * 0.37, n = Math.floor(at), rnd = k => { const h = Math.sin((n * 31 + id * 17 + k) * 12.9898) * 43758.5453; return h - Math.floor(h); };
+  for (let k = 0; k < BITS; k++) {
+    const age = (at - n - rnd(k) * 0.25) / 0.7; if (age < 0 || age > 1) continue;
+    const wide = (rnd(k + 20) - 0.5) * 34, high = 13 + rnd(k + 40) * 12, u = Math.round(wide * age), v = Math.round(-high * 4 * age * (1 - age) + 3 * age);
+    const c = colors[Math.floor(rnd(k + 60) * colors.length)], leaf = k % 2 === 0;
+    ctx.fillStyle = c; ctx.fillRect(x + u * z, y + v * z, 2 * z, (leaf ? 1 : 2) * z);
+    if (leaf && Math.floor(age * 6) % 2) ctx.fillRect(x + u * z, y + (v - 1) * z, z, z);   // it flutters
+  }
+}
+
+// Something bursting: bits thrown out from x, y in every direction, that bounce once and lie there a moment. age: seconds since. drop: how far down the ground is.
+export const BURST = 1.6;
+export function drawBurst(ctx, colors, id, x, y, z, age, drop) {
+  const rnd = k => { const h = Math.sin((k * 23 + id * 41) * 12.9898) * 43758.5453; return h - Math.floor(h); };
+  if (age < 0.12) { ctx.fillStyle = "#ffd9cf"; for (let k = 0; k < 12; k++) { const a = k * 0.5236, r = 8 + age * 90; ctx.fillRect(x + Math.round(Math.cos(a) * r) * z, y + Math.round(Math.sin(a) * r * 0.7) * z, 2 * z, 2 * z); } }
+  for (let k = 0; k < 46; k++) {
+    const go = (rnd(k) - 0.5) * 95, up = 50 + rnd(k + 60) * 85, low = drop + (rnd(k + 120) - 0.4) * 12, g = 300;
+    const land = (up + Math.sqrt(up * up + 2 * g * low)) / g, hop = 0.18, t = Math.min(age, land + hop), past = Math.max(0, t - land);
+    if (age > land + 0.35 + rnd(k + 180) * 0.7) continue;
+    const u = go * (Math.min(t, land) + past * 0.4), v = past ? low - Math.sin(Math.PI * past / hop) * 4 : -up * t + g * t * t / 2, big = k % 4 === 0 ? 3 : k % 4 === 3 ? 1 : 2;
+    ctx.fillStyle = colors[Math.floor(rnd(k + 240) * colors.length)]; ctx.fillRect(x + Math.round(u) * z, y + Math.round(v) * z, big * z, Math.min(2, big) * z);
+  }
+}
+// The puddle under melting ice (gone: how much of it has), x, y: the middle of its foot; and the drips off its sides (wide: half its width), quicker the warmer it is.
+export function drawPuddle(ctx, id, x, y, z, gone) {
+  const rx = 9 + 14 * Math.sqrt(gone), ry = rx * 0.3; if (gone <= 0.02) return;
+  for (let v = -Math.round(ry); v <= ry; v++) {
+    const u = Math.round(rx * Math.sqrt(Math.max(0, 1 - (v / ry) ** 2)) + Math.sin(v * 2.1 + id) * 1.5);
+    ctx.fillStyle = "#5fa6d6"; ctx.globalAlpha = 0.55; ctx.fillRect(x - u * z, y + v * z, 2 * u * z, z); ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = "#d3f0ff"; ctx.fillRect(x - Math.round(rx * 0.55) * z, y + Math.round(ry * 0.5) * z, Math.round(rx * 0.4) * z, z); ctx.fillRect(x + Math.round(rx * 0.35) * z, y + Math.round(ry * 0.2) * z, Math.round(rx * 0.2) * z, z);
+}
+export function drawDrips(ctx, id, x, y, z, t, wide, tall, thaw) {
+  for (let k = 0; k < 4; k++) {
+    const at = t * thaw * 2.6 + id * 0.31 + k * 0.27, n = Math.floor(at), age = at - n; if (age > 0.6) continue;
+    const h = Math.sin((n * 13 + k * 7 + id) * 12.9898) * 43758.5453, u = Math.round(((h - Math.floor(h)) * 2 - 1) * (wide - 2)), fall = Math.round(tall * (0.5 - 0.5 * (age / 0.6) ** 2));
+    ctx.fillStyle = "#d3f0ff"; ctx.fillRect(x + u * z, y - (fall + 2) * z, z, 2 * z);
+  }
+}
+
+// Bubbles from a jet on the bottom, x, y: its mouth. They wobble up, swell and break in a patch of foam; more and higher while someone's (busy) in them.
+const BUBBLE = [["11", "11"], ["010", "121", "010"], ["0110", "1002", "1002", "0110"], ["01110", "10021", "10001", "10001", "01110"]];   // 1: its skin, 2: its shine
+export function drawBubbles(ctx, id, x, y, z, t, busy) {
+  const rnd = k => { const h = Math.sin((k * 17 + id * 31) * 12.9898) * 43758.5453; return h - Math.floor(h); }, high = busy ? 38 : 26, count = busy ? 26 : 12, wide = busy ? 13 : 8;
+  const beat = Math.floor(t / 0.12);
+  for (let k = 0; k < (busy ? 22 : 12); k++) {   // the foam it breaks in
+    const turn = rnd(k + 90) * 6.28, far = Math.sqrt(rnd(k + 120)), on = (beat + Math.floor(rnd(k + 150) * 9)) % 9; if (on > 5) continue;
+    ctx.fillStyle = on < 2 ? "#eefbfb" : "#a9dbe2"; ctx.fillRect(x + Math.round(Math.cos(turn) * far * (wide + 4)) * z, y - (high - Math.round(Math.sin(turn) * far * 4)) * z, (on < 4 ? 2 : 1) * z, z);
+  }
+  for (let k = 0; k < count; k++) {
+    const age = (t / (1.1 + rnd(k) * 0.7) + rnd(k + 30)) % 1, side = (rnd(k + 60) - 0.5) * 2, u = Math.round(side * (4 + wide * age) + Math.sin(t * 5 + k) * 1.2), v = Math.round(high * age);
+    const art = BUBBLE[Math.min(3, Math.floor(age * 2 + rnd(k + 200) * 2.4))], half = art.length >> 1;
+    art.forEach((row, r) => [...row].forEach((c, n) => { if (c !== "0") { ctx.fillStyle = c === "2" ? "#ffffff" : "#b9e6ec"; ctx.fillRect(x + (u + n - half) * z, y - (v + half - r) * z, z, z); } }));
+  }
+}

@@ -5,13 +5,14 @@ import assert from "node:assert/strict";
 import { newPark, World } from "../src/sim/world.js";
 import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
-import { pathsBeside } from "../src/sim/guests.js";
+import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
+import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { preysOn, preyWarning, pileStage } from "../src/sim/hunts.js";
@@ -761,6 +762,7 @@ test("a Mosasaurus lives in a deep sea lagoon: eats and plays from the water's e
   assert.equal(w.paint("water:deep", line(ex - 19, 25, ex - 5, 38)), "");
   assert.equal(w.place("feeder", ex - 4, 37), "");   // on the land strip, beside the water
   assert.equal(w.place("log", ex - 4, 30), "");
+  assert.equal(w.place("jet", ex - 14, 31), "");   // a log alone gets old, and a bored one breaks out
   assert.equal(w.place("shed", ex + 2, 42), "");
   assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
   assert.equal(w.hire("keeper"), "");
@@ -769,7 +771,7 @@ test("a Mosasaurus lives in a deep sea lagoon: eats and plays from the water's e
   for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
   const m = w.state.animals.filter(a => a.sp === "mosa");
   assert.equal(m.length, 2);
-  assert.ok(acts.has("eat") && acts.has("play"), "reaches its feeder and log: " + [...acts]);
+  assert.ok(acts.has("eat") && acts.has("play"), "reaches its feeder and toys: " + [...acts]);
   assert.ok(m.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_DEEP), "healthy, home and in deep water");
 });
 
@@ -814,7 +816,7 @@ test("a shoal of Sacabambaspis lives in a shallow aquarium: eats and plays from 
   for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
   const f = w.state.animals.filter(a => a.sp === "saca");
   assert.equal(f.length, 6);
-  assert.ok(acts.has("eat") && acts.has("play"), "reaches its feeder and log: " + [...acts]);
+  assert.ok(acts.has("eat") && acts.has("play"), "reaches its feeder and toys: " + [...acts]);
   assert.ok(f.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_SHALLOW), "healthy, home and in the water");
 });
 
@@ -839,7 +841,7 @@ test("a pair of Dunkleosteus lives in a deep sea lagoon: eats and plays from the
   for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
   const d = w.state.animals.filter(a => a.sp === "dunk");
   assert.equal(d.length, 2);
-  assert.ok(acts.has("eat") && acts.has("play"), "reaches its feeder and log: " + [...acts]);
+  assert.ok(acts.has("eat") && acts.has("play"), "reaches its feeder and toys: " + [...acts]);
   assert.ok(d.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_DEEP), "healthy, home and in deep water");
 });
 
@@ -1830,4 +1832,132 @@ test("a buyer is told who would eat whom, and only as news the first time", () =
   assert.match(warn("trex").text, /^\w+ and \w+ are prey for .+\.$/);
   const c = s.animals.find(a => a.sp === "lyst"); w.crate(c.id); assert.equal(warn("dime").text, "", "crated is out of reach");
   s.jobs.push({ id: 999, kind: "haul", ex: e.id, animal: c.id }); assert.match(warn("dime").text, /prey/, "on its way in counts");
+});
+
+// ---- enrichment (play.js) ----
+const boredIn = (sp, n, size, items, days = 9) => {   // how bored they are on average once it has settled, fed and watered
+  const { w, e } = pen(sp, ...size); items.forEach((t, k) => assert.equal(w.place(t, 25 + k * 7, 26), ""));
+  for (let k = 0; k < n; k++) w.spawn(sp, e.id);
+  let sum = 0, c = 0;
+  for (let m = 0; m < DAY_MIN * days; m += 4) { w.advance(4); mended(w); for (const a of w.state.animals) { a.need.hunger = a.need.thirst = 0; a.health = 100; if (m > DAY_MIN * 4) { sum += a.need.enrich; c++; } } }
+  return sum / c;
+};
+test("the same toy gets old: different ones beat more of the same", () => {
+  const one = boredIn("lyst", 4, [24, 14], ["log"]), three = boredIn("lyst", 4, [24, 14], ["log", "log", "log"]), mixed = boredIn("lyst", 4, [24, 14], ["log", "forage"]);
+  assert.ok(mixed < one - 10 && mixed < three - 10, `${one} with a log, ${three} with three, ${mixed} with a log and a box`);
+});
+
+test("a go wears an item off for that animal, a favorite does more, and time brings it back", () => {
+  const { w, e } = pen("dodo", 20, 12), a = w.spawn("dodo", e.id), b = w.spawn("dodo", e.id);
+  w.place("log", 24, 26); w.place("forage", 32, 26);
+  const [log, box] = ["log", "forage"].map(t => w.state.buildings.find(b => b.type === t));
+  assert.ok(treat(a, box) > treat(a, log), "dodos love a forage box");
+  a.need.enrich = 80; hadGo(w.state, a, log); const after = a.need.enrich;
+  assert.ok(after < 20 && a.lively > 0 && treat(a, log) < treat(b, log), "only this one is sicker of it");
+  hadGo(w.state, a, log); assert.equal(treat(a, log), 0, "sick of it");
+  assert.equal(hadGo(w.state, a, log), false); assert.ok(treat(a, box) > 0);
+  playTick(a, DAY_MIN * 3); assert.equal(treat(a, log), 1); assert.equal(a.lively, 0);
+});
+
+test("every species has a favorite it can use", () => {
+  for (const [id, s] of Object.entries(SPECIES)) { assert.ok(s.toys && s.toys.length, id); for (const t of s.toys) assert.ok(canPlay(id, t), `${id} ${t}`); }
+});
+
+test("bubble jets go in water, balls in either but never half in, and the water stays", () => {
+  const { w } = pen("lyst", 20, 12); const g = w.state.grid;
+  assert.equal(w.placeProblem("jet", 24, 26), "Needs water.");
+  w.paint("water:deep", line(24, 26, 27, 29));
+  assert.equal(w.placeProblem("ball", 27, 27), "Something is in the way.");
+  assert.equal(w.placeProblem("log", 24, 26), "Something is in the way.");
+  assert.equal(w.place("jet", 24, 26), ""); assert.equal(w.place("ball", 25, 28), ""); assert.equal(w.place("ball", 32, 27), "");
+  assert.equal(w.bulldoze([[24, 26]]), ""); assert.ok(g.water[idx(g, 24, 26)] > 0, "water still there");
+});
+
+test("sea animals play with a jet and a floating ball, which stays afloat", () => {
+  const { w, e } = pen("mosa", 34, 18), a = w.spawn("mosa", e.id), g = w.state.grid;
+  assert.equal(w.place("jet", 27, 27), ""); assert.equal(w.place("ball", 42, 28), "");
+  const used = new Set();
+  for (let m = 0; m < DAY_MIN * 5; m += 2) { w.advance(2); a.need.hunger = 0; a.health = 100; for (const k in a.stale) used.add(k); }
+  const ball = w.state.buildings.find(b => b.type === "ball");
+  assert.deepEqual([...used].sort(), ["ball", "jet"]);
+  assert.ok(g.water[idx(g, ball.x, ball.y)] > 0);
+});
+
+test("a ball rolls a little way, never up against a fence or a feeder, and stays where it has no room", () => {
+  const { w, e } = pen("smil", 20, 12, { feeder: [30, 27] }), g = w.state.grid; w.place("ball", 27, 26);
+  const b = w.state.buildings.find(b => b.type === "ball"); let moved = 0;
+  for (let k = 0; k < 60; k++) {
+    const [x, y] = [b.x, b.y]; w.bus.emit("rolled", { id: b.id }); moved += b.x !== x || b.y !== y;
+    assert.ok(Math.abs(b.x - x) + Math.abs(b.y - y) <= 3);
+    for (let yy = b.y - 1; yy <= b.y + 2; yy++) for (let xx = b.x - 1; xx <= b.x + 2; xx++) { const i = idx(g, xx, yy); assert.equal(w.derived.exOf[i], e.id); assert.ok(!g.struct[i] || g.bld[i] === b.id); }
+    assert.equal(g.bld.filter(n => n === b.id).length, 4);
+  }
+  assert.ok(moved > 40);
+  const tight = pen("dodo", 4, 4).w; tight.place("ball", 22, 22); const t = tight.state.buildings.find(b => b.type === "ball"); tight.roll(t.id); assert.deepEqual([t.x, t.y], [22, 22]);
+});
+
+test("a carcass feeds as it amuses, and a keeper brings more through the chute", () => {
+  const { w, e, ex } = buildPark("concrete"); w.setBiome(e.id, "desert");
+  const t = w.derived.ex.get(e.id), free = t.tiles.filter(i => t.tiles.includes(i + 1) && !w.placeProblem("carcass", i % w.state.grid.w, (i / w.state.grid.w) | 0));
+  const at = free[free.length >> 1]; assert.equal(w.place("carcass", at % w.state.grid.w, (at / w.state.grid.w) | 0), "");
+  const b = w.state.buildings.find(b => b.type === "carcass"), a = w.spawn("dime", e.id), shed = w.state.buildings.find(b => b.type === "shed");
+  assert.equal(canPlay("lyst", "carcass"), false);
+  a.need.enrich = 80; a.need.hunger = 60; hadGo(w.state, a, b); assert.ok(b.left < 40 && w.state.books.today.eaten.meat > 0);
+  if (!w.state.staff.some(s => s.role === "keeper")) w.hire("keeper");
+  b.left = 0; assert.equal(treat(a, b), 0, "nothing left on it"); e.food.meat = 120;
+  w.advance(40); assert.equal(w.state.jobs.find(j => j.kind === "hang")?.why, "No feeding chute.");
+  assert.equal(w.paint("chute", [[ex - 10, 39]]), "");
+  const had = shed.stock.meat; let filled = 0;
+  for (let k = 0; k < 300; k++) { w.advance(1); a.need.enrich = a.need.hunger = 0; filled = Math.max(filled, b.left); }
+  assert.ok(filled > 30, `hung ${filled}`); assert.ok(shed.stock.meat < had);
+  assert.ok(!w.state.jobs.some(j => j.kind === "hang"));
+  b.left = 0; w.advance(16); w.bulldoze([[b.x, b.y]]); w.advance(200); assert.ok(!w.state.jobs.some(j => j.kind === "hang"), "no carcass, no job");
+});
+
+test("frozen treats last and melt faster in summer, a melon goes in one go, and both suit only those who eat them", () => {
+  const { w, e } = pen("mamm", 24, 14), a = w.spawn("mamm", e.id), s = w.state;
+  for (const [k, t] of ["fruitice", "melon", "shank"].entries()) assert.equal(w.place(t, 25 + k * 5, 27), "");
+  const [ice, melon] = ["fruitice", "melon"].map(t => s.buildings.find(b => b.type === t));
+  assert.equal(canPlay("mamm", "shank"), false); assert.equal(canPlay("trex", "shank"), true); assert.equal(canPlay("mosa", "fishice"), true);
+  assert.equal(w.placeProblem("fishice", 25, 30), "Needs water.");
+  a.need.enrich = 80; hadGo(s, a, ice); assert.ok(ice.left > 10 && ice.left < 16, "plenty left: " + ice.left);
+  const show = a.lively; a.need.enrich = 80; hadGo(s, a, melon); assert.equal(melon.left, 0); assert.ok(a.lively > show && treat(a, melon) === 0);
+  const lost = day => { s.day = day; ice.left = 16; meltTick(s, DAY_MIN / 2); return 16 - ice.left; };
+  assert.ok(lost(5) > lost(1) && lost(1) > lost(13) && lost(13) > 0, "summer, spring, winter");
+});
+
+test("a melon is smashed before the go is over, once, and the one who smashed it eats the pieces", () => {
+  const { w, e } = pen("dodo", 20, 12), a = w.spawn("dodo", e.id); assert.equal(w.place("melon", 28, 26), "");
+  const b = w.state.buildings.find(b => b.type === "melon"); a.need.enrich = 80; a.act = "idle"; a.path = []; a.t = 0; let still = 0, wore = 0;
+  for (let k = 0; k < 400 && !(b.left === 0 && a.act !== "play"); k++) { w.advance(0.5); a.need.hunger = a.need.thirst = 0; if (b.left === 0 && a.act === "play") { still++; wore = a.stale.melon; } }
+  assert.equal(b.left, 0); assert.ok(still > 4, "stayed for the pieces: " + still); assert.ok(wore > 0.3 && a.stale.melon <= wore, "one go, not two"); assert.equal(a.had, undefined);
+});
+
+test("keepers bring more treats, only what fits, into water from the bank, and none for animals sick of them", () => {
+  const { w, e, ex } = buildPark(); w.state.sandbox = true;
+  w.paint("water:deep", line(ex - 16, 30, ex - 13, 33));
+  assert.equal(w.place("fishice", ex - 15, 31), "");
+  const b = w.state.buildings.find(b => b.type === "fishice"), shed = w.state.buildings.find(b => b.type === "shed"), a = w.spawn("tikt", e.id);
+  if (!w.state.staff.some(s => s.role === "keeper")) w.hire("keeper");
+  const run = m => { let top = 0; for (let k = 0; k < m; k++) { w.advance(1); a.need.hunger = a.need.thirst = a.need.enrich = 0; a.health = 100; e.food.fish = 100; top = Math.max(top, b.left); } return top; };
+  b.left = 0; a.stale.fishice = 1; const had = shed.stock.fish; run(60);
+  assert.ok(b.left === 0 && shed.stock.fish === had, "sick of it: none brought");
+  a.stale = {}; const top = run(300);
+  assert.ok(top > 14, "brought " + top + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why]))); assert.ok(had - shed.stock.fish <= 33, "nothing thrown away: " + (had - shed.stock.fish));
+});
+
+test("a pen that's all water gets its frozen fish from the gate", () => {
+  const { w, e } = pen("anom", 34, 18), a = w.spawn("anom", e.id);
+  assert.equal(w.paint("gate", [[36, 39]]), ""); w.paint("path", line(36, 40, 36, 41)); w.paint("path", line(30, 41, 59, 41));
+  assert.equal(w.place("shed", 48, 43), ""); assert.equal(w.place("fishice", 35, 28), ""); w.hire("keeper");
+  const b = w.state.buildings.find(b => b.type === "fishice"); b.left = 0; let top = 0;
+  for (let k = 0; k < 400; k++) { w.advance(1); a.need.hunger = 0; a.health = 100; a.stale = {}; top = Math.max(top, b.left); }
+  assert.ok(top > 14, "brought " + top + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
+});
+
+test("an animal that has just been playing is more fun to watch, and older saves know what toys are", () => {
+  const { w, e } = pen("dodo", 20, 12), a = w.spawn("dodo", e.id), dull = exhibitDraw(w.state, e.id), fun = funOf(1, [a]);
+  a.lively = 60; assert.ok(exhibitDraw(w.state, e.id) > dull && funOf(1, [a]) > fun);
+  delete a.lively; delete a.stale; const s = deserialize(serialize(w.state)); assert.deepEqual([s.animals[0].stale, s.animals[0].lively], [{}, 0]);
+  new World(s).advance(60);
 });

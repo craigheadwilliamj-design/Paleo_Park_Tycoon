@@ -161,8 +161,12 @@ function paintSheet(m, world, img, skip) {
   }
   for (const b of state.buildings) {
     if (b.id === skip) continue;
-    const def = BUILDINGS[b.type], rot = b.rot || 0, [bw, bh] = bldSize(def, rot), X = b.x * TILE, foot = (b.y + bh) * TILE;
+    const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, [bw, bh] = bldSize(def, rot), X = b.x * TILE, foot = (b.y + bh) * TILE;
     if (def.plant && !def.roof) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
+    if (def.tall) { plant(def.sprite, X, foot, def.w, false); continue; }
+    if (def.bubbles) continue;   // on the bottom
+    if (def.half || def.smashed) continue;   // drawn with what moves: it shrinks
+    if (def.rolls) continue;   // drawn with what moves
     const path = def.roof || rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && get(path); if (!im) continue;
     const sw = im.naturalWidth / (def.frames || 1), deep = Math.round(bh * TILE * TILT);
     let [l, r] = stand(path, im, sw); if (rot === 3 && !def.roof) [l, r] = [sw - r, sw - l];
@@ -198,6 +202,8 @@ export function castAnimal(q, { key, im, sx, w, h, anchor, scale }, fx, fy, z) {
 }
 const PERSON = [[-5, -2, 10], [-6, -1, 14], [-6, 0, 18], [-5, 1, 20], [-2, 2, 18], [4, 3, 11]];   // [x, y, width] a row
 export function castPerson(q, fx, fy, z) { q.fillStyle = INK; for (const [x, y, w] of PERSON) q.fillRect(fx + x * z, fy + y * z, w * z, z); }
+// A ball: a plain oval. Its picture's corner at x, y.
+export function castBall(q, path, im, x, y, z) { const w = im.naturalWidth, h = im.naturalHeight; lay(q, castOf(path, im, [0, 0, w, h], w, h, h, 44, false), x, y, z); }
 // A crate or cart w px wide and h tall.
 export function castBox(q, fx, fy, w, h, z) {
   q.fillStyle = INK; const n = Math.round(h * SUN.x);

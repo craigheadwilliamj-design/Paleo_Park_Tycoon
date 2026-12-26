@@ -1,20 +1,22 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
 import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
-         F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL } from "./config.js";
+         F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS } from "./data.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
 import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, scoutCost,
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
-import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
+import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
+import { meltTick } from "./play.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
+import { pick } from "./rng.js";
 import { called } from "./quirks.js";
 import { socialHour, gone } from "./social.js";
 import { leavePile, pilesTick, scrapsTick } from "./hunts.js";
@@ -39,6 +41,7 @@ export class World {
     this.bus.on("notify", n => this.note(n.text, n.urgent));
     this.bus.on("breakFence", ({ tile }) => { clearTile(this.state.grid, tile); this.changed(); });
     this.bus.on("caught", ({ animal }) => this.caught(animal));
+    this.bus.on("rolled", ({ id }) => this.roll(id));
     this.bus.on("animalDied", ({ animal, by }) => this.died(animal, by));
     this.changed();
     freeCrates(this.state);
@@ -232,13 +235,15 @@ export class World {
   // Why a building of this type can't stand with its top left corner at x, y, or "". skip: a building to ignore (the one being moved).
   spotProblem(type, x, y, skip = 0, rot) {
     const def = BUILDINGS[type], g = this.state.grid, d = this.derived;
-    const [w, h] = bldSize(def, this.facing(type, x, y, rot));
+    const [w, h] = bldSize(def, this.facing(type, x, y, rot)), wet = def.water && inside(g, x, y) && g.water[idx(g, x, y)] > 0;   // one that goes on either is all in or all out
     let ex = null;
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
       if (!inside(g, xx, yy)) return "Off the map.";
       const i = idx(g, xx, yy), own = skip && g.bld[i] === skip;
       const gap = isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
-      if (!own && !gap && (g.struct[i] !== 0 || g.water[i])) return "Something is in the way.";
+      if (!own && !gap && g.struct[i] !== 0) return "Something is in the way.";
+      if (def.water === "on" && !g.water[i]) return "Needs water.";
+      if (def.water ? (g.water[i] > 0) !== wet : !own && !gap && g.water[i]) return "Something is in the way.";
       if ([...this.state.animals, ...this.state.staff, ...this.state.guests].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";
@@ -267,6 +272,23 @@ export class World {
     for (const st of this.state.staff) if (st.job) reroute(this.state, this.derived, st);   // its front may have moved
     return "";
   }
+  // A ball that's been played with comes to rest a few tiles off: on open ground (or water, if it's floating) with room to walk all round it,
+  // so it never blocks a gate or a feeder, and not on clutter. Nowhere like that: it stays.
+  roll(id) {
+    const s = this.state, g = s.grid, b = s.buildings.find(b => b.id === id); if (!b) return;
+    const def = BUILDINGS[b.type], from = idx(g, b.x, b.y), ex = this.derived.exOf[from], wet = g.water[from] > 0;
+    const mine = i => this.derived.exOf[i] === ex && (!g.struct[i] || g.bld[i] === id), open = i => mine(i) && (g.water[i] > 0) === wet;
+    const steps = new Map([[from, 0]]), spots = [];
+    for (const [i, n] of steps) if (n < PLAY.roll) for (const j of neighbours(g, i)) if (!steps.has(j) && open(j)) steps.set(j, n + 1);
+    for (const i of steps.keys()) {
+      const [x, y] = xy(g, i), own = bldTiles(g, x, y, def, b.rot);
+      if (i === from || own.some(j => g.decor[j] || crateOn(s, j)) || this.spotProblem(b.type, x, y, id, b.rot)) continue;
+      const [w, h] = bldSize(def, b.rot); let clear = true;
+      for (let yy = y - 1; yy <= y + h; yy++) for (let xx = x - 1; xx <= x + w; xx++) if (!inside(g, xx, yy) || !mine(idx(g, xx, yy))) clear = false;
+      if (clear) spots.push([x, y]);
+    }
+    if (spots.length) this.moveBuilding(id, ...pick(s, spots));
+  }
   // Turn a building a quarter turn clockwise (dir 1) or back (-1) where it stands, about its middle.
   rotateBuilding(id, dir = 1) {
     const b = this.state.buildings.find(b => b.id === id);
@@ -283,6 +305,7 @@ export class World {
     const b = { id: this.state.nextId++, type, x, y, rot: this.facing(type, x, y, rot) };
     if (def.serves) b.uses = { today: 0, last: 0 };   // guests served
     if (type === "shed") b.stock = Object.fromEntries(FOOD_TYPES.map(t => [t, FOOD.firstDelivery]));
+    if (def.hangs) b.left = def.hangs.n;
     if (def.lab === "timetravel" && !this.state.science.drones) this.state.science.drones = 1;   // comes with one drone
     for (const i of bldTiles(g, x, y, def, b.rot)) { clearTile(g, i); g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
     this.state.buildings.push(b);
@@ -514,6 +537,7 @@ export class World {
       animalTick(s, this.derived, this.bus, dt);
       scrapsTick(s, this.bus, dt); pilesTick(s);
       staffTick(s, this.derived, this.bus, dt);
+      meltTick(s, dt);
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus, dt);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
