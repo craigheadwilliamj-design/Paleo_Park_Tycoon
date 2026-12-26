@@ -78,6 +78,7 @@ export function migrate(s) {
     if (a.health === undefined) a.health = 100;
     if (!a.traits) Object.assign(a, newSelf(s, a));   // from before they were anybody: numbered in the order they came
     a.pen = a.pen || { ex: a.ex, at: 0 }; a.missing = a.missing || "";
+    a.stale = a.stale || {}; a.lively = a.lively || 0;   // from before things got old
     a.bored = !!a.bored; a.cramped = !!a.cramped;
   }
   for (const b of s.buildings || []) if (b.rot === undefined) b.rot = autoRot(s.grid, b.x, b.y, oldDef(b.type));   // v2 -> v3: buildings face a path they already had

@@ -37,6 +37,13 @@ The user: the plants' art went in "a wonderful direction and the animals look cr
 - Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (15.5% on 2026-12-26).
 - The Pixel Editor's pack still has the old frames of all ten: rebuild and republish it before the user edits the new ones.
 
+## In progress: more enrichment (branch `claude/clever-darwin-emyybp`, not merged, not in the preview)
+The user liked the rule that animals tire of repeats and picked the first five items: scratching post, giant ball, carcass hang, dig pit, bubble jet. How it works: `docs/architecture.md` "Animals" (`play.js`).
+- ✅ Built: the repeats rule, favorites, the five items under Fences > Enrichment (the log moved there), restocking, the guest bonus, "Loves" and "Tired of" on an animal's page.
+- **No art yet, by the user's word:** the five are colored blocks, the ball hops to its new spot instead of rolling, and a playing animal stands in its idle loop. All of that waits for the art step.
+- Balance, measured over 8 days: Lystrosaurus with 1 log average boredom 41, with 3 logs 47, with a log and a dig pit 20. A T. rex with only logs now attacks its fence, and with no mechanic got through concrete on day 5; a ball and a log hold it at 21. Parks saved with one log a pen will see this.
+- ❓ Prices, favorites and `PLAY` numbers are guesses. Offered, not picked: mud wallow, browse tower, basking rock, scent post, leaf pile, kelp arch, ice block, feeding shows, playing with friends, a research track for the items.
+
 ## Done: the new interface ("Park Lodge")
 The user said the interface felt "like a zoo data sim, not a game" and picked Park Lodge from three mockups, with round staff faces and a button ring around the picked animal (no Play button: "misleading"). They find interfaces hard to describe, so show pictures and let them react. Mockups: https://claude.ai/artifact/Pkh2JYEd7Rnw427AaNayxM. Merged into `main` on 2026-12-25 and in the preview; the user played it and liked it.
 - ✅ Built: the park screen, dock and shelves, exhibit board, animal page, Staff, Money, Messages, Labs list and Park boards, phone and tablet layouts, pinch zoom. How it works: `docs/architecture.md` "The interface".
@@ -115,5 +122,5 @@ The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and th
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-25, on `claude/great-bohr-0wr2z3`: `tests/sim.test.js` 100/100, `tests/smoke.js` ok (4 days, about 186 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-26, on `claude/clever-darwin-emyybp`: `tests/sim.test.js` 117/117, `tests/smoke.js` ok (4 days, about 178 guests, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

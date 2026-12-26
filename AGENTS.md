@@ -46,6 +46,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   habitat.js          habitat score, fitProblem (sea vs land)
   animals.js          needs, ACTIONS utility table, wellbeing, crates
   staff.js            job board: planJobs, claiming, feed/repair/catch/haul jobs, what staff do when free
+  play.js             enrichment items: favorites, and getting tired of them
   quirks.js           who an animal is: its name and traits
   social.js           herds, friends, rivals and missing someone
   people.js           who staff are: names, looks, traits, stars, applicants, wages

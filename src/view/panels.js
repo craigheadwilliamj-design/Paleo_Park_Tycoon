@@ -7,6 +7,7 @@ import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
 import { preysOn, preyFor } from "../sim/hunts.js";
 import { condition, worstFence } from "../sim/exhibits.js";
+import { tiredOf, canPlay } from "../sim/play.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
 import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
@@ -62,6 +63,7 @@ export function exhibitPanel(ui, e) {
   if (!t.gates.length) wrong.push("No keeper gate.");
   if (here.length && !t.feeders.length) wrong.push("No feeder.");
   if (here.some(a => SPECIES[a.sp].moves !== "swim" && !hasShelter(s, t, a.sp))) wrong.push(t.shelters.length ? "Shelter too small." : "No shelter.");
+  for (const a of here) if (a.need.enrich >= ANIMAL.boredAt) wrong.push(s.buildings.some(b => t.props.includes(b.id) && canPlay(a.sp, b.type)) ? "Tired of the same toys." : "Nothing to play with.");
   if (!t.viewing.length) wrong.push("No viewing.");
   if (Math.max(0, ...here.map(a => SPECIES[a.sp].danger)) > t.security) wrong.push("Fence too weak.");
   if (worstFence(s, w.derived, e.id) >= 0) wrong.push("Damaged fence.");
@@ -102,6 +104,7 @@ function circle(s, a) {
   const box = (name, icon, list) => list.length ? `<div class="in"><h3>${name}</h3><div class="tiles">${list.slice(0, 6).map(card(icon)).join("")}</div></div>` : "";
   return box("Friends", "heart", friendsOf(s, a)) + box("Rivals", "storm", rivalsOf(s, a));
 }
+const toyNames = list => list.map(k => BUILDINGS[k].name).join(", ");
 // An animal's own page: a big portrait with a keeper for scale (one who loves it, if there is one) and its mood stamped across, how it is, and what it is.
 export function animalPage(ui, a) {
   const sp = SPECIES[a.sp], s = ui.world.state, e = s.exhibits.find(e => e.id === a.ex);
@@ -110,13 +113,13 @@ export function animalPage(ui, a) {
   const where = a.carried ? "Being carried" : a.crated ? `In a crate${e ? ", " + e.name : ""}` : a.escaped ? "Escaped" : e ? e.name : "Nowhere";
   // One scale for both, so the keeper really is as big beside it as on the map: 34 px of person.
   const box = sp.sprite.box.east, k = sp.sprite.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
-  const t = troubles(a);
+  const t = troubles(a), stale = Object.keys(a.stale).filter(k => tiredOf(a, k));
   return (naming(ui, a, "Animal name") || title(a.name, pencil(a)))
     + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person(s.staff.find(m => m.loves === a.sp) || s.staff.find(m => m.role === "keeper") || { role: "keeper", look: 0 }, z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`
     + (why || t.length > 1 || a.missing ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).filter(x => x !== "Sad").map(x => flag(x + ".")).join("")}${a.missing ? flag(`Misses ${a.missing}.`) : ""}</div>` : "")
     + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}</div>`
     + `<div class="in">${animalTraits(a)}${leaderOf(s, a) === a ? note("paw", "Leads the herd") : isNew(s, a) ? note("leaf", "New here") : ""}</div>` + circle(s, a)
-    + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
+    + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Loves", toyNames(sp.toys || []))}${stale.length ? row("Tired of", toyNames(stale)) : ""}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
 }
 
 // A guest building's trade, or the food shed's stock.
@@ -130,14 +133,14 @@ export function buildingPanel(ui, b) {
     + (why ? `<div class="flags">${flag(why)}</div>` : "") + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
-const JOB_ICON = { feed: "meat", haul: "crate", repair: "hammer", catch: "paw" };
-const DONE = { feed: "Meals served", repair: "Fences fixed", haul: "Animals moved", catch: "Animals caught" };
+const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", catch: "paw" };
+const DONE = { feed: "Meals served", hang: "Carcasses hung", repair: "Fences fixed", haul: "Animals moved", catch: "Animals caught" };
 // What someone is up to: an icon, and the words.
 function doing(state, s) {
   const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
   if (j) {
     const a = j.animal && state.animals.find(a => a.id === j.animal);
-    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
+    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Hanging meat in ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
   }
   const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
   if (m && m.do === "watch" && a) return ["heart", `Watching ${a.name}`];

@@ -48,6 +48,20 @@ export const ANIMAL = {
   health: { starveFrom: 90, starve: 1.5, boredSick: 0.5, cramped: 0.5, crampedMax: 4, stressed: 0.5, stressFrom: 70, heal: 2, weak: 30 },   // hunger or thirst over starveFrom costs health, ramping up to starve points an hour at 100 (boredSick for boredom, small animals only; cramped: disease at half its minimum room, up to crampedMax times that in a fuller pen); stressed: lost an hour under high stress; heal: gained an hour when all is well
 };
 
+// Enrichment items (play.js). Each kind gets old for an animal that keeps at it.
+export const PLAY = {
+  mins: 15,              // a go on one
+  fun: 0.9, most: 0.95,  // share of its boredom a go on something new takes off, and the most one ever does
+  love: 1.4,             // times that for a favorite (toys, data.js)
+  wears: 0.4,           // novelty a go wears off (1: brand new, 0: sick of it)
+  back: 1.8,             // days for all of it to come back
+  from: 0.5,             // novelty under which it won't bother
+  lively: 60,            // minutes after a go that guests enjoy it more (GUESTS.lively)
+  bite: 0.25,            // share of a day's food in a go at a hanging carcass
+  restock: 0.25,         // share left on one at which a keeper brings more
+  roll: 3,               // tiles a ball rolls at most
+};
+
 // Herds, friends and rivals (social.js). An hour is 60 park minutes: 12 a day.
 export const SOCIAL = {
   friend: 50, rival: -40,          // a bond (-100 to 100) from which two are friends, or rivals
@@ -111,6 +125,7 @@ export const GUESTS = {
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out
   taste: [1.25, 0.85],   // fun from an animal that's their thing, and from any other
+  lively: 1.4,           // times the draw and the fun of an animal that has just been playing
   wow: 15,               // fun from one kind of animal that wins over anybody
   sadUnder: 40,          // happiness under which guests feel sorry for an animal
   kill: { love: 20, gasp: 6, hate: -20, stars: 1, mins: 10, stay: 8 },   // seeing one animal kill another: fun for those who love it, for most, and for those who can't bear it, stars it costs them, how long it shows on them, and minutes longer the others stay to watch
@@ -148,7 +163,7 @@ export const STAFF = {
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
-  xp: { feed: 1, repair: 1, haul: 2, catch: 6 },
+  xp: { feed: 1, hang: 1, repair: 1, haul: 2, catch: 6 },
   startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
   starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
   starWage: 0.08, starHire: 0.25,   // and dearer

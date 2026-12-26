@@ -157,7 +157,7 @@ export function draw(ctx, world, cam, ui) {
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
-    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = spriteImg(bld.rot & 1 ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
+    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
     brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
   }
   const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && state.guests.find(m => m.id === ui.guest);
