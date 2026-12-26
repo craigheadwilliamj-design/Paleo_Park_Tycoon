@@ -126,6 +126,11 @@ The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and th
 - Staff morale and break rooms, museum and rides, custodians, power plants.
 - Offered, not answered: animals showing through the sea walls' front window, small crates on the cart too, an animated drone, a sitting pose for benches.
 
+## GitHub Pages (proposed)
+- The `chatgpt/github-pages-launch` branch adds a separate static deployment workflow. It stages the existing browser game and adds a doctype only to the deployed copy, leaving the Claude Artifact source unchanged.
+- To activate after review and merge, select GitHub Actions under Settings > Pages, then run Deploy Paleo-Park Tycoon if needed. Browser saves are separate from the Artifact origin.
+- The workflow runs the simulation tests before deploying. Deployment and browser smoke tests have not been verified in this session.
+
 ## Branches
 - PR #45 (`claude/awesome-gates-n27lta`, ground art and moving water) is merged into `main` and in the preview. `claude/lucid-dijkstra-v3c23f` is merged into `main`.
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
