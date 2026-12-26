@@ -76,7 +76,7 @@ Escapes cut across all of it: an animal outside its exhibit scares guests and po
 ## 5. Food
 One hop, no supply chain. The only food decisions are where the sheds go and how many keepers you have; everything else runs itself.
 - **Food sheds** are buildings you place. Each one holds all four food types; themes change only its look. A delivery fills them every night, sized to what the park ate the day before, and paid that night. No orders, no stock screens.
-- **Feeders** sit inside a pen. In a sea exhibit they can also stand on the bottom, so a tank needs no beach; keepers fill those from the keeper gate and never wade in. Keepers fill them from the nearest shed that has the food, so a pen far from any shed gets slower refills.
+- **Feeders** sit inside a pen. The clam feeder stands on the bottom of a sea exhibit, so a tank needs no beach; keepers fill it from the keeper gate and never wade in. The wooden one goes on land only. Keepers fill them from the nearest shed that has the food, so a pen far from any shed gets slower refills.
 - **Food types (4):** greens, meat, fish, bugs. A species eats one or two.
 - **Upgrades, not new chains:** paleoflora from the Botany Lab (a happiness bonus for herbivores of that period) and whole carcasses for big carnivores (costs more, counts as enrichment, guests watch).
 - **Browsing:** herbivores also eat the plants in their pen when the tags and heights match. Plants get eaten down and grow back slowly, so a well-planted pen needs fewer keeper trips.

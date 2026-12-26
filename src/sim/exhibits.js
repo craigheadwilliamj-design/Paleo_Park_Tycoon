@@ -67,7 +67,7 @@ export function tally(state, derived, e) {
   for (let i = 0; i < derived.exOf.length; i++) if (derived.exOf[i] === e.id) {
     t.tiles.push(i);
     if (g.water[i] === W_SHALLOW) t.shallow++; else if (g.water[i] === W_DEEP) t.deep++; else t.land++;
-    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = b.type === "feeder" ? t.feeders : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].roof ? t.shelters : null; if (list && !list.includes(b.id)) list.push(b.id); } }
+    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = BUILDINGS[b.type].feeds ? t.feeders : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].roof ? t.shelters : null; if (list && !list.includes(b.id)) list.push(b.id); } }
     for (const j of neighbours(g, i)) if (isFence(g, j)) fenceSet.add(j);
   }
   for (const f of fenceSet) {

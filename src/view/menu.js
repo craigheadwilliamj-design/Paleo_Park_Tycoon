@@ -36,7 +36,7 @@ const ICON = {
   chute: wall(FENCES.palisade, [10, 10], 18),
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: fencePic,
-  building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(b.sprite, 16 * b.frames, 18, 32, 0, 16, 18, 4, 2, 32)) : "",   // the rest are whole pictures (card)
+  building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(b.sprite, 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
   decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 320, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
   staffpath: patch(1),
 };

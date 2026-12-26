@@ -50,7 +50,7 @@ export function draw(ctx, world, cam, ui) {
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Set(seaPens(world).map(p => p.id));
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE && !!SPECIES[a.sp].sprite;
-  const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea" && g.water[b.y * g.w + b.x] !== W_NONE) && seas.has(derived.exOf[b.y * g.w + b.x]);
+  const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea") && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now

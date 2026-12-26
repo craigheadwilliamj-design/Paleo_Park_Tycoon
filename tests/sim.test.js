@@ -1967,7 +1967,7 @@ test("a pen that's all water gets its frozen fish from the gate", () => {
 test("a tank that's all water has its feeder on the bottom: filled from the gate, with nobody wading in", () => {
   const { w, e } = pen("saca", 14, 9), g = w.state.grid;   // no beach at all
   assert.equal(w.paint("water:shallow", w.derived.ex.get(e.id).tiles.map(i => [i % g.w, Math.floor(i / g.w)])), "");
-  assert.equal(w.place("feeder", 27, 25), ""); assert.equal(w.place("jet", 23, 27), "");
+  assert.equal(w.place("clam", 27, 25), ""); assert.equal(w.place("jet", 23, 27), "");
   assert.equal(w.paint("gate", [[27, 30]]), ""); w.paint("path", line(20, 31, 44, 31));
   assert.equal(w.place("shed", 38, 33), ""); w.hire("keeper");
   for (let i = 0; i < 6; i++) w.spawn("saca", e.id);
@@ -1984,7 +1984,7 @@ test("a tank that's all water has its feeder on the bottom: filled from the gate
 test("a Dunkleosteus in a tank that's all deep water is fed through the chute", () => {
   const { w, e } = pen("dunk", 20, 12), g = w.state.grid;
   assert.equal(w.paint("water:deep", w.derived.ex.get(e.id).tiles.map(i => [i % g.w, Math.floor(i / g.w)])), "");
-  assert.equal(w.place("feeder", 30, 27), "");
+  assert.equal(w.place("clam", 30, 27), "");
   assert.equal(w.paint("chute", [[30, 33]]), ""); w.paint("path", line(20, 34, 50, 34));
   assert.equal(w.place("shed", 44, 36), ""); w.hire("keeper");
   const a = w.spawn("dunk", e.id); let ate = false;
@@ -1992,9 +1992,10 @@ test("a Dunkleosteus in a tank that's all deep water is fed through the chute", 
   assert.ok(ate && a.health > 90 && a.need.hunger < 90, "fed: " + JSON.stringify([a.health, a.need.hunger, w.state.jobs.map(j => [j.kind, j.why])]));
 });
 
-test("only a sea exhibit takes a feeder in its water", () => {
+test("a clam feeder goes only in a sea exhibit's water, a plain one never in water", () => {
   const { w, ex } = buildPark();
-  assert.equal(w.placeProblem("feeder", ex - 15, 31), "Something is in the way.", "not in a land pen's pond");
+  assert.equal(w.placeProblem("clam", ex - 16, 31), "Goes in a sea exhibit.", "not in a land pen's pond");
+  assert.equal(w.placeProblem("clam", ex - 10, 32), "Needs water."); assert.equal(w.placeProblem("feeder", ex - 15, 31), "Something is in the way.");
 });
 
 test("an animal that has just been playing is more fun to watch, and older saves know what toys are", () => {
