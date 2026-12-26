@@ -14,6 +14,7 @@ import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
+import { preysOn, pileStage } from "../src/sim/hunts.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { trackStep, stepMinutes, tripOdds, siteById } from "../src/sim/science.js";
@@ -1735,4 +1736,60 @@ test("a T. rex fits a large shelter only, and animals sleep under a roof in fine
   under({ kind: "", amount: 0 }, () => { for (let k = 0; k < 288; k++) { p.fine(5); const h = hourOf(p.s.clock); if (h < 5) for (const a of p.s.animals) if (a.act === "rest" && !a.path.length) { naps++; if (underRoof(p.s, p.w.derived, a)) slept++; } } });
   assert.ok(naps > 10 && slept > naps * 0.8, `${slept} of ${naps}`);
   assert.deepEqual(skyNow({ day: 1, clock: 300 }), { kind: "", amount: 0 });
+});
+
+// ---- hunts, fights and piles ----
+const mended = w => { w.state.grid.cond.fill(100); w.state.testing = {}; };
+const huntPark = (hunter, prey, n, each = () => {}) => {
+  const { w, e } = pen(hunter, 28, 16, { biome: SPECIES[prey].biomes[0] }), a = w.spawn(hunter, e.id), all = Array.from({ length: n }, () => w.spawn(prey, e.id));
+  return { w, e, a, all, run: (days, stop = () => false) => { for (let k = 0; k < days * 1440 && !stop(); k++) { w.advance(0.5); mended(w); for (const b of all) Object.assign(b.need, { hunger: 10, thirst: 10, enrich: 10 }); a.need.thirst = 10; each(a, e); } } };
+};
+
+test("who hunts whom: smaller size classes, what the data adds, and never a plant eater", () => {
+  assert.ok(preysOn("dime", "lyst") && preysOn("trex", "dime") && preysOn("mosa", "dunk") && preysOn("anom", "saca"));
+  assert.ok(!preysOn("coty", "lyst") && !preysOn("dime", "coty") && !preysOn("trex", "trex") && !preysOn("saca", "anom"));
+});
+
+test("a hungry, bored hunter runs one down, and eats what's left of it", () => {
+  for (const [h, p] of [["dime", "lyst"], ["trex", "coty"], ["mosa", "dunk"], ["anom", "saca"]]) {
+    const { w, a, run } = huntPark(h, p, 3), s = w.state; let ran = false, cloud = false;
+    run(6, () => { ran = ran || !!(a.hunt && a.hunt.run && s.animals.some(b => b.act === "flee")); cloud = cloud || s.scraps.some(c => c.stage === "cloud"); return s.animals.length < 4; });
+    assert.equal(s.animals.length, 3, h + " made a kill"); assert.ok(ran && cloud);
+    assert.ok(s.bell.some(n => / is hunting /.test(n.text)) && s.bell.some(n => / killed /.test(n.text)));
+    const pile = s.piles[0], was = a.need.hunger; assert.equal(pileStage(pile), 0);
+    run(0.3); assert.ok(pile.n < pile.full && a.need.hunger < was, h + " ate from it");
+    assert.equal(s.animals.length, 3, "one at a time while there's meat");
+    assert.deepEqual(deserialize(serialize(s)).piles, s.piles);
+  }
+});
+
+test("a fed, busy hunter leaves its pen-mates alone", () => {
+  const { w, run } = huntPark("dime", "lyst", 4, a => { a.need.hunger = Math.min(a.need.hunger, 45); a.need.enrich = Math.min(a.need.enrich, 60); });
+  run(8); assert.equal(w.state.animals.length, 5);
+});
+
+test("crating the hunter or the prey calls it off, even in the cloud", () => {
+  for (const pickOne of [0, 1]) for (const stage of ["run", "cloud"]) {
+    const { w, a, run } = huntPark("dime", "lyst", 1), s = w.state, on = () => stage === "run" ? a.act === "hunt" : s.scraps.some(c => c.stage === "cloud");
+    run(6, on); assert.ok(on()); assert.equal(w.crate(s.animals[pickOne].id), ""); run(0.1);
+    assert.equal(s.animals.length, 2); assert.ok(!s.animals.some(b => b.act === "scrap" || b.act === "hunt")); assert.equal(s.scraps.length, 0);
+  }
+});
+
+test("bitter rivals hurt each other only when they're stressed, and a healthy one lives through it", () => {
+  for (const stress of [20, 90]) {
+    const { w, e } = pen("dime", 20, 14), s = w.state, [a, b] = [w.spawn("dime", e.id), w.spawn("dime", e.id)]; w.advance(60);
+    let fought = false;
+    for (let k = 0; k < 10 * 720 && !fought; k++) { w.advance(1); mended(w); Object.assign(bondOf(w, a, b), { v: -100, c: -1 }); for (const x of [a, b]) { x.stress = stress; Object.assign(x.need, { hunger: 10, thirst: 10, enrich: 10 }); } fought = s.bell.some(n => /in a fight/.test(n.text)); }
+    assert.equal(fought, stress === 90); assert.equal(s.animals.length, 2);
+    if (fought) assert.ok(a.health < 100 && b.health < 100 && Math.min(a.health, b.health) > 40);
+  }
+});
+
+test("any dead animal leaves a pile, which rots to bones and then goes", () => {
+  const { w, e } = pen("lyst", 12, 10), s = w.state, a = w.spawn("lyst", e.id), b = w.spawn("lyst", e.id); w.died(a.id);
+  const p = s.piles[0]; assert.ok(p.n > 0 && Math.hypot(p.x - a.x, p.y - a.y) < 0.01);
+  const calm = d => { for (let k = 0; k < d * 180; k++) { w.advance(4); mended(w); Object.assign(b.need, { hunger: 10, thirst: 10, enrich: 10 }); } };
+  calm(2); assert.equal(p.n, p.full, "a plant eater leaves it alone");
+  calm(1.2); assert.equal(pileStage(p), 2); calm(1); assert.equal(s.piles.length, 0);
 });

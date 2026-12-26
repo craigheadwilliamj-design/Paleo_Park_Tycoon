@@ -5,6 +5,7 @@ import { ANIMAL, FOOD, NAME_MAX } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
+import { preysOn } from "../sim/hunts.js";
 import { condition, worstFence } from "../sim/exhibits.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
@@ -27,7 +28,7 @@ const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", play: "Playing",
-  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", huddle: "Huddling", wait: "Waiting for a turn", idle: "Standing", held: "Held" };
+  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", huddle: "Huddling", wait: "Waiting for a turn", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
 const OUT = { rain: "Soaked", storm: "Soaked", snow: "Cold" };   // caught out in it
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
 // What's wrong with an animal, worst first, a word each.
@@ -68,6 +69,8 @@ export function exhibitPanel(ui, e) {
     const n = here.filter(a => a.sp === sp).length, [lo, hi] = SPECIES[sp].group;
     if (n < lo) wrong.push(`Too few ${SPECIES[sp].name}.`); else if (n > hi) wrong.push(`Too many ${SPECIES[sp].name}.`);
   }
+  const kinds = [...new Set(here.map(a => a.sp))];
+  for (const sp of kinds) { const by = kinds.filter(k => k !== sp && preysOn(k, sp)); if (by.length) wrong.push(`${SPECIES[sp].name} is prey for ${by.map(k => SPECIES[k].name).join(" and ")}.`); }
   for (const j of s.jobs) if (j.ex === e.id && j.why) wrong.push(j.why);
   const flags = [...new Set(wrong)].map(flag).join("");
   const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";

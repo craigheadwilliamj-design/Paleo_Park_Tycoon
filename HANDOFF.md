@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log (use `git log` and the PRs for history). Protocol: `AGENTS.md` section 0.
 
-**Last updated:** 2026-12-25. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-26. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 ## Goal: a beta
@@ -74,6 +74,10 @@ The user wants the animals to have lives and experiences, and to "start small".
 - Names and traits: merged and in the preview. Every animal has an editable name (pencil on its page; "Lystrosaurus 1" and so on by default, as the user asked) and one or two of eight traits. How it works: `docs/architecture.md` "Animals" (`quirks.js`). ❓ The list of traits and their strengths are guesses the user hasn't commented on.
 - Herds, friends, rivals and grief: GIFs approved (a herd moving, a squabble), merged and in the preview. How it works: `docs/architecture.md` "Animals" (`social.js`). The small animals' attack clips now show, in squabbles. ❓ Which species herd, and all the strengths, are guesses. Bonds are only between animals of one species.
 - Offered, not answered: reacting to keepers, storms and crowds; a short life story on the page.
+
+## Done: hunts, fights and piles (on the branch, not merged or in the preview yet)
+The user on the first GIFs: "pretty freaking amazing", but bits of sprites sticking out of the cloud looked odd. Now it hides both animals, and only a head or tail pokes out: "Incredible", approved.
+The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and the dead animal is left behind as a pile of meat and bones that essentially becomes a meat feeder", with the art by script. Built and tested on `claude/magical-mendel-1vuqui`. How it works: `docs/architecture.md` "Animals" (`hunts.js`). ❓ All the numbers are guesses. Raised, not answered: guests reacting to a kill (big-hunter fans thrilled, gentle-animal fans upset).
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).

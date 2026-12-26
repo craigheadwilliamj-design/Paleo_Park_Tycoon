@@ -12,7 +12,8 @@ import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
 import { skyNow, minds, exposure, underRoof } from "./weather.js";
-import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, pickFight, coolOff } from "./social.js";
+import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
+import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
 // The needs this species has: swimmers never get thirsty.
@@ -132,7 +133,7 @@ function idleSpots(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex), crowd = crowding(state, a);
   const free = roomy(derived, a, standable(state, derived, a)).filter(i => !crowd(i));
   if (!t) return free;
-  const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, tilesOf(state, [...t.feeders, ...t.props])).keys()].filter(i => body.has(i));
+  const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, [...tilesOf(state, [...t.feeders, ...t.props]), ...pilesIn(state, derived, a.ex).map(p => tileOf(g, p))]).keys()].filter(i => body.has(i));
   const clear = free.filter(i => !used.some(j => overlap(g, a.sp, i, a.sp, j)));
   return clear.length ? clear : free;
 }
@@ -246,6 +247,9 @@ function drinkSpots(state, derived, a) {
   return [out, wet];
 }
 
+// The dead animals in its pen, if it eats meat or fish.
+const meatFor = (a, c) => (eatsMeat(a.sp) && a.ex ? pilesIn(c.state, c.derived, a.ex) : []);
+
 // What an animal can do. score: how much it wants to (0 = not at all); start: head off, false if it can't;
 // or "wait" if it stands by for a turn; finish: what doing it changes, once its time runs out at the spot. ctx: { state, derived, bus, s, t, ex }.
 const ACTIONS = {
@@ -260,8 +264,12 @@ const ACTIONS = {
     finish(a) { a.need.enrich = Math.max(0, a.need.enrich - 10); },
   },
   eat: {
-    score: (a, c) => (c.ex && (c.ex.food[c.s.foodType] || 0) > 0 && !hadTurn(c.state, a, "eat", "hunger") ? a.need.hunger * quirk(a, "eat") : 0),
+    score: (a, c) => (c.ex && ((c.ex.food[c.s.foodType] || 0) > 0 || meatFor(a, c).length) && !hadTurn(c.state, a, "eat", "hunger") ? a.need.hunger * quirk(a, "eat") : 0),
     start(a, c) {
+      delete a.pile;
+      const piles = meatFor(a, c).map(p => [Math.hypot(p.x - a.x, p.y - a.y), p]).sort((p, q) => p[0] - q[0]).map(p => p[1]);   // a dead animal before the feeder
+      for (const p of piles) if (headTo(c.state, c.derived, a, [tileOf(c.state.grid, p)], { squeeze: true }) === true) { a.pile = p.id; a.t = 10; return true; }
+      if (!((c.ex.food[c.s.foodType] || 0) > 0)) return false;
       const at = tilesOf(c.state, c.t ? c.t.feeders : []), go = squeeze => headTo(c.state, c.derived, a, at, { squeeze });
       let went = go(desperate(a.need.hunger * quirk(a, "squeeze")));
       if (went === "taken") { if (standBy(c.state, c.derived, a, "eat", at)) return "wait"; went = go(true); }
@@ -270,9 +278,11 @@ const ACTIONS = {
     },
     finish(a, c) {
       if (!c.ex) return;
+      const fed = n => { a.need.hunger = Math.max(0, a.need.hunger - (n / c.s.food) * (100 / ANIMAL.fullDays.hunger)); };   // a day's food takes off a day's hunger
+      if (a.pile) { fed(eatPile(c.state, a.pile, c.s.food / 2)); delete a.pile; return; }
       const meal = Math.min(c.ex.food[c.s.foodType] || 0, c.s.food / 2), eaten = c.state.books.today.eaten;
       c.ex.food[c.s.foodType] -= meal; eaten[c.s.foodType] = (eaten[c.s.foodType] || 0) + meal;
-      a.need.hunger = Math.max(0, a.need.hunger - (meal / c.s.food) * (100 / ANIMAL.fullDays.hunger));   // a day's food takes off a day's hunger
+      fed(meal);
     },
   },
   drink: {
@@ -368,7 +378,12 @@ const ACTIONS = {
     },
     finish() {},
   },
-  spat: {   // square up to a rival standing about nearby: all show, it only leaves them both a bit stressed. a.spat: { with, on: they're at it }
+  hunt: {   // after a smaller animal in the pen; hunts.js has it from there
+    score: (a, c) => huntScore(c.state, c.derived, a, c.ex ? c.ex.food[c.s.foodType] || 0 : 0),
+    start: (a, c) => startHunt(c.state, c.derived, c.bus, a),
+    finish() {},
+  },
+  spat: {   // square up to a rival standing about nearby: mostly show, it leaves them both a bit stressed (badBlood: a real fight). a.spat: { with, on: they're at it }
     score: (a, c) => (offHours(c.state, c.s) || !pickFight(c.state, a) ? 0 : 45),
     start(a, c) {
       const g = c.state.grid, b = pickFight(c.state, a), at = tileOf(g, b), x = at % g.w, reach = Math.ceil((c.s.body[0] + SPECIES[b.sp].body[0]) / 2);
@@ -383,7 +398,7 @@ const ACTIONS = {
     arrived(a, c) {   // once they're both standing face to face
       const b = c.state.animals.find(b => b.id === a.spat.with);
       if (!b || b.crated || b.act !== "spat" || b.spat.with !== a.id) { a.t = 0; return; }   // the other has gone
-      if (a.spat.on) return;
+      if (a.spat.on) { if (badBlood(a, b, feeling(c.state, a, b)) && a.t < SOCIAL.spat.mins / 2) scrap(c.state, a, b, "fight"); return; }
       if (!a.path.length && !b.path.length && Math.abs(a.x - b.x) <= (c.s.body[0] + SPECIES[b.sp].body[0]) / 2 + 1 && Math.abs(a.y - b.y) < 0.5) { a.spat.on = b.spat.on = true; a.t = b.t = SOCIAL.spat.mins; }
     },
     finish(a) { if (a.spat && a.spat.on) a.stress = Math.min(100, a.stress + SOCIAL.spat.stress); },
@@ -397,7 +412,7 @@ const ctxOf = (state, derived, bus, a, sky = skyNow(state)) =>
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
-  delete a.look; delete a.spat;
+  delete a.look; delete a.spat; delete a.hunt; delete a.from;
   const options = Object.entries(ACTIONS).map(([k, act]) => [k, act.score(a, c)]).filter(([, n]) => n > 0);
   options.sort((p, q) => q[1] - p[1]);
   for (const [k] of options) {
@@ -423,6 +438,7 @@ export function animalTick(state, derived, bus, dt) {
       const rate = (100 / (ANIMAL.fullDays[k] * DAY_MIN)) * ((s.drain && s.drain[k]) || 1);
       a.need[k] = Math.min(100, a.need[k] + rate * dt);
     }
+    if (huntTick(state, derived, a, dt)) continue;
     if (a.act === "rest" && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt)) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
     if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for

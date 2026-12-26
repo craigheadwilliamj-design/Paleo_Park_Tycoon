@@ -9,6 +9,7 @@ import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
+import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox } from "./shadows.js";
 import { underRoof } from "../sim/weather.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
@@ -41,11 +42,13 @@ export function draw(ctx, world, cam, ui) {
   drawSnow(ctx, world, cam, sky.cover);
   drawSplashes(ctx, world, cam, sky, animT);
 
+  const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   drawShadows(ctx, world, cam, rawImg, dark, movingId, q => {
     const at = m => [Math.round((m.x * TILE - cam.x) * z), Math.round((m.y * TILE - cam.y) * z)];
     const near = m => m.x > x0 - 9 && m.x < x1 + 9 && m.y > y0 - 9 && m.y < y1 + 9;
-    for (const a of state.animals) if (!a.carried && near(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
+    for (const p of state.piles) if (near(p)) castBox(q, ...at(p), ...pileBox(p), z);
+    for (const a of state.animals) if (!a.carried && near(a) && !hidden(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
     for (const p of [...state.staff, ...state.guests]) if (near(p)) { castPerson(q, ...at(p), z); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
@@ -102,7 +105,8 @@ export function draw(ctx, world, cam, ui) {
     ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: b }),
     // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].roof).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
-    ...state.animals.filter(a => !a.carried).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
+    ...state.piles.map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
+    ...state.animals.filter(a => !a.carried && !hidden(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
   for (const { k, m, ty, art, c, b, own, front } of walkers) {
     if (k === "l") { drawLamp(ctx, b, sx(b.x), sy(b.y), z, lit); continue; }
@@ -112,6 +116,8 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b") { drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
+    if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); continue; }
+    if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); continue; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a" && underRoof(state, derived, m)) { ctx.globalAlpha = dark; shadeAnimal(ctx, m, fx, fy, z, false); ctx.globalAlpha = 1; }   // the shelter's floor covered the first one
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
@@ -408,6 +414,7 @@ function stillFrame(a, sp, w) {
   w.restFrom = undefined;
   const feed = a.act === "drink" && !sp.drink ? "eat" : a.act;   // drinking borrows the eating loop unless it has its own
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
+  if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
   if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
   return sp.idle ? ["idle", loop("idle", off)] : ["stand", 0];
 }
@@ -459,6 +466,42 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
     }
   }
   drawBlock(ctx, a, s, fx, fy, z, sel);
+}
+
+// A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.
+function drawScrap(ctx, state, c, fx, fy, z, wet) {
+  const pair = [c.a, c.b].map(id => state.animals.find(a => a.id === id));
+  if (closed(c)) for (const p of glimpses(c, pair, animT)) {
+    const sp = SPECIES[p.m.sp].sprite; if (!sp) continue;
+    const { tip, cut, mid } = reach(c, pair, p), k = sp.scale || 1, east = p.face > 0, b = sp.box[east ? "east" : "west"], end = endOf(sp, east, p.head); if (end === null) continue;
+    const x = tip - ((p.side > 0 ? b[2] : b[0]) - sp.anchor[0]) * k, y = mid - (end.mid - sp.anchor[1]) * k, tall = Math.ceil(end.half * k + 3) * z, at = fy + Math.round(mid) * z;   // its feet, so its tip and its height land there
+    const line = fx + Math.round(cut) * z, m = { ...p.m, face: p.face, path: [], fx: 0, fy: 0, act: "scrap" };
+    ctx.save(); ctx.beginPath(); ctx.rect(p.side > 0 ? line : line - 999 * z, at - tall, 999 * z, 2 * tall); ctx.clip();
+    drawAnimal(ctx, m, fx + Math.round(x) * z, fy + Math.round(y) * z, z, false, wet); ctx.restore();
+  }
+  drawCloud(ctx, c, pair, fx, fy + 3 * z, z, animT, wet);
+}
+// Where its head or the tip of its tail is in its picture: the middle row, and rows to either side of that.
+const ends = new Map();
+function endOf(sp, east, head) {
+  const key = sp.name + east + head; if (ends.has(key)) return ends.get(key);
+  const im = rawImg(`art/animals/${sp.name}-stand-${east ? "east" : "west"}.png`); if (!im) return null;
+  const b = sp.box[east ? "east" : "west"], w = Math.max(3, Math.round((b[2] - b[0]) * 0.18)), h = im.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(im, -(east === head ? b[2] - w : b[0]), 0);
+  const px = q.getImageData(0, 0, w, h).data, tip = east === head ? w - 1 : 0, step = tip ? -1 : 1; let top = -1, low = -1;
+  // Inward from the tip, keeping to what joins on to it: a foot or a sail in the same columns isn't part of the head.
+  for (let x = tip, was = null; x >= 0 && x < w; x += step) {
+    let run = null, from = -1;
+    for (let y = 0; y <= h; y++) {
+      const on = y < h && px[(y * w + x) * 4 + 3] > 128;
+      if (on && from < 0) from = y;
+      if (!on && from >= 0) { if (was ? from <= was[1] + 1 && y - 1 >= was[0] - 1 : !run) run = run ? [run[0], y - 1] : [from, y - 1]; from = -1; }
+    }
+    if (!run) { if (was) break; continue; }
+    if (top < 0) [top, low] = run; else { top = Math.min(top, run[0]); low = Math.max(low, run[1]); }
+    was = run;
+  }
+  ends.set(key, { mid: (top + low) / 2, half: (low - top) / 2 }); return ends.get(key);
 }
 
 // Placeholder animal (no sprite yet, or still loading): a stepped side-on block body with a head,

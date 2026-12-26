@@ -17,6 +17,7 @@ import { newHr, freshFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
 import { called } from "./quirks.js";
 import { socialHour, gone } from "./social.js";
+import { leavePile, pilesTick, scrapsTick } from "./hunts.js";
 import { Bus } from "./events.js";
 import { afford, charge } from "./money.js";
 
@@ -26,7 +27,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {},
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, scraps: [], piles: [],
   };
 }
 
@@ -38,7 +39,7 @@ export class World {
     this.bus.on("notify", n => this.note(n.text, n.urgent));
     this.bus.on("breakFence", ({ tile }) => { clearTile(this.state.grid, tile); this.changed(); });
     this.bus.on("caught", ({ animal }) => this.caught(animal));
-    this.bus.on("animalDied", ({ animal }) => this.died(animal));
+    this.bus.on("animalDied", ({ animal, by }) => this.died(animal, by));
     this.changed();
     freeCrates(this.state);
     if (!this.state.hr.applicants.length) freshFaces(this.state);
@@ -391,14 +392,16 @@ export class World {
     crateUp(this.state, this.derived, a);
     this.note(`${called(a)} is in a crate.`);
   }
-  // An animal whose health ran out: gone, with any job about it.
-  died(id) {
+  // An animal whose health ran out, or that another (by) killed: gone, with any job about it, leaving a pile.
+  died(id, by) {
     const s = this.state, a = s.animals.find(a => a.id === id);
     if (!a) return;
     s.animals = s.animals.filter(b => b !== a);
     s.jobs = s.jobs.filter(j => j.animal !== id);
     s.books.today.deaths = (s.books.today.deaths || 0) + 1;
-    this.note(`${called(a)} has died.`, true);
+    const killer = by && s.animals.find(b => b.id === by);
+    this.note(killer ? `${called(killer)} killed ${called(a)}.` : `${called(a)} has died.`, true);
+    leavePile(s, a);
     gone(s, this.bus, a);
   }
 
@@ -508,6 +511,7 @@ export class World {
       const hourBefore = Math.floor(s.clock / 60), quarter = Math.floor(s.clock / 15);
       s.clock += dt;
       animalTick(s, this.derived, this.bus, dt);
+      scrapsTick(s, this.bus, dt); pilesTick(s);
       staffTick(s, this.derived, this.bus, dt);
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus, dt);
