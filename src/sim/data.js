@@ -52,6 +52,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // None: a placeholder block.
 // hunts (optional): species it hunts besides anything a size class smaller, which every meat and fish eater does (hunts.js).
 // weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
+// scenery (optional): what it does with the scenery in its pen, of "hide", "nose" and "thread" (scenery.js): pieces say what they're for with `use`.
 // herd (optional): it moves and rests as a herd, round a leader. Without it, a loner that can still make friends (social.js).
 // rests (optional): false for a fish or the Anomalocaris, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
@@ -81,17 +82,17 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
   anom: { name: "Anomalocaris", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, cruise: true, color: "#c46a4a",
+          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
           sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [40, 22, 184, 70], west: [39, 22, 183, 70] } } },
   saca: { name: "Sacabambaspis", herd: true, size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, cruise: true, color: "#8a7a3a",
+          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, scenery: ["hide", "thread"], cruise: true, color: "#8a7a3a",
           sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [12, 11, 85, 34], west: [11, 11, 84, 34] } } },
   dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 2.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, cruise: true, color: "#575048",
+          body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, scenery: ["nose"], cruise: true, color: "#575048",
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
@@ -107,7 +108,7 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
   mosa: { name: "Mosasaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Cretaceous", stars: 4.5, len: 15, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, cruise: true, color: "#3f5a6e",
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, scenery: ["nose"], cruise: true, color: "#3f5a6e",
           sprite: { name: "mosasaurus", frame: [224, 96], frames: 16, anchor: [112, 74], cycle: 1.6,   // box: without the lunge
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 16, s: 1.5 },
@@ -286,7 +287,7 @@ export const BUILDINGS = {
   basalt:        { name: "Basalt Columns", sprite: "art/rocks/basalt.png", plant: true, w: 5, h: 2, price: 220, anywhere: true, anySide: true, menu: "rock", tip: "Six-sided steps of cooled lava.", color: "#2f3a48" },
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
-  sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a sea exhibit. Small and medium animals can swim through.", color: "#a07a60" },
+  sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a sea exhibit. Small and medium animals can swim through.", color: "#a07a60" },
 };
 
 // ---- Science (science.js) ----
@@ -428,9 +429,9 @@ export const DECOR = {
   reeds:     { name: "Common Reeds", sprites: ["art/plants/reeds.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#6f8f4a" },
   bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#5f7f3a" },
   lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "water", tip: "Open water, shallow or deep.", color: "#2f8f3a" },
-  kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
-  coral:    { name: "Coral", sprites: ["art/plants/coral.png"], looks: [0, 1], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
-  sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
+  kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", use: "hide", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
+  coral:    { name: "Coral", sprites: ["art/plants/coral.png"], use: "nose", looks: [0, 1], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
+  sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", use: "nose", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
 

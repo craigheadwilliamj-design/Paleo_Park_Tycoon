@@ -64,6 +64,15 @@ export const PLAY = {
   roll: 3,               // tiles a ball rolls at most
 };
 
+// What animals do with the scenery in their pen (scenery.js).
+export const SCENERY = {
+  want: 22,              // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35)
+  every: [120, 260],     // park minutes before it bothers again
+  hide: [15, 35], nose: [12, 22], thread: 1,   // minutes spent once it's there
+  school: 9, most: 5,    // tiles from which its herd comes along, and how many
+  fun: 2,                // boredom it takes off
+};
+
 // Herds, friends and rivals (social.js). An hour is 60 park minutes: 12 a day.
 export const SOCIAL = {
   friend: 50, rival: -40,          // a bond (-100 to 100) from which two are friends, or rivals
