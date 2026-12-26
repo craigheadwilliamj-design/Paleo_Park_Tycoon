@@ -44,7 +44,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
-// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Lystrosaurus and Tiktaalik are 0.5, the Anomalocaris and Sacabambaspis 0.25).
+// scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Lystrosaurus, Tiktaalik and Dodo are 0.5, the Anomalocaris and Sacabambaspis 0.25).
 // swim (optional): moving through water it plays <name>-swim-<facing>.png instead of the walk (frames, cycle: tiles a stroke).
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
@@ -118,6 +118,12 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [36, 27, 156, 93], west: [36, 27, 156, 93] } } },
+  dodo: { name: "Dodo", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 1, danger: 1, biomes: ["tropical", "temperate"], water: 0.05,
+          body: [2, 1], group: [3, 8], foodType: "greens", food: 3, appeal: 4, price: 5000, moves: "land", color: "#5a6b8c",
+          sprite: { name: "dodo", frame: [112, 72], frames: 16, anchor: [56, 62], scale: 0.5, cycle: 0.95,   // box: standing
+                    idle: { frames: 16, s: 3.2 }, lie: { frames: 14, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
+                    attack: { frames: 12, s: 1.2 },
+                    box: { east: [24, 12, 88, 63], west: [24, 12, 88, 63] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -246,6 +252,7 @@ export const SITES = [
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"] },
   { id: "berelyokh", name: "Berelyokh Mammoth Graveyard", where: "Yakutia, Russia", period: "Quaternary", from: 15000, to: 12000, at: { pleistocene: [182, 9] }, fauna: ["mamm"] },
+  { id: "maresonges", name: "Mare aux Songes", where: "Mauritius", period: "Quaternary", from: 4300, to: 4100, at: { holocene: [170, 83] }, fauna: ["dodo"] },
 ];
 
 // Research tracks: each a straight line of steps. A step's effects add up once it's done (fences name their step in `tech`).

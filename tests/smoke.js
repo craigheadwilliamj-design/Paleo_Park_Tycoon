@@ -315,7 +315,7 @@ if (labs.researchPlaced || labs.timetravelPlaced || labs.geneticsPlaced) fails.p
 if (!labs.researchFull || !labs.timetravelFull || !labs.geneticsFull) fails.push("lab panels not full size");
 if (!/Researchers/.test(labs.research) || !/Exhibits/.test(labs.research)) fails.push("research panel: " + labs.research.slice(0, 120));
 if (labs.onTrack !== 1 || !labs.bay || !labs.asks || !labs.about || !labs.kept) fails.push(`research trail: ${labs.onTrack} on the track, step going ${labs.bay}, let go asks ${labs.asks}, step details ${labs.about}, crew kept ${labs.kept}`);
-if (!/million years ago/.test(labs.timetravel) || !/Drone 1/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
+if (!/[\d.,]+ (million )?years ago/.test(labs.timetravel) || !/Drone 1/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
 if (!/Geneticists/.test(labs.genetics) || !/Genome collection/.test(labs.genetics)) fails.push("genetics panel: " + labs.genetics.slice(0, 120));
 if (labs.epoch !== "Cisuralian" || !midDrag || !labs.stillFocused) fails.push(`time ribbon: at ${labs.epoch}, focused mid-drag ${midDrag}, after ${labs.stillFocused}`);
 if (!labs.mapOk || labs.marks !== 2) fails.push(`time travel map: loaded ${labs.mapOk}, ${labs.marks} markers in the Cisuralian (Texas Red Beds, Hennessey)`);
