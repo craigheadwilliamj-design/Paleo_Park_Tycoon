@@ -134,7 +134,7 @@ export function draw(ctx, world, cam, ui) {
   drawLight(ctx, world, cam, animT, ticking);   // before the marks, so they stay bright at night
 
   // Tool preview and hover.
-  if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
+  if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
   // Placement ghost: the footprint tinted (white fits, red doesn't) under a see-through copy of the building.
   const boxed = ui.ghost && ui.ghost.crate !== undefined && state.animals.find(a => a.id === ui.ghost.crate);
   if (boxed) {   // moving an animal: a see-through crate on the tile

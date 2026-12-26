@@ -14,6 +14,17 @@ export const eatsMeat = sp => ["meat", "fish"].includes(SPECIES[sp].foodType);
 // Would this species hunt that one? Anything a size class smaller, and whatever else its data says it hunts.
 export const preysOn = (sp, on) => eatsMeat(sp) && (SPECIES[on].size < SPECIES[sp].size || (SPECIES[sp].hunts || []).includes(on));
 
+const names = kinds => kinds.map(k => SPECIES[k].name).join(", ").replace(/, ([^,]*)$/, " and $1");
+export const preyFor = (sp, by) => `${SPECIES[sp].name} is prey for ${names(by)}.`;
+// What putting this species in with those living in an exhibit, or on their way to it, would set off: who'd hunt it, and whom it would hunt. "" if
+// nothing. fresh: nobody of its kind is in there yet, so the player hasn't been told.
+export function preyWarning(state, sp, exId) {
+  const coming = state.jobs.filter(j => j.kind === "haul" && j.ex === exId).map(j => state.animals.find(a => a.id === j.animal)).filter(Boolean);
+  const kinds = [...new Set([...animalsIn(state, exId), ...coming].map(a => a.sp))], by = kinds.filter(k => k !== sp && preysOn(k, sp)), eats = kinds.filter(k => k !== sp && preysOn(sp, k));
+  const text = [by.length && preyFor(sp, by), eats.length && `${names(eats)} ${eats.length > 1 ? "are" : "is"} prey for ${SPECIES[sp].name}.`].filter(Boolean).join(" ");
+  return { text, fresh: !!text && !kinds.includes(sp) };
+}
+
 // ---- piles ----
 export function leavePile(state, a) {
   const s = SPECIES[a.sp], n = PILE.meat[s.size];
