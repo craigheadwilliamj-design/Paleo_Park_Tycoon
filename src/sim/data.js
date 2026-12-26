@@ -179,7 +179,7 @@ export const SPECIES = {
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [28, 44, 188, 94], west: [28, 44, 188, 94] } } },
   velo: { name: "Velociraptor", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 2.5, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
-          body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], food: 5, appeal: 12, price: 20000, moves: "land", color: "#48639b",
+          body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], hunts: ["dryo"], food: 5, appeal: 12, price: 20000, moves: "land", color: "#48639b",
           sprite: { name: "velociraptor", frame: [192, 112], frames: 16, anchor: [96, 100], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.3 },
                     attack: { frames: 14, s: 1.3 },

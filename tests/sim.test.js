@@ -1761,8 +1761,8 @@ const huntPark = (hunter, prey, n, each = () => {}) => {
 };
 
 test("who hunts whom: smaller size classes, what the data adds, and never a plant eater", () => {
-  assert.ok(preysOn("dime", "lyst") && preysOn("trex", "dime") && preysOn("mosa", "dunk") && preysOn("anom", "saca"));
-  assert.ok(!preysOn("coty", "lyst") && !preysOn("dime", "coty") && !preysOn("trex", "trex") && !preysOn("saca", "anom"));
+  assert.ok(preysOn("dime", "lyst") && preysOn("trex", "dime") && preysOn("mosa", "dunk") && preysOn("anom", "saca") && preysOn("velo", "dryo"));
+  assert.ok(!preysOn("dryo", "velo") && !preysOn("coty", "lyst") && !preysOn("dime", "coty") && !preysOn("trex", "trex") && !preysOn("saca", "anom"));
 });
 
 test("a hungry, bored hunter runs one down, and eats what's left of it", () => {
