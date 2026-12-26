@@ -106,7 +106,7 @@ The user wants the animals to have lives and experiences, and to "start small".
 The user on the first GIFs: "pretty freaking amazing", but bits of sprites sticking out of the cloud looked odd. Now it hides both animals, and only a head or tail pokes out: "Incredible", approved.
 The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and the dead animal is left behind as a pile of meat and bones that essentially becomes a meat feeder", with the art by script. Built and tested on `claude/magical-mendel-1vuqui`. How it works: `docs/architecture.md` "Animals" (`hunts.js`). ❓ All the numbers are guesses. Guests now react to a kill they see (the user asked for it): merged and in the preview. ❓ How strong it is, is a guess. The prey warning while buying or moving an animal is built (the user asked for it): merged and in the preview.
 
-## Aquarium presentation (on `claude/friendly-bell-8fol7n`, not merged or published)
+## Aquarium presentation (on `claude/friendly-bell-8fol7n`: in the preview, not merged)
 The user: sea animals looked like "land animals on blue dirt". They're now drawn inside the water (`src/view/sea.js`, `docs/architecture.md` "Drawing"); GIF approved. View code only, no new art: the user will handle the art later, so **don't generate any with PixelLab for this**.
 - The beach edge is a wavy, sloping shoreline with foam; GIF approved.
 - Still rough: the front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
