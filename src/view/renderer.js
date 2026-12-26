@@ -9,10 +9,10 @@ import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
-import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles } from "./effects.js";
+import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall } from "./ball.js";
-import { underRoof } from "../sim/weather.js";
+import { underRoof, seasonOn } from "../sim/weather.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
@@ -56,6 +56,7 @@ export function draw(ctx, world, cam, ui) {
   drawShadows(ctx, world, cam, rawImg, dark, movingId, q => {
     const at = m => [Math.round((m.x * TILE - cam.x) * z), Math.round((m.y * TILE - cam.y) * z)];
     const near = m => m.x > x0 - 9 && m.x < x1 + 9 && m.y > y0 - 9 && m.y < y1 + 9;
+    for (const b of state.buildings) if (BUILDINGS[b.type].half && b.id !== movingId && near(b)) { const path = iceLook(b), im = path && rawImg(path); if (im) { const [x, y] = at(b); castBall(q, path, im, x, y + T - im.naturalHeight * z, z); } }
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
@@ -125,6 +126,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); continue; }
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; continue; }
+    if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); continue; }
     if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
@@ -337,6 +339,16 @@ function drawStand(ctx, type, look, px, py, T, z) {
 // Buildings select their front, back or shared side sprite by rot (grid.js); east mirrors the west side.
 // Missing directions keep the placeholder. It marks its front: a door in the wall facing the camera, a door on
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
+// Melting ice: whole, half gone, then just the puddle.
+const iceLook = b => { const def = BUILDINGS[b.type], share = (b.left || 0) / def.hangs.n; return share > 0.55 ? def.sprite : share > 0 ? def.half : ""; };
+function drawIce(ctx, b, px, py, T, z, state) {
+  const def = BUILDINGS[b.type], look = iceLook(b), im = look && spriteImg(look), x = px + def.w * T / 2, y = py + def.h * T - 2 * z;
+  drawPuddle(ctx, b.id, x, y, z, 1 - (b.left || 0) / def.hangs.n);
+  if (!im) return;
+  const w = im.naturalWidth, h = im.naturalHeight;
+  ctx.drawImage(im, x - w / 2 * z, y + 2 * z - h * z, w * z, h * z);
+  drawDrips(ctx, b.id, x, y + z, z, animT, w / 2, look === def.half ? 14 : 24, seasonOn(state.day).melt);
+}
 // An item with something hung on it: the frame, and what's left swinging from its beam, further the lower down it is. It swings while an animal's at it and settles after.
 const swings = new WeakMap();
 function drawHung(ctx, b, px, py, T, z) {

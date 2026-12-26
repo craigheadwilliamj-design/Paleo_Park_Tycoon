@@ -92,6 +92,23 @@ export function drawCrumbs(ctx, colors, id, x, y, z, t) {
   }
 }
 
+// The puddle under melting ice (gone: how much of it has), x, y: the middle of its foot; and the drips off its sides (wide: half its width), quicker the warmer it is.
+export function drawPuddle(ctx, id, x, y, z, gone) {
+  const rx = 9 + 14 * Math.sqrt(gone), ry = rx * 0.3; if (gone <= 0.02) return;
+  for (let v = -Math.round(ry); v <= ry; v++) {
+    const u = Math.round(rx * Math.sqrt(Math.max(0, 1 - (v / ry) ** 2)) + Math.sin(v * 2.1 + id) * 1.5);
+    ctx.fillStyle = "#5fa6d6"; ctx.globalAlpha = 0.55; ctx.fillRect(x - u * z, y + v * z, 2 * u * z, z); ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = "#d3f0ff"; ctx.fillRect(x - Math.round(rx * 0.55) * z, y + Math.round(ry * 0.5) * z, Math.round(rx * 0.4) * z, z); ctx.fillRect(x + Math.round(rx * 0.35) * z, y + Math.round(ry * 0.2) * z, Math.round(rx * 0.2) * z, z);
+}
+export function drawDrips(ctx, id, x, y, z, t, wide, tall, thaw) {
+  for (let k = 0; k < 4; k++) {
+    const at = t * thaw * 2.6 + id * 0.31 + k * 0.27, n = Math.floor(at), age = at - n; if (age > 0.6) continue;
+    const h = Math.sin((n * 13 + k * 7 + id) * 12.9898) * 43758.5453, u = Math.round(((h - Math.floor(h)) * 2 - 1) * (wide - 2)), fall = Math.round(tall * (0.5 - 0.5 * (age / 0.6) ** 2));
+    ctx.fillStyle = "#d3f0ff"; ctx.fillRect(x + u * z, y - (fall + 2) * z, z, 2 * z);
+  }
+}
+
 // Bubbles from a jet on the bottom, x, y: its mouth. They wobble up, swell and break in a patch of foam; more and higher while someone's (busy) in them.
 const BUBBLE = [["11", "11"], ["010", "121", "010"], ["0110", "1002", "1002", "0110"], ["01110", "10021", "10001", "10001", "01110"]];   // 1: its skin, 2: its shine
 export function drawBubbles(ctx, id, x, y, z, t, busy) {
