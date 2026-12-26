@@ -12,7 +12,7 @@ import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
-import { seaPens, fillTanks, drawPiece } from "./sea.js";
+import { seaPens, fillTanks, drawPiece, driftOf } from "./sea.js";
 import { underRoof, seasonOn } from "../sim/weather.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
 
@@ -117,7 +117,8 @@ export function draw(ctx, world, cam, ui) {
     if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
   }
   const water = fillTanks(ctx, world, cam, animT, {
-    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: bodyBox(a) })),
+    rain: q => drawSplashes(q, world, cam, sky, animT),
+    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) })),
     low: (q, id) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; } },
     shade: (q, a, x, y) => shadeAnimal(q, a, x, y, z, true), body: (q, a, x, y) => drawAnimal(q, a, x, y, z, false, true), selected: ui.selected,
   });
@@ -521,7 +522,8 @@ function swimFrame(sp, w) {
 }
 
 // The part of the map an animal's picture covers, in map pixels: [left, top, right, bottom]. For taps.
-export function bodyBox(a) {
+export function bodyBox(a) { const [x, y] = driftOf(a), b = simBox(a); return [b[0] + x, b[1] + y, b[2] + x, b[3] + y]; }   // a swimmer in a sea pen drifts about
+function simBox(a) {
   const sp = SPECIES[a.sp].sprite, k = sp.scale || 1, b = sp.box[(a.face || 1) > 0 ? "east" : "west"], x = a.x * TILE - sp.anchor[0] * k, y = a.y * TILE - sp.anchor[1] * k;
   return [x + b[0] * k, y + b[1] * k, x + b[2] * k, y + b[3] * k];
 }

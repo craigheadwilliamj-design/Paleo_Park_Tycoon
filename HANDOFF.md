@@ -108,8 +108,9 @@ The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and th
 
 ## Aquarium presentation (on `claude/friendly-bell-8fol7n`, not merged or published)
 The user: sea animals looked like "land animals on blue dirt". They're now drawn inside the water (`src/view/sea.js`, `docs/architecture.md` "Drawing"); GIF approved. View code only, no new art: the user will handle the art later, so **don't generate any with PixelLab for this**.
-- Still rough: the beach edge is a hard straight line, with a leftover teal strip beside deep water. The front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
-- Not checked: a hunt inside a tank, speed on a phone with several big tanks.
+- The beach edge is a wavy, sloping shoreline with foam; GIF approved.
+- Still rough: the front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
+- Not checked: a hunt inside a tank. ❗ Speed on a phone: with two stocked tanks filling a 2800 x 1800 view, a frame took about 60 ms against 30 before (software drawing, no graphics card). Try it on a real phone before merging.
 - Offered, not answered: taller front glass with fewer posts, sea scenery, a feeder that works in water (so no beach is needed), tanks lit at night.
 
 ## The user's taste
