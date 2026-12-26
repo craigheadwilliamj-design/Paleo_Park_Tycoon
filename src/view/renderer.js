@@ -12,7 +12,7 @@ import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
-import { seaPens, fillTanks, drawPiece, driftOf } from "./sea.js";
+import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { underRoof, seasonOn } from "../sim/weather.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
 
@@ -50,6 +50,8 @@ export function draw(ctx, world, cam, ui) {
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Set(seaPens(world).map(p => p.id));
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE && !!SPECIES[a.sp].sprite;
+  // The water stops a little short of a beach: what stands on the bottom right beside one is drawn that much further in, tiles.
+  const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
   const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea") && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
@@ -120,7 +122,7 @@ export function draw(ctx, world, cam, ui) {
   const water = fillTanks(ctx, world, cam, animT, {
     rain: q => drawSplashes(q, world, cam, sky, animT),
     swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) })),
-    low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b); sink(b.x + def.w / 2, b.y + def.h, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
+    low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
     shade: (q, a, x, y) => shadeAnimal(q, a, x, y, z, true), body: (q, a, x, y) => drawAnimal(q, a, x, y, z, false, true), selected: ui.selected,
   });
@@ -133,21 +135,21 @@ export function draw(ctx, world, cam, ui) {
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
     ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => ({ k: "g", m: gst })),
   ].sort((p, q) => p.m.y - q.m.y);
-  for (const { k, m, ty, art, c, b, own, front, r } of walkers) {
-    if (k === "w") { drawPiece(ctx, r, cam); continue; }
-    if (k === "l") { drawLamp(ctx, b, sx(b.x), sy(b.y), z, lit); continue; }
-    if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; continue; }
-    if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
-    if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
-    if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); continue; }
-    if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; continue; }
-    if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); continue; }
-    if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); continue; }
-    if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; continue; }
-    if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
-    if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
-    if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); continue; }
-    if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); continue; }
+  const put = (ctx, { k, m, ty, art, c, b, own, front, r }) => {
+    if (k === "w") { drawPiece(ctx, r, cam); return; }
+    if (k === "l") { drawLamp(ctx, b, sx(b.x), sy(b.y), z, lit); return; }
+    if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
+    if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return; }
+    if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return; }
+    if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); return; }
+    if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
+    if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
+    if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
+    if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
+    if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
+    if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
+    if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
+    if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); return; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
     if (k === "a" && underRoof(state, derived, m)) { ctx.globalAlpha = dark; shadeAnimal(ctx, m, fx, fy, z, false); ctx.globalAlpha = 1; }   // the shelter's floor covered the first one
     if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, g.water[tileOf(g, m)] !== W_NONE);
@@ -158,6 +160,17 @@ export function draw(ctx, world, cam, ui) {
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
     else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
+  };
+  // After dark the tanks are lit from inside. What of that light can be seen is kept on a sheet of its own (glow): each piece of water adds its share, and whatever stands in front takes its shape out again.
+  const glow = lit > 0 && water.length ? glowSheet(ctx) : null;
+  for (const it of walkers) {
+    put(ctx, it);
+    if (!glow) continue;
+    if (it.k === "w") glowPiece(glow, it, cam);
+    else if (coversTank(world, it.m, it.k === "p" || it.k === "d" ? 9 : 3)) {
+      glow.save(); glow.globalCompositeOperation = "destination-out"; put(glow, it); glow.restore();
+      if (it.k === "f") glowGlass(glow, world, it.m.x, it.ty, sx(it.m.x), sy(it.ty), z, q => drawTank(q, g, 0, 24, TILE, 1, it.m.x, it.ty, it.c, isFence, () => null));
+    }
   }
   for (const b of state.buildings) { const s = smashes.get(b), age = s ? animT - s.at : 9; if (age < BURST && b.id !== movingId) drawBurst(ctx, BUILDINGS[b.type].bursts, b.id, sx(b.x + BUILDINGS[b.type].w / 2), sy(b.y + BUILDINGS[b.type].h) - 11 * z, z, age, 10); }
   // Bubbles, over whoever's in them.
@@ -171,7 +184,7 @@ export function draw(ctx, world, cam, ui) {
   }
 
   drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
-  drawLight(ctx, world, cam, animT, ticking);   // before the marks, so they stay bright at night
+  drawLight(ctx, world, cam, animT, ticking, glow && glow.canvas);   // before the marks, so they stay bright at night
 
   // Tool preview and hover.
   if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }

@@ -180,7 +180,7 @@ export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body
     if (p.shore) { q.globalCompositeOperation = "destination-in"; q.drawImage(p.floor, sx(p.x), sy(p.y), Math.round(p.w * z), Math.round(p.h * z)); q.globalCompositeOperation = "source-over"; }
     if (p.shore) q.drawImage(p.shore[Math.floor(t / FOAM.s) % FOAM.n], sx(p.x), sy(p.y), Math.round(p.w * z), Math.round(p.h * z));
     q.restore();
-    for (const r of p.rects) out.push({ k: "w", m: { x: r.x / TILE, y: r.key }, r });
+    for (const r of p.rects) out.push({ k: "w", m: { x: r.x / TILE, y: r.key }, r, p });
   }
   return out;
 }
@@ -215,4 +215,80 @@ function breath(q, { a, box, tall, lift }, sx, sy, z, t) {
     q.globalAlpha = Math.min(0.85, (1.7 - age) * 1.5); q.fillStyle = "#d8f6fb"; q.fillRect(sx(Math.round(x) + u), sy(Math.round(box[1] + tall * 0.55 - lift) - v), n * z, n * z);
   }
   q.globalAlpha = 1;
+}
+
+// ---- tanks after dark ----
+// Lights stand on the bottom every few tiles (LAMP.every), and the water glows round them, in steps. All in the colors of light that light.js
+// multiplies the picture by: `dim` between the lights, `full` at one, shallow and deep; glass: the front windows; spill: what falls on the ground outside.
+const LAMP = { every: [6, 4], reach: 62, dim: [[136, 196, 216], [104, 168, 214]], full: [[232, 255, 250], [216, 255, 255]], glass: [[214, 255, 250], [150, 222, 245]], spill: [128, 200, 255], out: 30 };
+let glows = null;
+// A clean sheet the size of the view.
+export function glowSheet(ctx) {
+  const { width: W, height: H } = ctx.canvas;
+  if (!glows || glows.width !== W || glows.height !== H) { glows = document.createElement("canvas"); glows.width = W; glows.height = H; }
+  const q = glows.getContext("2d"); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = false; return q;
+}
+// A pen's glow, painted once: only where there's water.
+function glowOf(p) {
+  if (p.glow) return p.glow;
+  const c = document.createElement("canvas"); c.width = p.w; c.height = p.h;
+  const q = c.getContext("2d"), im = q.createImageData(p.w, p.h), at = [], [ex, ey] = LAMP.every, k = p.deep ? 1 : 0, nx = Math.max(1, Math.round(p.w / TILE / ex)), ny = Math.max(1, Math.round(p.h / TILE / ey));
+  for (let v = 0; v < ny; v++) for (let u = 0; u < nx; u++) { const x = p.x + p.w * (u + 0.5) / nx, y = p.y + p.h * (v + 0.6) / ny; if (p.wet(Math.floor(x / TILE), Math.floor(y / TILE))) at.push([x - p.x, y - p.y]); }
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    let v = 0; for (const [a, b] of at) v = Math.max(v, 1 - Math.hypot(x - a, (y - b) * 1.35) / LAMP.reach);
+    const col = mix(LAMP.dim[k], LAMP.full[k], Math.round((v + (noise(x, y, 9) - 0.5) * 0.08) * 9) / 9), n = (y * p.w + x) * 4; im.data[n] = col[0]; im.data[n + 1] = col[1]; im.data[n + 2] = col[2]; im.data[n + 3] = 255;
+  }
+  q.putImageData(im, 0, 0); q.globalCompositeOperation = "destination-in"; q.drawImage(p.floor, 0, 0);
+  return (p.glow = c);
+}
+// One piece of water's share of it.
+export function glowPiece(q, { r, p }, cam) {
+  const z = cam.zoom, x = Math.round((r.x - cam.x) * z), y = Math.round((r.y - cam.y) * z);
+  q.drawImage(glowOf(p), r.x - p.x, r.y - p.y, r.w, r.h, x, y, Math.round((r.x + r.w - cam.x) * z) - x, Math.round((r.y + r.h - cam.y) * z) - y);
+}
+// The part of the screen with tanks on it, windows and all: x, y, w, h.
+export function tanksIn(world, cam, W, H) {
+  let a = W, b = H, c = 0, d = 0; const z = cam.zoom;
+  for (const p of seaPens(world)) {
+    const l = Math.max(0, Math.floor((p.x - TILE - cam.x) * z)), t = Math.max(0, Math.floor((p.y - cam.y) * z)), r = Math.min(W, Math.ceil((p.x + p.w + TILE - cam.x) * z)), e = Math.min(H, Math.ceil((p.y + p.h + TILE - cam.y) * z));
+    if (r > l && e > t) { a = Math.min(a, l); b = Math.min(b, t); c = Math.max(c, r); d = Math.max(d, e); }
+  }
+  return [a, b, Math.max(1, c - a), Math.max(1, d - b)];
+}
+// Could something standing at m, up to `tall` tiles high, be in front of a tank?
+export const coversTank = (world, m, tall) => seaPens(world).some(p => m.x > p.x / TILE - 4 && m.x < (p.x + p.w) / TILE + 4 && m.y > p.y / TILE - 1 && m.y < (p.y + p.h) / TILE + tall);
+// The window in a tile of front wall. paint(q) draws the wall on a tile's cell (16 x 40): its glass is what can be seen through.
+const panes = new WeakMap();
+export function glowGlass(q, world, x, y, px, py, z, paint) {
+  const p = seaPens(world).find(p => p.wet(x, y - 1) || p.wet(x - 1, y - 1) || p.wet(x + 1, y - 1)); if (!p) return;
+  let mine = panes.get(p); if (!mine) panes.set(p, mine = new Map());
+  const key = x + "," + y; let c = mine.get(key);
+  if (!c) {
+    c = document.createElement("canvas"); c.width = 16; c.height = 40; const o = c.getContext("2d", { willReadFrequently: true }); paint(o);
+    const d = o.getImageData(0, 0, 16, 40), col = LAMP.glass[p.deep ? 1 : 0], seen = (u, v) => { const n = (v * 16 + u) * 4; return d.data[n + 3] > 140 && d.data[n + 3] < 250; }, out = o.createImageData(16, 40);
+    for (let u = 0; u < 16; u++) { let on = false; for (let v = 0; v < 34; v++) { on = on || seen(u, v); if (on) out.data.set([...col, 255], (v * 16 + u) * 4); } }
+    o.putImageData(out, 0, 0); mine.set(key, c);
+  }
+  q.drawImage(c, px, py - 24 * z, 16 * z, 40 * z);
+}
+// The light that falls out through the front windows and over the rim, for the map of lights: q draws in map pixels from X0, Y0.
+export function spillTanks(q, world, alpha, X0, Y0, W, H) {
+  for (const p of seaPens(world)) {
+    const n = LAMP.out, x = p.x - n, y = p.y - n;
+    if (x > X0 + W || y > Y0 + H || x + p.w + 2 * n < X0 || y + p.h + 2 * n < Y0) continue;
+    q.globalAlpha = alpha; q.drawImage(spillOf(p), x - X0, y - Y0); q.globalAlpha = 1;
+  }
+}
+function spillOf(p) {
+  if (p.spill) return p.spill;
+  const n = LAMP.out, c = document.createElement("canvas"), w = c.width = p.w + 2 * n, h = c.height = p.h + 2 * n, q = c.getContext("2d"), im = q.createImageData(w, h);
+  // Its front windows' feet, and the rest of its edge, as boxes.
+  const fronts = p.rects.filter(r => r.y + r.h > r.end).map(r => [r.x, r.x + r.w, r.end + TILE]);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const X = p.x - n + i, Y = p.y - n + j; let v = 0;
+    for (const r of p.rects) { const dx = Math.max(r.x - X, 0, X - r.x - r.w), dy = Math.max(r.y - Y, 0, Y - r.y - r.h); if (dx < 24 && dy < 24) v = Math.max(v, 0.4 * (1 - Math.hypot(dx, dy) / 24)); }
+    for (const [a, b, y] of fronts) { const dx = Math.max(a - X, 0, X - b), dy = Y > y ? Y - y : (y - Y) * 1.6; if (dx < n && dy < n) v = Math.max(v, 0.85 * (1 - Math.hypot(dx, dy) / n)); }
+    if (v > 0) im.data.set([...LAMP.spill, 255 * Math.ceil(v * 10) / 10], (j * w + i) * 4);
+  }
+  q.putImageData(im, 0, 0); return (p.spill = c);
 }
