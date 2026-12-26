@@ -388,9 +388,9 @@ test("every species has a site in its own period and all its pictures, at the si
     assert.ok(SITES.some(s => s.fauna.includes(id) && s.period === sp.period), id + " has a site");
     const strips = { stand: 1, walk: sp.sprite.frames };
     for (const k of ["swim", "idle", "lie", "rest", "eat", "attack"]) if (sp.sprite[k]) strips[k] = sp.sprite[k].frames;
-    for (const [k, n] of Object.entries(strips)) for (const way of ["east", "west"]) {
-      const png = readFileSync(new URL(`../art/animals/${sp.sprite.name}-${k}-${way}.png`, import.meta.url));
-      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [sp.sprite.frame[0] * n, sp.sprite.frame[1]], `${id} ${k} ${way}`);
+    for (const [k, n] of Object.entries(strips)) {
+      const png = readFileSync(new URL(`../art/animals/${sp.sprite.name}-${k}-east.png`, import.meta.url));
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [sp.sprite.frame[0] * n, sp.sprite.frame[1]], `${id} ${k}`);
     }
   }
 });

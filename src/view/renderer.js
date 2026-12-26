@@ -421,7 +421,7 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
 
 // Animal sprites: art/animals/<name>-walk-<facing>.png (a strip of `frames` frames, each `frame` px
 // square or [w, h]) and <name>-stand-<facing>.png, with the animal's feet at `anchor`. Facings follow the
-// step (fx, fy): east and west in profile, the four diagonals, and straight up or down the map north or
+// step (fx, fy): east and west (the east picture mirrored) in profile, the four diagonals, and straight up or down the map north or
 // south. A sprite may instead have up/down views turned a little to one side (north_r/north_l,
 // south_r/south_l); that side alternates with each new run up or down. Views the sprite lacks (its box
 // lists the ones it has) fall back to the profile.
@@ -429,7 +429,20 @@ const swims = new Set();   // those of them in water
 const toys = new Map();   // this frame's animals at an item that shows on them (clip, rubs, bubbles), and the item
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
+// An animal facing west is its east picture mirrored, frame by frame (strips.py draws only the east one).
+const WEST = /^art\/animals\/(.+)-(\w+)-west\.png$/, flipped = new Map();
+const wide = Object.fromEntries(Object.values(SPECIES).filter(s => s.sprite).map(s => [s.sprite.name, frameSize(s.sprite)[0]]));
+export function flipFrames(im, w) {
+  const c = document.createElement("canvas"), W = c.width = c.naturalWidth = im.naturalWidth, h = c.height = c.naturalHeight = im.naturalHeight, q = c.getContext("2d");
+  q.scale(-1, 1); for (let x = 0; x < W; x += w) q.drawImage(im, x, 0, w, h, -x - w, 0, w, h);
+  return c;
+}
 function rawImg(path) {   // null until it's loaded
+  const west = WEST.exec(path);
+  if (west) {
+    if (!flipped.has(path)) { const im = rawImg(path.replace("-west.", "-east.")); if (!im) return null; flipped.set(path, flipFrames(im, wide[west[1]])); }
+    return flipped.get(path);
+  }
   let im = spriteImgs.get(path);
   if (!im) { im = new Image(); im.src = path; spriteImgs.set(path, im); }
   return im.complete && im.naturalWidth ? im : null;
@@ -509,7 +522,7 @@ function poseOf(a, sp, wet) {
   const path = [strip, "stand"].map(s => `art/animals/${sp.name}-${s}-${facing}.png`).find(p => rawImg(p)), im = path ? rawImg(path) : null, [w0] = frameSize(sp);
   return { im, path, facing, sf: im && im.naturalWidth > w0 ? frame : 0 };
 }
-const frameSize = sp => (Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame]);
+function frameSize(sp) { return Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame]; }
 // At something to glide at (data glide: a bubble jet, a floating block) it goes in till its nose is there and out again, bobbing; away from it, what's left of that fades. In screen pixels.
 const glides = new WeakMap();
 function glide(a, sp, z) {

@@ -6,9 +6,9 @@ loops (walk, idle, rest, eat) use the same frame as first and last frame, so a l
 first is dropped; frames that repeat the one before at the end (lie, which settles and holds) are
 dropped too. Every frame is snapped to the colors of walk frame 0 (the drawing), which clears stray
 off-palette pixels (stand.png's colors when there is one: a skeleton-posed walk never shows the drawing's own pose). Output, in art/animals/:
-  <name>-<strip>-east.png / -west.png   one row of frames
-  <name>-stand-east.png / -west.png     stand.png (the drawing) if there is one, else walk frame 0
-West is east mirrored about the anchor, so one anchor works for both. Prints the frame counts and the
+  <name>-<strip>-east.png   one row of frames
+  <name>-stand-east.png     stand.png (the drawing) if there is one, else walk frame 0
+The game mirrors each frame for west (renderer.js flipFrames), so one anchor in the middle works for both. Prints the frame counts and the
 box for data.js. extra.png in the source folder adds colors the drawing lacks (a mouth's red, teeth) to the
 snap. --keep keeps every frame (rigclips.py's strips). --scale blows the finished frames up pixel for pixel (the Mosasaurus).
 
@@ -143,6 +143,9 @@ def main():
             east.append(c.resize((W * a.scale, H * a.scale), Image.NEAREST))
         counts[strip] = len(east)
         for facing, fr in (("east", east), ("west", [f.transpose(Image.FLIP_LEFT_RIGHT) for f in east])):
+            boxes[facing] += [f.getbbox() for f in fr]
+            if facing == "west":
+                continue
             row = Image.new("RGBA", (W * a.scale * len(fr), H * a.scale))
             for i, f in enumerate(fr):
                 row.paste(f, (i * W * a.scale, 0))
@@ -151,8 +154,7 @@ def main():
                 st = Image.new("RGBA", (W, H))
                 st.paste(snap(Image.open(stand).convert("RGBA"), pal), (a.shift, 0))
                 st = st.resize((W * a.scale, H * a.scale), Image.NEAREST)
-                (st if facing == "east" else st.transpose(Image.FLIP_LEFT_RIGHT)).save(os.path.join(out, f"{a.name}-stand-{facing}.png"))
-            boxes[facing] += [f.getbbox() for f in fr]
+                st.save(os.path.join(out, f"{a.name}-stand-east.png"))
     box = {k: [min(b[0] for b in v), min(b[1] for b in v), max(b[2] for b in v), max(b[3] for b in v)] for k, v in boxes.items()}
     S = a.scale
     print(f"frame: [{W * S}, {H * S}], anchor: [{W // 2 * S}, {a.anchor_y * S}], frames: {counts}, box: {box}")

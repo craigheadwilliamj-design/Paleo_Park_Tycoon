@@ -40,7 +40,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
 // stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs.
-// sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facings east and west, plus optionally
+// sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facing east, which the game mirrors for west, plus optionally
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
