@@ -65,6 +65,7 @@ export function migrate(s) {
   }
   s.hr = s.hr || newHr(s.seed);
   s.bonds = s.bonds || {};
+  s.scraps = s.scraps || []; s.piles = s.piles || [];
   s.named = s.named || {};   // the last number given out, by species
   for (const m of s.staff || []) if (!m.traits) {   // staff from when they were "Keeper 3" turn out to be somebody
     m.traits = []; Object.assign(m, newPerson(s, m.role), { think: 0, mind: null, since: s.day, xp: 0, done: {} });

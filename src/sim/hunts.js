@@ -1,0 +1,162 @@
+// Hunts, fights and what they leave. A hunter stalks its prey, runs it down, strikes, and the two vanish into a cloud of dust: a scrap in
+// state.scraps { id, a, b, x, y, t, kind: "hunt" or "fight", stage: "strike", "cloud" or "settle" }. Bitter rivals end up in one too (social.js).
+// Every dead animal leaves a pile in state.piles { id, x, y, size, sea, shell, n: meat left, full, until: when it rots }, food for whoever eats meat or fish.
+import { DAY_MIN, HUNT, SCRAP, PILE, SPEED } from "./config.js";
+import { SPECIES } from "./data.js";
+import { idx, walkable } from "./grid.js";
+import { walk, tileOf } from "./movers.js";
+import { wayTo, standable, animalsIn } from "./animals.js";
+import { range, rand, pick } from "./rng.js";
+import { quirk, called } from "./quirks.js";
+
+const now = state => state.day * DAY_MIN + state.clock;
+export const eatsMeat = sp => ["meat", "fish"].includes(SPECIES[sp].foodType);
+// Would this species hunt that one? Anything a size class smaller, and whatever else its data says it hunts.
+export const preysOn = (sp, on) => eatsMeat(sp) && (SPECIES[on].size < SPECIES[sp].size || (SPECIES[sp].hunts || []).includes(on));
+
+// ---- piles ----
+export function leavePile(state, a) {
+  const s = SPECIES[a.sp], n = PILE.meat[s.size];
+  state.piles.push({ id: state.nextId++, x: a.x, y: a.y, size: s.size, sea: s.moves === "swim", shell: s.legs === "many", n, full: n, until: now(state) + PILE.rots * DAY_MIN });
+}
+// How much is left to see: 0 meaty, 1 picked at, 2 bones.
+export const pileStage = p => (p.n <= 0 ? 2 : p.n > p.full * PILE.picked ? 0 : 1);
+export const pilesIn = (state, derived, exId) => state.piles.filter(p => p.n > 0 && derived.exOf[tileOf(state.grid, p)] === exId);
+// A bite out of one. Bones lie about a while longer.
+export function eatPile(state, id, want) {
+  const p = state.piles.find(p => p.id === id); if (!p) return 0;
+  const meal = Math.min(p.n, want); p.n -= meal;
+  if (p.n <= 0) p.until = now(state) + PILE.bones * DAY_MIN;
+  return meal;
+}
+// Meat rots to bones, and bones crumble. One that's been built on is gone.
+export function pilesTick(state) {
+  if (!state.piles.length) return;
+  for (const p of state.piles) if (p.n > 0 && p.until <= now(state)) { p.n = 0; p.until = now(state) + PILE.bones * DAY_MIN; }
+  state.piles = state.piles.filter(p => p.until > now(state) && !state.grid.struct[tileOf(state.grid, p)]);
+}
+
+// ---- hunting ----
+const free = b => !b.crated && !b.escaped && b.act !== "scrap" && b.act !== "held";
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const preyOf = (state, a) => state.animals.filter(b => b !== a && b.ex === a.ex && free(b) && preysOn(a.sp, b.sp));
+// Hunger and boredom together: a fed, busy hunter leaves its pen-mates alone.
+const desire = a => a.need.hunger * HUNT.hunger + a.need.enrich * (1 - HUNT.hunger);
+export function huntScore(state, derived, a, food) {
+  if (a.escaped || !a.ex || !eatsMeat(a.sp) || desire(a) < HUNT.from || (a.noHunt || 0) > now(state)) return 0;
+  if (food > 0 && a.need.hunger >= a.need.enrich) return 0;   // plain hungry with a full feeder: it eats
+  if (!preyOf(state, a).length || pilesIn(state, derived, a.ex).length) return 0;
+  return HUNT.want + desire(a) / 2;
+}
+// Pen tiles from which it can get its teeth into b.
+const lunge = (a, b) => Math.floor((SPECIES[a.sp].body[0] + SPECIES[b.sp].body[0]) / 2);
+const caught = (a, b) => Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
+function wayAt(state, derived, a, b) {
+  const g = state.grid, r = lunge(a, b), x = Math.floor(b.x), y = Math.floor(b.y), at = [];
+  for (let v = -1; v <= 1; v++) for (let u = -r; u <= r; u++) {
+    if (x + u < 0 || x + u >= g.w || y + v < 0 || y + v >= g.h) continue;
+    const i = idx(g, x + u, y + v); if (derived.exOf[i] === a.ex && walkable(g, i, SPECIES[a.sp].moves)) at.push(i);
+  }
+  return at.length ? wayTo(state, derived, a, at) : null;
+}
+// Off after the easiest one it can get to: near, sick or on its own.
+export function startHunt(state, derived, bus, a) {
+  const all = preyOf(state, a), alone = b => (animalsIn(state, b.ex).some(o => o !== b && o.sp === b.sp && gap(o, b) < HUNT.alone) ? 0 : HUNT.easy);
+  const ease = b => gap(a, b) + b.health / 100 * HUNT.easy - alone(b);
+  for (const b of all.map(b => [ease(b), b]).sort((p, q) => p[0] - q[0]).map(p => p[1])) {
+    const path = wayAt(state, derived, a, b); if (!path) continue;
+    a.path = path; a.t = HUNT.stalk; a.hunt = { prey: b.id, run: false, wind: HUNT.wind, look: HUNT.look };
+    bus.emit("notify", { text: `${called(a)} is hunting ${called(b)}.`, urgent: true });
+    return true;
+  }
+  return false;
+}
+const give = (state, a, rest) => { a.path = []; a.act = "idle"; a.t = rest; delete a.hunt; a.noHunt = now(state) + range(state, ...HUNT.every); };
+const pace = a => SPEED.animal * (SPECIES[a.sp].speed || 1) * quirk(a, "walk");
+// A step of the hunt, or of running from one. Returns true while it has the animal busy.
+export function huntTick(state, derived, a, dt) {
+  if (a.act === "scrap") return true;
+  if (a.act === "flee") return fleeTick(state, derived, a, dt);
+  if (a.act !== "hunt") return false;
+  const h = a.hunt, b = h && state.animals.find(b => b.id === h.prey);
+  if (!b || !free(b) || b.ex !== a.ex || a.escaped) { a.path = []; a.act = "idle"; a.t = 1; delete a.hunt; return true; }   // sold, crated, or another got it first
+  if (caught(a, b)) { scrap(state, a, b, "hunt"); return true; }
+  if (!h.run && gap(a, b) < lunge(a, b) + HUNT.rush) { h.run = true; h.look = 0; }
+  if (h.run) scare(state, a, b);
+  if (h.run ? (h.wind -= dt) <= 0 : (a.t -= dt) <= 0) { give(state, a, HUNT.pant); return true; }   // out of breath: it got away
+  if ((h.look -= dt) <= 0 || !a.path.length) {
+    const path = wayAt(state, derived, a, b); if (!path) { give(state, a, HUNT.pant); return true; }
+    a.path = path; h.look = h.run ? 1 : HUNT.look;
+  }
+  walk(state.grid, a, pace(a) * (h.run ? HUNT.sprint : 1), dt);
+  return true;
+}
+// The prey bolts, and so does anyone near who'd be next.
+function scare(state, a, b) {
+  for (const c of preyOf(state, a)) if (c === b || gap(a, c) < lunge(a, c) + HUNT.scare) {
+    if (c.act !== "flee") { c.act = "flee"; c.path = []; delete c.look; delete c.waits; delete c.fence; delete c.spat; delete c.hunt; }
+    c.from = a.id; c.t = HUNT.calm;
+  }
+}
+function fleeTick(state, derived, a, dt) {
+  const from = state.animals.find(b => b.id === a.from);
+  if ((a.t -= dt) <= 0 || !from || a.escaped) { a.path = []; delete a.from; a.act = "idle"; a.t = 0; return true; }
+  if (!a.path.length) {   // of a few spots, the one furthest from the hunter that isn't past it
+    const g = state.grid, spots = standable(state, derived, a), look = Array.from({ length: Math.min(spots.length, 14) }, () => pick(state, spots));
+    const worth = i => { const x = i % g.w + 0.5 - a.x, y = ((i / g.w) | 0) + 0.5 - a.y, d = Math.hypot(x, y) || 1, fx = from.x - a.x, fy = from.y - a.y, f = Math.hypot(fx, fy) || 1;
+      return Math.hypot(x - fx, y - fy) - 12 * Math.max(0, (x * fx + y * fy) / (d * f)) - (d < 3 ? 6 : 0); };
+    const to = look.sort((i, j) => worth(j) - worth(i))[0];
+    if (to !== undefined) a.path = wayTo(state, derived, a, [to]) || [];
+  }
+  walk(state.grid, a, pace(a) * HUNT.flee, dt);
+  return true;
+}
+
+// ---- scraps ----
+export function scrap(state, a, b, kind) {
+  for (const [p, q] of [[a, b], [b, a]]) {
+    p.act = "scrap"; p.path = []; p.t = 0; if (q.x !== p.x) p.face = q.x > p.x ? 1 : -1;
+    for (const k of ["hunt", "from", "spat", "look", "waits", "fence"]) delete p[k];
+  }
+  state.scraps.push({ id: state.nextId++, a: a.id, b: b.id, x: a.x + (b.x - a.x) * (kind === "hunt" ? 0.65 : 0.5), y: Math.max(a.y, b.y), kind, stage: "strike", t: SCRAP.strike });
+}
+// Two bitter rivals in a bad way stop squabbling and mean it.
+export const badBlood = (a, b, feeling) => feeling <= SCRAP.hate && Math.max(a.stress, b.stress) >= SCRAP.stress;
+export function scrapsTick(state, bus, dt) {
+  for (const c of state.scraps) {
+    const a = state.animals.find(m => m.id === c.a), b = state.animals.find(m => m.id === c.b);
+    if (c.stage !== "settle" && !(a && b && a.act === "scrap" && b.act === "scrap")) {   // one was crated, sold or has died: it's off
+      for (const m of [a, b]) if (m && m.act === "scrap") { m.act = "idle"; m.t = 1; }
+      c.stage = "settle"; c.t = SCRAP.settle; continue;
+    }
+    if (c.stage === "strike" && c.t <= SCRAP.pounce) pounce(state, c, a, b, dt);
+    if ((c.t -= dt) > 0) continue;
+    if (c.stage === "strike") { c.stage = "cloud"; c.t = SCRAP.cloud; }
+    else if (c.stage === "cloud") { c.stage = "settle"; c.t = SCRAP.settle; (c.kind === "hunt" ? kill : settleFight)(state, bus, a, b); }
+    else c.done = true;
+  }
+  if (state.scraps.some(c => c.done)) state.scraps = state.scraps.filter(c => !c.done);
+}
+// The hunter leaps onto its prey, or two rivals at each other, so the cloud closes over both.
+function pounce(state, c, a, b, dt) {
+  const g = state.grid, dx = b.x - a.x, step = Math.abs(dx) > 1 ? dx * (1 - SCRAP.close ** (Math.min(dt, c.t) / SCRAP.pounce)) : 0;
+  const move = (m, x) => { const i = tileOf(g, { x, y: m.y }); if (walkable(g, i, SPECIES[m.sp].moves)) m.x = x; };
+  if (c.kind === "hunt") move(a, a.x + step); else { move(a, a.x + step / 2); move(b, b.x - step / 2); }
+}
+function kill(state, bus, a, b) {
+  // What's left of it lies at the hunter's mouth, if that's still in the pen.
+  const g = state.grid, mouth = Math.floor(a.x) + a.face * (Math.floor(SPECIES[a.sp].body[0] / 2) + 1) + 0.5, i = tileOf(g, { x: mouth, y: a.y }), from = tileOf(g, b);
+  const step = Math.sign(i % g.w - from % g.w); let clear = Math.floor(a.y) === Math.floor(b.y);
+  for (let x = from % g.w; clear && x !== i % g.w; x += step) clear = walkable(g, from - from % g.w + x + step, SPECIES[a.sp].moves);
+  if (clear) b.x = mouth;
+  a.act = "idle"; a.t = 1; a.need.enrich = Math.max(0, a.need.enrich - HUNT.fun);
+  bus.emit("animalDied", { animal: b.id, by: a.id });
+}
+// Both come out hurt, the loser worse. Only one who went in weak dies of it.
+function settleFight(state, bus, a, b) {
+  const might = m => m.health * (0.6 + 0.8 * rand(state)), [won, lost] = might(a) >= might(b) ? [a, b] : [b, a];
+  won.health = Math.max(1, won.health - range(state, ...SCRAP.winner)); lost.health = Math.max(0, lost.health - range(state, ...SCRAP.loser));
+  for (const m of [won, lost]) { m.act = "idle"; m.t = 2; m.need.enrich = Math.max(0, m.need.enrich - HUNT.fun); }
+  if (lost.health <= 0) bus.emit("animalDied", { animal: lost.id, by: won.id });
+  else bus.emit("notify", { text: `${called(won)} hurt ${called(lost)} in a fight.`, urgent: true });
+}

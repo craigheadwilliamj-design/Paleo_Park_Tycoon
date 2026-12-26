@@ -62,6 +62,29 @@ export const SOCIAL = {
   spat: { reach: 5, mins: 8, every: [240, 600], stress: 4 },   // tiles past its body it goes to pick a fight, how long it lasts, park minutes between them, and the stress it leaves
 };
 
+// Hunts, fights and the piles they leave (hunts.js). Times in park minutes: two a real second at normal speed.
+export const HUNT = {
+  hunger: 0.6, from: 65,           // how much of the urge is hunger (the rest is boredom), and the urge (0 to 100) from which it hunts
+  want: 60,                        // how much it wants to, plus half the urge (wander scores 25 to 35, a need up to 100)
+  easy: 6, alone: 6,               // tiles nearer that a sick one or a lone one seems, and how far its own kind has to be for that
+  stalk: 60, look: 4, rush: 9,     // longest it walks after one, minutes between looks at where it is, and tiles away from which it runs
+  sprint: 4, flee: 3, wind: 15,    // times walking speed, for the hunter and for the prey, and how long the hunter can keep it up
+  scare: 7, calm: 8,               // tiles from which the others run too, and how long they keep running
+  pant: 20, every: [150, 300],     // how long it stands panting after losing one, and before it tries again
+  fun: 70,                         // boredom a kill or a fight takes off
+};
+export const SCRAP = {
+  strike: 3, cloud: 9, settle: 2.5,   // the lunge, the cloud of dust, and the cloud thinning out
+  pounce: 1, close: 0.55,          // the last of the lunge, when they leap at each other, and how much of the gap is left after it
+  hate: -70, stress: 60,           // the bond under which, and the stress over which, a squabble turns into a fight
+  winner: [5, 15], loser: [25, 45],   // health each loses
+};
+export const PILE = {
+  meat: [0, 2, 15, 40, 150, 400],  // food in a dead animal, by size class
+  picked: 0.55,                    // share left under which it looks picked at
+  rots: 3, bones: 1,               // days before what's left has rotted, and that the bones stay
+};
+
 // The weather and the animals (weather.js, animals.js).
 export const WEATHER = {
   from: 0.3,                       // how hard it has to come down (0 to 1) before they take notice
