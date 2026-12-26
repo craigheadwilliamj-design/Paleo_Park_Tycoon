@@ -114,7 +114,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - A hunt in a tank plays through, and what's left of the prey lies on the bottom, tinted by the water.
 - **Clam feeder (2 x 1, merged and in the preview):** stands on the bottom of a sea exhibit, so tanks need no beach. Keepers fill it, and put out frozen fish, from the gate without wading in. The shell is the user's picture, shrunk (`art/buildings/feeder-clam.png`, 9 frames like the wooden feeder's). The food in it is drawn by code, and that's final: the user doesn't want separate food art. The wooden feeder is land only.
 - **Tanks lit at night (approved from the GIF, merged and in the preview; runs smoothly on the user's phone):** the water and front windows glow after dark and light the path. All code, looks only.
-- **Big front windows (approved from the GIF, merged and in the preview; the user has yet to check its speed on their phone):** the user picked drawing them by script. Taller walls (36 and 60 px), a post every 4 tiles, and clear glass showing the real water; swimmers dip past it at the front.
+- **Big front windows (approved from the GIF, merged and in the preview; runs smoothly on the user's phone):** the user picked drawing them by script. Taller walls (36 and 60 px), a post every 4 tiles, and clear glass showing the real water; swimmers dip past it at the front.
 - Offered, not answered: sea scenery.
 
 ## The user's taste
