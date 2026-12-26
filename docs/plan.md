@@ -130,7 +130,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 43. Dire Wolf
 44. Erythrosuchus
 45. Ornitholestes
-46. Arctodus
+46. Arctodus (built early, at the user's request)
 47. Postosuchus
 48. Paraceratherium
 49. Scelidosaurus

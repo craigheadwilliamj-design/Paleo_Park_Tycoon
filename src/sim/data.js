@@ -196,6 +196,12 @@ export const SPECIES = {
                     idle: { frames: 16, s: 4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.6 }, eat: { frames: 16, s: 3 },
                     attack: { frames: 16, s: 1.8 },
                     box: { east: [44, 47, 164, 127], west: [44, 47, 164, 127] } } },
+  arct: { name: "Arctodus", size: 3, active: "day", period: "Quaternary", stars: 3, len: 3, danger: 4, biomes: ["grassland", "boreal"], water: 0.05,
+          body: [4, 1], group: [1, 2], foodType: "meat", toys: ["scratcher", "carcass", "shank"], food: 16, appeal: 14, price: 32000, moves: "land", color: "#8a5e4b",
+          sprite: { name: "arctodus", frame: [200, 144], frames: 16, anchor: [100, 135], scale: 0.5, cycle: 2.2,   // box: standing
+                    idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.8 },
+                    attack: { frames: 14, s: 1.5 },
+                    box: { east: [28, 40, 172, 136], west: [28, 40, 172, 136] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -352,6 +358,7 @@ export const SITES = [
   { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo"] },
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"] },
+  { id: "riverbluff", name: "Riverbluff Cave", where: "Springfield, Missouri, USA", period: "Quaternary", from: 830000, to: 50000, at: { pleistocene: [71, 33] }, fauna: ["arct"] },
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
   { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega"] },
   { id: "berelyokh", name: "Berelyokh Mammoth Graveyard", where: "Yakutia, Russia", period: "Quaternary", from: 15000, to: 12000, at: { pleistocene: [182, 9] }, fauna: ["mamm"] },
