@@ -38,7 +38,7 @@ export function neighbours(g, i) {
 // Buildings turn in quarter turns, clockwise: rot 0 has its front on the south edge (the way the art is drawn), 1 west, 2 north, 3 east.
 // A turned building swaps its width and height; a turned plant only flips. People use it only from the tiles just past its front edge, unless its type has anySide.
 export const FACING = ["south", "west", "north", "east"];
-export const bldSize = (def, rot = 0) => (rot & 1 && !def.plant ? [def.h, def.w] : [def.w, def.h]);
+export const bldSize = (def, rot = 0) => (rot & 1 && !def.plant && !def.still ? [def.h, def.w] : [def.w, def.h]);
 // Is column u of its footprint a gap (def.gap)? A flipped one's gaps are flipped too.
 // v: the row, counted from the back: the back wall (def.back rows) has none.
 export const isGap = (def, rot, u, v = 0) => !!def.gap && v >= (def.back || 0) && def.gap.includes(rot & 1 ? def.w - 1 - u : u);

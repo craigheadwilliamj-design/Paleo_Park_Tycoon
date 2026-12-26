@@ -78,3 +78,16 @@ export function drawCloud(ctx, c, pair, fx, fy, z, t, sea) {
 }
 const sizes = new WeakMap();   // how big each cloud is, for when the prey is no longer there to measure
 const sizeOf = (c, pair) => { if (c.stage === "cloud" && pair.every(Boolean) || !sizes.has(c)) sizes.set(c, measure(c, pair)); return sizes.get(c); };
+
+// Bits thrown up by an animal rooting about in something: a handful every so often, up and out and down again. x, y: where its nose is.
+const TOSS = 0.9, BITS = 12;   // seconds from one handful to the next, and bits in it
+export function drawCrumbs(ctx, colors, id, x, y, z, t) {
+  const at = t / TOSS + id * 0.37, n = Math.floor(at), rnd = k => { const h = Math.sin((n * 31 + id * 17 + k) * 12.9898) * 43758.5453; return h - Math.floor(h); };
+  for (let k = 0; k < BITS; k++) {
+    const age = (at - n - rnd(k) * 0.25) / 0.7; if (age < 0 || age > 1) continue;
+    const wide = (rnd(k + 20) - 0.5) * 34, high = 13 + rnd(k + 40) * 12, u = Math.round(wide * age), v = Math.round(-high * 4 * age * (1 - age) + 3 * age);
+    const c = colors[Math.floor(rnd(k + 60) * colors.length)], leaf = k % 2 === 0;
+    ctx.fillStyle = c; ctx.fillRect(x + u * z, y + v * z, 2 * z, (leaf ? 1 : 2) * z);
+    if (leaf && Math.floor(age * 6) % 2) ctx.fillRect(x + u * z, y + (v - 1) * z, z, z);   // it flutters
+  }
+}

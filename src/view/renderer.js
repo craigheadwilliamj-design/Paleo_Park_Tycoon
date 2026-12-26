@@ -9,7 +9,7 @@ import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
-import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach } from "./effects.js";
+import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall } from "./ball.js";
 import { underRoof } from "../sim/weather.js";
@@ -43,6 +43,8 @@ export function draw(ctx, world, cam, ui) {
   drawSnow(ctx, world, cam, sky.cover);
   drawSplashes(ctx, world, cam, sky, animT);
 
+  toys.clear();   // who's at something that shows on them (clip, crumbs)
+  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && BUILDINGS[b.type].clip) toys.set(a, b); }
   const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
@@ -138,6 +140,12 @@ export function draw(ctx, world, cam, ui) {
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
     else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
   }
+  // Bits flying out of what they're rooting in, from the spot in it nearest each one's nose.
+  for (const [a, b] of toys) {
+    const def = BUILDINGS[b.type], sp = SPECIES[a.sp].sprite; if (!def.crumbs || !sp) continue;
+    const [bw, bh] = bldSize(def, b.rot), [l, , r] = sp.box[(a.face || 1) > 0 ? "east" : "west"], nose = a.x + (((a.face || 1) > 0 ? r : l) - sp.anchor[0]) * (sp.scale || 1) / TILE;
+    drawCrumbs(ctx, def.crumbs, a.id, sx(Math.max(b.x + 0.7, Math.min(b.x + bw - 0.7, nose))), sy(b.y + bh) - 12 * z, z, animT);
+  }
 
   drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
   drawLight(ctx, world, cam, animT, ticking);   // before the marks, so they stay bright at night
@@ -166,7 +174,7 @@ export function draw(ctx, world, cam, ui) {
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
-    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
+    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
     brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
   }
   const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && state.guests.find(m => m.id === ui.guest);
@@ -327,6 +335,7 @@ function drawStand(ctx, type, look, px, py, T, z) {
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
+  if (def.still) rot = 0;
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
   const path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;
   const im = path && spriteImg(path);
@@ -371,6 +380,7 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
 // south. A sprite may instead have up/down views turned a little to one side (north_r/north_l,
 // south_r/south_l); that side alternates with each new run up or down. Views the sprite lacks (its box
 // lists the ones it has) fall back to the profile.
+const toys = new Map();   // this frame's animals at an item with a clip, and the item
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
 function rawImg(path) {   // null until it's loaded
@@ -421,7 +431,7 @@ function stillFrame(a, sp, w) {
     return p < 1 ? ["lie", Math.max(0, Math.round(p * (sp.lie.frames - 1)))] : ["rest", loop("rest", off)];
   }
   w.restFrom = undefined;
-  const feed = a.act === "drink" && !sp.drink ? "eat" : a.act;   // drinking borrows the eating loop unless it has its own
+  const act = toys.has(a) ? BUILDINGS[toys.get(a).type].clip : a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
   if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
   if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
