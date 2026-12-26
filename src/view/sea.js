@@ -128,8 +128,9 @@ function net(t) {
 let sheet = null, one = null;
 const sized = (c, w, h) => { c = c || document.createElement("canvas"); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } return c; };
 // Build the pens in view. swimmers: a pen's animals, { a, box } (box: their picture's edges in map px). low(q, id, sink): draws what lies on the bottom; sink(x, y, half, paint) draws a piece of it tinted by the water.
+// plants: a pen's plants on the bottom, { x, y (tile), w (tiles wide, 1 if left out), im, flip, sways }, drawn among the animals.
 // shade(q, a, x, y) and body(q, a, x, y) draw an animal's shadow and the animal, its feet at a screen spot. rain(q): drops landing. Returns pieces for the walkers' pass.
-export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body, selected }) {
+export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, shade, body, selected }) {
   const z = cam.zoom, W = ctx.canvas.width, H = ctx.canvas.height, sx = X => Math.round((X - cam.x) * z), sy = Y => Math.round((Y - cam.y) * z), out = []; now.clear();
   const pens = seaPens(world).filter(p => sx(p.x) < W && sy(p.y) < H && sx(p.x + p.w) > 0 && sy(p.y + p.h) > 0); if (!pens.length) return out;
   if (!sheet || sheet.width !== W || sheet.height !== H) { sheet = document.createElement("canvas"); sheet.width = W; sheet.height = H; }
@@ -155,7 +156,10 @@ export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body
     }).sort((m, n) => m.a.y - n.a.y);
     for (const s of here) { q.globalAlpha = 0.3 - 0.1 * s.rise; shade(q, s.a, sx(s.x), sy(Math.min(s.floor, s.a.y * TILE + (p.deep ? 7 : 3) + Math.max(0, -s.lift)))); }
     q.globalAlpha = 1;
+    const grown = plants(p.id).sort((m, n) => m.y - n.y); let next = 0;
+    const grow = to => { for (; next < grown.length && grown[next].y + 0.8 < to; next++) drawWeed(q, p, grown[next], sx, sy, z, t); };
     for (const s of here) {
+      grow(s.a.y);
       const pad = s.a.act === "play" ? 64 : 24, w = Math.ceil((s.box[2] - s.box[0] + 2 * pad) * z), h = Math.ceil((s.tall + 2 * pad) * z); one = sized(one, w, h);
       const o = one.getContext("2d"); o.clearRect(0, 0, w, h); o.imageSmoothingEnabled = false;
       const X = sx(s.x), Y = sy(s.a.y * TILE), left = X - Math.round((s.x - s.box[0] + pad) * z), top = Y - Math.round((s.a.y * TILE - s.box[1] + pad) * z);
@@ -170,6 +174,7 @@ export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body
       if (selected === s.a) { q.strokeStyle = "#ffffff"; q.lineWidth = 1; q.strokeRect(sx(s.box[0]) - 2, sy(s.box[1] - s.lift) - 2, (s.box[2] - s.box[0]) * z + 4, s.tall * z + 4); }
       breath(q, s, sx, sy, z, t);
     }
+    grow(1e9);
     // The light falls on the floor and on their backs alike.
     q.globalAlpha = p.deep ? 0.16 : 0.3; const im = net(t), S = NET.size;
     for (let y = Math.floor(p.y / S) * S; y < p.y + p.h; y += S) for (let x = Math.floor(p.x / S) * S; x < p.x + p.w; x += S) if (sx(x + S) > 0 && sx(x) < W && sy(y + S) > 0 && sy(y) < H) q.drawImage(im, sx(x), sy(y), S * z, S * z);
@@ -183,6 +188,42 @@ export function fillTanks(ctx, world, cam, t, { swimmers, low, rain, shade, body
     for (const r of p.rects) out.push({ k: "w", m: { x: r.x / TILE, y: r.key }, r, p });
   }
   return out;
+}
+// A plant on the bottom, swaying: a loop of pictures with the water's color already in them, bluer toward the foot. One too near the back
+// wall to stand under the surface is shorter: rows of it are left out.
+const SWAY = { n: 24, s: 0.2, pad: 5 }, swaying = new Map();
+function drawWeed(q, p, { x, y, w: across = 1, im, flip, sways }, sx, sy, z, t) {
+  const X = (x + across / 2) * TILE, foot = (y + 1) * TILE - 1, H = im.naturalHeight, tall = Math.max(H >> 1, Math.min(H, foot - topAt(p, X, foot - 1) - 2, behind(p, X, foot, H, sways))), key = [im.src, flip, sways, tall, p.deep, p.water[p.deep ? 1 : 0]].join();
+  let loop = swaying.get(key);
+  if (!loop) {
+    const w = im.naturalWidth, W = w + 2 * SWAY.pad, css = mix(p.water[p.deep ? 1 : 0], INK, p.deep ? 0.1 : 0).map(Math.round).join();
+    loop = Array.from({ length: sways ? SWAY.n : 1 }, (_, f) => {
+      const c = document.createElement("canvas"); c.width = W; c.height = tall; const o = c.getContext("2d");
+      for (let v = 0; v < tall; v++) {   // v: rows up from the foot
+        const u = Math.floor(v * H / tall), k = Math.max(0, v / tall - 0.12) / 0.88, a = f / SWAY.n * 6.2832, off = Math.round((Math.sin(a - k * 2.2) + 0.35 * Math.sin(2 * a - k * 4)) * sways * Math.pow(k, 1.2));
+        o.save(); if (flip) { o.translate(W, 0); o.scale(-1, 1); } o.drawImage(im, 0, H - 1 - u, w, 1, SWAY.pad + (flip ? -off : off), tall - 1 - v, w, 1); o.restore();
+      }
+      const g = o.createLinearGradient(0, 0, 0, tall); g.addColorStop(0, `rgba(${css},${p.deep ? 0.36 : 0.26})`); g.addColorStop(1, `rgba(${css},${p.deep ? 0.54 : 0.4})`);
+      o.globalCompositeOperation = "source-atop"; o.fillStyle = g; o.fillRect(0, 0, W, tall); return c;
+    });
+    loop.feet = feetOf(im, flip); swaying.set(key, loop);
+  }
+  const c = loop[Math.floor(t / SWAY.s + hash(x, y) * SWAY.n) % loop.length], left = Math.round(X - c.width / 2);
+  q.fillStyle = "rgba(6,24,44,.22)"; for (const [a, b] of loop.feet) { q.fillRect(sx(left + SWAY.pad + a - 1), sy(foot - 2), (b - a + 3) * z, 3 * z); q.fillRect(sx(left + SWAY.pad + a + 2), sy(foot + 1), (b - a) * z, z); }
+  q.drawImage(c, sx(left), sy(foot - tall), c.width * z, tall * z);
+}
+// How tall a plant right behind a front window can be and stay below the rail; one further back, or one that would lose too much, is left alone.
+function behind(p, X, foot, H, sways) {
+  const r = sways && p.rects.find(r => r.glass && X >= r.x && X < r.x + r.w && foot > r.y && foot <= r.end), room = r ? foot - (r.end + TILE - r.glass + 7) : 0;
+  return room > H * 0.65 ? room : H;
+}
+// Where a picture touches the ground: runs of columns [from, to) in its bottom rows, small breaks closed.
+function feetOf(im, flip) {
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = 4; const o = c.getContext("2d");
+  if (flip) { o.translate(w, 0); o.scale(-1, 1); } o.drawImage(im, 0, 4 - h);
+  const d = o.getImageData(0, 0, w, 4).data, runs = [];
+  for (let u = 0; u < w; u++) if ([0, 1, 2, 3].some(v => d[(v * w + u) * 4 + 3])) { const r = runs.at(-1); if (r && u - r[1] < 5) r[1] = u + 1; else runs.push([u, u + 1]); }
+  return runs;
 }
 // Lay one piece down.
 export function drawPiece(ctx, r, cam) {

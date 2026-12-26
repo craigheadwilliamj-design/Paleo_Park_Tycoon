@@ -286,6 +286,7 @@ export const BUILDINGS = {
   basalt:        { name: "Basalt Columns", sprite: "art/rocks/basalt.png", plant: true, w: 5, h: 2, price: 220, anywhere: true, anySide: true, menu: "rock", tip: "Six-sided steps of cooled lava.", color: "#2f3a48" },
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
+  sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a sea exhibit. Small and medium animals can swim through.", color: "#a07a60" },
 };
 
 // ---- Science (science.js) ----
@@ -393,8 +394,9 @@ export const TRACKS = {
 
 // Ground clutter the player can place (decor.js). from: whose pictures it uses in art/ground/details.png (a biome, or park);
 // looks: which of them. One with sprites stands on its own instead, at its own size: its looks go through the sprites, then
-// through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it; left out,
-// land only. flat: lies under everything that walks. price: PRICE.decor if left out. menu: its list in the build menu. Saves hold a piece by its place in this list and its look: only add at the end.
+// through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it, "sea" on the bottom of a sea exhibit; left out,
+// land only. sways: how far its top swings in the water, px. shallow: its picture
+// in a tank that's only shallow, where the usual one would stick out of the water. flat: lies under everything that walks. price: PRICE.decor if left out. menu: its list in the build menu. Saves hold a piece by its place in this list and its look: only add at the end.
 export const DECOR = {
   lawn:      { name: "Lawn Tuft", from: "park", looks: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10], menu: "grass" },
   grass:     { name: "Green Grass", from: "temperate", looks: [0, 1], menu: "grass" },
@@ -426,6 +428,9 @@ export const DECOR = {
   reeds:     { name: "Common Reeds", sprites: ["art/plants/reeds.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#6f8f4a" },
   bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#5f7f3a" },
   lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "water", tip: "Open water, shallow or deep.", color: "#2f8f3a" },
+  kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
+  coral:    { name: "Coral", sprites: ["art/plants/coral.png"], looks: [0, 1], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
+  sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
 

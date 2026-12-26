@@ -1362,7 +1362,7 @@ test("water plants: lily pads on open water, reeds on the edge, nothing blocked"
   assert.equal(placedDecor(g, at(12, 11)), null);
   w.paint("water:shallow", [[9, 10]]);
   assert.equal(placedDecor(g, at(9, 10)).type, "bulrush");
-  for (const d of Object.values(DECOR)) for (const f of d.sprites || []) assert.ok(existsSync(new URL("../" + f, import.meta.url)), f);
+  for (const d of Object.values(DECOR)) for (const f of [...d.sprites || [], ...d.shallow ? [d.shallow] : []]) assert.ok(existsSync(new URL("../" + f, import.meta.url)), f);
 });
 
 test("clutter goes on bare ground, blocks nothing, survives a save, and can be bulldozed", () => {
@@ -1996,6 +1996,28 @@ test("a clam feeder goes only in a sea exhibit's water, a plain one never in wat
   const { w, ex } = buildPark();
   assert.equal(w.placeProblem("clam", ex - 16, 31), "Goes in a sea exhibit.", "not in a land pen's pond");
   assert.equal(w.placeProblem("clam", ex - 10, 32), "Needs water."); assert.equal(w.placeProblem("feeder", ex - 15, 31), "Something is in the way.");
+});
+
+test("kelp grows on the bottom of a sea exhibit, off the beach, and animals swim through it", () => {
+  const { w, e } = pen("anom", 14, 9), g = w.state.grid, at = (x, y) => y * g.w + x;
+  w.paint("water:none", line(33, 21, 34, 29));   // a beach
+  assert.equal(w.decorate("kelp", 25, 25), ""); assert.equal(w.decorate("kelp", 21, 29), "", "right by the glass"); assert.equal(w.decorate("coral", 23, 27), ""); assert.equal(w.decorate("sealily", 27, 27), "");
+  assert.ok(walkable(g, at(25, 25), "swim"));
+  assert.equal(w.decorate("kelp", 34, 25), "Goes on water."); assert.equal(w.decorate("kelp", 32, 25), "Too close to the bank.");
+  w.paint("water:shallow", line(50, 21, 55, 26)); assert.equal(w.decorate("kelp", 52, 23), "Goes in a sea exhibit.");
+  assert.equal(w.bulldoze([[25, 25]]), ""); assert.ok(g.water[at(25, 25)] && !placedDecor(g, at(25, 25)), "one tap takes the kelp and leaves the water");
+  w.spawn("anom", e.id); w.advance(200); assert.equal(placedDecor(g, at(21, 29)).type, "kelp");
+});
+
+test("a sea arch stands in a sea exhibit, and small animals swim through it", () => {
+  const { w, e } = pen("anom", 14, 9), g = w.state.grid, at = (x, y) => y * g.w + x;
+  assert.equal(w.place("sea_arch", 24, 25), "");
+  assert.deepEqual([24, 25, 26, 27].map(x => !!g.struct[at(x, 25)]), [true, false, false, true]);
+  const cross = sp => { const a = { sp, ex: e.id, x: 25.5, y: 23.5, path: [] }; return wayTo(w.state, w.derived, a, [at(25, 27)]); }, under = p => [25, 26].some(x => p.includes(at(x, 25)));
+  assert.ok(under(cross("anom")), "a small one goes through");
+  assert.ok(cross("dunk").length && !under(cross("dunk")), "a big one goes around");
+  w.paint("water:shallow", line(50, 21, 55, 26)); assert.notEqual(w.place("sea_arch", 51, 23), "");
+  assert.equal(w.decorate("coral", 25, 25), "", "the gap is open");
 });
 
 test("an animal that has just been playing is more fun to watch, and older saves know what toys are", () => {
