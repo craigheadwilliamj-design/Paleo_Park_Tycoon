@@ -59,6 +59,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   save.js             serialize/deserialize (grid as base64), migrate()
 src/view/             drawing and UI. Reads the sim; changes it only through World commands
   renderer.js         canvas drawing of ground, water, fences, buildings, walkers, sprites and animation state
+  ball.js             a ball rolling on land and floating in water
   shadows.js          the shadows everything throws on the ground
   display.js          TILE size and the size curve displayPx(meters)
   ui.js               top bar, tools, input, what's open on the right
