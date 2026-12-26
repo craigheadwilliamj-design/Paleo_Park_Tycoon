@@ -335,12 +335,12 @@ export const ANIMAL_TRAITS = {
 export const NAMES = ("Ada Alma Amir Bea Bo Bruno Cleo Dev Dot Eli Emi Enzo Fern Finn Gus Hana Hugo Ida Ines Iris Ivo Jade Jonah June Kai Kit Leo Lena Lola Lou "
   + "Mabel Marco Maya Milo Mina Moss Nadia Nell Nico Noor Olive Omar Oscar Otis Pearl Pip Priya Quinn Rafa Remy Rosa Ruth Sam Sana Silas Sol Tess Theo Uma Vera Walt Wes Yuki Zara Zeke").split(" ");
 
-// What a guest came to see: species whose fields all fit (a range of numbers, or a list).
+// What a guest came to see: species whose fields all fit (a range of numbers, or a list). kill: how they take seeing one (GUESTS.kill), if not like most.
 export const TASTES = {
-  hunters: { name: "Big hunters", fits: { danger: [3, 5] } },
+  hunters: { name: "Big hunters", fits: { danger: [3, 5] }, kill: "love" },
   giants: { name: "Giants", fits: { size: [4, 5] } },
   little: { name: "Little oddballs", fits: { size: [1, 2] } },
-  gentle: { name: "Gentle animals", fits: { danger: [1, 2] } },
+  gentle: { name: "Gentle animals", fits: { danger: [1, 2] }, kill: "hate" },
   water: { name: "Water animals", fits: { moves: ["swim", "both"] } },
   crawly: { name: "Creepy crawlies", fits: { legs: ["many"] } },
 };
@@ -352,6 +352,7 @@ export const GRUMBLES = {
   litter: { text: "No bins.", far: "Can't reach a bin.", icon: "meh", say: ["I carried a wrapper all day.", "Not a bin in sight."] },
   gift: { text: "No gift stand.", far: "Can't reach the gifts.", icon: "bag", say: ["I wanted a souvenir.", "Nothing to take home for the kids."] },
   sad: { text: "Unhappy animals.", icon: "meh", say: ["Those poor animals.", "The animals looked miserable."] },
+  kill: { text: "Saw a kill.", icon: "sad", say: ["It ATE him. In front of my kids!", "I came for the cute ones. I left in tears.", "Why would you put those two together?!", "We don't talk about what we saw."] },
   few: { text: "Not much to see.", icon: "meh", say: ["Is that all of it?", "I'd seen it all in no time."] },
   price: { text: "Pricey tickets.", icon: "ticket", say: ["They want how much for this?", "Not worth the ticket."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
@@ -359,6 +360,8 @@ export const GRUMBLES = {
 // Everything else they say. {a}: the animal they liked best.
 export const SAYS = {
   loved: ["I could watch the {a} all day!", "The {a} was the best part.", "Worth it for the {a} alone.", "Did you SEE the {a}?!", "I'm telling everyone about the {a}."],
+  hunt: ["I saw a {a} hunt! For REAL!", "The {a} got one right in front of us!", "There was a cloud of dust, then just bones. TEN OUT OF TEN.", "Go at feeding time. Trust me."],
+  gasp: ["Did that just HAPPEN?", "I can't look. I'm looking.", "Whoa. WHOA."],
   liked: ["The {a} was pretty neat.", "Never seen a {a} before.", "A nice day out."],
   fine: ["It was all right.", "A nice walk, anyway."],
   new: ["Just got here!", "Where should I go first?", "What's that smell?"],

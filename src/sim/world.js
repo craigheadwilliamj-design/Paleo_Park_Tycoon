@@ -9,7 +9,7 @@ import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutP
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
-import { newOpinion, opinionNight } from "./opinions.js";
+import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
@@ -401,6 +401,7 @@ export class World {
     s.books.today.deaths = (s.books.today.deaths || 0) + 1;
     const killer = by && s.animals.find(b => b.id === by);
     this.note(killer ? `${called(killer)} killed ${called(a)}.` : `${called(a)} has died.`, true);
+    if (killer && a.ex) sawKill(s, a.ex, killer.sp, a.sp);
     leavePile(s, a);
     gone(s, this.bus, a);
   }

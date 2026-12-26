@@ -1793,3 +1793,18 @@ test("any dead animal leaves a pile, which rots to bones and then goes", () => {
   calm(2); assert.equal(p.n, p.full, "a plant eater leaves it alone");
   calm(1.2); assert.equal(pileStage(p), 2); calm(1); assert.equal(s.piles.length, 0);
 });
+
+test("guests watching a kill: hunter fans love it, gentle ones walk off and say so, nobody else in the park notices", () => {
+  const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "desert");
+  const a = w.spawn("dime", e.id), b = w.spawn("lyst", e.id);
+  const at = w.derived.ex.get(e.id).viewing[0], x = at % s.grid.w + 0.5, y = Math.floor(at / s.grid.w) + 0.5, find = taste => { let i = 9000; while (tasteOf(i) !== taste) i++; return i; };
+  const guest = (id, more = {}) => ({ id, x, y, face: 1, fx: 0, fy: 0, path: [], plan: "watch", at: e.id, t: 5, fun: 30, hunger: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 700, ...more });
+  const fan = guest(find("hunters")), soft = guest(find("gentle")), most = guest(find("water")), away = guest(find("gentle"), { plan: "use" }), coming = guest(find("gentle"), { path: [at] });
+  s.guests = [fan, soft, most, away, coming]; w.died(b.id, a.id);
+  assert.ok(fan.fun > most.fun && most.fun > 30 && soft.fun < 30); assert.ok(fan.t > 5 && soft.t === 0 && soft.seen.includes(e.id), "one stays, one goes");
+  assert.deepEqual([away.miss, coming.miss, fan.miss, soft.miss], [[], [], [], ["kill"]]); assert.equal(s.opinion.today.grumbles.kill, 1);
+  assert.equal(review(s, soft).about, "kill"); assert.equal(review(s, fan).about, "hunt"); assert.equal(review(s, most).about, "gasp"); assert.ok(visitStars(s, soft) < visitStars(s, fan) - 1);
+  for (const m of [soft, fan, most]) for (let i = 0; i < 40; i++) assert.ok(!/undefined|\{a\}/.test(words({ ...review(s, m), id: i })));
+  assert.equal(grumbleInfo("kill").text, "Saw a kill."); assert.deepEqual(deserialize(serialize(s)).guests.length, 5);
+  const c = w.spawn("lyst", e.id); s.guests = [guest(find("gentle"))]; w.died(c.id); assert.deepEqual(s.guests[0].miss, [], "one that just died is no kill");
+});

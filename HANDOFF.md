@@ -77,7 +77,7 @@ The user wants the animals to have lives and experiences, and to "start small".
 
 ## Done: hunts, fights and piles (merged and in the preview)
 The user on the first GIFs: "pretty freaking amazing", but bits of sprites sticking out of the cloud looked odd. Now it hides both animals, and only a head or tail pokes out: "Incredible", approved.
-The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and the dead animal is left behind as a pile of meat and bones that essentially becomes a meat feeder", with the art by script. Built and tested on `claude/magical-mendel-1vuqui`. How it works: `docs/architecture.md` "Animals" (`hunts.js`). ❓ All the numbers are guesses. Raised, not answered: guests reacting to a kill (big-hunter fans thrilled, gentle-animal fans upset).
+The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and the dead animal is left behind as a pile of meat and bones that essentially becomes a meat feeder", with the art by script. Built and tested on `claude/magical-mendel-1vuqui`. How it works: `docs/architecture.md` "Animals" (`hunts.js`). ❓ All the numbers are guesses. Guests now react to a kill they see (the user asked for it): merged and in the preview. ❓ How strong it is, is a guess. Offered, not answered: a prey warning while buying an animal.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
