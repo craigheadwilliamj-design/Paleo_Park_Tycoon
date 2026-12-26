@@ -100,7 +100,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 13. Tiktaalik
 14. Coelophysis (built early, at the user's request)
 15. Plateosaurus (built early, at the user's request)
-16. Carcharodontosaurus
+16. Carcharodontosaurus (built early, at the user's request)
 17. Spinosaurus (built early, at the user's request)
 18. Dryosaurus
 19. Compsognathus
