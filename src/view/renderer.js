@@ -471,7 +471,7 @@ function walkState(a, sp) {
   return w;
 }
 // Standing and resting loops run on a view clock: real seconds, but only while the park clock moves, so
-// they freeze on pause and don't race at 4x. Lying down and getting up follow the park clock instead
+// they freeze on pause and don't race when it's sped up. Lying down and getting up follow the park clock instead
 // (the rest action's minutes), so the animal is up before it walks off at any speed.
 let animT = 0, lastNow = 0, lastClock = -1, ticking = false;
 function tickAnim(state) {

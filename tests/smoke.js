@@ -59,6 +59,15 @@ if (!result.guests) fails.push("no guests visited");
 if (result.escaped) fails.push(result.escaped + " animals escaped from stone/palisade");
 if (result.hungry) fails.push(result.hungry + " animals starving");
 if (!result.refunded) fails.push("bulldozing gave nothing back");
+// The fastest speed button runs the park about ten times as fast as normal.
+const fast = await page.evaluate(async () => {
+  const { ui, world: w } = window.__ppt, now = () => w.state.day * 720 + w.state.clock, b = [...document.querySelectorAll("#hud [data-speed]")];
+  b.at(-1).click(); const c0 = now(), t0 = performance.now(), speed = ui.speed;
+  await new Promise(r => setTimeout(r, 1000));
+  const rate = (now() - c0) / ((performance.now() - t0) / 1000);
+  b[1].click(); return { speed, rate, back: ui.speed };
+});
+if (fast.speed !== 10 || fast.back !== 1 || fast.rate < 14 || fast.rate > 26) fails.push("speed buttons: " + JSON.stringify(fast));
 // Bulldoze through the page: drag over a path tile, check it went.
 const gone = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, g = w.state.grid, ex = Math.floor(g.w / 2), c = document.getElementById("view");

@@ -5,7 +5,7 @@
 import { DAY_MIN, SCIENCE } from "./config.js";
 import { SPECIES, SITES, PERIODS, TRACKS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
 import { newAnimal, crateBeside } from "./animals.js";
-import { rand, chance } from "./rng.js";
+import { rand, chance, pick } from "./rng.js";
 import { afford } from "./money.js";
 
 export const newScience = () => ({
@@ -128,13 +128,15 @@ function report(state, t, lines) {
   sc.reports.length = Math.min(sc.reports.length, REPORTS_KEPT);
 }
 
-// A drone lands: scouting lights the site and may spot its animals; an expedition may bring back genome.
+// A drone lands: scouting lights the site and spots at least one of its animals; an expedition may bring back genome.
 function land(state, bus, t) {
   const site = siteById(t.site), sc = state.science;
   if (t.kind === "scout") {
     const first = !sc.seen[site.id];
     sc.seen[site.id] = true;
-    const spotted = site.fauna.filter(sp => SPECIES[sp] && !sc.found[sp] && chance(state, lerp(...SCIENCE.scoutFind, sizeOf(sp))));
+    const unseen = site.fauna.filter(sp => SPECIES[sp] && !sc.found[sp]);
+    let spotted = unseen.filter(sp => chance(state, lerp(...SCIENCE.scoutFind, sizeOf(sp))));
+    if (!spotted.length && unseen.length) spotted = [pick(state, unseen)];   // never a wasted trip
     for (const sp of spotted) sc.found[sp] = true;
     const names = spotted.map(sp => SPECIES[sp].name).join(", "), left = site.fauna.filter(sp => SPECIES[sp] && !sc.found[sp]).length;
     report(state, t, [...spotted.map(sp => [`${SPECIES[sp].name} Discovered`, true]), ...(spotted.length ? [] : [["No new animals found."]]),

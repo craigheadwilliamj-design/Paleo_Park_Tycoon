@@ -367,6 +367,15 @@ test("time travel to cloning: scout a site, collect the genome, clone, release",
   assert.ok(w.state.bell.some(n => /clone is ready/.test(n.text)));
 });
 
+test("a scouting trip always discovers something, however unlucky", () => {
+  for (let seed = 1; seed <= 12; seed++) for (const site of ["texasred", "morrison"]) {
+    const w = newPark(seed), sc = w.state.science;
+    w.state.money = 1e6; w.place("timetravel", 5, 5);
+    assert.equal(w.scout(site), ""); w.advance(DAY_MIN);
+    assert.ok(siteById(site).fauna.some(sp => sc.found[sp]), `${site}, seed ${seed}`);
+  }
+});
+
 test("the labs bill wages and upkeep every night", () => {
   const w = newPark(5);
   w.place("research", 5, 5); w.hireCrew("researcher");
