@@ -112,7 +112,7 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [21, 19, 202, 75], west: [22, 19, 203, 75] } } },
-  mamm: { name: "Woolly Mammoth", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3.5, len: 5.5, danger: 3, biomes: ["grassland"], water: 0.05, weather: { snow: -1 },
+  mamm: { name: "Woolly Mammoth", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3.5, len: 5.5, danger: 3, biomes: ["tundra", "grassland"], water: 0.05, weather: { snow: -1 },
           body: [7, 2], group: [2, 6], foodType: "greens", food: 36, appeal: 16, price: 40000, moves: "land", color: "#b8472a",
           sprite: { name: "mammoth", frame: [192, 104], frames: 16, anchor: [96, 92], cycle: 2.5,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
