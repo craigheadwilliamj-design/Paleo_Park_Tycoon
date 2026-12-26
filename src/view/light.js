@@ -3,6 +3,7 @@
 import { TILE } from "./display.js";
 import { hash } from "../sim/decor.js";
 import { hourOf } from "../sim/day.js";
+import { spillTanks, tanksIn } from "./sea.js";
 import { weatherAt, gloom, flashAt } from "./weather.js";
 import { S_NONE, S_PATH, W_NONE } from "../sim/config.js";
 import { BUILDINGS } from "../sim/data.js";
@@ -89,9 +90,9 @@ function pool(r, rgb, power) {
 }
 const WARM = [255, 232, 190], GLOW = [52, 26, 2];
 
-let map = null;   // the light over the view, one pixel a map pixel
-// Tint what's been drawn so far. t: seconds on the view's clock, for the fireflies and lightning; running: that clock isn't paused.
-export function drawLight(ctx, world, cam, t, running = true) {
+let map = null, night = null;   // the light over the view, one pixel a map pixel; the same at the screen's size, with the tanks' glow on it
+// Tint what's been drawn so far. t: seconds on the view's clock, for the fireflies and lightning; running: that clock isn't paused. glow: the light seen in the tanks (glowSheet, sea.js), or null.
+export function drawLight(ctx, world, cam, t, running = true, glow = null) {
   const { state } = world, sky = weatherAt(state), light = lightNow(state, sky), lit = light.lit, z = cam.zoom;
   const flash = running ? flashAt(sky, t) : 0, tint = light.tint.map((c, k) => Math.round(c + ([232, 240, 255][k] - c) * flash));   // none while paused, or it would stick
   if (!lit && tint.every(c => c === 255)) return;
@@ -117,8 +118,17 @@ export function drawLight(ctx, world, cam, t, running = true) {
     c.globalAlpha = 1;
   };
   each(q, WARM, 1, lit, x => x - X0, y => y - Y0, 1);
+  if (lit) spillTanks(q, world, lit, X0, Y0, W, H);
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  ctx.globalCompositeOperation = "multiply"; ctx.drawImage(map, ...at);
+  if (glow) {   // over the tanks, a copy of the map with their glow on it (added to a little, so they shine); round them, just the map
+    const [bx, by, bw, bh] = tanksIn(world, cam, glow.width, glow.height);
+    night = night || document.createElement("canvas"); if (night.width !== glow.width || night.height !== glow.height) { night.width = glow.width; night.height = glow.height; }
+    const n = night.getContext("2d"), box = [bx, by, bw, bh, bx, by, bw, bh]; n.save(); n.beginPath(); n.rect(bx, by, bw, bh); n.clip();
+    n.imageSmoothingEnabled = false; n.globalAlpha = 1; n.drawImage(map, ...at); n.globalAlpha = lit; n.drawImage(glow, ...box); n.restore();
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.12 * lit; ctx.drawImage(glow, ...box); ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "multiply"; ctx.drawImage(night, ...box);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, glow.width, glow.height); ctx.rect(bx, by, bw, bh); ctx.clip("evenodd"); ctx.drawImage(map, ...at); ctx.restore();
+  } else { ctx.globalCompositeOperation = "multiply"; ctx.drawImage(map, ...at); }
   ctx.globalCompositeOperation = "lighter"; each(ctx, GLOW, 2, lit, x => at[0] + (x - X0) * z, y => at[1] + (y - Y0) * z, z);
   if (flash) { ctx.fillStyle = `rgba(150, 175, 230, ${flash * 0.3})`; ctx.fillRect(...at); }
   ctx.restore();
