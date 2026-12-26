@@ -282,12 +282,12 @@ await page.mouse.move(labs.dragX - 100, labs.dragY, { steps: 4 });
 const midDrag = await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("gt-track"));
 await page.mouse.move(labs.dragX, labs.dragY, { steps: 4 }); await page.mouse.up();
 await page.waitForTimeout(400);   // a refresh or two: the panel must not throw the slider away
-const tap = await page.evaluate(() => { const r = document.querySelector('#side [data-period="Cretaceous"]').getBoundingClientRect(); return [r.left + 6, r.bottom - 10]; });
+const tap = await page.evaluate(() => { const r = document.querySelector('#side [data-period="Cretaceous"]').getBoundingClientRect(); return [r.right - 6, r.bottom - 10]; });   // its late end: a tap goes to the period's first site, which is early
 const cisEpoch = await page.evaluate(() => document.querySelector("#side .gt-epoch").textContent);
 await page.mouse.click(...tap); await page.waitForTimeout(300);
 const tapped = await page.evaluate(() => document.querySelector("#side .gt-epoch").textContent);
 await page.mouse.move(labs.dragX - 40, labs.dragY); await page.mouse.down(); await page.mouse.move(labs.dragX, labs.dragY, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(300);
-if (cisEpoch !== "Cisuralian" || tapped !== "Late Cretaceous") fails.push(`ribbon: dragged to ${cisEpoch}, a tap on the Cretaceous went to ${tapped}`);
+if (cisEpoch !== "Cisuralian" || tapped !== "Early Cretaceous") fails.push(`ribbon: dragged to ${cisEpoch}, a tap on the Cretaceous went to ${tapped}`);
 Object.assign(labs, await page.evaluate(async (keep) => {
   const { world: w, ui } = window.__ppt, out = {}, side = document.getElementById("side");
   out.epoch = side.querySelector(".gt-epoch").textContent;

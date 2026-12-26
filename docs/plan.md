@@ -148,7 +148,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 61. Psittacosaurus
 62. Gallimimus
 63. Pachycephalosaurus
-64. Iguanodon
+64. Iguanodon (built early, at the user's request)
 65. Trilobite
 66. Velociraptor (built early, at the user's request)
 67. Triceratops

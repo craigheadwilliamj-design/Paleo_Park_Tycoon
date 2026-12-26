@@ -184,6 +184,12 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.3 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [36, 44, 156, 101], west: [36, 44, 156, 101] } } },
+  igua: { name: "Iguanodon", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 2.5, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
+          body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 26, appeal: 13, price: 28000, moves: "land", color: "#2c5a4a",
+          sprite: { name: "iguanodon", frame: [216, 152], frames: 16, anchor: [108, 140], cycle: 4.6,   // box: standing
+                    idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 2.8 },
+                    attack: { frames: 16, s: 1.7 },
+                    box: { east: [28, 63, 188, 141], west: [28, 63, 188, 141] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -334,6 +340,7 @@ export const SITES = [
   { id: "trossingen", name: "Trossingen Formation", where: "Trossingen, Germany", period: "Triassic", from: 211e6, to: 204e6, at: { triassic: [136, 37] }, fauna: ["plat"] },
   { id: "ghostranch", name: "Ghost Ranch", where: "New Mexico, USA", period: "Triassic", from: 208e6, to: 205e6, at: { triassic: [104, 41] }, fauna: ["coel"] },
   { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl", "dryo"] },
+  { id: "bernissart", name: "Bernissart", where: "Hainaut, Belgium", period: "Cretaceous", from: 126e6, to: 122e6, at: { "cretaceous-early": [136, 29] }, fauna: ["igua"] },
   { id: "kemkem",    name: "Kem Kem Beds", where: "Errachidia, Morocco", period: "Cretaceous", from: 100e6, to: 94e6, at: { "cretaceous-late": [126, 47] }, fauna: ["spin", "carc"] },
   { id: "dinopark",  name: "Dinosaur Park Formation", where: "Alberta, Canada", period: "Cretaceous", from: 76.5e6, to: 74.4e6, at: { "cretaceous-late": [90, 16] }, fauna: ["styr"] },
   { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo"] },
