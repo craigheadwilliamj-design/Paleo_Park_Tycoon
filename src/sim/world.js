@@ -242,13 +242,14 @@ export class World {
       const i = idx(g, xx, yy), own = skip && g.bld[i] === skip;
       const gap = isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
       if (!own && !gap && g.struct[i] !== 0) return "Something is in the way.";
-      if (def.water === "on" && !g.water[i]) return "Needs water.";
+      if (def.water && def.water !== "any" && !g.water[i]) return "Needs water.";
       if (def.water ? (g.water[i] > 0) !== wet : !own && !gap && g.water[i]) return "Something is in the way.";
       if ([...this.state.animals, ...this.state.staff, ...this.state.guests].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";
     }
     if (def.inside && !ex) return `${def.name}s go inside an exhibit.`;
+    if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
     return "";
   }

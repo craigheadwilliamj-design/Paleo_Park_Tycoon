@@ -1964,6 +1964,40 @@ test("a pen that's all water gets its frozen fish from the gate", () => {
   assert.ok(top > 14, "brought " + top + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
 });
 
+test("a tank that's all water has its feeder on the bottom: filled from the gate, with nobody wading in", () => {
+  const { w, e } = pen("saca", 14, 9), g = w.state.grid;   // no beach at all
+  assert.equal(w.paint("water:shallow", w.derived.ex.get(e.id).tiles.map(i => [i % g.w, Math.floor(i / g.w)])), "");
+  assert.equal(w.place("clam", 27, 25), ""); assert.equal(w.place("jet", 23, 27), "");
+  assert.equal(w.paint("gate", [[27, 30]]), ""); w.paint("path", line(20, 31, 44, 31));
+  assert.equal(w.place("shed", 38, 33), ""); w.hire("keeper");
+  for (let i = 0; i < 6; i++) w.spawn("saca", e.id);
+  let ate = false, waded = false;
+  for (let m = 0; m < DAY_MIN * 4; m++) {
+    w.advance(1); ate ||= w.state.animals.some(a => a.act === "eat");
+    waded ||= w.state.staff.some(s => g.water[Math.floor(s.y) * g.w + Math.floor(s.x)] > 0);
+  }
+  assert.ok(ate && e.food.greens > 0, "fed: " + e.food.greens + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
+  assert.ok(!waded, "keepers stay out of the tank");
+  assert.ok(w.state.animals.length === 6 && w.state.animals.every(a => a.health > 90 && a.need.hunger < 90), "all six well fed: " + JSON.stringify(w.state.animals.map(a => [a.act, Math.round(a.health), Math.round(a.need.hunger)])));
+});
+
+test("a Dunkleosteus in a tank that's all deep water is fed through the chute", () => {
+  const { w, e } = pen("dunk", 20, 12), g = w.state.grid;
+  assert.equal(w.paint("water:deep", w.derived.ex.get(e.id).tiles.map(i => [i % g.w, Math.floor(i / g.w)])), "");
+  assert.equal(w.place("clam", 30, 27), "");
+  assert.equal(w.paint("chute", [[30, 33]]), ""); w.paint("path", line(20, 34, 50, 34));
+  assert.equal(w.place("shed", 44, 36), ""); w.hire("keeper");
+  const a = w.spawn("dunk", e.id); let ate = false;
+  for (let m = 0; m < DAY_MIN * 4; m++) { w.advance(1); ate ||= a.act === "eat"; }
+  assert.ok(ate && a.health > 90 && a.need.hunger < 90, "fed: " + JSON.stringify([a.health, a.need.hunger, w.state.jobs.map(j => [j.kind, j.why])]));
+});
+
+test("a clam feeder goes only in a sea exhibit's water, a plain one never in water", () => {
+  const { w, ex } = buildPark();
+  assert.equal(w.placeProblem("clam", ex - 16, 31), "Goes in a sea exhibit.", "not in a land pen's pond");
+  assert.equal(w.placeProblem("clam", ex - 10, 32), "Needs water."); assert.equal(w.placeProblem("feeder", ex - 15, 31), "Something is in the way.");
+});
+
 test("an animal that has just been playing is more fun to watch, and older saves know what toys are", () => {
   const { w, e } = pen("dodo", 20, 12), a = w.spawn("dodo", e.id), dull = exhibitDraw(w.state, e.id), fun = funOf(1, [a]);
   a.lively = 60; assert.ok(exhibitDraw(w.state, e.id) > dull && funOf(1, [a]) > fun);
