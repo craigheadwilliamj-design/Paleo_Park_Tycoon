@@ -49,7 +49,8 @@ The user: the plants' art went in "a wonderful direction and the animals look cr
 ## In progress: the park side, starting with guests
 The user: "the *park* building aspect is the weakest part of the game right now", the buildings hold up the least well visually, and guests "all pile up at one spot" and walk "like little robot bees".
 - **Walking and watching: approved from the GIF ("WAY more natural looking"), on `claude/laughing-brahmagupta-f7b5zd` and in the preview, not on `main` yet.** How it works: `docs/architecture.md` "Guests" (`crowd.js`). Income is unchanged; guests stay about 83 minutes, was 64. ❓ Not tried on a real phone.
-- After it: families in groups, little moments (these need art), then lines at stands and buying on impulse from shops they pass.
+- **Families and groups: approved from the GIF, on the same branch and in the preview, not on `main` yet.** 20 kid looks drawn by `people.py`, no PixelLab. A "With" row on a guest's page opens the others. How it works: `docs/architecture.md` "Guests" (`parties.js`). Income is about the same. ❓ How often each kind of party comes (`GUESTS.parties`) is a guess, and kids pay full price.
+- After it: little moments (these need art), then lines at stands and buying on impulse from shops they pass.
 - **Shops, agreed:** each sells one thing and has its own price, with a toggle to sync the price across all shops of that kind (on by default). No stocking, no vendors. What's nearby matters (plushies by a favorite animal). Plushies are about eight shapes in the animal's colors, not one picture an animal. Proposed list, not picked yet: popcorn, soda, burgers, ice cream, coffee, plushies, balloons, hats, umbrellas; carts 2x2, stands 4x4.
 - **Offered, not picked:** redrawing the buildings from the user's pictures in the shelters' materials, themed areas, a tougher rating, custodians.
 

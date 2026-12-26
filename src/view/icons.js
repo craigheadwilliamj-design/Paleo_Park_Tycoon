@@ -1,7 +1,7 @@
 // Pictures for the UI as HTML: icons from art/ui/icons.png (tools/sprites/icons.py), and animals and people cut from the
 // game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
 import { SPECIES, TRAITS, ANIMAL_TRAITS } from "../sim/data.js";
-import { staffRow, STAFF_SHEET, guestLook, GUEST_LOOKS } from "./display.js";
+import { staffRow, STAFF_SHEET, guestLook, GUEST_ROWS, KID_SHORT } from "./display.js";
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
@@ -33,9 +33,10 @@ export const genomePic = (sp, w, h, g, k = 2) => g >= 100 ? animalPic(sp, w, h, 
 const staffCut = (who, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${staffRow(who.role, who.look) * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/staff.png" width="${STAFF_SHEET[0]}" height="${STAFF_SHEET[1]}"/></svg>`;
 export const person = (who, k = 2) => staffCut(who, k, [2, 0, 20, 36]);
 // A guest, front on, from art/people/guests.png (same cells): whole, or head and shoulders.
-const guestCut = (id, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${guestLook(id) * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/guests.png" width="648" height="${GUEST_LOOKS * 36}"/></svg>`;
-export const guestPic = (id, k = 3) => guestCut(id, k, [2, 0, 20, 36]);
-export const guestMug = id => guestCut(id, 2, [1, 1, 22, 28]);
+const guestCut = ({ id, kid }, k, [x, y, w, h]) => `<svg class="pic" width="${w * k}" height="${h * k}" viewBox="${9 * 24 + x} ${guestLook(id, kid) * 36 + y} ${w} ${h}" aria-hidden="true"><image href="art/people/guests.png" width="648" height="${GUEST_ROWS * 36}"/></svg>`;
+// who: a guest or a review of theirs ({ id, kid }).
+export const guestPic = (who, k = 3) => guestCut(who, k, [2, 0, 20, 36]);
+export const guestMug = who => guestCut(who, 2, [1, 1 + KID_SHORT[who.kid || 0], 22, 28]);
 export const face = who => staffCut(who, 3, [4, 4, 16, 16]);
 export const starRow = (n, px = 20) => `<span class="stars" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => ico("star", px, i <= n ? "" : "off")).join("")}</span>`;
 const traitLines = list => list.map(([i, n]) => `<span class="what">${ico(i, 24)}<span>${esc(n)}</span></span>`).join("");

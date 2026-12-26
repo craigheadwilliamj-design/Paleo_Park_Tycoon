@@ -85,7 +85,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 
 ## 6. Guests
 - **Opening hours:** 9 AM to 9 PM. The gates are busiest late morning, the park fullest in the early afternoon, and it's empty at night. Staff work around the clock; animals keep their own active hours.
-- **Arrivals:** guests come in at the entrance, in small groups. How many depends on rating, ticket price and the roster's appeal.
+- **Arrivals:** guests come in at the entrance, alone or in families, couples and groups of friends up to five, who stay together. How many depends on rating, ticket price and the roster's appeal.
 - **Needs:** hunger, thirst, bladder, energy, fun. Money in pocket.
 - **Wants:** a short list of species they came to see, weighted by appeal (the headline animals).
 - **Behavior is the same utility picker:** a pressing need sends them to the nearest service. Otherwise they head to the most appealing viewing spot they haven't used yet, and they leave when they're tired, broke or done.
@@ -125,5 +125,4 @@ The Time Travel Lab and the Genetics Lab work as in v1 (`DISCOVERY_PLAN.md` in t
 - Which species count as dangerous (chute only).
 - Terrain height: flat for now, hills or cliffs decided later.
 - Game mode: sandbox only, or star goals or scenarios too?
-- Guests in groups or one by one?
 - How long a day is, and how fast the needs drain.

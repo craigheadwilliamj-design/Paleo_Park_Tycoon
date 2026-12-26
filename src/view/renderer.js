@@ -1,6 +1,6 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
-import { TILE, displayPx, personPx, staffRow, guestLook } from "./display.js";
+import { TILE, displayPx, personPx, staffRow, guestLook, KID_SHORT } from "./display.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
@@ -69,7 +69,7 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p)) { castPerson(q, ...at(p), z); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p)) { castPerson(q, ...at(p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
@@ -167,7 +167,7 @@ export function draw(ctx, world, cam, ui) {
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
-    else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
+    else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id, m.kid), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy + KID_SHORT[m.kid || 0] * z, z, sky); }
   };
   // After dark the tanks are lit from inside. What of that light can be seen is kept on a sheet of its own (glow): each piece of water adds its share, and whatever stands in front takes its shape out again.
   const glow = lit > 0 && water.length ? glowSheet(ctx) : null;
@@ -685,14 +685,15 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
 const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 };
 // A member of staff on the map, in map pixels, for taps and the marks around whoever's picked.
-export const personBox = m => [m.x * TILE - 8, m.y * TILE - PERSON.foot, m.x * TILE + 8, m.y * TILE + 1];
+export const personBox = m => [m.x * TILE - 8, m.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], m.x * TILE + 8, m.y * TILE + 1];
+const KID_STEP = [1, 0.6, 0.45];   // a kid's stride against a grown up's
 const steps = new WeakMap();
 function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
   let w = steps.get(m);
   if (!w) steps.set(m, w = { x: m.x, y: m.y, d: 0 });
   w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
   const moving = m.going ?? (m.path && m.path.length > 0), [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
-  const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / PERSON.cycle) * PERSON.frames) % PERSON.frames : 0;
+  const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / (PERSON.cycle * KID_STEP[m.kid || 0])) * PERSON.frames) % PERSON.frames : 0;
   const im = spriteImg(`art/people/${sheet}.png`);
   if (!im) return;
   ctx.save(); ctx.translate(fx, fy);
@@ -702,13 +703,13 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
 }
 // Which way a guest who has stopped looks: at the exhibit it watches, or the building it uses; otherwise wherever it last walked.
 function watchDir(state, derived, gst) {
-  if (gst.going || (gst.path && gst.path.length) || (gst.plan !== "watch" && gst.plan !== "use")) return null;
-  if (gst.plan === "watch" && gst.look) return gst.look;
+  if (gst.going || (gst.path && gst.path.length) || !["watch", "use", "wait"].includes(gst.plan)) return null;
+  if ((gst.plan === "watch" || gst.plan === "wait") && gst.look) return gst.look;
   const g = state.grid, x = Math.floor(gst.x), y = Math.floor(gst.y);
   const hit = ([dx, dy]) => {
     const X = x + dx, Y = y + dy;
     if (X < 0 || Y < 0 || X >= g.w || Y >= g.h) return false;
-    return gst.plan === "use" ? g.struct[Y * g.w + X] === S_BUILDING : isWall(g, X, Y) && derived.exOf[(Y + dy) * g.w + X + dx] === gst.at;
+    return gst.plan !== "watch" ? g.struct[Y * g.w + X] === S_BUILDING : isWall(g, X, Y) && derived.exOf[(Y + dy) * g.w + X + dx] === gst.at;
   };
   return [[0, -1], [1, 0], [-1, 0], [0, 1]].find(hit) || null;
 }

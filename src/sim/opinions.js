@@ -67,8 +67,9 @@ export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "u
 const bestSaw = gst => gst.saw.find(x => x.how === "heart" && suits(gst.id, x.sp)) || gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];
 export const favorite = gst => bestSaw(gst) || null;
 
-// What they'd say: a low score names what went wrong, a good one what they loved. A review keeps { id, stars, about, sp }.
-export function review(state, gst) {
+// What they'd say: a low score names what went wrong, a good one what they loved. A review keeps { id, kid, stars, about, sp }.
+export function review(state, gst) { return { ...told(state, gst), kid: gst.kid || 0 }; }
+function told(state, gst) {
   const stars = visitStars(state, gst), best = bestSaw(gst), bad = gst.panic ? "loose" : gst.miss.includes("sad") ? "sad" : gst.miss[0];
   if (!gst.panic && gst.miss.includes("kill")) return { id: gst.id, stars, about: "kill", sp: best ? best.sp : "" };   // nothing else about the day comes close
   if (!gst.panic && gst.kill && gst.kill.how === "love") return { id: gst.id, stars, about: "hunt", sp: gst.kill.by };

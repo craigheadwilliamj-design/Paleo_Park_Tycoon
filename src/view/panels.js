@@ -13,6 +13,7 @@ import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
 import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
 import { parkDraw } from "../sim/guests.js";
+import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
 import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
 import { jobOf, stuck } from "./overlay.js";
@@ -212,8 +213,9 @@ export function guestPage(ui, m) {
   const cards = m.saw.map(x => `<button class="card" data-see="${x.ex}" aria-label="${esc(SPECIES[x.sp].name)}">${animalPic(x.sp, 80, 44)}${ico(x.how, 24, "mood")}</button>`).join("") + left.map(e => `<button class="card unseen" data-see="${e.id}" aria-label="Not seen yet: ${esc(e.name)}">?</button>`).join("");
   const full = n => 1 - (n || 0) / 100;
   return title(guestName(m.id))
-    + `<div class="portrait small guest">${scene(ex ? ex.biome : "none", `<div class="stand">${guestPic(m.id)}${best ? animalPic(best.sp, 190, 104, 3) : ""}</div>`)}<span class="stamp${bad ? " bad" : ""}">${stamp}</span></div>`
+    + `<div class="portrait small guest">${scene(ex ? ex.biome : "none", `<div class="stand">${guestPic(m)}${best ? animalPic(best.sp, 190, 104, 3) : ""}</div>`)}<span class="stamp${bad ? " bad" : ""}">${stamp}</span></div>`
     + `<div class="in say">"${esc(words(review(s, m)))}"</div>` + (m.miss.length ? `<div class="flags">${m.miss.map(k => flag(grumbleInfo(k).text)).join("")}</div>` : "")
+    + (partyOf(s, m).length ? `<div class="in with"><span>With</span>${partyOf(s, m).map(x => `<button class="face" data-guest="${x.id}" aria-label="${esc(guestName(x.id))}">${guestMug(x)}</button>`).join("")}</div>` : "")
     + (cards ? `<div class="tiles">${cards}</div>` : "")
     + `<div class="in">${m.saw.length ? `<div class="row"><span>Visit so far</span>${starRow(Math.round(stars), 24)}</div>` : ""}${need("Fun", "heart", m.fun / Math.max(10, s.ticket * 1.28))}${need("Food", "meat", full(m.hunger))}${need("Restroom", "toilet", full(m.bladder))}${need("Rest", "seat", full(m.tired))}</div>`
     + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}</div>`
@@ -231,7 +233,7 @@ export function guestsPanel(ui) {
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${o.last ? "" : " disabled"}>Yesterday</button></div>
     <div class="moods">${[["happy", "happy", "Happy"], ["meh", "fine", "So-so"], ["sad", "upset", "Upset"]].map(([i, k, l]) => `<div role="img" aria-label="${l}: ${n[k]}">${ico(i, 36)}${n[k]}</div>`).join("")}</div>`
     + (loved ? `<div class="in"><h3>Loved</h3>${loved}</div>` : "") + (bugs ? `<div class="in"><h3>Grumbles</h3>${bugs}</div>` : "")
-    + (o.reviews.slice(0, 4).map(r => `<div class="in rev"><span class="mug">${guestMug(r.id)}</span><span class="bio"><span class="row"><b>${esc(guestName(r.id))}</b>${starRow(Math.round(r.stars))}</span>"${esc(words(r))}"</span></div>`).join("") || `<div class="in none">Nobody has been yet</div>`);
+    + (o.reviews.slice(0, 4).map(r => `<div class="in rev"><span class="mug">${guestMug(r)}</span><span class="bio"><span class="row"><b>${esc(guestName(r.id))}</b>${starRow(Math.round(r.stars))}</span>"${esc(words(r))}"</span></div>`).join("") || `<div class="in none">Nobody has been yet</div>`);
 }
 
 export function moneyPanel(ui) {

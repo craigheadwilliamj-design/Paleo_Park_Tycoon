@@ -6,6 +6,7 @@ import { newPark, World } from "../src/sim/world.js";
 import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
+import { partyOf } from "../src/sim/parties.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
@@ -2146,4 +2147,28 @@ test("a packed pen sends guests off for a while, but they still get their look",
   assert.equal(late.plan, "stroll", "no room: off for a stroll"); assert.deepEqual(late.seen, []);
   for (let k = 0; k < 150 && !late.saw.length; k++) w.advance(1);
   assert.equal(late.saw[0]?.ex, e.id, "it squeezed in in the end");
+});
+
+test("families come in together, keep together, and go where the neediest of them has to", () => {
+  const { w, e, ex } = buildPark(), s = w.state;
+  w.setBiome(e.id, "desert"); for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+  assert.equal(w.place("restroom", ex - 4, 44), ""); assert.equal(w.place("bin", ex - 1, 50), "");
+  w.advance(180);
+  const by = new Map(); for (const m of s.guests) if (m.party) by.set(m.party, [...(by.get(m.party) || []), m]);
+  const whole = [...by.values()].filter(p => p.some(m => m.kid) && p.some(m => !m.kid) && p[0].id === p[0].party && p.every(m => m.plan !== "leave"));
+  assert.ok(whole.length, "a family with a kid is here");
+  const fam = whole[0], kid = fam.find(m => m.kid);
+  assert.deepEqual(partyOf(s, kid).map(m => m.id), fam.filter(m => m !== kid).map(m => m.id));
+  for (const m of fam) { m.hunger = m.bladder = m.tired = m.litter = 0; m.gift = false; m.until = s.clock + 200; m.path = []; m.plan = ""; m.t = 0; }
+  kid.bladder = 90; const before = s.buildings.find(b => b.type === "restroom").uses.today;
+  w.advance(0.25); assert.ok(fam.every(m => m.plan === "use" && m.use === "bladder"), "they all go");
+  let far = 0; for (let k = 0; k < 200 && kid.bladder > 50; k++) { w.advance(0.25); for (const a of fam) far = Math.max(far, Math.hypot(a.x - kid.x, a.y - kid.y)); }
+  assert.ok(kid.bladder < 50, "and the kid went"); assert.ok(s.buildings.find(b => b.type === "restroom").uses.today > before);
+  for (let k = 0; k < 40; k++) w.advance(0.25);
+  assert.ok(fam.every(m => !s.guests.includes(m) || m.use !== "bladder" || m.plan !== "use"), "then they move on together");
+  assert.ok(new Set(fam.filter(m => s.guests.includes(m)).map(m => m.plan === "wait" ? "" : m.plan).filter(Boolean)).size <= 1);
+  // A loose predator scares the whole family off at once.
+  const a = w.spawn("dime", e.id); a.escaped = true; a.ex = 0; a.x = kid.x + 1; a.y = kid.y; w.advance(0.25);
+  assert.ok(fam.every(m => m.panic), "nobody gets left behind");
+  assert.equal(deserialize(serialize(s)).guests.find(m => m.id === kid.id).kid, kid.kid);
 });

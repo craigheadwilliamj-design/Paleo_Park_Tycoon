@@ -154,6 +154,9 @@ export const GUESTS = {
   ticket: 25,            // default ticket price
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot
+  parties: [[2, [0]], [4, [0, 0]], [1.5, [0, 0, 0]], [1, [0, 0, 0, 0]], [1, [0, 1]], [1, [0, 2]], [1.5, [0, 0, 1]], [1.5, [0, 0, 2]], [2, [0, 0, 1, 2]], [0.7, [0, 0, 1, 1, 2]]],   // who comes together, and how often: 0 a grown up, 1 a big kid, 2 a little one
+  also: { hunger: 50, bladder: 50, tired: 50, litter: 70 },   // need over which someone uses a stand their party has come to anyway
+  kidBladder: 1.4,       // times as fast a kid needs the restroom
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out
   taste: [1.25, 0.85],   // fun from an animal that's their thing, and from any other
@@ -183,6 +186,9 @@ export const CROWD = {
   shuffle: 0.35,         // share of those times they also shuffle along
   stroll: [4, 14],       // how far off they go for a while when a pen is packed
   tries: 3,              // times they find a pen packed before they squeeze in anyway
+  hurry: [0.5, 1.4], gather: 0.18,   // the slowest and quickest someone goes to keep with their party, and how much each tile apart matters
+  beside: 1.6,           // picking a spot by the rest of the party: what each tile away from them weighs
+  skip: 0.3,             // how much kids speed up and slow down
   linger: 3,             // minutes longer they watch when an animal has just been playing
 };
 

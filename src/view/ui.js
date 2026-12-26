@@ -472,6 +472,7 @@ export class UI {
       else if (d.sea) { this.say(w.setSea(Number(d.ex), d.sea)); this.exView = ""; }
       else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }
       else if (d.person) { this.openPerson(Number(d.person)); return; }
+      else if (d.guest) { const m = w.state.guests.find(m => m.id === Number(d.guest)); if (m) { this.openGuest(m.id); this.hooks.show(m.x * TILE, m.y * TILE); } return; }
       else if (d.goto) { const m = [...w.state.staff, ...w.state.guests].find(m => m.id === Number(d.goto)); if (m) this.hooks.center(m.x * TILE, m.y * TILE); }
       else if (d.see) { const e = w.state.exhibits.find(e => e.id === Number(d.see)), t = e && w.derived.ex.get(e.id); if (t) { this.clearPick(); this.selectedEx = e.id; const i = t.tiles[t.tiles.length >> 1], W = w.state.grid.w; this.hooks.show(i % W * TILE, Math.floor(i / W) * TILE); } }
       else if (d.fireAsk) this.fireAsk = Number(d.fireAsk);

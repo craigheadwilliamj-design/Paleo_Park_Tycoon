@@ -30,7 +30,7 @@ function taken(state, but) {
 
 // The way from here to a tile. Everyone likes a slightly different line, and nobody likes pushing through people standing about.
 export function wayTo(state, gst, goals) {
-  const g = state.grid, full = taken(state, gst), a = gst.id * 1.7, b = gst.id * 2.9;
+  const g = state.grid, full = taken(state, gst), who = gst.party || gst.id, a = who * 1.7, b = who * 2.9;   // a party agrees on the way
   const cost = i => 1 + CROWD.wander * (2 + Math.sin(i % g.w * 0.55 + a) + Math.sin(((i / g.w) | 0) * 0.55 + b)) + CROWD.push * Math.min(4, full.get(i) || 0);
   return route(g, tileOf(g, gst), goals, "guest", null, true, cost);
 }
@@ -67,8 +67,9 @@ export function standsOf(g, t, exId, exOf) {
 }
 
 // Pick a place to watch a pen from: somewhere with room, not too far along, at the front if they can. squeeze: take one even if it's packed.
+// by: someone of their party who already has one, to stand near. Kids get to the front.
 // Sets the guest walking there and says so: "ok", "full" or "no" (can't get to it).
-export function goWatch(state, derived, gst, exId, squeeze) {
+export function goWatch(state, derived, gst, exId, squeeze, by) {
   const g = state.grid, stands = standsOf(g, derived.ex.get(exId), exId, derived.exOf), dist = flood(g, tileOf(g, gst), "guest"), full = taken(state, gst);
   let best = null, least = Infinity, reach = false;
   for (const s of stands) {
@@ -76,7 +77,8 @@ export function goWatch(state, derived, gst, exId, squeeze) {
     reach = true;
     const n = full.get(s.i) || 0;
     if (n >= CROWD.tile && !squeeze) continue;
-    const c = dist[s.i] * CROWD.far + n * CROWD.packed + s.row * CROWD.behind + rand(gst) * CROWD.whim;
+    const near = by && by.spot && Math.abs(s.i % g.w + 0.5 - by.spot[0]) + Math.abs(((s.i / g.w) | 0) + 0.5 - by.spot[1]);
+    const c = (by && by.spot ? near * CROWD.beside + rand(gst) : dist[s.i] * CROWD.far + rand(gst) * CROWD.whim) + n * CROWD.packed + s.row * CROWD.behind * (gst.kid ? 2 : by ? 0.4 : 1);
     if (c < least) { least = c; best = s; }
   }
   if (!best) return reach ? "full" : "no";
@@ -89,9 +91,9 @@ function stand(state, gst, s) {
   gst.spot = roomOn(state, gst, s.i, lx ? lx * lean : undefined, ly ? ly * lean : undefined); gst.look = s.look;
 }
 // Set off for one of these tiles (a stand's front, the way out), to a spot of their own on the emptiest of them. False if there's no way.
-export function goTo(state, gst, tiles) {
+export function goTo(state, gst, tiles, by) {
   const g = state.grid, dist = flood(g, tileOf(g, gst), "guest"), full = taken(state, gst);
-  const list = tiles.filter(i => dist[i] >= 0).map(i => [i, dist[i] * 0.5 + (full.get(i) || 0) * 3 + rand(gst)]).sort((a, b) => a[1] - b[1]);
+  const list = tiles.filter(i => dist[i] >= 0).map(i => [i, (by && by.spot ? Math.hypot(i % g.w + 0.5 - by.spot[0], ((i / g.w) | 0) + 0.5 - by.spot[1]) * CROWD.beside : dist[i] * 0.5) + (full.get(i) || 0) * 3 + rand(gst)]).sort((a, b) => a[1] - b[1]);
   if (!list.length) return false;
   gst.path = wayTo(state, gst, [list[0][0]]) || []; gst.spot = roomOn(state, gst, list[0][0]); gst.look = null;
   return true;
@@ -117,12 +119,12 @@ export function fidget(state, derived, gst, animals, dt) {
   if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && (taken(state, gst).get(next.i) || 0) < CROWD.tile) { const look = gst.look; stand(state, gst, next); gst.look = look; }
 }
 
-const paceOf = gst => (1 + (((gst.id * 37) % 21) / 20 - 0.5) * CROWD.pace) * (gst.panic ? CROWD.run : 1 - CROWD.weary * Math.max(0, (gst.tired - 50) / 50));
+const paceOf = (gst, now) => (gst.hurry ?? 1) * (gst.kid ? 1 + CROWD.skip * Math.sin(now * 2.3 + gst.id) : 1) * (1 + ((((gst.party || gst.id) * 37) % 21) / 20 - 0.5) * CROWD.pace) * (gst.panic ? CROWD.run : 1 - CROWD.weary * Math.max(0, (gst.tired - 50) / 50));
 
 // Move a guest along their path to their spot. Returns true once they're there. gst.path is still a list of tiles.
 export function amble(state, crowd, gst, speed, dt) {
   const g = state.grid;
-  let left = speed * paceOf(gst) * dt, aside = null;
+  let left = speed * paceOf(gst, state.clock) * dt, aside = null;
   gst.going = false;
   if (!gst.path.length && !gst.spot) return true;
   while (left > 1e-9) {
@@ -156,19 +158,26 @@ function stepAside(g, crowd, gst, hx, hy) {
   for (let y = Y - 1; y <= Y + 1; y++) for (let x = X - 1; x <= X + 1; x++) {
     const here = crowd.get(y * g.w + x); if (!here) continue;
     for (const m of here) {
-      const ox = gst.x - m.x, oy = gst.y - m.y, rr = ox * ox + oy * oy;
-      if (rr > CROWD.room * CROWD.room || m === gst || ox * hx + oy * hy > 0.1) continue;   // behind them: not in the way
-      const side = ox * -hy + oy * hx || (gst.id > m.id ? 1 : -1), k = Math.sign(side) * (1 - Math.sqrt(rr) / CROWD.room);
+      const ox = gst.x - m.x, oy = gst.y - m.y, rr = ox * ox + oy * oy, room = gst.party && m.party === gst.party ? CROWD.room * 0.6 : CROWD.room;
+      if (rr > room * room || m === gst || ox * hx + oy * hy > 0.1) continue;   // behind them: not in the way
+      const side = ox * -hy + oy * hx || (gst.id > m.id ? 1 : -1), k = Math.sign(side) * (1 - Math.sqrt(rr) / room);
       px -= hy * k; py += hx * k;
     }
   }
   return [px, py];
 }
+// Where each of a party walks, off the middle of it: apart whichever way they're heading.
+const ABREAST = [[-0.35, -0.3], [0.35, 0.3], [0.55, -0.45], [-0.6, 0.4], [0, 0.75]];
 // Where they mean to pass through tile k of their path: their own side of it, or their spot at the end.
 function aim(g, gst, k) {
   const i = gst.path[k];
   if (gst.spot && k >= gst.path.length - 1) return gst.spot;
-  return [i % g.w + 0.5 + ((gst.id * 13 % 17) / 16 - 0.5) * CROWD.lane, ((i / g.w) | 0) + 0.5 + ((gst.id * 29 % 19) / 18 - 0.5) * CROWD.lane];
+  const x = i % g.w + 0.5, y = ((i / g.w) | 0) + 0.5;
+  if (gst.party) {   // side by side where there's room for it
+    const [px, py] = ABREAST[(gst.id - gst.party) % ABREAST.length], who = gst.party, X = x + px + ((who * 13 % 17) / 16 - 0.5) * 0.4, Y = y + py + ((who * 29 % 19) / 18 - 0.5) * 0.4;
+    if (open(g, X, Y)) return [X, Y];
+  }
+  return [x + ((gst.id * 13 % 17) / 16 - 0.5) * CROWD.lane, y + ((gst.id * 29 % 19) / 18 - 0.5) * CROWD.lane];
 }
 const far = (g, gst, k) => { const [x, y] = aim(g, gst, k); return Math.hypot(x - gst.x, y - gst.y); };
 // People are drawn from the side, front or back. Near a diagonal they keep the one they had, so nobody flickers.
