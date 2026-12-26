@@ -7,6 +7,7 @@ import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
+import { priceOf, mostFor } from "../src/sim/shops.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
@@ -2171,4 +2172,54 @@ test("families come in together, keep together, and go where the neediest of the
   const a = w.spawn("dime", e.id); a.escaped = true; a.ex = 0; a.x = kid.x + 1; a.y = kid.y; w.advance(0.25);
   assert.ok(fam.every(m => m.panic), "nobody gets left behind");
   assert.equal(deserialize(serialize(s)).guests.find(m => m.id === kid.id).kid, kid.kid);
+});
+
+test("a guest up against a corner finds the way round it", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid;   // the path turns a corner at ex, 40
+  s.guests = [{ id: 1, seed: 1, x: ex - 0.19, y: 40.91, face: 1, fx: 0, fy: 0, path: [idx(g, ex, 41)], spot: [ex + 0.16, 41.36], plan: "stroll", t: 3, fun: 0, hunger: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
+  s.clock = minuteAt(12); w.advance(2);
+  const m = s.guests.find(m => m.id === 1);
+  assert.ok(Math.hypot(m.x - ex - 0.16, m.y - 41.36) < 0.05, "it got there: " + [m.x, m.y]);
+});
+
+test("a stand serves a few at a time, the rest line up on the path, and some give up", () => {
+  const { w, e, ex } = buildPark(), s = w.state, g = s.grid;
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), ""); assert.equal(w.place("snack", ex - 4, 46), "");
+  const b = s.buildings.at(-1), lanes = BUILDINGS.snack.lanes; s.clock = minuteAt(12);
+  const hungry = k => ({ id: 8000 + k, seed: k * 77, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 });
+  s.guests = Array.from({ length: 14 }, (_, k) => hungry(k));
+  let longest = 0, served = 0;
+  for (let k = 0; k < 160; k++) {
+    w.advance(0.25); longest = Math.max(longest, b.line.length);
+    assert.ok(b.desks.filter(Boolean).length <= lanes); assert.equal(new Set([...b.line, ...b.desks.filter(Boolean)]).size, b.line.length + b.desks.filter(Boolean).length, "nobody twice");
+    const at = s.guests.filter(m => m.stage === "line" && m.plan === "use" && !m.going); for (const m of at) assert.ok(walkable(g, idx(g, Math.floor(m.x), Math.floor(m.y)), "guest"));
+    if (k === 20) assert.ok(new Set(at.map(m => m.x.toFixed(1) + "," + m.y.toFixed(1))).size >= at.length - 1, "each in a place of their own");
+  }
+  assert.ok(longest >= 4, "a line formed: " + longest); assert.equal(b.uses.today, 14, "and everyone was served"); assert.equal(b.till.today, 14 * 4);
+  // A slow stand: they run out of patience, say so and leave the line.
+  const stay = BUILDINGS.snack.stay; BUILDINGS.snack.stay = 15;
+  try { s.guests = Array.from({ length: 14 }, (_, k) => hungry(100 + k)); w.advance(60); } finally { BUILDINGS.snack.stay = stay; }
+  assert.ok(b.lost.line > 0 && s.opinion.today.grumbles.line > 0, "long lines are noticed");
+  const back = new World(deserialize(serialize(s))); back.advance(30);
+});
+
+test("a shop has its own price, or every shop of its kind shares one", () => {
+  const { w, ex } = buildPark(), s = w.state;
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+  assert.equal(w.place("snack", ex - 4, 46), ""); assert.equal(w.place("snack", ex - 4, 52), "");
+  const [a, b] = s.buildings.filter(x => x.type === "snack");
+  assert.equal(w.setPrice(a.id, 9), ""); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [9, 9], "synced to start with");
+  w.syncPrices("snack", false); w.setPrice(b.id, 4); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [9, 4]);
+  assert.equal(w.setKindPrice("snack", 7), "Prices differ.");
+  w.syncPrices("snack", true, b.id); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [4, 4], "all take this one's");
+  w.setPrice(a.id, 999); assert.equal(priceOf(s, a), 50); w.setPrice(a.id, -5); assert.equal(priceOf(s, b), 0);
+  assert.equal(w.setPrice(s.buildings.find(x => x.type === "shed").id, 5), "Nothing to sell.");
+  // Everyone pays the usual price, nobody pays the earth, and in between it depends who's asking and how hungry they are.
+  const most = (id, hunger) => mostFor(s, { id, hunger }, BUILDINGS.snack), ids = Array.from({ length: 200 }, (_, k) => k + 1);
+  assert.ok(ids.every(id => most(id, 50) >= 6 && most(id, 100) < 20 && most(id, 100) >= most(id, 60)));
+  const pay = ids.filter(id => most(id, 85) >= 9).length; assert.ok(pay > 80 && pay < 190, "some do at half as much again: " + pay);
+  w.setKindPrice("snack", 50); s.clock = minuteAt(12);
+  s.guests = [{ id: 9001, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
+  w.advance(12); assert.ok(a.lost.price + b.lost.price > 0 && s.opinion.today.grumbles.costly === 1, "too much: they walk off and say so");
+  assert.equal(deserialize(serialize(s)).prices.snack.price, 50);
 });

@@ -2,7 +2,7 @@
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
-import { ANIMAL, FOOD, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
+import { ANIMAL, FOOD, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
@@ -13,6 +13,7 @@ import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
 import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
 import { parkDraw } from "../sim/guests.js";
+import { sells, priceOf, kindPrice } from "../sim/shops.js";
 import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
 import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
@@ -147,15 +148,19 @@ function filterPanel(ui, b, def) {
 }
 
 // A guest building's trade, or the food shed's stock.
+const priceRow = (label, data, price) => `<div class="row price">${label}<button ${data} data-by="-1" aria-label="Lower"${price <= 0 ? " disabled" : ""}>${ico("minus")}</button><b>${fmtMoney(price)}</b><button ${data} data-by="1" aria-label="Raise"${price >= SHOPS.most ? " disabled" : ""}>${ico("plus")}</button></div>`;
 export function buildingPanel(ui, b) {
   if (BUILDINGS[b.type].cleans) return filterPanel(ui, b, BUILDINGS[b.type]);
-  const def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), net = (def.sale || 0) - (def.cost || 0);
+  const s = ui.world.state, def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), shop = sells(def), k = shop && kindPrice(s, b.type), many = s.buildings.filter(x => x.type === b.type).length;
+  const price = shop ? `<div class="in">${priceRow(`<span>Price</span>`, `data-price="${b.id}"`, priceOf(s, b))}
+    <div class="row"><span>Same price at all ${many}</span><button data-sync="${b.type}" data-from="${b.id}" aria-pressed="${k.sync}">${k.sync ? "On" : "Off"}</button></div>${row("Costs you", fmtMoney(def.cost) + " each")}</div>` : "";
+  const lost = b.lost || { price: 0, line: 0 };
   const body = b.stock
     ? Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / FOOD.shedCap)}</div>`).join("")
-    : (def.sale ? row("Price", fmtMoney(def.sale)) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
-      + (def.sale ? row("Profit today", fmtMoney(net * b.uses.today)) + row("Profit yesterday", fmtMoney(net * b.uses.last)) : "");
+    : (def.lanes ? row("In line now", b.line.length) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+      + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
   return title(def.name) + `<div class="scene shopfront"><img src="${def.sprite}" alt=""><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
-    + (why ? `<div class="flags">${flag(why)}</div>` : "") + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
+    + (why ? `<div class="flags">${flag(why)}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
 const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", catch: "paw" };
@@ -236,6 +241,15 @@ export function guestsPanel(ui) {
     + (o.reviews.slice(0, 4).map(r => `<div class="in rev"><span class="mug">${guestMug(r)}</span><span class="bio"><span class="row"><b>${esc(guestName(r.id))}</b>${starRow(Math.round(r.stars))}</span>"${esc(words(r))}"</span></div>`).join("") || `<div class="in none">Nobody has been yet</div>`);
 }
 
+// Every kind of shop in the park and its price; a kind that isn't synced shows the range.
+function priceList(s) {
+  const rows = Object.entries(BUILDINGS).filter(([, d]) => sells(d)).map(([type, d]) => {
+    const all = s.buildings.filter(b => b.type === type).map(b => priceOf(s, b)); if (!all.length) return "";
+    const lo = Math.min(...all), hi = Math.max(...all), label = `<img src="${d.sprite}" alt=""><span>${esc(d.name)}</span>`;
+    return kindPrice(s, type).sync ? priceRow(label, `data-kind-price="${type}"`, all[0]) : `<div class="row price">${label}<b>${lo === hi ? fmtMoney(lo) : `${fmtMoney(lo)} to ${fmtMoney(hi)}`}</b></div>`;
+  }).join("");
+  return rows ? `<div class="in"><h3>Prices</h3>${rows}</div>` : "";
+}
 export function moneyPanel(ui) {
   const s = ui.world.state, last = ui.moneyDay === "last" && s.books.last, b = last || s.books.today;
   const lines = [["ticket", "Tickets", b.tickets, 1], ["meat", "Stands", b.shops, 1], ["crate", "Sold", b.sold],
@@ -246,7 +260,7 @@ export function moneyPanel(ui) {
   };
   const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");
   return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>${parkDraw(s, ui.world.derived) ? "" : `<div class="flags">${flag("Nothing to see.")}</div>`}
-    <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
+    ${priceList(s)}<div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
     <div class="in">${a}<hr>${c}</div><div class="profit${got < spent ? " loss" : ""}"><span>${got < spent ? "Loss" : "Profit"}</span><b>${ico("coin", 36)}${fmtMoney(Math.abs(got - spent))}</b></div>`;
 }
 

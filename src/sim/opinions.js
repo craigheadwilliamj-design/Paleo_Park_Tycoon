@@ -9,7 +9,7 @@ export const newOpinion = () => ({ today: emptyDay(), last: null, reviews: [] })
 export function opinionNight(state) { const o = state.opinion; o.last = o.today; o.today = emptyDay(); }
 
 // A guest's name and taste follow from their id, so nothing about who they are is saved or drawn from the park's luck.
-const mix = (id, k) => { let h = Math.imul(id + k * 7919, 2654435761); h = Math.imul(h ^ (h >>> 15), 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+export const mix = (id, k) => { let h = Math.imul(id + k * 7919, 2654435761); h = Math.imul(h ^ (h >>> 15), 2246822519); return (h ^ (h >>> 13)) >>> 0; };
 const from = (list, id, k) => list[mix(id, k) % list.length];
 export const guestName = id => from(NAMES, id, 1);
 export const tasteOf = id => from(Object.keys(TASTES), id, 2);
@@ -29,6 +29,7 @@ export function watched(state, gst, exId, animals) {
   const how = mood < GUESTS.sadUnder ? "meh" : suits(gst.id, sp) || fun >= GUESTS.wow ? "heart" : "happy";
   gst.saw.push({ ex: exId, sp, how });
   const day = state.opinion.today;
+  if (how === "heart") gst.loved = state.day * DAY_MIN + state.clock;
   if (how === "heart") day.loved[sp] = (day.loved[sp] || 0) + 1;
   if (how === "meh") grumble(state, gst, "sad");
 }

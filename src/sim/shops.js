@@ -1,0 +1,206 @@
+// Shops and restrooms: a few guests are served at a time (def.lanes) and the rest wait in a line that forms along the path.
+// Each shop sells one thing at a price the player sets, for that shop or for every one of its kind (state.prices).
+// A shop keeps b.line (guest ids, the next one first), b.desks (who is at each counter, 0 for nobody), b.till (what it made)
+// and b.lost (who walked off today over the price or the line).
+import { SHOPS, S_PATH, DAY_MIN } from "./config.js";
+import { BUILDINGS } from "./data.js";
+import { frontTiles } from "./grid.js";
+import { flood } from "./paths.js";
+import { tileOf } from "./movers.js";
+import { rand } from "./rng.js";
+import { amble, goTo, wayTo } from "./crowd.js";
+import { grumble, settled, mix } from "./opinions.js";
+
+// Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
+export function pathsBeside(state, b) {
+  const g = state.grid;
+  return frontTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot).filter(j => g.struct[j] === S_PATH);
+}
+const nowMin = state => state.day * DAY_MIN + state.clock;
+
+// ---- prices ----
+export const sells = def => !!def.lanes && def.sale > 0;
+export const kindPrice = (state, type) => state.prices[type] || { sync: true, price: BUILDINGS[type].sale };
+export const priceOf = (state, b) => { const k = kindPrice(state, b.type); return k.sync ? k.price : b.price ?? k.price; };
+const clampPrice = p => Math.max(0, Math.min(SHOPS.most, Math.round(p)));
+// One shop's price, or while its kind is synced everybody's.
+export function setPrice(state, b, p) {
+  const k = kindPrice(state, b.type);
+  if (k.sync) state.prices[b.type] = { sync: true, price: clampPrice(p) }; else b.price = clampPrice(p);
+}
+// On: they all take this shop's price (b), or the kind's last one. Off: each keeps the one it has.
+export function setSync(state, type, on, b) {
+  const k = kindPrice(state, type), price = b ? priceOf(state, b) : k.price;
+  if (!on) for (const x of state.buildings) if (x.type === type) x.price = priceOf(state, x);
+  state.prices[type] = { sync: !!on, price };
+}
+// The most a guest would pay: some are freer with their money, the hungry pay more for food and anyone more for a souvenir of an animal
+// they've just fallen for. Never under the usual price.
+export function mostFor(state, m, def) {
+  const free = SHOPS.free[0] + (mix(m.id, 9) % 1000) / 1000 * (SHOPS.free[1] - SHOPS.free[0]);
+  const keen = def.serves === "gift" ? (nowMin(state) - (m.loved ?? -1e9) < SHOPS.lovedFor ? SHOPS.lovedPays : 1) : 0.75 + (m[def.serves] || 0) / 200;
+  return def.sale * Math.max(1, free * keen);
+}
+
+// ---- where the line goes ----
+// { desks, slots: [x, y] each, looks: the way to face in each slot, face: the way to the counter, aside: tiles to hang about on }.
+// Along the front and on past the end of it, whichever way has more room, then away from the building. Lines keep clear of each other's
+// places and of every counter, and those waiting for someone keep clear of the lines. Worked out for the whole park when the ground changes.
+export function lineOf(state, derived, b) {
+  if (!derived.lines) {
+    const all = derived.lines = new Map(), shops = state.buildings.filter(x => BUILDINGS[x.type].lanes), taken = [];
+    for (const x of shops) all.set(x.id, counters(state, x));
+    for (const x of shops) { const L = all.get(x.id); if (L) for (const p of L.desks) taken.push([p, x.id]); }
+    for (const x of shops) { const L = all.get(x.id); if (L) { queueUp(state, x, L, taken.filter(t => t[1] !== x.id).map(t => t[0])); for (const p of L.slots) taken.push([p, x.id]); } }
+    for (const x of shops) { const L = all.get(x.id); if (L) L.aside = room(state, L, taken.map(t => t[0])); }
+  }
+  return derived.lines.get(b.id) || null;
+}
+const near = (list, p, d) => list.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < d);
+function counters(state, b) {
+  const g = state.grid, def = BUILDINGS[b.type], out = [[0, 1], [-1, 0], [0, -1], [1, 0]][(b.rot || 0) & 3], along = out[0] ? [0, 1] : [1, 0], fronts = pathsBeside(state, b);
+  // The longest stretch of path along the front.
+  let run = [], cur = [];
+  for (const i of fronts.slice().sort((a, b) => a - b)) { const step = along[0] || g.w; cur = cur.length && i - cur[cur.length - 1] === step ? [...cur, i] : [i]; if (cur.length > run.length) run = cur; }
+  if (!run.length) return null;
+  const at = (i, a, o) => [i % g.w + 0.5 + along[0] * a + out[0] * o, Math.floor(i / g.w) + 0.5 + along[1] * a + out[1] * o];
+  const mid = (run.length - 1) / 2, gap = Math.min(0.9, (run.length - 0.2) / def.lanes), half = gap * (def.lanes - 1) / 2;
+  const desks = Array.from({ length: def.lanes }, (_, k) => at(run[0], mid - half + gap * k, -0.2));
+  return { desks, run, at, mid, half, along, out, face: [-out[0], -out[1]] };
+}
+function queueUp(state, b, L, others) {
+  const g = state.grid, { run, at, mid, half, along, out, desks } = L;
+  const isPath = ([x, y]) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.struct[Math.floor(y) * g.w + Math.floor(x)] === S_PATH && !near(others, [x, y], SHOPS.apart);
+  const trail = (from, dirs) => {
+    const list = []; let p = from, d = 0;
+    if (!isPath(p)) return list;
+    list.push(p);
+    while (list.length < SHOPS.line && d < dirs.length) {
+      const next = [p[0] + dirs[d][0] * SHOPS.gap, p[1] + dirs[d][1] * SHOPS.gap];
+      if (isPath(next) && !list.some(q => Math.hypot(q[0] - next[0], q[1] - next[1]) < SHOPS.gap * 0.9)) { list.push(next); p = next; } else d++;
+    }
+    return list;
+  };
+  const side = s => trail(at(run[0], mid + s * (half + 0.8), -0.1), [[along[0] * s, along[1] * s], out, [-along[0] * s, -along[1] * s]]);
+  const slots = [side(1), side(-1), trail(at(run[0], mid, 0.8), [out, along, [-along[0], -along[1]]])].sort((a, b) => b.length - a.length)[0];
+  L.slots = slots;
+  L.looks = slots.map((p, k) => { const q = k ? slots[k - 1] : desks[0], dx = q[0] - p[0], dy = q[1] - p[1]; return Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; });
+}
+// Path tiles nearby that no line runs through.
+function room(state, L, taken) {
+  const g = state.grid, dist = flood(g, L.run[Math.floor(L.mid)], "guest"), free = [];
+  for (let i = 0; i < dist.length; i++) if (dist[i] >= 2 && dist[i] <= SHOPS.hang && !near(taken, [i % g.w + 0.5, Math.floor(i / g.w) + 0.5], 1.5)) free.push(i);
+  return free.length ? free : L.run;
+}
+// The shop whose front each path tile passes.
+export function passing(state, derived) {
+  if (derived.passing) return derived.passing;
+  const by = derived.passing = new Map(), g = state.grid;
+  for (const b of state.buildings) if (sells(BUILDINGS[b.type])) for (const i of pathsBeside(state, b)) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) by.set(i + y * g.w + x, b);
+  return by;
+}
+
+// ---- going there ----
+// How long someone joining now would wait, in minutes.
+export const waitAt = b => { const d = BUILDINGS[b.type]; return Math.floor(((b.line || []).length + (b.desks || []).filter(Boolean).length) / d.lanes) * d.stay; };
+const patience = m => (SHOPS.patience[0] + (mix(m.id, 11) % 1000) / 1000 * (SHOPS.patience[1] - SHOPS.patience[0])) * (m.kid ? 0.8 : 1) * (m.use === "bladder" && m.bladder > 85 ? 1.6 : 1);
+const shuns = (state, m, b) => !!m.shun && m.shun[b.id] > nowMin(state);
+const shun = (state, m, b) => { m.shun = { ...m.shun, [b.id]: nowMin(state) + SHOPS.shun }; };
+function huff(state, m, b, why) {
+  grumble(state, m, why === "price" ? "costly" : "line"); shun(state, m, b);
+  b.lost = b.lost || { price: 0, line: 0 }; b.lost[why]++;
+}
+
+// Which shop of these a party would go to for its buyers: near, a short line and a fair price. { b } or { why }: "none" (there isn't one),
+// "far" (no way there), "later" (there is, but not now).
+export function pickShop(state, party, buyers, serves, within = Infinity) {
+  const g = state.grid, shops = state.buildings.filter(b => BUILDINGS[b.type].serves === serves), dist = shops.length && flood(g, tileOf(g, party[0]), "guest");
+  let best = null, least = Infinity, reach = false;
+  for (const b of shops) {
+    const far = Math.min(...pathsBeside(state, b).map(i => dist[i] < 0 ? Infinity : dist[i])), def = BUILDINGS[b.type];
+    if (far === Infinity) continue;
+    reach = true;
+    if (far > within) continue;
+    const able = buyers.filter(m => !shuns(state, m, b)); if (!able.length) continue;
+    const wait = waitAt(b);
+    if (able.every(m => wait > patience({ ...m, use: serves }))) { for (const m of able) huff(state, m, b, "line"); continue; }   // one look at that line
+    const c = far + wait * SHOPS.waitWorth + (def.sale ? (priceOf(state, b) / def.sale - 1) * SHOPS.priceWorth : 0);
+    if (c < least) { least = c; best = b; }
+  }
+  return best ? { b: best } : { why: !shops.length ? "none" : !reach ? "far" : "later" };
+}
+// Off to it: the buyers to the end of the line, the rest to hang about nearby.
+export function visit(state, derived, party, buyers, b) {
+  const L = lineOf(state, derived, b), use = BUILDINGS[b.type].serves; let first = null;
+  for (const m of party) {
+    m.plan = "use"; m.use = use; m.shop = b.id; m.buys = buyers.includes(m); m.t = 0; m.look = null; m.stage = "go"; m.waited = 0;
+    if (m.buys) toTail(state, m, b, L); else { goTo(state, m, L.aside, first); first = first || m; }
+  }
+}
+function toTail(state, m, b, L) {
+  const g = state.grid, n = (b.line || []).length, p = n || (b.desks || []).every(Boolean) && L.slots.length ? L.slots[Math.min(n, L.slots.length - 1)] : L.desks[m.id % L.desks.length], to = p || L.desks[0];
+  m.path = wayTo(state, m, [Math.floor(to[1]) * g.w + Math.floor(to[0])]) || []; m.spot = to;
+}
+
+// Drop anyone who has left from the lines. Once a tick, before the guests move.
+export function tidyLines(state) {
+  const by = new Map(state.guests.map(m => [m.id, m]));
+  for (const b of state.buildings) if (b.line) {
+    const here = (id, stage) => { const m = by.get(id); return !!m && m.plan === "use" && m.shop === b.id && m.stage === stage; };
+    if (b.line.length) b.line = b.line.filter(id => here(id, "line"));
+    b.desks = b.desks.map(id => id && here(id, "desk") ? id : 0);
+  }
+}
+// One buyer's turn: up to the line, along it, at the counter, out of the way. True once they're done here.
+export function buying(state, derived, crowd, m, speed, dt) {
+  const b = state.buildings.find(b => b.id === m.shop), L = b && lineOf(state, derived, b), def = b && BUILDINGS[b.type];
+  if (!L) { m.plan = ""; m.path = []; m.t = 0; return false; }
+  const there = amble(state, crowd, m, speed, dt); if (!m.plan) return false;
+  if (m.stage === "go") {
+    if (!there) return false;
+    const tail = L.slots[Math.min(b.line.length, L.slots.length - 1)], spare = !b.line.length && b.desks.includes(0);
+    if (!spare && tail && Math.hypot(tail[0] - m.x, tail[1] - m.y) > 1.5 && (m.sought = (m.sought || 0) + 1) < 4) { toTail(state, m, b, L); return false; }   // it grew, or moved up
+    m.sought = 0;
+    if (sells(def) && priceOf(state, b) > mostFor(state, m, def)) { huff(state, m, b, "price"); return aside(state, m, L); }
+    if (b.line.length >= Math.max(4, L.slots.length)) { huff(state, m, b, "line"); return aside(state, m, L); }   // no room to stand in it
+    b.line.push(m.id); m.stage = "line"; m.waited = 0;
+  }
+  if (m.stage === "line") {
+    const k = b.line.indexOf(m.id), free = b.desks.indexOf(0);
+    if (k < 0) { m.stage = "go"; return false; }
+    if (k === 0 && free >= 0) { b.line.shift(); b.desks[free] = m.id; m.stage = "desk"; m.path = []; m.spot = L.desks[free]; m.look = L.face; m.t = def.stay; return false; }
+    const n = Math.min(k, L.slots.length - 1);
+    if (n >= 0) { m.spot = L.slots[n]; m.look = L.looks[n]; }
+    if ((m.waited += dt) > patience(m) && k >= def.lanes) {   // had enough, unless they're nearly there: and whoever they came with
+      for (const x of state.guests) if (x === m || m.party && x.party === m.party && x.stage === "line" && x.shop === b.id && x.plan === "use") { huff(state, x, b, "line"); b.line = b.line.filter(id => id !== x.id); if (x !== m) aside(state, x, L); }
+      return aside(state, m, L);
+    }
+    return false;
+  }
+  if (m.stage === "desk") {
+    if (!there || (m.t -= dt) > 0) return false;
+    sell(state, m, b, def); b.desks = b.desks.map(id => id === m.id ? 0 : id);
+    return aside(state, m, L);
+  }
+  return there;   // out of the way
+}
+// Done here: straight on if they're alone, else out of the way until the others are too.
+function aside(state, m, L) {
+  m.stage = "done"; m.look = null;
+  if (!m.party || !state.guests.some(x => x !== m && x.party === m.party && x.plan === "use")) return true;
+  goTo(state, m, L.aside); return false;
+}
+function sell(state, m, b, def) {
+  const net = sells(def) ? priceOf(state, b) - def.cost : def.sale - def.cost;
+  if (m.use === "gift") m.gift = false; else m[m.use] = 0;
+  for (const k of [m.use, "line", "costly"]) settled(m, k);
+  state.money += net; state.books.today.shops += net; b.uses.today++; b.till = b.till || { today: 0, last: 0 }; b.till.today += net;
+  if (m.use === "hunger") m.litter = 71;   // a wrapper to get rid of
+}
+
+// Walking by a shop: who fancies what it sells, though it isn't what they came for.
+export function tempted(state, party, b) {
+  const def = BUILDINGS[b.type];
+  if (waitAt(b) > SHOPS.impulseWait) return [];
+  return party.filter(m => !shuns(state, m, b) && (def.serves === "gift" ? m.gift && m.fun > 0 : m[def.serves] > SHOPS.peckish) && rand(m) < SHOPS.impulse && priceOf(state, b) <= mostFor(state, m, def));
+}

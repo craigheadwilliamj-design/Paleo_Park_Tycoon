@@ -192,6 +192,20 @@ export const CROWD = {
   linger: 3,             // minutes longer they watch when an animal has just been playing
 };
 
+// Shops, their prices and their lines (shops.js). Times in park minutes, distances in tiles.
+export const SHOPS = {
+  most: 50,              // the highest price there is
+  free: [1.05, 2.1],     // times the usual price the tightest and the freest spender will pay
+  lovedPays: 1.5, lovedFor: 45,   // times more for a souvenir this soon after an animal they loved
+  loveWalk: 25,          // how far they'd go out of their way for one
+  line: 14, gap: 0.62,   // places in a line, and how far apart
+  apart: 1.1, hang: 7,   // how far one shop's line keeps from another's, and how far off those waiting for someone will go
+  patience: [12, 26],    // how long they'll wait
+  shun: 60,              // how long they stay away from a shop that was too pricey or too busy
+  waitWorth: 1.5, priceWorth: 12,   // picking a shop: a minute's wait, and a price twice the usual, in tiles of walking
+  impulse: 0.3, impulseWait: 4, peckish: 30,   // walking by: the chance they stop, the longest wait they'd put up with, and the hunger it takes
+};
+
 export const FOOD = {
   order: 1.5,            // the nightly delivery covers this many days of what the animals need
   carry: 40,             // units a keeper carries a trip

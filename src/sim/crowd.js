@@ -130,11 +130,11 @@ export function amble(state, crowd, gst, speed, dt) {
   while (left > 1e-9) {
     const s = Math.min(left, 0.15); left -= s;
     // Steer for the farthest point ahead they can see, up to a couple of tiles off: that's what cuts the corners.
-    while (gst.path.length > 1 && far(g, gst, 0) < CROWD.ahead && clear(g, gst.x, gst.y, ...aim(g, gst, 1))) gst.path.shift();
+    while (!gst.tight && gst.path.length > 1 && far(g, gst, 0) < CROWD.ahead && clear(g, gst.x, gst.y, ...aim(g, gst, 1))) gst.path.shift();
     const last = gst.path.length < 2, [ax, ay] = aim(g, gst, 0), dx = ax - gst.x, dy = ay - gst.y, d = Math.hypot(dx, dy);
-    if (d <= s) { gst.x = ax; gst.y = ay; if (gst.path.length) gst.path.shift(); if (last) return true; continue; }
+    if (d <= s) { gst.x = ax; gst.y = ay; if (gst.path.length) gst.path.shift(); if (gst.tight) gst.tight--; if (last) { gst.tight = 0; return true; } continue; }
     let hx = dx / d, hy = dy / d;
-    if (!last || d > 1) {   // round whoever is in the way, and no sharp turns
+    if (!gst.tight && (!last || d > 1)) {   // round whoever is in the way, and no sharp turns
       const [px, py] = aside || (aside = stepAside(g, crowd, gst, hx, hy));
       const p = Math.hypot(px, py), k = p > 0.8 ? 0.8 / p : 1, turn = gst.hx === undefined ? 0 : CROWD.turn;
       hx = (hx + px * k) * (1 - turn) + (gst.hx || 0) * turn; hy = (hy + py * k) * (1 - turn) + (gst.hy || 0) * turn;
@@ -142,10 +142,10 @@ export function amble(state, crowd, gst, speed, dt) {
       if (n < 0.2 || !open(g, gst.x + hx / n * s, gst.y + hy / n * s)) { hx = dx / d; hy = dy / d; } else { hx /= n; hy /= n; }
     }
     if (!open(g, gst.x + hx * s, gst.y + hy * s)) {
-      // Pushed out of line and up against an edge: back to the middle of this tile, from where the next one is always open.
-      const i = tileOf(g, gst), cx = i % g.w + 0.5 - gst.x, cy = ((i / g.w) | 0) + 0.5 - gst.y, c = Math.hypot(cx, cy);
-      if (c < 0.02) { gst.path = []; gst.spot = null; gst.plan = ""; gst.t = 0; return true; }   // the ground changed under them: think again
-      const k = Math.min(1, s / c); gst.x += cx * k; gst.y += cy * k; hx = cx / c; hy = cy / c;
+      // Up against a corner they can't cut: find the way again from this tile and take the first steps of it from middle to middle, which is always open.
+      const i = tileOf(g, gst), end = gst.spot ? Math.floor(gst.spot[1]) * g.w + Math.floor(gst.spot[0]) : gst.path[gst.path.length - 1], way = gst.tight || !open(g, gst.x, gst.y) ? null : route(g, i, [end], "guest");
+      if (!way) { gst.path = []; gst.spot = null; gst.plan = ""; gst.t = 0; gst.tight = 0; return true; }   // the ground changed under them: think again
+      gst.path = [i, ...way]; gst.tight = 3; continue;
     } else { gst.x += hx * s; gst.y += hy * s; }
     gst.hx = hx; gst.hy = hy; gst.going = true; face(gst, hx, hy);
   }
@@ -173,6 +173,7 @@ function aim(g, gst, k) {
   const i = gst.path[k];
   if (gst.spot && k >= gst.path.length - 1) return gst.spot;
   const x = i % g.w + 0.5, y = ((i / g.w) | 0) + 0.5;
+  if (gst.tight) return [x, y];
   if (gst.party) {   // side by side where there's room for it
     const [px, py] = ABREAST[(gst.id - gst.party) % ABREAST.length], who = gst.party, X = x + px + ((who * 13 % 17) / 16 - 0.5) * 0.4, Y = y + py + ((who * 29 % 19) / 18 - 0.5) * 0.4;
     if (open(g, X, Y)) return [X, Y];

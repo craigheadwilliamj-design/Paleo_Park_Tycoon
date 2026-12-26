@@ -66,6 +66,8 @@ export function migrate(s) {
     if (gst.seed === undefined) { gst.seed = Math.imul(gst.id, 2654435761); gst.path = []; gst.plan = ""; gst.t = 0; }   // from when they walked in single file
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
+  s.prices = s.prices || {};
+  for (const gst of s.guests || []) if (gst.plan === "use" && gst.shop === undefined) { gst.plan = ""; gst.path = []; gst.t = 0; }   // from before lines
   s.hr = s.hr || newHr(s.seed);
   s.bonds = s.bonds || {};
   s.scraps = s.scraps || []; s.piles = s.piles || [];
@@ -90,6 +92,7 @@ export function migrate(s) {
     for (const i of bldTiles(s.grid, b.x, b.y, BUILDINGS.bench, b.rot || 0)) if (s.grid.struct[i] === 0 && !s.grid.water[i]) { s.grid.struct[i] = S_BUILDING; s.grid.bld[i] = b.id; }
   }
   for (const b of s.buildings || []) if (BUILDINGS[b.type].serves && !b.uses) b.uses = { today: 0, last: 0 };
+  for (const b of s.buildings || []) if (BUILDINGS[b.type].lanes) Object.assign(b, { line: b.line || [], desks: b.desks || Array(BUILDINGS[b.type].lanes).fill(0), till: b.till || { today: 0, last: 0 }, lost: b.lost || { price: 0, line: 0 } });
   if (s.version < 5) growBuildings(s);
   if (s.version < 6) growLogs(s);
   for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map
