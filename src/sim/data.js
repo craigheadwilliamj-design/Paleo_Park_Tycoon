@@ -30,6 +30,16 @@ export const BIOMES = {
   tundra:    { name: "Tundra",     ground: "#c9cfc8", water: ["#7b97a8", "#56748a"] },
   sea:       { name: "Sea",        ground: "#d6c89a", water: ["#3aa6c4", "#1f6f9c"], sea: true },
 };
+// What a sea exhibit can be filled with. water: shallow and deep. trouble: what goes wrong in it (WATER.spells, or "slime" on the glass); clogs: how
+// much faster filters clog. says: the trouble in a word or two. Named by what the water was like, not by period: the same seas came back.
+export const SEAS = {
+  modern: { name: "Modern Sea", says: "No trouble", water: BIOMES.sea.water },
+  slime:  { name: "Slime Sea", says: "Slimy glass", water: ["#6fa86a", "#3b7352"], trouble: "slime" },
+  lime:   { name: "Lime Sea", says: "Crusty filters", water: ["#6fd6cf", "#3fa5b4"], clogs: 2.5 },
+  dark:   { name: "Dark Sea", says: "Oxygen crashes", water: ["#3b6488", "#1b3458"], trouble: "crash" },
+  chalk:  { name: "Chalk Sea", says: "Milky blooms", water: ["#92c8dc", "#5b98c0"], trouble: "bloom" },
+};
+
 export const PARK_GROUND = "#7d8c58";   // mowed turf outside every exhibit
 export const PARK_WATER = ["#5c94a6", "#3d7186"];
 
@@ -82,17 +92,17 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
   anom: { name: "Anomalocaris", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
+          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
           sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [40, 22, 184, 70], west: [39, 22, 183, 70] } } },
   saca: { name: "Sacabambaspis", herd: true, size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, scenery: ["hide", "thread"], cruise: true, color: "#8a7a3a",
+          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, seas: ["lime", "slime"], scenery: ["hide", "thread"], cruise: true, color: "#8a7a3a",
           sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [12, 11, 85, 34], west: [11, 11, 84, 34] } } },
   dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 2.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, scenery: ["nose"], cruise: true, color: "#575048",
+          body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["nose"], cruise: true, color: "#575048",
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
@@ -108,7 +118,7 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
   mosa: { name: "Mosasaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Cretaceous", stars: 4.5, len: 15, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, scenery: ["nose"], cruise: true, color: "#3f5a6e",
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#3f5a6e",
           sprite: { name: "mosasaurus", frame: [224, 96], frames: 16, anchor: [112, 74], cycle: 1.6,   // box: without the lunge
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 16, s: 1.5 },
@@ -233,6 +243,7 @@ export const BUILDINGS = {
   shed:     { name: "Food Shed", lit: true, sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
   feeder:   { name: "Feeder", sprite: "art/buildings/feeder.png", spriteBack: "art/buildings/feeder.png", spriteSide: "art/buildings/feeder.png", frames: 9, high: 18, w: 1, h: 1, price: 300, inside: true, anySide: true, feeds: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
   clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 9, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: true, water: "sea", menu: "exhibits", tip: "Stands on the bottom of a sea exhibit. Keepers fill it.", color: "#f2bb8f" },
+  filter:   { name: "Water Filter", sprite: "art/buildings/filter.png", still: true, w: 2, h: 2, price: 800, upkeep: 20, anySide: true, cleans: 30, against: "tank", menu: "exhibits", tip: "Cleans a tank. Goes outside, against its wall. Mechanics unclog it.", color: "#8fa3ad" },
   log:      { name: "Enrichment Log", sprite: "art/buildings/log.png", spriteBack: "art/buildings/log.png", spriteSide: "art/buildings/log-side.png", w: 2, h: 1, price: 200, inside: true, anySide: true, enrich: 1, menu: "enrich", tip: "Goes inside an exhibit. Animals play with it when they're bored.", color: "#7a5a3a" },
   forage:   { name: "Forage Box", sprite: "art/buildings/forage.png", still: true, clip: "eat", crumbs: ["#4a2a1c", "#6b3d26", "#6b3d26", "#d8731c", "#cf4224", "#f0ad36"], w: 5, h: 1, price: 150, inside: true, anySide: true, enrich: 1, fits: { size: [1, 3] }, menu: "enrich", tip: "Soil and leaves with snacks buried in them. For animals up to medium size.", color: "#8a6238" },
   scratcher: { name: "Scratching Post", sprite: "art/buildings/scratcher.png", still: true, tall: true, rubs: true, crumbs: ["#5a2414", "#8e421c", "#b85a24", "#ffc15e"], toss: { up: 24 }, w: 2, h: 1, price: 350, inside: true, anySide: true, enrich: 1, menu: "enrich", tip: "A rough trunk to rub up against. Big plant eaters love it.", color: "#a07a4a" },
@@ -242,7 +253,7 @@ export const BUILDINGS = {
   shank:    { name: "Frozen Shank", sprite: "art/buildings/shank.png", half: "art/buildings/shank-half.png", crumbs: ["#ffffff", "#d3f0ff", "#8fcdf6", "#d42f42"], toss: { up: 14 }, still: true, clip: "eat", w: 2, h: 1, price: 300, inside: true, anySide: true, enrich: 1, hangs: { type: "meat", n: 16, bite: 0.08, melts: true }, menu: "enrich", tip: "For meat eaters. Melts, fastest in summer. Keepers bring another.", color: "#d49aa0" },
   fishice:  { name: "Frozen Fish", sprite: "art/buildings/fishice.png", half: "art/buildings/fishice-half.png", crumbs: ["#ffffff", "#d3f0ff", "#8fcdf6", "#c3ccd8"], toss: { up: 14 }, glide: { past: -5, up: 15 }, still: true, clip: "eat", w: 2, h: 1, price: 300, inside: true, anySide: true, enrich: 1, water: "on", hangs: { type: "fish", n: 16, bite: 0.08, melts: true }, menu: "enrich", tip: "Floats in water, for fish eaters. Melts, fastest in summer. Keepers bring another.", color: "#a4c8e8" },
   melon:    { name: "Whole Melon", sprite: "art/buildings/melon.png", smashed: "art/buildings/melon-smashed.png", crumbs: ["#6fa516", "#1f4020", "#96c41e"], toss: { up: 14 }, bursts: ["#fa3c28", "#fa3c28", "#c81616", "#ff6a55", "#f2e08c", "#6fa516", "#1f4020", "#2b1412"], still: true, clip: "attack", w: 2, h: 1, price: 100, inside: true, anySide: true, enrich: 1, show: 2, hangs: { type: "greens", n: 6, whole: true }, menu: "enrich", tip: "For plant eaters. Smashed in one go, and guests love it. Keepers bring another.", color: "#4f8f3a" },
-  jet:      { name: "Bubble Jet", sprite: "art/buildings/jet.png", still: true, bubbles: { up: 17 }, glide: { past: 8 }, heart: true, w: 3, h: 1, price: 500, inside: true, anySide: true, enrich: 1, water: "on", fits: { moves: ["swim", "both"] }, menu: "enrich", tip: "Goes in water. For animals that swim.", color: "#6fc0d8" },
+  jet:      { name: "Bubble Jet", airs: 90, sprite: "art/buildings/jet.png", still: true, bubbles: { up: 17 }, glide: { past: 8 }, heart: true, w: 3, h: 1, price: 500, inside: true, anySide: true, enrich: 1, water: "on", fits: { moves: ["swim", "both"] }, menu: "enrich", tip: "Goes in water. For animals that swim.", color: "#6fc0d8" },
   shelter_timber_s: { name: "Small Barn", sprite: "art/buildings/shelter-timber-s.png", front: "art/buildings/shelter-timber-s-front.png", plant: true, w: 7, h: 3, gap: [1, 2, 3, 4, 5], back: 1, roof: 2, price: 700, inside: true, anySide: true, menu: "shelter", tip: "Green shingles on heavy log posts. Small animals can get out of the weather here.", color: "#4f6f45" },
   shelter_timber_m: { name: "Medium Barn", sprite: "art/buildings/shelter-timber-m.png", front: "art/buildings/shelter-timber-m-front.png", plant: true, w: 12, h: 3, gap: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], back: 1, roof: 4, price: 1800, inside: true, anySide: true, menu: "shelter", tip: "Green shingles on heavy log posts. Animals up to large can get out of the weather here.", color: "#4f6f45" },
   shelter_timber_l: { name: "Large Barn", sprite: "art/buildings/shelter-timber-l.png", front: "art/buildings/shelter-timber-l-front.png", plant: true, w: 15, h: 4, gap: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: 1, roof: 5, price: 4500, inside: true, anySide: true, menu: "shelter", tip: "Green shingles on heavy log posts. Any animal, even the biggest, can get out of the weather here.", color: "#4f6f45" },
@@ -343,10 +354,10 @@ export const TIMELINE_MAP_SIZE = [260, 130];
 // fauna: species found there; a site shows only while one of them is in SPECIES. Its period is the one it starts in.
 // at: its marker's pixel on each map it shows on (placed by plate reconstruction in v1's tools/timeline/placesites.py).
 export const SITES = [
-  { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom"] },
-  { id: "anzaldo",   name: "Anzaldo Formation", where: "Sacabamba, Cochabamba, Bolivia", period: "Ordovician", from: 467e6, to: 460e6, at: { ordovician: [32, 86] }, fauna: ["saca"] },
+  { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom"], sea: "slime" },
+  { id: "anzaldo",   name: "Anzaldo Formation", where: "Sacabamba, Cochabamba, Bolivia", period: "Ordovician", from: 467e6, to: 460e6, at: { ordovician: [32, 86] }, fauna: ["saca"], sea: "lime" },
   { id: "fram",      name: "Fram Formation", where: "Ellesmere Island, Canada", period: "Devonian", from: 378e6, to: 372e6, at: { devonian: [117, 65] }, fauna: ["tikt"] },
-  { id: "cleveland", name: "Cleveland Shale", where: "Cleveland, Ohio, USA", period: "Devonian", from: 362e6, to: 359e6, at: { devonian: [110, 94] }, fauna: ["dunk"] },
+  { id: "cleveland", name: "Cleveland Shale", where: "Cleveland, Ohio, USA", period: "Devonian", from: 362e6, to: 359e6, at: { devonian: [110, 94] }, fauna: ["dunk"], sea: "dark" },
   { id: "joggins",   name: "Joggins Fossil Cliffs", where: "Nova Scotia, Canada", period: "Carboniferous", from: 315e6, to: 312e6, at: { carboniferous: [126, 70] }, fauna: ["arth"] },
   { id: "texasred",  name: "Texas Red Beds", where: "Texas, USA", period: "Permian", from: 290e6, to: 275e6, at: { permian: [106, 61] }, fauna: ["dime"] },
   { id: "hennessey", name: "Hennessey Formation", where: "Oklahoma, USA", period: "Permian", from: 276e6, to: 272e6, at: { permian: [114, 60] }, fauna: ["coty"] },
@@ -360,7 +371,7 @@ export const SITES = [
   { id: "dinopark",  name: "Dinosaur Park Formation", where: "Alberta, Canada", period: "Cretaceous", from: 76.5e6, to: 74.4e6, at: { "cretaceous-late": [90, 16] }, fauna: ["styr"] },
   { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo"] },
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
-  { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"] },
+  { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"], sea: "chalk" },
   { id: "riverbluff", name: "Riverbluff Cave", where: "Springfield, Missouri, USA", period: "Quaternary", from: 830000, to: 50000, at: { pleistocene: [71, 33] }, fauna: ["arct"] },
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
   { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega"] },
@@ -429,9 +440,9 @@ export const DECOR = {
   reeds:     { name: "Common Reeds", sprites: ["art/plants/reeds.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#6f8f4a" },
   bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#5f7f3a" },
   lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "water", tip: "Open water, shallow or deep.", color: "#2f8f3a" },
-  kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", use: "hide", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
+  kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
   coral:    { name: "Coral", sprites: ["art/plants/coral.png"], use: "nose", looks: [0, 1], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
-  sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", use: "nose", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
+  sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", cleans: 0.5, use: "nose", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
 

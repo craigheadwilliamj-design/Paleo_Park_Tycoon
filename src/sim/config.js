@@ -64,6 +64,27 @@ export const PLAY = {
   roll: 3,               // tiles a ball rolls at most
 };
 
+// The water in sea exhibits (water.js). Murk, slime and clog run from 0 to 100; dirt is counted in food units.
+export const WATER = {
+  dirt: 155,             // murk a day for each unit of food eaten a day, over the tank's volume (a shallow tile is 1, a deep one 2)
+  fastest: 25, clears: 45, settles: 4,   // the most murk a day a tank gains and its filters take out, and what an empty one loses by itself
+  carcass: 10,           // a body on the bottom dirties like this much food
+  plantsMost: 0.3,       // the most of the dirt plants take care of
+  stages: [25, 50, 75],  // cloudy, murky, foul
+  view: { murk: 0.5, slime: 0.4, bloom: 0.35 },   // share of the view lost at the worst murk and slime, and what's left of it in a bloom
+  stress: 0.5, sick: 3,  // at the worst: added to the stress target (of 1), and health lost an hour once it's foul
+  happy: [10, 5], draw: [0.2, 0.1],   // in its favorite sea and its second choice: happier, and that much better to watch
+  clog: 25, unclogAt: 45, clogged: 75, unclogMin: 25,   // clog a day for a filter working flat out, when a mechanic comes, when it can't wait, and minutes it takes
+  slime: 30, scrubAt: 40, scrubMin: 25,   // slime a day where it grows, when a keeper comes, and minutes it takes
+  turnCost: 10, turnDays: 1,   // dollars a tile of water to change the sea, and how long it takes
+  spells: {
+    crash: { every: [3, 5], mins: 240, says: "Oxygen crash" },   // days between them, and park minutes one lasts
+    bloom: { every: [3, 5], mins: 420, says: "Milky bloom" },
+  },
+  bloomFilter: 2,        // working filters end a bloom this much sooner
+  air: { mins: 150, low: 50, hurt: 10 },   // minutes for the oxygen to run out or come back, where animals start to gasp, and health lost an hour with none
+};
+
 // What animals do with the scenery in their pen (scenery.js).
 export const SCENERY = {
   want: 22,              // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35)
@@ -174,7 +195,7 @@ export const STAFF = {
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
-  xp: { feed: 1, hang: 1, repair: 1, haul: 2, catch: 6 },
+  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, haul: 2, catch: 6 },
   startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
   starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
   starWage: 0.08, starHire: 0.25,   // and dearer

@@ -5,6 +5,7 @@ import { BIOMES, BUILDINGS, DECOR, FENCES } from "../sim/data.js";
 import { S_FENCE, W_NONE, F_GATE } from "../sim/config.js";
 import { bldSize, fenceId } from "../sim/grid.js";
 import { hash, placedDecor } from "../sim/decor.js";
+import { filterWall } from "../sim/water.js";
 import { clutterOf, detailArt } from "./ground.js";
 import { lampsOf, lampPicture } from "./light.js";
 
@@ -164,7 +165,7 @@ function paintSheet(m, world, img, skip) {
     const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, [bw, bh] = bldSize(def, rot), X = b.x * TILE, foot = (b.y + bh) * TILE;
     if (def.water === "sea") continue;   // in a tank: sea.js draws its shadow
     if (def.plant && !def.roof) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
-    if (def.tall) { plant(def.sprite, X, foot, def.w, false); continue; }
+    if (def.tall || def.cleans) { plant(def.sprite, X, foot, def.w, !!def.cleans && filterWall(state, world.derived, b)?.dx < 0); continue; }
     if (def.bubbles) continue;   // on the bottom
     if (def.half || def.smashed) continue;   // drawn with what moves: it shrinks
     if (def.rolls) continue;   // drawn with what moves

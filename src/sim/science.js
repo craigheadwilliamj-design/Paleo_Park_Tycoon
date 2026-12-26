@@ -3,7 +3,7 @@
 // once its genome is complete, and the clone arrives in a crate. Everything is timed in park minutes and finishes the
 // minute it's due. No DOM; world.js wraps the commands.
 import { DAY_MIN, SCIENCE } from "./config.js";
-import { SPECIES, SITES, PERIODS, TRACKS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
+import { SPECIES, SEAS, SITES, PERIODS, TRACKS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
 import { newAnimal, crateBeside } from "./animals.js";
 import { rand, chance, pick } from "./rng.js";
 import { afford } from "./money.js";
@@ -139,9 +139,11 @@ function land(state, bus, t) {
     if (!spotted.length && unseen.length) spotted = [pick(state, unseen)];   // never a wasted trip
     for (const sp of spotted) sc.found[sp] = true;
     const names = spotted.map(sp => SPECIES[sp].name).join(", "), left = site.fauna.filter(sp => SPECIES[sp] && !sc.found[sp]).length;
-    report(state, t, [...spotted.map(sp => [`${SPECIES[sp].name} Discovered`, true]), ...(spotted.length ? [] : [["No new animals found."]]),
+    const water = first && site.sea;
+    report(state, t, [...(water ? [[`${SEAS[site.sea].name} Water Sample`, true]] : []), ...spotted.map(sp => [`${SPECIES[sp].name} Discovered`, true]), ...(spotted.length ? [] : [["No new animals found."]]),
       ...(left ? [[`${left} still undiscovered.`]] : [["Site Complete", true]])]);
     bus.emit("notify", { text: names ? `${site.name}: ${names} discovered.` : first ? `${site.name} scouted. Nothing found yet.` : `${site.name}: nothing new found.` });
+    if (water) bus.emit("notify", { text: `${site.name}: ${SEAS[site.sea].name} water sample.` });
     return;
   }
   const s = SPECIES[t.sp];

@@ -1,7 +1,8 @@
 // The boards on the right: a pen, an animal's own page, a building, the crew, the money, messages, the labs' doors and the park's
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
-import { BIOMES, BUILDINGS, SPECIES, TASTES } from "../sim/data.js";
-import { ANIMAL, FOOD, NAME_MAX } from "../sim/config.js";
+import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
+import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
+import { ANIMAL, FOOD, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
@@ -54,6 +55,7 @@ const BIOME_IDS = Object.keys(BIOMES);
 const tuft = (biome, look, x, y) => `<svg class="tuft" style="left:${x}%;top:${y}%" width="64" height="64" viewBox="${look * 32} ${(BIOME_IDS.indexOf(biome) + 1) * 32} 32 32" aria-hidden="true"><image href="art/ground/details.png" width="384" height="320"/></svg>`;
 const scene = (biome, inner) => `<div class="scene" style="background-color:${BIOMES[biome].ground}">${tuft(biome, 0, 4, 8)}${tuft(biome, 2, 76, 52)}${tuft(biome, 4, 30, 0)}${tuft(biome, 1, 2, 60)}${inner}</div>`;
 
+const tankRows = (s, derived, e) => { if (!isTank(e)) return ""; const l = waterLoad(s, derived, e); return row("Dirt", `${Math.round(l.dirt)} a day`) + row("Filters clean", `${Math.round(l.cleans)} a day`); };
 export function exhibitPanel(ui, e) {
   const w = ui.world, s = w.state, t = w.derived.ex.get(e.id), here = animalsIn(s, e.id);
   if (!t) return "";
@@ -77,20 +79,23 @@ export function exhibitPanel(ui, e) {
   const kinds = [...new Set(here.map(a => a.sp))];
   for (const sp of kinds) { const by = kinds.filter(k => k !== sp && preysOn(k, sp)); if (by.length) wrong.push(preyFor(sp, by)); }
   for (const j of s.jobs) if (j.ex === e.id && j.why) wrong.push(j.why);
+  wrong.push(...waterFlags(s, w.derived, e));
   const flags = [...new Set(wrong)].map(flag).join("");
   const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";
   let body;
   if (ui.exView === "biome") {
     body = `<div class="biomes">${BIOME_IDS.filter(id => id !== "none").map(id => `<button class="card" data-biome="${id}" data-ex="${e.id}" aria-pressed="${id === e.biome}"><span class="swatch" style="background-color:${BIOMES[id].ground}">${tuft(id, 0, 8, 0)}${tuft(id, 2, 50, 0)}</span>${esc(BIOMES[id].name)}</button>`).join("")}</div>`;
+  } else if (ui.exView === "sea" && isTank(e)) {
+    body = seaCards(ui, e, t, kinds);
   } else if (ui.exView === "pen") {
     const food = Object.entries(e.food || {}).filter(([, n]) => n > 0).map(([k, n]) => `${cap(k)} ${Math.round(n)}`).join(", ") || "None";
-    body = `<div class="in">${row("Size", `${t.tiles.length} tiles`)}${row("Water", `${Math.round(100 * (t.shallow + t.deep) / Math.max(1, t.tiles.length))}%`)}${row("Security", `Tier ${t.security}${weak && weak !== "good" ? ", " + weak : ""}`)}${row("Food", food)}</div>`
+    body = `<div class="in">${row("Size", `${t.tiles.length} tiles`)}${row("Water", `${Math.round(100 * (t.shallow + t.deep) / Math.max(1, t.tiles.length))}%`)}${row("Security", `Tier ${t.security}${weak && weak !== "good" ? ", " + weak : ""}`)}${tankRows(s, w.derived, e)}${row("Food", food)}</div>`
       + [...new Set(here.map(a => a.sp))].map(sp => {
         const h = habitatScore(s, sp, t, here.filter(a => a.sp === sp).length);
         return `<div class="in"><h3>${esc(SPECIES[sp].name)}</h3>${need("Biome", "leaf", h.biome)}${need("Space", "fence", h.space)}${need("Water", "drop", h.water)}${need("Group", "paw", h.group)}</div>`;
       }).join("");
   } else {
-    body = (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(x.name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(x.name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
+    body = (isTank(e) ? `<div class="in"><h3>${esc(SEAS[e.water.sea].name)}</h3>${e.water.turn > 0 ? row("Changing", `${Math.round(100 * (1 - e.water.turn / (WATER.turnDays * DAY_MIN)))}%`) : ""}${need(MURK[murkStage(e)], "drop", 1 - e.water.murk / 100)}${SEAS[e.water.sea].trouble === "crash" ? need("Oxygen", "heart", e.water.air / 100) : ""}</div>` : "") + (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(x.name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(x.name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
       + (a ? `<div class="in"><h3>${esc(a.name)}</h3>${needsOf(SPECIES[a.sp]).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
   }
   const head = naming(ui, e, "Exhibit name")
@@ -98,7 +103,7 @@ export function exhibitPanel(ui, e) {
   return head
     + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : `<span class="none">Empty</span>`)
     + (flags ? `<div class="flags">${flags}</div>` : "") + body
-    + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button></footer>`;
+    + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button>${isTank(e) ? `<button data-view="sea" data-now="${ui.exView}" aria-pressed="${ui.exView === "sea"}">${ico("drop", 36)}Sea</button>` : ""}</footer>`;
 }
 
 // Its friends and rivals, a card each to go to them.
@@ -125,8 +130,24 @@ export function animalPage(ui, a) {
     + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Loves", toyNames(sp.toys || []))}${stale.length ? row("Tired of", toyNames(stale)) : ""}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
 }
 
+// The seas a tank can be filled with: what each does wrong, and who here likes it (a heart, or a smile for a second choice).
+function seaCards(ui, e, t, kinds) {
+  const s = ui.world.state, cost = seaPrice(t);
+  return `<div class="biomes seas">${Object.entries(SEAS).map(([id, sea]) => {
+    const known = seaKnown(s, id), mine = id === e.water.sea, likes = kinds.filter(sp => seaRank(sp, id) >= 0);
+    return `<button class="card" data-sea="${id}" data-ex="${e.id}" aria-pressed="${mine}"><span class="swatch" style="background:linear-gradient(${sea.water[0]} 50%,${sea.water[1]} 50%)">${known ? likes.map(sp => `<span class="who">${animalPic(sp, 40, 28)}${ico(seaRank(sp, id) ? "happy" : "heart", 24)}</span>`).join("") : ico("lock", 36)}</span>${esc(sea.name)}<small>${known ? esc(sea.says) : "No sample yet"}</small>${mine || !known ? "" : `<small>${fmtMoney(cost)}</small>`}</button>`;
+  }).join("")}</div>`;
+}
+// A water filter: how clogged it is and the tank it's on.
+function filterPanel(ui, b, def) {
+  const s = ui.world.state, e = s.exhibits.find(e => e.id === filterPen(s, ui.world.derived, b)), why = !e ? "No tank." : !s.power.on ? "No power." : b.clog >= WATER.clogged ? "Clogged." : "";
+  return title(def.name) + `<div class="scene shopfront"><img src="${def.sprite}" alt="" style="width:96px"><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Trouble" : "Working"}</span></div>` + (why ? `<div class="flags">${flag(why)}</div>` : "")
+    + `<div class="in">${row("Tank", e ? e.name : "None")}${need("Flow", "gear", 1 - (b.clog || 0) / 100)}${row("Cleans", `${Math.round(filterRate(s, b))} a day`)}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
+}
+
 // A guest building's trade, or the food shed's stock.
 export function buildingPanel(ui, b) {
+  if (BUILDINGS[b.type].cleans) return filterPanel(ui, b, BUILDINGS[b.type]);
   const def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), net = (def.sale || 0) - (def.cost || 0);
   const body = b.stock
     ? Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / FOOD.shedCap)}</div>`).join("")
@@ -136,14 +157,14 @@ export function buildingPanel(ui, b) {
     + (why ? `<div class="flags">${flag(why)}</div>` : "") + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
-const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", catch: "paw" };
-const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", haul: "Animals moved", catch: "Animals caught" };
+const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", catch: "paw" };
+const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", unclog: "Filters unclogged", scrub: "Tanks scrubbed", haul: "Animals moved", catch: "Animals caught" };
 // What someone is up to: an icon, and the words.
 function doing(state, s) {
   const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
   if (j) {
     const a = j.animal && state.animals.find(a => a.id === j.animal);
-    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Restocking the ${BUILDINGS[(state.buildings.find(b => b.id === j.bld) || {}).type]?.name || "treats"}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
+    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Restocking the ${BUILDINGS[(state.buildings.find(b => b.id === j.bld) || {}).type]?.name || "treats"}` : j.kind === "repair" ? "Fixing a fence" : j.kind === "unclog" ? "Unclogging a filter" : j.kind === "scrub" ? `Scrubbing ${pen ? pen.name : "a tank"}` : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
   }
   const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
   if (m && m.do === "watch" && a) return ["heart", `Watching ${a.name}`];

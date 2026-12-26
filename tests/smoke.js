@@ -254,6 +254,10 @@ const boards = await page.evaluate(() => {
     for (const a of s.animals.filter(a => a === d || a.sp === "lyst" && a.ex === pen.id)) w.sellAnimal(a.id); for (const a of herd) a.ex = pen.id; w.setBiome(pen.id, was); s.sandbox = rich; ui.menu.open(null); ui.closePanel(); q('[data-tool="buy:lyst"]').click(); ui.setTool("select"); }
   q('[data-cat="animals"]').click();
   ui.selectedEx = pen.id; ui.refresh(); q('[data-view="biome"]').click(); q('[data-biome="temperate"]').click(); out.biome = pen.biome === "temperate"; w.setBiome(pen.id, "grassland"); ui.closePanel();
+  { const kept = s.animals; s.animals = kept.filter(a => a.ex !== pen.id); const seen = s.science.seen; s.science.seen = { ...seen, cleveland: true }; w.setBiome(pen.id, "sea");   // a tank's panel: its water, and the seas to fill it with
+    ui.selectedEx = pen.id; ui.refresh(); const r = [/Modern Sea/.test(q("#side").textContent)]; q('[data-view="sea"]').click(); r.push(document.querySelectorAll("[data-sea]").length === 5, /No sample yet/.test(q('[data-sea="chalk"]').textContent)); q('[data-sea="chalk"]').click(); r.push(pen.water.sea === "modern");
+    ui.selectedEx = pen.id; ui.refresh(); if (!q('[data-sea="dark"]')) q('[data-view="sea"]').click(); q('[data-sea="dark"]').click(); r.push(pen.water.sea === "dark"); out.seas = r.every(Boolean); if (!out.seas) console.log("seas", r.join());
+    w.setBiome(pen.id, "grassland"); s.animals = kept; s.science.seen = seen; ui.closePanel(); }
   ui.selectedEx = keep; ui.refresh();
   return out;
 });
