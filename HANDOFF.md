@@ -100,7 +100,7 @@ The user: 4x was "not nearly fast enough" (they want 2x to be at least that), an
 The user wants the animals to have lives and experiences, and to "start small".
 - Names and traits: merged and in the preview. Every animal has an editable name (pencil on its page; "Lystrosaurus 1" and so on by default, as the user asked) and one or two of eight traits. How it works: `docs/architecture.md` "Animals" (`quirks.js`). ❓ The list of traits and their strengths are guesses the user hasn't commented on.
 - Herds, friends, rivals and grief: GIFs approved (a herd moving, a squabble), merged and in the preview. How it works: `docs/architecture.md` "Animals" (`social.js`). The small animals' attack clips now show, in squabbles. ❓ Which species herd, and all the strengths, are guesses. Bonds are only between animals of one species.
-- **Sea animals use the scenery (on `claude/friendly-bell-8fol7n`, approved from the GIFs, not merged or in the preview):** Sacabambaspis hide in kelp, the Anomalocaris noses at coral and lilies, both swim through the Sea Arch (a school together), the big two nose at coral (`scenery.js`). How often, and the 2 points of boredom a go takes off, are guesses.
+- **Sea animals use the scenery (approved from the GIFs, merged and in the preview):** Sacabambaspis hide in kelp, the Anomalocaris noses at coral and lilies, both swim through the Sea Arch (a school together), the big two nose at coral (`scenery.js`). How often, and the 2 points of boredom a go takes off, are guesses.
 - Offered, not answered: reacting to keepers, storms and crowds; a short life story on the page.
 
 ## Done: hunts, fights and piles (merged and in the preview)
