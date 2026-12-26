@@ -157,7 +157,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 70. Aepycamelus
 71. Kelenken
 72. Dodo (built early, at the user's request)
-73. Smilodon
+73. Smilodon (built early, at the user's request)
 74. Elasmotherium
 75. Woolly Mammoth (built early, at the user's request)
 76. Cameroceras
