@@ -9,7 +9,7 @@ import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
-import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs } from "./effects.js";
+import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall } from "./ball.js";
 import { underRoof } from "../sim/weather.js";
@@ -44,7 +44,7 @@ export function draw(ctx, world, cam, ui) {
   drawSplashes(ctx, world, cam, sky, animT);
 
   toys.clear();   // who's at something that shows on them (clip, rubs, crumbs)
-  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && (BUILDINGS[b.type].clip || BUILDINGS[b.type].rubs)) toys.set(a, b); }
+  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) toys.set(a, b); }
   const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
@@ -125,7 +125,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); continue; }
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; continue; }
-    if (k === "b") { if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; continue; }
+    if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); continue; }
@@ -141,6 +141,8 @@ export function draw(ctx, world, cam, ui) {
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
     else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
   }
+  // Bubbles, over whoever's in them.
+  for (const b of state.buildings) { const def = BUILDINGS[b.type]; if (def.bubbles && b.id !== movingId) drawBubbles(ctx, b.id, sx(b.x + def.w / 2), sy(b.y + def.h) - def.bubbles.up * z, z, animT, [...toys.values()].includes(b)); }
   // Bits flying out of what they're rooting in, from the spot in it nearest each one's nose.
   for (const [a, b] of toys) {
     const def = BUILDINGS[b.type], sp = SPECIES[a.sp].sprite; if (!def.crumbs || !sp) continue;
@@ -399,7 +401,7 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
 // south. A sprite may instead have up/down views turned a little to one side (north_r/north_l,
 // south_r/south_l); that side alternates with each new run up or down. Views the sprite lacks (its box
 // lists the ones it has) fall back to the profile.
-const toys = new Map();   // this frame's animals at an item that shows on them (clip, rubs), and the item
+const toys = new Map();   // this frame's animals at an item that shows on them (clip, rubs, bubbles), and the item
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
 function rawImg(path) {   // null until it's loaded
@@ -481,10 +483,26 @@ function poseOf(a, sp, wet) {
   return { im, path, facing, sf: im && im.naturalWidth > w0 ? frame : 0 };
 }
 const frameSize = sp => (Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame]);
+// At a bubble jet it glides in till its nose is through the bubbles and out again, bobbing; away from it, what's left of that fades. In screen pixels.
+const glides = new WeakMap();
+function glide(a, sp, z) {
+  const b = toys.get(a), at = b && BUILDINGS[b.type].bubbles; let s = glides.get(a);
+  if (!s) { if (!at) return [0, 0]; glides.set(a, s = { x: 0, y: 0, t: animT, from: animT }); }
+  const dt = Math.min(0.25, animT - s.t); s.t = animT;
+  if (at && !s.on) s.from = animT;
+  s.on = !!at; let x = 0, y = 0;
+  if (at) {
+    const east = (a.face || 1) > 0, box = sp.box[east ? "east" : "west"], nose = a.x * TILE + ((east ? box[2] : box[0]) - sp.anchor[0]) * (sp.scale || 1), far = (b.x + BUILDINGS[b.type].w / 2) * TILE + (east ? 8 : -8) - nose;
+    x = Math.max(-40, Math.min(40, far)) * (0.5 - 0.5 * Math.cos((animT - s.from) * 1.5)); y = Math.sin(animT * 2.8 + a.id) * 2;
+  }
+  s.x += (x - s.x) * Math.min(1, dt * 5); s.y += (y - s.y) * Math.min(1, dt * 5);
+  if (!at && Math.abs(s.x) < 0.5) { glides.delete(a); return [0, 0]; }
+  return [Math.round(s.x) * z, Math.round(s.y) * z];
+}
 function shadeAnimal(q, a, fx, fy, z, wet) {
   const s = SPECIES[a.sp], sp = s.sprite, len = displayPx(s.len), pose = sp && poseOf(a, sp, wet);
   if (!pose || !pose.im) { castBox(q, fx, fy, len, len * 0.42, z); return; }
-  const [w, h] = frameSize(sp);
+  const [w, h] = frameSize(sp); fx += glide(a, sp, z)[0];
   castAnimal(q, { key: pose.path + pose.sf, im: pose.im, sx: pose.sf * w, w, h, anchor: sp.anchor, scale: sp.scale || 1 }, fx, fy, z);
 }
 function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
@@ -494,10 +512,11 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
     if (im) {
       // scale: the sprite drawn smaller than its pixels (a drawing too big for the size curve). Crisp from zoom 2;
       // at zoom 1 its pixels are under a screen pixel, so that one draw is smoothed instead of dropping every other one.
+      const at = toys.get(a), [gx, gy] = glide(a, sp, z); fx += gx; fy += gy;
       const k = z * (sp.scale || 1);
       const [FW, FH] = frameSize(sp), x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
       if (k < 1) ctx.imageSmoothingEnabled = true;
-      const at = toys.get(a), rock = at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
+      const rock = at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
       if (!rock) ctx.drawImage(im, sf * FW, 0, FW, FH, x, y, FW * k, FH * k);
       else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < FH; n++) {   // rubbing: its body rocks over its planted feet, in bands
         const top = n * deep, tall = Math.min(deep, FH - top), up = Math.max(0, Math.min(1, (sp.anchor[1] - top - deep) / (sp.anchor[1] - b1)));

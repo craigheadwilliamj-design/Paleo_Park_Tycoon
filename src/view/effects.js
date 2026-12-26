@@ -91,3 +91,19 @@ export function drawCrumbs(ctx, colors, id, x, y, z, t) {
     if (leaf && Math.floor(age * 6) % 2) ctx.fillRect(x + u * z, y + (v - 1) * z, z, z);   // it flutters
   }
 }
+
+// Bubbles from a jet on the bottom, x, y: its mouth. They wobble up, swell and break in a patch of foam; more and higher while someone's (busy) in them.
+const BUBBLE = [["11", "11"], ["010", "121", "010"], ["0110", "1002", "1002", "0110"], ["01110", "10021", "10001", "10001", "01110"]];   // 1: its skin, 2: its shine
+export function drawBubbles(ctx, id, x, y, z, t, busy) {
+  const rnd = k => { const h = Math.sin((k * 17 + id * 31) * 12.9898) * 43758.5453; return h - Math.floor(h); }, high = busy ? 38 : 26, count = busy ? 26 : 12, wide = busy ? 13 : 8;
+  const beat = Math.floor(t / 0.12);
+  for (let k = 0; k < (busy ? 22 : 12); k++) {   // the foam it breaks in
+    const turn = rnd(k + 90) * 6.28, far = Math.sqrt(rnd(k + 120)), on = (beat + Math.floor(rnd(k + 150) * 9)) % 9; if (on > 5) continue;
+    ctx.fillStyle = on < 2 ? "#eefbfb" : "#a9dbe2"; ctx.fillRect(x + Math.round(Math.cos(turn) * far * (wide + 4)) * z, y - (high - Math.round(Math.sin(turn) * far * 4)) * z, (on < 4 ? 2 : 1) * z, z);
+  }
+  for (let k = 0; k < count; k++) {
+    const age = (t / (1.1 + rnd(k) * 0.7) + rnd(k + 30)) % 1, side = (rnd(k + 60) - 0.5) * 2, u = Math.round(side * (4 + wide * age) + Math.sin(t * 5 + k) * 1.2), v = Math.round(high * age);
+    const art = BUBBLE[Math.min(3, Math.floor(age * 2 + rnd(k + 200) * 2.4))], half = art.length >> 1;
+    art.forEach((row, r) => [...row].forEach((c, n) => { if (c !== "0") { ctx.fillStyle = c === "2" ? "#ffffff" : "#b9e6ec"; ctx.fillRect(x + (u + n - half) * z, y - (v + half - r) * z, z, z); } }));
+  }
+}
