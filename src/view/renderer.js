@@ -48,7 +48,7 @@ export function draw(ctx, world, cam, ui) {
   for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
   const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
-  const seas = new Set(seaPens(world).map(p => p.id));
+  const seas = new Map(seaPens(world).map(p => [p.id, p]));
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE && !!SPECIES[a.sp].sprite;
   // The water stops a little short of a beach: what stands on the bottom right beside one is drawn that much further in, tiles.
   const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
@@ -113,16 +113,22 @@ export function draw(ctx, world, cam, ui) {
   // Fences, buildings, walkers and crates, sorted by their feet so nearer ones draw on top. A carried crate rides on
   // its keeper. A building sorts from its back edge: guests on a bench or at a counter stay in front of it.
   // The building being moved draws only as the ghost.
-  const stands = [];   // water plants (clutter with its own sprite), a little past the view because they're bigger than a tile
+  const weeds = [], stands = [];   // water plants (clutter with its own sprite), a little past the view because they're bigger than a tile
   for (let y = y0; y < Math.min(g.h, y1 + 4); y++) for (let x = Math.max(0, x0 - 2); x < Math.min(g.w, x1 + 2); x++) {
     const own = placedDecor(g, y * g.w + x), d = own && DECOR[own.type];
     if (!d || !d.sprites) continue;
+    if (d.water === "sea" && seas.has(derived.exOf[y * g.w + x])) { const im = rawImg(d.shallow && !seas.get(derived.exOf[y * g.w + x]).deep ? d.shallow : d.sprites[own.look % d.sprites.length]); if (im) weeds.push({ x, y, ex: derived.exOf[y * g.w + x], im, flip: own.look >= d.sprites.length, sways: d.sways || 0 }); continue; }   // in the tank, among the animals
     if (d.flat) drawStand(ctx, own.type, own.look, sx(x), sy(y), T, z); else stands.push({ k: "d", m: { x, y: y + 0.9 }, b: standAt(x, y), own });
   }
+  for (const b of state.buildings) {   // rocks on the bottom of a tank go in the same way
+    const def = BUILDINGS[b.type], im = def.plant && b.id !== movingId && sunk(b) && rawImg(def.sprite); if (!im) continue;
+    const [u, v] = offShore(b, def); weeds.push({ x: b.x + u, y: b.y + def.h - 1 + v, w: def.w, ex: derived.exOf[b.y * g.w + b.x], im, flip: !!(b.rot & 1), sways: 0 });
+  }
   const water = fillTanks(ctx, world, cam, animT, {
+    plants: id => weeds.filter(w => w.ex === id),
     rain: q => drawSplashes(q, world, cam, sky, animT),
     swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) })),
-    low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
+    low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && !BUILDINGS[b.type].plant && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
     shade: (q, a, x, y) => shadeAnimal(q, a, x, y, z, true), body: (q, a, x, y) => drawAnimal(q, a, x, y, z, false, true), selected: ui.selected,
   });
@@ -198,7 +204,7 @@ export function draw(ctx, world, cam, ui) {
   } else if (ui.ghost && ui.ghost.decor) {   // clutter
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
-    ctx.save(); ctx.globalAlpha = 0.7; (DECOR[gh.decor].sprites ? drawStand(ctx, gh.decor, gh.look, px, py, T, z) : drawDecor(ctx, gh.decor, gh.look, px, py, z)); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.7; (DECOR[gh.decor].sprites ? drawStand(ctx, gh.decor, gh.look, px, py, T, z, DECOR[gh.decor].shallow && !seas.get(derived.exOf[gh.y * g.w + gh.x])?.deep) : drawDecor(ctx, gh.decor, gh.look, px, py, z)); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
   } else if (ui.ghost && ui.ghost.type) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);
@@ -359,14 +365,14 @@ function drawPlant(ctx, def, px, py, T, z, rot = 0) {
 
 // Water plants: clutter with its own sprite, drawn like a plant one tile wide. A flat one lies centred on its tile.
 const standDefs = new Map(), spots = new Map();
-function standDef(type, look) {
-  const d = DECOR[type], k = type + look, n = d.sprites.length;
-  if (!standDefs.has(k)) standDefs.set(k, { sprite: d.sprites[look % n], color: d.color, w: 1, h: 1, flip: look >= n ? 1 : 0 });
+function standDef(type, look, young) {
+  const d = DECOR[type], k = type + look + (young ? "y" : ""), n = d.sprites.length;
+  if (!standDefs.has(k)) standDefs.set(k, { sprite: young ? d.shallow : d.sprites[look % n], color: d.color, w: 1, h: 1, flip: look >= n ? 1 : 0 });
   return standDefs.get(k);
 }
 const standAt = (x, y) => { const k = x + "," + y; if (!spots.has(k)) spots.set(k, { x, y }); return spots.get(k); };   // the same object every frame, for plantFade
-function drawStand(ctx, type, look, px, py, T, z) {
-  const def = standDef(type, look), im = DECOR[type].flat && spriteImg(def.sprite);
+function drawStand(ctx, type, look, px, py, T, z, young = false) {
+  const def = standDef(type, look, young), im = DECOR[type].flat && spriteImg(def.sprite);
   drawPlant(ctx, def, px, py + (im ? Math.round((im.naturalHeight - TILE) / 2 + 2) * z : 0), T, z, def.flip);
 }
 

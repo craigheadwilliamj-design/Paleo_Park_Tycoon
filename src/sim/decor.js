@@ -1,7 +1,7 @@
 // Ground clutter: tufts, stones, leaves. Looks only, and nothing walks around it. The grid's decor layer says what a tile
 // has: 0 = whatever grows there by itself, CLEARED = bulldozed bare, else a piece the player placed (decorCode).
 import { DECOR, DECOR_IDS } from "./data.js";
-import { PRICE, W_NONE, W_DEEP } from "./config.js";
+import { PRICE, S_FENCE, W_NONE, W_DEEP } from "./config.js";
 
 export const CLEARED = 1, LOOKS = 12;   // LOOKS: pictures a biome has in art/ground/details.png
 const SPREAD = [[3, 2], [1, 1]];   // a piece growing by itself keeps this many tiles across and down clear of others: park, pens
@@ -15,8 +15,8 @@ export function placedDecor(g, i) {
   return type ? { type, look: (g.decor[i] & 15) % DECOR[type].looks.length } : null;
 }
 export const decorPrice = type => DECOR[type].price ?? PRICE.decor;
-// Why this type can't be on tile i, or "".
-export function decorSpot(g, type, i) {
+// Why this type can't be on tile i, or "". sea: the tile is in a sea exhibit.
+export function decorSpot(g, type, i, sea = true) {
   const x = i % g.w, y = (i / g.w) | 0, want = DECOR[type].water;
   if (g.struct[i]) return "Something is in the way.";
   if (want === "open") {
@@ -24,6 +24,11 @@ export function decorSpot(g, type, i) {
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++)
       if (x + u < 0 || y + v < 0 || x + u >= g.w || y + v >= g.h || g.water[i + v * g.w + u] === W_NONE) return "Too close to the bank.";
     return "";
+  }
+  if (want === "sea") {   // the water stops short of a beach beside it
+    if (!sea) return "Goes in a sea exhibit.";
+    if (g.water[i] === W_NONE) return "Goes on water.";
+    return [i - 1, i + 1, i + g.w].some(j => g.water[j] === W_NONE && g.struct[j] !== S_FENCE) ? "Too close to the bank." : "";
   }
   if (want === "edge") return g.water[i] === W_DEEP ? "Too deep." : "";
   return g.water[i] === W_NONE ? "" : "Not on water.";

@@ -195,7 +195,7 @@ export class World {
     if (!Object.hasOwn(DECOR, type) || !(look in DECOR[type].looks)) return "No such clutter.";
     if (!inside(g, x, y)) return "Off the map.";
     const i = idx(g, x, y);
-    const why = decorSpot(g, type, i);
+    const why = decorSpot(g, type, i, this.state.exhibits.some(e => e.id === this.derived.exOf[i] && BIOMES[e.biome].sea));
     if (why) return why;
     if (g.decor[i] === decorCode(type, look)) return "Already there.";
     return afford(this.state, decorPrice(type)) ? "" : "Not enough money.";
