@@ -160,6 +160,12 @@ export const SPECIES = {
                     idle: { frames: 13, s: 3.2 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.8 },
                     attack: { frames: 13, s: 1.2 },
                     box: { east: [24, 23, 152, 94], west: [24, 23, 152, 94] } } },
+  inos: { name: "Inostrancevia", size: 3, active: "day", period: "Permian", stars: 2, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
+          body: [5, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 14, appeal: 10, price: 18000, moves: "land", color: "#8f8f91",
+          sprite: { name: "inostrancevia", frame: [232, 120], frames: 16, anchor: [116, 109], scale: 0.5, cycle: 2.0,   // box: standing
+                    idle: { frames: 16, s: 3.6 }, lie: { frames: 10, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 13, s: 2.4 },
+                    attack: { frames: 14, s: 1.3 },
+                    box: { east: [28, 36, 204, 110], west: [28, 36, 204, 110] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -306,6 +312,7 @@ export const SITES = [
   { id: "texasred",  name: "Texas Red Beds", where: "Texas, USA", period: "Permian", from: 290e6, to: 275e6, at: { permian: [106, 61] }, fauna: ["dime"] },
   { id: "hennessey", name: "Hennessey Formation", where: "Oklahoma, USA", period: "Permian", from: 276e6, to: 272e6, at: { permian: [114, 60] }, fauna: ["coty"] },
   { id: "karoolate", name: "Karoo, Daptocephalus Zone", where: "Eastern Cape, South Africa", period: "Permian", from: 256e6, to: 252.2e6, at: { permian: [116, 114] }, fauna: ["lyst"] },
+  { id: "sokolki",   name: "Sokolki", where: "Arkhangelsk, Russia", period: "Permian", from: 255e6, to: 252.3e6, at: { permian: [149, 36] }, fauna: ["inos"] },
   { id: "trossingen", name: "Trossingen Formation", where: "Trossingen, Germany", period: "Triassic", from: 211e6, to: 204e6, at: { triassic: [136, 37] }, fauna: ["plat"] },
   { id: "ghostranch", name: "Ghost Ranch", where: "New Mexico, USA", period: "Triassic", from: 208e6, to: 205e6, at: { triassic: [104, 41] }, fauna: ["coel"] },
   { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl"] },

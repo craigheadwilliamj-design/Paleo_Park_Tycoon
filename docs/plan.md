@@ -94,7 +94,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 7. Dimetrodon
 8. Platyhystrix
 9. Scutosaurus
-10. Inostrancevia
+10. Inostrancevia (built early, at the user's request)
 11. Moschops
 12. Prionosuchus
 13. Tiktaalik
