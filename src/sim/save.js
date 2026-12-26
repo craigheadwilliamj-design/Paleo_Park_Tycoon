@@ -1,5 +1,6 @@
 // Saving: the state as JSON, typed-array grid layers as base64. Derived data is rebuilt on load.
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
+import { newWater } from "./water.js";
 import { SAVE_VERSION } from "./config.js";
 import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
@@ -46,6 +47,7 @@ export function migrate(s) {
   s.openPens = s.openPens || [];
   s.litter = s.litter || 0;
   for (const e of [...(s.exhibits || []), ...s.openPens]) e.frail = !!e.frail;   // its damaged fence has been mentioned
+  for (const e of [...(s.exhibits || []), ...s.openPens]) e.water = newWater(e.water);   // tanks from before the water needed looking after start out clear
   s.sandbox = !!s.sandbox;
   s.opinion = s.opinion || newOpinion();
   for (const b of [s.books.today, s.books.last]) if (b) { b.sold = b.sold || 0; b.science = b.science || 0; }

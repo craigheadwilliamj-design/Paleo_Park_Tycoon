@@ -4,8 +4,9 @@
 import { TILE } from "./display.js";
 import { drawWater } from "./ground.js";
 import { hash } from "../sim/decor.js";
-import { S_FENCE, W_NONE, W_DEEP } from "../sim/config.js";
-import { BIOMES, FENCES } from "../sim/data.js";
+import { S_FENCE, W_NONE, W_DEEP, DAY_MIN, WATER } from "../sim/config.js";
+import { BIOMES, FENCES, SEAS } from "../sim/data.js";
+import { blooming } from "../sim/water.js";
 import { fenceId } from "../sim/grid.js";
 
 const RIM = 4;            // how far up behind the back rim the water starts, px over the tile's own height
@@ -18,8 +19,14 @@ export function seaPens(world) {
   let m = made.get(world);
   if (!m) { m = {}; made.set(world, m); world.bus.on("tilesChanged", () => { m.pens = null; }); }
   if (!m.pens || m.state !== world.state) { m.state = world.state; m.pens = world.state.exhibits.filter(e => BIOMES[e.biome].sea).map(e => layOut(world, e)).filter(Boolean).sort((a, b) => a.y - b.y); }
+  m.pens.forEach((p, k) => { if (p.look !== lookOf(p.e)) m.pens[k] = layOut(world, p.e); });
   return m.pens;
 }
+// The colors a pen's water is painted in: its sea's, or on the way there from the last one, in STEPS steps.
+const STEPS = 6;
+const turned = w => Math.round((1 - w.turn / (WATER.turnDays * DAY_MIN)) * STEPS) / STEPS;
+const lookOf = e => [e.water.was, e.water.sea, turned(e.water)].join();
+const colorsOf = ({ water: w }) => SEAS[w.was].water.map((c, k) => mix(rgb(c), rgb(SEAS[w.sea].water[k]), turned(w)));
 
 // The pieces of a pen's water, in map pixels: { x, y, w, h, key, floor, end, glass }: key what they sort by, floor and end the rows its tiles start and stop at, glass how tall the window in front of it is (0: none). Under a wall the water runs on to its rim or window.
 function layOut({ state: { grid: g }, derived: { exOf } }, e) {
@@ -45,9 +52,9 @@ function layOut({ state: { grid: g }, derived: { exOf } }, e) {
   rects.sort((a, b) => a.y - b.y || a.h - b.h || a.key - b.key || a.x - b.x);
   for (let k = rects.length - 1; k; k--) { const a = rects[k - 1], b = rects[k]; if (a.x + a.w === b.x && ["y", "h", "key", "floor", "end", "glass"].every(n => a[n] === b[n])) { a.w += b.w; rects.splice(k, 1); } }
   const x = Math.min(...rects.map(r => r.x)), y = Math.min(...rects.map(r => r.y));
-  const pen = { id: e.id, wet, mine: (x, y) => exOf[y * g.w + x] === e.id, rects, x, y, w: Math.max(...rects.map(r => r.x + r.w)) - x, h: Math.max(...rects.map(r => r.y + r.h)) - y };
+  const pen = { id: e.id, e, look: lookOf(e), wet, mine: (x, y) => exOf[y * g.w + x] === e.id, rects, x, y, w: Math.max(...rects.map(r => r.x + r.w)) - x, h: Math.max(...rects.map(r => r.y + r.h)) - y };
   pen.deep = rects.some(r => g.water[Math.floor((r.y + r.h / 2) / TILE) * g.w + Math.min(g.w - 1, Math.floor((r.x + r.w / 2) / TILE))] === W_DEEP);
-  pen.water = BIOMES[e.biome].water.map(rgb); Object.assign(pen, paintFloor(pen, g, rgb(BIOMES[e.biome].ground)));
+  pen.water = colorsOf(e); Object.assign(pen, paintFloor(pen, g, rgb(BIOMES[e.biome].ground)));
   return pen;
 }
 
@@ -179,6 +186,7 @@ export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, sha
     q.globalAlpha = p.deep ? 0.16 : 0.3; const im = net(t), S = NET.size;
     for (let y = Math.floor(p.y / S) * S; y < p.y + p.h; y += S) for (let x = Math.floor(p.x / S) * S; x < p.x + p.w; x += S) if (sx(x + S) > 0 && sx(x) < W && sy(y + S) > 0 && sy(y) < H) q.drawImage(im, sx(x), sy(y), S * z, S * z);
     q.globalAlpha = 1;
+    cloud(q, p, sx, sy, z, t);
     drawWater(q, world, t, { x: cam.x, y: cam.y, w: W / z, h: H / z }, sx, sy, z);
     rain(q);
     // Nothing of the water shows past its edge; then the shore itself: damp sand, and foam that creeps in and out.
@@ -206,6 +214,7 @@ function drawWeed(q, p, { x, y, w: across = 1, im, flip, sways }, sx, sy, z, t) 
       const g = o.createLinearGradient(0, 0, 0, tall); g.addColorStop(0, `rgba(${css},${p.deep ? 0.36 : 0.26})`); g.addColorStop(1, `rgba(${css},${p.deep ? 0.54 : 0.4})`);
       o.globalCompositeOperation = "source-atop"; o.fillStyle = g; o.fillRect(0, 0, W, tall); return c;
     });
+    if (swaying.size > 80) swaying.clear();   // seas changing color leave old ones behind
     loop.feet = feetOf(im, flip); swaying.set(key, loop);
   }
   const c = loop[Math.floor(t / SWAY.s + hash(x, y) * SWAY.n) % loop.length], left = Math.round(X - c.width / 2);
@@ -224,6 +233,30 @@ function feetOf(im, flip) {
   const d = o.getImageData(0, 0, w, 4).data, runs = [];
   for (let u = 0; u < w; u++) if ([0, 1, 2, 3].some(v => d[(v * w + u) * 4 + 3])) { const r = runs.at(-1); if (r && u - r[1] < 5) r[1] = u + 1; else runs.push([u, u + 1]); }
   return runs;
+}
+// What's wrong with the water, over everything in it: murk with bits adrift, a milky bloom, the dark of a crash; and slime on the inside of the windows.
+const DIRTY = { from: 15, murk: [98, 106, 48], bits: [54, 58, 24], bloom: [236, 246, 240], crash: [8, 12, 30], slime: [[74, 122, 44], [102, 150, 58]] };
+function cloud(q, p, sx, sy, z, t) {
+  const w = p.e.water, x = sx(p.x), y = sy(p.y), W = Math.round(p.w * z), H = Math.round(p.h * z), fill = ([r, g, b], a) => { if (a > 0.01) { q.fillStyle = `rgba(${r},${g},${b},${a})`; q.fillRect(x, y, W, H); } };
+  const on = blooming(p.e) ? 1 : 0, dt = Math.max(0, Math.min(1, t - (p.at ?? t))); p.milk = p.milk === undefined ? on : p.milk + (on - p.milk) * Math.min(1, dt); p.at = t;   // a bloom comes and goes in a few seconds
+  const dirt = Math.max(0, w.murk - DIRTY.from) / (100 - DIRTY.from);
+  fill(DIRTY.crash, 0.42 * (1 - w.air / 100)); fill(DIRTY.bloom, 0.62 * p.milk); fill(DIRTY.murk, 0.66 * dirt);
+  const n = Math.round(dirt * p.w * p.h / 260); q.fillStyle = `rgb(${DIRTY.bits})`; q.globalAlpha = 0.6;
+  for (let k = 0; k < n; k++) { const X = p.x + (hash(k, 3) * p.w + t * (1 + hash(k, 5) * 2)) % p.w, Y = p.y + (hash(k, 7) * p.h + t * 0.7 + Math.sin(t * 0.5 + k) * 2 + 2 * p.h) % p.h, s = k % 4 ? 1 : 2; q.fillRect(sx(Math.round(X)), sy(Math.round(Y)), s * z, s * z); }
+  q.globalAlpha = 1;
+  const step = Math.ceil(w.slime / 8); if (!step) return;
+  if (p.slimed !== step) { p.slimed = step; p.slime = slimeOf(p, step * 8 / 100); }
+  q.drawImage(p.slime, x, y, W, H);
+}
+// Slime k (0 to 1) of the way over a pen's front windows: up from the bottom, in blotches.
+function slimeOf(p, k) {
+  const c = document.createElement("canvas"); c.width = p.w; c.height = p.h; const o = c.getContext("2d");
+  for (const r of p.rects) if (r.glass) for (let Y = Math.max(r.y, r.end + TILE - r.glass + 7); Y < r.y + r.h; Y++) for (let X = r.x; X < r.x + r.w; X++) {
+    const up = (r.y + r.h - Y) / r.glass, n = noise(X, Y, 9) * 0.7 + noise(X + 50, Y, 4) * 0.3, thick = k * 1.15 - up * 0.45 - n * 0.6;
+    if (thick < 0) continue;
+    o.fillStyle = `rgba(${DIRTY.slime[noise(X, Y + 30, 3) > 0.55 ? 1 : 0]},${thick < 0.08 ? 0.5 : 0.82})`; o.fillRect(X - p.x, Y - p.y, 1, 1);
+  }
+  return c;
 }
 // Lay one piece down.
 export function drawPiece(ctx, r, cam) {

@@ -19,7 +19,7 @@ import { esc, fmtMoney, ico } from "./icons.js";
 export { esc };
 
 const BOARDS = { staff: staffPanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
-const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || b.stock); };
+const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || b.stock); };
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
 const $ = id => document.getElementById(id);
 const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((t % 1) * 6 + 1e-6) * 10; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -469,6 +469,7 @@ export class UI {
       else if (d.nameOk !== undefined) { done(true); return; }
       else if (d.view) this.exView = d.now === d.view ? "" : d.view;
       else if (d.biome) { this.say(w.setBiome(Number(d.ex), d.biome)); this.exView = ""; }
+      else if (d.sea) { this.say(w.setSea(Number(d.ex), d.sea)); this.exView = ""; }
       else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }
       else if (d.person) { this.openPerson(Number(d.person)); return; }
       else if (d.goto) { const m = [...w.state.staff, ...w.state.guests].find(m => m.id === Number(d.goto)); if (m) this.hooks.center(m.x * TILE, m.y * TILE); }

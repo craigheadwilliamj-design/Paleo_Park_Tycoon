@@ -9,6 +9,7 @@ import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutP
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
 import { findRegions } from "./exhibits.js";
+import { newWater, fillWith, filterPen, waterTick } from "./water.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
@@ -251,6 +252,7 @@ export class World {
     if (def.inside && !ex) return `${def.name}s go inside an exhibit.`;
     if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
+    if (def.against === "tank" && !filterPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against a tank.";
     return "";
   }
   // Move a building so its top left corner is at x, y, facing rot (left out: the way it faces now). Free, and it keeps everything it holds.
@@ -319,7 +321,13 @@ export class World {
     if (animalsIn(this.state, exId).some(a => fitProblem(a.sp, biome))) return BIOMES[biome].sea ? "Land animals live here." : "Sea animals live here.";
     const cost = e.biome === "none" ? 0 : 5 * (this.derived.ex.get(exId)?.tiles.length || 0);
     if (!this.spend(cost, "build")) return "Not enough money.";
-    e.biome = biome; this.changed(); return "";
+    e.biome = biome; e.water = newWater(); this.changed(); return "";
+  }
+  // Fill a sea exhibit with another sea (SEAS).
+  setSea(exId, sea) {
+    const e = this.state.exhibits.find(e => e.id === exId), why = fillWith(this.state, this.derived, e, sea, cost => this.spend(cost, "build"));
+    if (!why) this.bus.emit("seaChanged", { ex: exId });
+    return why;
   }
   // An exhibit or an animal: ids are never shared.
   rename(id, name) {
@@ -542,7 +550,7 @@ export class World {
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus, dt);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
-      if (Math.floor(s.clock / 15) !== quarter) planJobs(s, this.derived, this.bus);
+      if (Math.floor(s.clock / 15) !== quarter) { waterTick(s, this.derived, this.bus, 15); planJobs(s, this.derived, this.bus); }
       if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); }
     }
   }

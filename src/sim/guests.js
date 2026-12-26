@@ -23,9 +23,9 @@ export function guestsReach(state, b) {
   return !!ent && pathsBeside(state, ent).some(i => route(state.grid, i, front, "guest"));
 }
 
-// How much an exhibit draws guests right now: its animals' appeal, scaled by how happy they are, more for those that have just been playing.
+// How much an exhibit draws guests right now: its animals' appeal, scaled by how happy they are and how well a tank shows them (a.view, water.js), more for those that have just been playing.
 export function exhibitDraw(state, exId) {
-  return animalsIn(state, exId).reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * (a.lively > 0 ? GUESTS.lively : 1), 0);
+  return animalsIn(state, exId).reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * (a.lively > 0 ? GUESTS.lively : 1) * (a.view ?? 1), 0);
 }
 export const parkDraw = (state, derived) =>
   state.exhibits.reduce((d, e) => d + (derived.ex.get(e.id)?.viewing.length ? exhibitDraw(state, e.id) : 0), 0);

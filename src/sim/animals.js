@@ -14,6 +14,7 @@ import { newSelf, quirk, quirkSum, called } from "./quirks.js";
 import { treat, hadGo, playTick } from "./play.js";
 import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
+import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
@@ -564,7 +565,8 @@ export function updateWellbeing(state, derived, bus) {
     const wt = k => S.weights[k] ?? 1, needPart = keys.reduce((n, k) => n + wt(k) * Math.max(0, (a.need[k] - 70) / 30), 0) / keys.reduce((n, k) => n + wt(k), 0);
     // Short of its minimum room: 1 at half of it, and past that how many times over full the pen is.
     const share = t ? roomShare(state, a.sp, t, here) : 1, cramped = share < 1 ? Math.min(H.crampedMax, Math.max(2 * (1 - share), 1 / share - 1)) : 0;
-    const calls = 100 * Math.min(1, S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
+    const w = waterFelt(state, t && state.exhibits.find(e => e.id === a.ex), a); a.view = w.view;
+    const calls = 100 * Math.min(1, w.stress + S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
     // Caught out in weather it minds. a.out: which, for the view.
     const felt = exposure(state, derived, a, sky), wet = felt >= WEATHER.felt ? felt : 0;
     a.out = wet ? sky.kind : "";
@@ -579,7 +581,7 @@ export function updateWellbeing(state, derived, bus) {
     const sick = s.size < ANIMAL.big ? Math.max(0, (a.need.enrich - H.starveFrom) / (100 - H.starveFrom)) : 0;
     // Disease from crowding takes some sooner than others (by id, 0.5 to 1.5), so a full pen thins out instead of dying at once.
     const frail = 0.5 + ((a.id * 0.618) % 1);
-    if (starving || sick || cramped || a.stress >= H.stressFrom) a.health -= starving * H.starve + sick * H.boredSick + cramped * frail * H.cramped + (a.stress >= H.stressFrom ? H.stressed : 0);
+    if (starving || sick || cramped || w.hurt || a.stress >= H.stressFrom) a.health -= w.hurt + starving * H.starve + sick * H.boredSick + cramped * frail * H.cramped + (a.stress >= H.stressFrom ? H.stressed : 0);
     else if (a.stress < H.stressFrom / 2) a.health += H.heal;
     a.health = Math.max(0, Math.min(100, a.health));
     if (a.health < H.weak && !a.weak) { a.weak = true; bus.emit("notify", { text: `${called(a)} is sickly.`, urgent: true }); }
@@ -587,7 +589,7 @@ export function updateWellbeing(state, derived, bus) {
     warn(state, bus, a, "bored", a.need.enrich >= ANIMAL.boredAt, a.need.enrich < ANIMAL.bored);
     warn(state, bus, a, "cramped", share < 1, share >= 1);
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
-    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + WEATHER.happy * wet + (felt < 0 ? WEATHER.likes : 0));
+    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + WEATHER.happy * wet + (felt < 0 ? WEATHER.likes : 0) + w.happy);
     a.happy = Math.max(0, Math.min(100, a.happy));
     if (a.escaped) a.happy = Math.min(a.happy, 20);
   }

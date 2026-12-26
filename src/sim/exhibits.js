@@ -4,6 +4,7 @@
 import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND, ANIMAL } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS } from "./data.js";
 import { neighbours, fenceId, isFence, bldTiles } from "./grid.js";
+import { newWater } from "./water.js";
 
 export function findRegions(g) {
   const n = g.w * g.h, region = new Int32Array(n).fill(-1), list = [];
@@ -45,7 +46,7 @@ export function rebuildExhibits(state, derived) {
     if (keep) { e = old.get(keep); claimed.add(keep); }
     else {
       const from = ranked.length ? old.get(ranked[0]) : null;   // a split half keeps the biome
-      e = { id: state.nextId++, name: "Exhibit " + (state.exhibitSeq = (state.exhibitSeq || 0) + 1), biome: from ? from.biome : "none", food: {}, frail: false };
+      e = { id: state.nextId++, name: "Exhibit " + (state.exhibitSeq = (state.exhibitSeq || 0) + 1), biome: from ? from.biome : "none", food: {}, frail: false, water: newWater(from && from.water) };
     }
     for (const i of r.tiles) { exOf[i] = e.id; prev[i] = e.id; }
     next.push(e);
