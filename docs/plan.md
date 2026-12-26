@@ -101,7 +101,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 14. Coelophysis
 15. Plateosaurus
 16. Carcharodontosaurus
-17. Spinosaurus
+17. Spinosaurus (built early, at the user's request)
 18. Dryosaurus
 19. Compsognathus
 20. Allosaurus
