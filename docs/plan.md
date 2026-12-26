@@ -166,7 +166,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 79. Dilophosaurus (Early Jurassic)
 80. Utahraptor (Early Cretaceous)
 81. Amargasaurus (Early Cretaceous)
-82. Styracosaurus (Late Cretaceous)
+82. Styracosaurus (Late Cretaceous) (built early, at the user's request)
 83. Deinocheirus (Late Cretaceous)
 84. Protoceratops (Late Cretaceous)
 85. Brontotherium (Paleogene)
