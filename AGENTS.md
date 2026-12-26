@@ -61,6 +61,7 @@ src/view/             drawing and UI. Reads the sim; changes it only through Wor
   renderer.js         canvas drawing of ground, water, fences, buildings, walkers, sprites and animation state
   ball.js             a ball rolling on land and floating in water
   shadows.js          the shadows everything throws on the ground
+  sea.js              sea pens as tanks full of water, with the animals inside it
   display.js          TILE size and the size curve displayPx(meters)
   ui.js               top bar, tools, input, what's open on the right
   panels.js           the boards' HTML (exhibit, animal, staff, money, messages, labs list, park)

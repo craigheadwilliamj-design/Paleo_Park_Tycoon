@@ -40,7 +40,10 @@ function paint(m, world) {
   ctx.fillStyle = PARK_GROUND; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#0000000a"; for (let y = 2; y < g.h; y += 4) ctx.fillRect(0, y * TILE, canvas.width, 2 * TILE);   // mowed stripes
   // Is this tile water at least `deep`, for exhibit `ex`? A fence beside its water counts, so the water runs in under it.
+  // Sea pens are left dry here: their water is a tank of its own (sea.js).
+  const seas = new Set(state.exhibits.filter(e => BIOMES[e.biome].sea).map(e => e.id));
   const wet = (i, ex, deep) => {
+    if (seas.has(ex)) return false;
     const ok = j => exOf[j] === ex && g.struct[j] !== S_FENCE && (deep ? g.water[j] === W_DEEP : g.water[j] !== W_NONE);
     if (g.struct[i] !== S_FENCE) return ok(i);
     const x = i % g.w, y = (i / g.w) | 0;

@@ -79,7 +79,7 @@ The user: 4x was "not nearly fast enough" (they want 2x to be at least that), an
 
 ## After that: polish
 - The user picked the PixelLab "storybook" look for all of the ground, over tidy brick paving and a wild dirt-track look. That includes the staff path without its old yellow line. How it works: `docs/architecture.md` "Drawing" (`ground.js`) and `tools/sprites/ground.py`.
-- The water's motion is approved as it is: calm ripples and light at the banks. The raised strip of water inside the sea walls stays still.
+- The water's motion is approved as it is: calm ripples and light at the banks. Sea pens have their own water now (next section).
 - A playthrough of a fresh park (2026-12-25) gave a list. The user picked the first four, now merged (PR #46) and in the preview:
   - Boredom shows on the exhibit panel and in an early message (once a species a pen). How fast health drops is unchanged.
   - Stands, restrooms, benches, bins and the shed open a panel with what's wrong ("No path at the front.").
@@ -105,6 +105,14 @@ The user wants the animals to have lives and experiences, and to "start small".
 ## Done: hunts, fights and piles (merged and in the preview)
 The user on the first GIFs: "pretty freaking amazing", but bits of sprites sticking out of the cloud looked odd. Now it hides both animals, and only a head or tail pokes out: "Incredible", approved.
 The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and the dead animal is left behind as a pile of meat and bones that essentially becomes a meat feeder", with the art by script. Built and tested on `claude/magical-mendel-1vuqui`. How it works: `docs/architecture.md` "Animals" (`hunts.js`). ❓ All the numbers are guesses. Guests now react to a kill they see (the user asked for it): merged and in the preview. ❓ How strong it is, is a guess. The prey warning while buying or moving an animal is built (the user asked for it): merged and in the preview.
+
+## Aquarium presentation (on `claude/friendly-bell-8fol7n`: in the preview, not merged)
+The user: sea animals looked like "land animals on blue dirt". They're now drawn inside the water (`src/view/sea.js`, `docs/architecture.md` "Drawing"); GIF approved. View code only, no new art: the user will handle the art later, so **don't generate any with PixelLab for this**.
+- The beach edge is a wavy, sloping shoreline with foam; GIF approved.
+- Still rough: the front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
+- ✅ The user tried the preview on their phone: runs smoothly. (With no graphics card, two tanks filling a 2800 x 1800 view took about 60 ms a frame against 30 before.)
+- A hunt in a tank plays through, and what's left of the prey lies on the bottom, tinted by the water. (This last bit is on the branch, not in the preview yet.)
+- Offered, not answered: taller front glass with fewer posts, sea scenery, a feeder that works in water (so no beach is needed), tanks lit at night.
 
 ## The user's taste
 - Buildings: modern naturalist architecture "with a dash of official park facility sterility". Nothing kooky or theme-park, no worn rubble, and draw the real thing (sea walls that looked like "nautical themed fences" were turned down).
