@@ -9,9 +9,9 @@ import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
-import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips } from "./effects.js";
+import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
-import { ballAt, drawBall } from "./ball.js";
+import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { underRoof, seasonOn } from "../sim/weather.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
 
@@ -43,8 +43,8 @@ export function draw(ctx, world, cam, ui) {
   drawSnow(ctx, world, cam, sky.cover);
   drawSplashes(ctx, world, cam, sky, animT);
 
-  toys.clear();   // who's at something that shows on them (clip, rubs, crumbs)
-  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) toys.set(a, b); }
+  toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
+  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
   const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
@@ -56,7 +56,7 @@ export function draw(ctx, world, cam, ui) {
   drawShadows(ctx, world, cam, rawImg, dark, movingId, q => {
     const at = m => [Math.round((m.x * TILE - cam.x) * z), Math.round((m.y * TILE - cam.y) * z)];
     const near = m => m.x > x0 - 9 && m.x < x1 + 9 && m.y > y0 - 9 && m.y < y1 + 9;
-    for (const b of state.buildings) if (BUILDINGS[b.type].half && b.id !== movingId && near(b)) { const path = iceLook(b), im = path && rawImg(path); if (im) { const [x, y] = at(b); castBall(q, path, im, x, y + T - im.naturalHeight * z, z); } }
+    for (const b of state.buildings) if ((BUILDINGS[b.type].half && !BUILDINGS[b.type].water || BUILDINGS[b.type].smashed) && b.id !== movingId && near(b)) { const path = iceLook(b), im = path && rawImg(path); if (im) { const [x, y] = at(b); castBall(q, path, im, x + Math.round((BUILDINGS[b.type].w * TILE - im.naturalWidth) / 2) * z, y + T - im.naturalHeight * z, z); } }
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
@@ -126,6 +126,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); continue; }
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; continue; }
+    if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); continue; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); continue; }
     if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
@@ -143,6 +144,7 @@ export function draw(ctx, world, cam, ui) {
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
     else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
   }
+  for (const b of state.buildings) { const s = smashes.get(b), age = s ? animT - s.at : 9; if (age < BURST && b.id !== movingId) drawBurst(ctx, BUILDINGS[b.type].bursts, b.id, sx(b.x + BUILDINGS[b.type].w / 2), sy(b.y + BUILDINGS[b.type].h) - 11 * z, z, age, 10); }
   // Bubbles, over whoever's in them.
   for (const b of state.buildings) { const def = BUILDINGS[b.type]; if (def.bubbles && b.id !== movingId) drawBubbles(ctx, b.id, sx(b.x + def.w / 2), sy(b.y + def.h) - def.bubbles.up * z, z, animT, [...toys.values()].includes(b)); }
   // Bits flying out of what they're rooting in, from the spot in it nearest each one's nose.
@@ -150,7 +152,7 @@ export function draw(ctx, world, cam, ui) {
     const def = BUILDINGS[b.type], sp = SPECIES[a.sp].sprite; if (!def.crumbs || !sp) continue;
     const [bw, bh] = bldSize(def, b.rot), [l, , r] = sp.box[(a.face || 1) > 0 ? "east" : "west"], nose = a.x + (((a.face || 1) > 0 ? r : l) - sp.anchor[0]) * (sp.scale || 1) / TILE;
     const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : 0.7;
-    drawCrumbs(ctx, def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(b.y + bh) - up * z, z, animT);
+    drawCrumbs(ctx, def.smashed && !(b.left > 0) ? def.bursts : def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(b.y + bh) - up * z, z, animT);
   }
 
   drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
@@ -339,10 +341,20 @@ function drawStand(ctx, type, look, px, py, T, z) {
 // Buildings select their front, back or shared side sprite by rot (grid.js); east mirrors the west side.
 // Missing directions keep the placeholder. It marks its front: a door in the wall facing the camera, a door on
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
+// What goes all at once (a melon): whole, then a burst, then what's left of it. It shakes while an animal's at it.
+const smashes = new WeakMap();
+function drawSmash(ctx, b, px, py, T, z) {
+  const def = BUILDINGS[b.type], im = spriteImg(iceLook(b)), s = smashes.get(b) || { left: b.left, at: -9 }; if (!im) return;
+  if (s.left > 0 && !(b.left > 0)) s.at = animT;
+  s.left = b.left; smashes.set(b, s);
+  const shake = b.left > 0 && [...toys.values()].includes(b) ? Math.round(Math.sin(animT * 9)) : 0;
+  ctx.drawImage(im, px + (Math.round((def.w * TILE - im.naturalWidth) / 2) + shake) * z, py + def.h * T - im.naturalHeight * z, im.naturalWidth * z, im.naturalHeight * z);
+}
 // Melting ice: whole, half gone, then just the puddle.
-const iceLook = b => { const def = BUILDINGS[b.type], share = (b.left || 0) / def.hangs.n; return share > 0.55 ? def.sprite : share > 0 ? def.half : ""; };
+const iceLook = b => { const def = BUILDINGS[b.type], share = (b.left || 0) / def.hangs.n; return def.smashed ? (share > 0 ? def.sprite : def.smashed) : share > 0.55 ? def.sprite : share > 0 ? def.half : ""; };
 function drawIce(ctx, b, px, py, T, z, state) {
   const def = BUILDINGS[b.type], look = iceLook(b), im = look && spriteImg(look), x = px + def.w * T / 2, y = py + def.h * T - 2 * z;
+  if (def.water) { if (im) drawAfloat(ctx, im, b.id, x - im.naturalWidth / 2 * z, y + 2 * z - im.naturalHeight * z, z, animT, { line: 24, dip: 3 }); return; }
   drawPuddle(ctx, b.id, x, y, z, 1 - (b.left || 0) / def.hangs.n);
   if (!im) return;
   const w = im.naturalWidth, h = im.naturalHeight;
@@ -413,6 +425,7 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
 // south. A sprite may instead have up/down views turned a little to one side (north_r/north_l,
 // south_r/south_l); that side alternates with each new run up or down. Views the sprite lacks (its box
 // lists the ones it has) fall back to the profile.
+const swims = new Set();   // those of them in water
 const toys = new Map();   // this frame's animals at an item that shows on them (clip, rubs, bubbles), and the item
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
@@ -454,6 +467,8 @@ function tickAnim(state) {
   if (ticking && lastNow) animT += Math.min(0.25, (now - lastNow) / 1000);
   lastNow = now; lastClock = key;
 }
+// How one at this item looks: once it's smashed, eating the pieces.
+const clipAt = b => { const def = BUILDINGS[b.type]; return def.smashed && !(b.left > 0) ? "eat" : def.clip; };
 // Which strip and frame a still animal shows: [strip, frame].
 function stillFrame(a, sp, w) {
   const loop = (k, off) => Math.floor(((animT / sp[k].s + off) % 1) * sp[k].frames);
@@ -464,7 +479,7 @@ function stillFrame(a, sp, w) {
     return p < 1 ? ["lie", Math.max(0, Math.round(p * (sp.lie.frames - 1)))] : ["rest", loop("rest", off)];
   }
   w.restFrom = undefined;
-  const act = toys.has(a) && BUILDINGS[toys.get(a).type].clip || a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
+  const act = toys.has(a) && clipAt(toys.get(a)) || a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
   if (toys.has(a) && act === "attack" && sp.attack) return ["attack", loop("attack", off)];
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
   if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
@@ -495,20 +510,21 @@ function poseOf(a, sp, wet) {
   return { im, path, facing, sf: im && im.naturalWidth > w0 ? frame : 0 };
 }
 const frameSize = sp => (Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame]);
-// At a bubble jet it glides in till its nose is through the bubbles and out again, bobbing; away from it, what's left of that fades. In screen pixels.
+// At something to glide at (data glide: a bubble jet, a floating block) it goes in till its nose is there and out again, bobbing; away from it, what's left of that fades. In screen pixels.
 const glides = new WeakMap();
 function glide(a, sp, z) {
-  const b = toys.get(a), at = b && BUILDINGS[b.type].bubbles; let s = glides.get(a);
+  const b = toys.get(a), at = b && swims.has(a) && BUILDINGS[b.type].glide; let s = glides.get(a);
   if (!s) { if (!at) return [0, 0]; glides.set(a, s = { x: 0, y: 0, t: animT, from: animT }); }
   const dt = Math.min(0.25, animT - s.t); s.t = animT;
   if (at && !s.on) s.from = animT;
   s.on = !!at; let x = 0, y = 0;
   if (at) {
-    const east = (a.face || 1) > 0, box = sp.box[east ? "east" : "west"], nose = a.x * TILE + ((east ? box[2] : box[0]) - sp.anchor[0]) * (sp.scale || 1), far = (b.x + BUILDINGS[b.type].w / 2) * TILE + (east ? 8 : -8) - nose;
-    x = Math.max(-40, Math.min(40, far)) * (0.5 - 0.5 * Math.cos((animT - s.from) * 1.5)); y = Math.sin(animT * 2.8 + a.id) * 2;
+    const east = (a.face || 1) > 0, box = sp.box[east ? "east" : "west"], nose = a.x * TILE + ((east ? box[2] : box[0]) - sp.anchor[0]) * (sp.scale || 1), far = (b.x + BUILDINGS[b.type].w / 2) * TILE + (east ? at.past : -at.past) - nose;
+    const mouth = a.y * TILE - (sp.anchor[1] - (box[1] + box[3]) / 2) * (sp.scale || 1), down = at.up ? Math.max(0, Math.min(32, (b.y + BUILDINGS[b.type].h) * TILE - at.up - mouth)) : 0, near = 0.5 - 0.5 * Math.cos((animT - s.from) * 1.5);
+    x = Math.max(-40, Math.min(40, far)) * near; y = down * near + Math.sin(animT * 2.8 + a.id) * 2;
   }
   s.x += (x - s.x) * Math.min(1, dt * 5); s.y += (y - s.y) * Math.min(1, dt * 5);
-  if (!at && Math.abs(s.x) < 0.5) { glides.delete(a); return [0, 0]; }
+  if (!at && Math.abs(s.x) < 0.5 && Math.abs(s.y) < 0.5) { glides.delete(a); return [0, 0]; }
   return [Math.round(s.x) * z, Math.round(s.y) * z];
 }
 function shadeAnimal(q, a, fx, fy, z, wet) {

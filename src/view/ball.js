@@ -57,23 +57,28 @@ export function ballAt(world, b, t, im, plain, wet) {
   return { x: s.x, y: s.y, c: s.c, going: !!s.from };
 }
 
-// On the ground it's all there; afloat it bobs, its bottom shows through the water, and rings spread from it. px, py: its corner on the screen.
+// On the ground it's all there; afloat it floats (drawAfloat). px, py: its corner on the screen.
 export function drawBall(ctx, ball, id, px, py, z, t, wet) {
   if (!wet) { ctx.drawImage(ball.c, px, py, N * z, N * z); return; }
-  const beat = Math.floor((t + id * 0.7) / 0.2), bob = Math.round(Math.sin(beat * 0.2 * 2.4)), y = py + bob * z, line = 21 - bob;   // the water's surface stays put while it bobs
-  const front = x => { const u = (x - C) / 14.5; return Math.abs(u) >= 1 ? -1 : Math.round(line + 5 * Math.sqrt(1 - u * u)); };
+  drawAfloat(ctx, ball.c, id, px, py, z, t, { line: 21, dip: 5, spread: ball.going ? 9 : 6 });
+}
+// Something floating: it bobs, its bottom shows through the water, and rings spread from it. line: the row the water comes to at its sides, dip rows lower in front.
+export function drawAfloat(ctx, im, id, px, py, z, t, { line: at, dip, spread = 6 }) {
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, mid = (W - 1) / 2;
+  const beat = Math.floor((t + id * 0.7) / 0.2), bob = Math.round(Math.sin(beat * 0.2 * 2.4)), y = py + bob * z, line = at - bob;   // the water's surface stays put while it bobs
+  const front = x => { const u = (x - mid) / (W / 2 - 1.5); return Math.abs(u) >= 1 ? -1 : Math.round(line + dip * Math.sqrt(1 - u * u)); };
   for (let k = 0; k < 2; k++) {   // rings, one after the other
-    const age = ((beat + k * 7) % 14) / 14, rx = 15 + age * (ball.going ? 9 : 6), ry = rx * 0.42;
+    const age = ((beat + k * 7) % 14) / 14, rx = W / 2 - 1 + age * spread, ry = rx * 0.42;
     ctx.fillStyle = `rgba(190,225,230,${(0.5 * (1 - age)).toFixed(2)})`;
     for (let x = -Math.floor(rx); x <= rx; x++) {
       const v = Math.round(ry * Math.sqrt(1 - (x / rx) ** 2)); if ((x + 64) % 9 > 6) continue;   // broken up a little
-      for (const s of [-1, 1]) ctx.fillRect(px + (Math.round(C) + x) * z, py + (21 + s * v) * z, z, z);
+      for (const s of [-1, 1]) ctx.fillRect(px + (Math.round(mid) + x) * z, py + (at + s * v) * z, z, z);
     }
   }
-  for (let x = 0; x < N; x++) {
+  for (let x = 0; x < W; x++) {
     const f = front(x), top = f < 0 ? line : f;
-    ctx.drawImage(ball.c, x, 0, 1, top, px + x * z, y, z, top * z);
-    ctx.globalAlpha = 0.3; ctx.drawImage(ball.c, x, top, 1, N - top, px + x * z, y + top * z, z, (N - top) * z); ctx.globalAlpha = 1;
+    ctx.drawImage(im, x, 0, 1, top, px + x * z, y, z, top * z);
+    ctx.globalAlpha = 0.3; ctx.drawImage(im, x, top, 1, H - top, px + x * z, y + top * z, z, (H - top) * z); ctx.globalAlpha = 1;
     if (f >= 0 && (x + beat) % 7 > 1) { ctx.fillStyle = "#b8dfe4"; ctx.fillRect(px + x * z, y + top * z, z, z); }
   }
 }

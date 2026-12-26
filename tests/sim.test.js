@@ -1926,6 +1926,13 @@ test("frozen treats last and melt faster in summer, a melon goes in one go, and 
   assert.ok(lost(5) > lost(1) && lost(1) > lost(13) && lost(13) > 0, "summer, spring, winter");
 });
 
+test("a melon is smashed before the go is over, once, and the one who smashed it eats the pieces", () => {
+  const { w, e } = pen("dodo", 20, 12), a = w.spawn("dodo", e.id); assert.equal(w.place("melon", 28, 26), "");
+  const b = w.state.buildings.find(b => b.type === "melon"); a.need.enrich = 80; a.act = "idle"; a.path = []; a.t = 0; let still = 0, wore = 0;
+  for (let k = 0; k < 400 && !(b.left === 0 && a.act !== "play"); k++) { w.advance(0.5); a.need.hunger = a.need.thirst = 0; if (b.left === 0 && a.act === "play") { still++; wore = a.stale.melon; } }
+  assert.equal(b.left, 0); assert.ok(still > 4, "stayed for the pieces: " + still); assert.ok(wore > 0.3 && a.stale.melon <= wore, "one go, not two"); assert.equal(a.had, undefined);
+});
+
 test("keepers bring more treats, only what fits, into water from the bank, and none for animals sick of them", () => {
   const { w, e, ex } = buildPark(); w.state.sandbox = true;
   w.paint("water:deep", line(ex - 16, 30, ex - 13, 33));

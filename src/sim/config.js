@@ -57,6 +57,7 @@ export const PLAY = {
   back: 1.8,             // days for all of it to come back
   from: 0.5,             // novelty under which it won't bother
   lively: 60,            // minutes after a go that guests enjoy it more (GUESTS.lively)
+  savor: 5,              // minutes of its go left when it smashes something whole, to eat the pieces
   bite: 0.25,            // share of a day's food in a go at a hanging carcass
   melt: 0.14,            // of the season's thaw (weather.js) that ice loses: a block lasts about a day in summer, a week in winter
   restock: 0.25,         // share left on one at which a keeper brings more

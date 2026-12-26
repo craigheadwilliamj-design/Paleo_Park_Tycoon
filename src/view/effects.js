@@ -92,6 +92,19 @@ export function drawCrumbs(ctx, colors, id, x, y, z, t) {
   }
 }
 
+// Something bursting: bits thrown out from x, y in every direction, that bounce once and lie there a moment. age: seconds since. drop: how far down the ground is.
+export const BURST = 1.6;
+export function drawBurst(ctx, colors, id, x, y, z, age, drop) {
+  const rnd = k => { const h = Math.sin((k * 23 + id * 41) * 12.9898) * 43758.5453; return h - Math.floor(h); };
+  if (age < 0.12) { ctx.fillStyle = "#ffd9cf"; for (let k = 0; k < 12; k++) { const a = k * 0.5236, r = 8 + age * 90; ctx.fillRect(x + Math.round(Math.cos(a) * r) * z, y + Math.round(Math.sin(a) * r * 0.7) * z, 2 * z, 2 * z); } }
+  for (let k = 0; k < 46; k++) {
+    const go = (rnd(k) - 0.5) * 95, up = 50 + rnd(k + 60) * 85, low = drop + (rnd(k + 120) - 0.4) * 12, g = 300;
+    const land = (up + Math.sqrt(up * up + 2 * g * low)) / g, hop = 0.18, t = Math.min(age, land + hop), past = Math.max(0, t - land);
+    if (age > land + 0.35 + rnd(k + 180) * 0.7) continue;
+    const u = go * (Math.min(t, land) + past * 0.4), v = past ? low - Math.sin(Math.PI * past / hop) * 4 : -up * t + g * t * t / 2, big = k % 4 === 0 ? 3 : k % 4 === 3 ? 1 : 2;
+    ctx.fillStyle = colors[Math.floor(rnd(k + 240) * colors.length)]; ctx.fillRect(x + Math.round(u) * z, y + Math.round(v) * z, big * z, Math.min(2, big) * z);
+  }
+}
 // The puddle under melting ice (gone: how much of it has), x, y: the middle of its foot; and the drips off its sides (wide: half its width), quicker the warmer it is.
 export function drawPuddle(ctx, id, x, y, z, gone) {
   const rx = 9 + 14 * Math.sqrt(gone), ry = rx * 0.3; if (gone <= 0.02) return;

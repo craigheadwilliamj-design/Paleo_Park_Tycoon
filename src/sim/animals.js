@@ -374,7 +374,13 @@ const ACTIONS = {
       }
       return false;
     },
+    arrived(a, c) {   // what goes all at once goes a little before its time is up
+      if (a.had || a.t > PLAY.savor) return;
+      const b = c.state.buildings.find(b => b.id === a.toy), h = b && BUILDINGS[b.type].hangs;
+      if (h && h.whole && b.left > 0) { const got = hadGo(c.state, a, b); if (got) { fed(a, got); a.had = true; } }
+    },
     finish(a, c) {
+      if (a.had) return;
       const b = c.state.buildings.find(b => b.id === a.toy), got = b && hadGo(c.state, a, b);
       if (!got) return;
       if (BUILDINGS[b.type].hangs) fed(a, got);
@@ -430,7 +436,7 @@ const ctxOf = (state, derived, bus, a, sky = skyNow(state)) =>
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
-  delete a.look; delete a.spat; delete a.hunt; delete a.from; delete a.toy;
+  delete a.look; delete a.spat; delete a.hunt; delete a.from; delete a.toy; delete a.had;
   const options = Object.entries(ACTIONS).map(([k, act]) => [k, act.score(a, c)]).filter(([, n]) => n > 0);
   options.sort((p, q) => q[1] - p[1]);
   for (const [k] of options) {

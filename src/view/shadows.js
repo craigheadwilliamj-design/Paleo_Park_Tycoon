@@ -165,7 +165,7 @@ function paintSheet(m, world, img, skip) {
     if (def.plant && !def.roof) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
     if (def.tall) { plant(def.sprite, X, foot, def.w, false); continue; }
     if (def.bubbles) continue;   // on the bottom
-    if (def.half) continue;   // drawn with what moves: it shrinks
+    if (def.half || def.smashed) continue;   // drawn with what moves: it shrinks
     if (def.rolls) continue;   // drawn with what moves
     const path = def.roof || rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && get(path); if (!im) continue;
     const sw = im.naturalWidth / (def.frames || 1), deep = Math.round(bh * TILE * TILT);
