@@ -110,7 +110,8 @@ The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and th
 The user: sea animals looked like "land animals on blue dirt". They're now drawn inside the water (`src/view/sea.js`, `docs/architecture.md` "Drawing"); GIF approved. View code only, no new art: the user will handle the art later, so **don't generate any with PixelLab for this**.
 - The beach edge is a wavy, sloping shoreline with foam; GIF approved.
 - Still rough: the front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
-- Not checked: a hunt inside a tank. ❗ Speed on a phone: with two stocked tanks filling a 2800 x 1800 view, a frame took about 60 ms against 30 before (software drawing, no graphics card). Try it on a real phone before merging.
+- ✅ The user tried the preview on their phone: runs smoothly. (With no graphics card, two tanks filling a 2800 x 1800 view took about 60 ms a frame against 30 before.)
+- A hunt in a tank plays through, but the bones left behind lie on top of the water in full color, not under it.
 - Offered, not answered: taller front glass with fewer posts, sea scenery, a feeder that works in water (so no beach is needed), tanks lit at night.
 
 ## The user's taste
