@@ -148,6 +148,12 @@ export const SPECIES = {
                     idle: { frames: 16, s: 4.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.8 }, eat: { frames: 16, s: 3.4 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [22, 35, 362, 102], west: [22, 35, 362, 102] } } },
+  coel: { name: "Coelophysis", herd: true, size: 2, active: "day", period: "Triassic", stars: 1, len: 3, danger: 2, biomes: ["desert", "temperate"], water: 0.05,
+          body: [4, 1], group: [4, 10], foodType: "meat", food: 6, appeal: 6, price: 9000, moves: "land", color: "#b4481f",
+          sprite: { name: "coelophysis", frame: [208, 104], frames: 16, anchor: [104, 94], scale: 0.5, cycle: 1.8,   // box: standing
+                    idle: { frames: 16, s: 3.2 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.2 },
+                    attack: { frames: 14, s: 1.1 },
+                    box: { east: [28, 45, 180, 95], west: [28, 45, 180, 95] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -274,6 +280,7 @@ export const SITES = [
   { id: "hennessey", name: "Hennessey Formation", where: "Oklahoma, USA", period: "Permian", from: 276e6, to: 272e6, at: { permian: [114, 60] }, fauna: ["coty"] },
   { id: "karoolate", name: "Karoo, Daptocephalus Zone", where: "Eastern Cape, South Africa", period: "Permian", from: 256e6, to: 252.2e6, at: { permian: [116, 114] }, fauna: ["lyst"] },
   { id: "trossingen", name: "Trossingen Formation", where: "Trossingen, Germany", period: "Triassic", from: 211e6, to: 204e6, at: { triassic: [136, 37] }, fauna: ["plat"] },
+  { id: "ghostranch", name: "Ghost Ranch", where: "New Mexico, USA", period: "Triassic", from: 208e6, to: 205e6, at: { triassic: [104, 41] }, fauna: ["coel"] },
   { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl"] },
   { id: "kemkem",    name: "Kem Kem Beds", where: "Errachidia, Morocco", period: "Cretaceous", from: 100e6, to: 94e6, at: { "cretaceous-late": [126, 47] }, fauna: ["spin"] },
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
