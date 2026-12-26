@@ -10,7 +10,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 
 | Piece | State |
 |---|---|
-| 10 animals, all animations | ✅ done, and all ten redrawn to match the plants |
+| 11 animals, all animations | ✅ done, all in the look that matches the plants |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
@@ -28,8 +28,8 @@ The user: the plants' art went in "a wonderful direction and the animals look cr
 - **Mosasaurus: done and merged.** All six clips approved, 14 generations. The scripted first version was rejected ("rendered on a computer from 1998"): use PixelLab for anything big. He does sleep (a reptile), eye shut.
 - **Anomalocaris: done and merged.** Swim, idle, eat and attack approved, 10 generations. No sleep, by the user's word; eyes never close. The first eat (claws balling up in turns) "looks unnatural": both claws curl in together instead. His attack never shows in the game (small animal).
 - **Tiktaalik: done and merged.** Walk, swim, idle, eat, attack and sleep approved, 17 generations. That's all ten beta animals. PixelLab swells the belly in every eat, whatever the prompt says: cut the clip before it happens. His attack never shows in the game (small animal). The user generated the pictures with another AI, so they're fine to ship.
-- **Woolly Mammoth: in progress, the first new animal.** From the user's picture at 120 px, 192 x 104 frames, `strips.py --shift 0 --anchor-y 92 --keep`, walk `cycle` 2.5. Walk approved; idle, lie, rest, eat and attack next. Not in `data.js` yet.
-- Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (16.9% on 2026-12-26).
+- **Woolly Mammoth: in the game, on `claude/cool-planck-pslbdp`, not merged or published.** The first animal past the beta ten, from the user's picture; all six clips approved, 11 generations. Id `mamm`, found at Berelyokh (Pleistocene). The user approved grassland, herds of 2 to 6, greens, danger 3, $40,000, 3.5 stars and liking snow; food 36, appeal 16 and body 7 x 2 are guesses. ❓ Tundra as his biome: the user was wrongly told there was no cold biome, and has been asked.
+- Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (16.7% on 2026-12-26).
 - The Pixel Editor's pack still has the old frames of all ten: rebuild and republish it before the user edits the new ones.
 
 ## Done: the new interface ("Park Lodge")
@@ -64,7 +64,7 @@ The user asked for a shadow rework to suit the new props, marked up the plant an
 - **Placeable clutter: merged and in the preview.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
 - **14 more plants: merged and in the preview** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
 - **Reeds, cattails and lily pads: merged and in the preview.** In a Water Plants list; they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
-- PixelLab: 1 generation a take with `animate.py` (animate-pixminimax, measured on the mammoth walk), so 10 to 22 an animal; 920 of 5,458 (16.9%) left on 2026-12-26. The plan resets on January 6 (2027), per the user.
+- PixelLab: 1 generation a take with `animate.py` (animate-pixminimax, measured on the mammoth walk), so 10 to 22 an animal; 910 of 5,458 (16.7%) left on 2026-12-26. The plan resets on January 6 (2027), per the user.
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.
 - **Stuck clone crates and the olive screen: merged (PR #51) and in the preview.** Clones could hatch in a closed-off gap beside the lab ("Can't reach the crate."); now they only hatch where a keeper can walk, and loading a park frees stuck ones. Selling an animal while placing its crate stopped the drawing for good; the tool now drops, and one bad frame no longer ends the frame loop. ❓ Not checked against the user's own save.
 - **The last three from that list: merged and in the preview.** A pencil renames an exhibit; no animals to see means no guests; a pen's fence getting Damaged gives a message, a flag and a red hammer on the map.
@@ -89,7 +89,7 @@ The user's design: "Run (sped up walk), attack, cloud of dust (ZT1 style) and th
 ## Rules that bite
 - Every animation goes to the user as a GIF and waits for a yes before it is committed, pushed or published. A stop hook asks for uncommitted work to be committed; this rule wins.
 - Don't merge or publish without the user's say-so. Only a Claude Code session can update the Artifact (`CLAUDE.md` "Publish").
-- **Never regenerate animal frames** in `art/source/` with PixelLab or `rigclips.py`: all ten species are hand-cleaned or cleaned pixel by pixel. The redraw above is the exception, one species at a time, on the user's approval. The user's own edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py` rebuilds. The strip builder drops repeated end frames, so edits to a dropped source frame (e.g. rest-7, rest-8) never reach the game. The editor's pack must be rebuilt (`pixelpack.py`) and republished after source frames change.
+- **Never regenerate animal frames** in `art/source/` with PixelLab or `rigclips.py`: all eleven species are hand-cleaned or cleaned pixel by pixel. The redraw above is the exception, one species at a time, on the user's approval. The user's own edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py` rebuilds. The strip builder drops repeated end frames, so edits to a dropped source frame (e.g. rest-7, rest-8) never reach the game. The editor's pack must be rebuilt (`pixelpack.py`) and republished after source frames change.
 - `SAVE_VERSION` is 6. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
 - A building's footprint is `bldSize(def, b.rot)` / `bldTiles`, never `def.w` x `def.h`; who uses it from where is `frontTiles` (grid.js).
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.

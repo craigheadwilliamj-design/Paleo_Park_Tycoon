@@ -159,7 +159,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 72. Dodo
 73. Smilodon
 74. Elasmotherium
-75. Woolly Mammoth
+75. Woolly Mammoth (built early, at the user's request)
 76. Cameroceras
 77. Diplocaulus (Carboniferous)
 78. Tanystropheus (Triassic)
