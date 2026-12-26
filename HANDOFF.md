@@ -72,7 +72,7 @@ The user: "I only really want weather to affect animals. And we'd need to add sh
 ## Done: shadows
 The user asked for a shadow rework to suit the new props, marked up the plant and rock shadows in red until they were satisfied, and approved it. Merged and in the preview. Every shadow is worked out from the prop's own picture, no PixelLab (the user is "dangerously low on generations": don't use it without their express permission). How it works: `docs/architecture.md` "Drawing" (`shadows.js`). ❓ Not tried on a real phone; in a headless browser with no GPU a frame went from about 4 ms to about 10.
 
-## Balance: speed and the early game (on `claude/affectionate-volta-3l18e2`, not merged or in the preview)
+## Done: balance, speed and the early game (merged and in the preview)
 The user: 4x was "not nearly fast enough" (they want 2x to be at least that), and it "takes waaaayyyyy too long to get a halfway decent park going": trips too slow, too often empty and too dear, the Genetics Lab maybe too expensive. The starter animals and money are fine.
 - ✅ Built: speeds 1, 4 and 10 (`SPEEDS`, ui.js). Trips take a third of the time and cost 40%, about half as many come back empty, a scout always finds an animal, genomes need fewer finds, clones take half as long. Genetics Lab $6,000 (was $12,000), a second drone $10,000 (was $15,000).
 - Not touched: the rating reaches 5 stars by about day 24 in a test park, so the star gates on the big animals barely hold anyone back.
