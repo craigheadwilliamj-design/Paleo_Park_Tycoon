@@ -163,6 +163,7 @@ function paintSheet(m, world, img, skip) {
     if (b.id === skip) continue;
     const def = BUILDINGS[b.type], rot = b.rot || 0, [bw, bh] = bldSize(def, rot), X = b.x * TILE, foot = (b.y + bh) * TILE;
     if (def.plant && !def.roof) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
+    if (def.rolls) { const im = get(def.sprite); if (im) { const w = im.naturalWidth, h = im.naturalHeight; lay(q, castOf(def.sprite, im, [0, 0, w, h], w, h, h, 44, false), X, foot - h, 1); } continue; }   // a ball: a plain oval
     const path = def.roof || rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && get(path); if (!im) continue;
     const sw = im.naturalWidth / (def.frames || 1), deep = Math.round(bh * TILE * TILT);
     let [l, r] = stand(path, im, sw); if (rot === 3 && !def.roof) [l, r] = [sw - r, sw - l];
