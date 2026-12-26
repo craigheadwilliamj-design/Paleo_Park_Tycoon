@@ -112,7 +112,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Still rough: the front windows still show painted seaweed; the animals are drawn behind them, but the painted water is nearly solid.
 - ✅ The user tried the preview on their phone: runs smoothly. (With no graphics card, two tanks filling a 2800 x 1800 view took about 60 ms a frame against 30 before.)
 - A hunt in a tank plays through, and what's left of the prey lies on the bottom, tinted by the water.
-- **Clam feeder (2 x 1, merged and in the preview):** stands on the bottom of a sea exhibit, so tanks need no beach. Keepers fill it, and put out frozen fish, from the gate without wading in. The shell is the user's picture, shrunk (`art/buildings/feeder-clam.png`, 9 frames like the wooden feeder's). The food in it is a stand-in drawn by code until the user's fish and seaweed pictures come. The wooden feeder is land only.
+- **Clam feeder (2 x 1, merged and in the preview):** stands on the bottom of a sea exhibit, so tanks need no beach. Keepers fill it, and put out frozen fish, from the gate without wading in. The shell is the user's picture, shrunk (`art/buildings/feeder-clam.png`, 9 frames like the wooden feeder's). The food in it is drawn by code, and that's final: the user doesn't want separate food art. The wooden feeder is land only.
 - Offered, not answered: taller front glass with fewer posts, sea scenery, tanks lit at night.
 
 ## The user's taste
