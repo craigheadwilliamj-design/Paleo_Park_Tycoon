@@ -12,7 +12,7 @@ import { bodyBox, personBox } from "./renderer.js";
 import { troubles } from "./panels.js";
 import { esc, fmtMoney, ico, face } from "./icons.js";
 
-export const JOB_LABEL = { feed: "Feeding", hang: "Hanging meat", haul: "Moving", repair: "Fixing", catch: "Catching" };
+export const JOB_LABEL = { feed: "Feeding", hang: "Restocking", haul: "Moving", repair: "Fixing", catch: "Catching" };
 const IDLE_LABEL = { watch: "Watching", check: "Checking", guests: "Chatting", stroll: "Strolling" };
 export const jobOf = (state, s) => state.jobs.find(j => j.id === s.job && j.by === s.id);
 // Jobs nobody can do as things stand.

@@ -63,7 +63,10 @@ export function exhibitPanel(ui, e) {
   if (!t.gates.length) wrong.push("No keeper gate.");
   if (here.length && !t.feeders.length) wrong.push("No feeder.");
   if (here.some(a => SPECIES[a.sp].moves !== "swim" && !hasShelter(s, t, a.sp))) wrong.push(t.shelters.length ? "Shelter too small." : "No shelter.");
-  for (const a of here) if (a.need.enrich >= ANIMAL.boredAt) wrong.push(s.buildings.some(b => t.props.includes(b.id) && canPlay(a.sp, b.type)) ? "Tired of the same toys." : "Nothing to play with.");
+  for (const a of here) if (a.need.enrich >= ANIMAL.boredAt) {
+    const toys = s.buildings.filter(b => t.props.includes(b.id) && canPlay(a.sp, b.type));
+    wrong.push(!toys.length ? "Nothing to play with." : toys.every(b => BUILDINGS[b.type].hangs && !(b.left > 0)) ? "Out of treats." : "Tired of the same toys.");
+  }
   if (!t.viewing.length) wrong.push("No viewing.");
   if (Math.max(0, ...here.map(a => SPECIES[a.sp].danger)) > t.security) wrong.push("Fence too weak.");
   if (worstFence(s, w.derived, e.id) >= 0) wrong.push("Damaged fence.");
@@ -134,13 +137,13 @@ export function buildingPanel(ui, b) {
 }
 
 const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", catch: "paw" };
-const DONE = { feed: "Meals served", hang: "Carcasses hung", repair: "Fences fixed", haul: "Animals moved", catch: "Animals caught" };
+const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", haul: "Animals moved", catch: "Animals caught" };
 // What someone is up to: an icon, and the words.
 function doing(state, s) {
   const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
   if (j) {
     const a = j.animal && state.animals.find(a => a.id === j.animal);
-    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Hanging meat in ${pen ? pen.name : ""}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
+    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Restocking the ${BUILDINGS[(state.buildings.find(b => b.id === j.bld) || {}).type]?.name || "treats"}` : j.kind === "repair" ? "Fixing a fence" : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
   }
   const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
   if (m && m.do === "watch" && a) return ["heart", `Watching ${a.name}`];

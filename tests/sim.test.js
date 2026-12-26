@@ -12,7 +12,7 @@ import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
-import { treat, hadGo, playTick, canPlay } from "../src/sim/play.js";
+import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { preysOn, preyWarning, pileStage } from "../src/sim/hunts.js";
@@ -1912,6 +1912,40 @@ test("a carcass feeds as it amuses, and a keeper brings more through the chute",
   assert.ok(filled > 30, `hung ${filled}`); assert.ok(shed.stock.meat < had);
   assert.ok(!w.state.jobs.some(j => j.kind === "hang"));
   b.left = 0; w.advance(16); w.bulldoze([[b.x, b.y]]); w.advance(200); assert.ok(!w.state.jobs.some(j => j.kind === "hang"), "no carcass, no job");
+});
+
+test("frozen treats last and melt faster in summer, a melon goes in one go, and both suit only those who eat them", () => {
+  const { w, e } = pen("mamm", 24, 14), a = w.spawn("mamm", e.id), s = w.state;
+  for (const [k, t] of ["fruitice", "melon", "shank"].entries()) assert.equal(w.place(t, 25 + k * 5, 27), "");
+  const [ice, melon] = ["fruitice", "melon"].map(t => s.buildings.find(b => b.type === t));
+  assert.equal(canPlay("mamm", "shank"), false); assert.equal(canPlay("trex", "shank"), true); assert.equal(canPlay("mosa", "fishice"), true);
+  assert.equal(w.placeProblem("fishice", 25, 30), "Needs water.");
+  a.need.enrich = 80; hadGo(s, a, ice); assert.ok(ice.left > 10 && ice.left < 16, "plenty left: " + ice.left);
+  const show = a.lively; a.need.enrich = 80; hadGo(s, a, melon); assert.equal(melon.left, 0); assert.ok(a.lively > show && treat(a, melon) === 0);
+  const lost = day => { s.day = day; ice.left = 16; meltTick(s, DAY_MIN / 2); return 16 - ice.left; };
+  assert.ok(lost(5) > lost(1) && lost(1) > lost(13) && lost(13) > 0, "summer, spring, winter");
+});
+
+test("keepers bring more treats, only what fits, into water from the bank, and none for animals sick of them", () => {
+  const { w, e, ex } = buildPark(); w.state.sandbox = true;
+  w.paint("water:deep", line(ex - 16, 30, ex - 13, 33));
+  assert.equal(w.place("fishice", ex - 15, 31), "");
+  const b = w.state.buildings.find(b => b.type === "fishice"), shed = w.state.buildings.find(b => b.type === "shed"), a = w.spawn("tikt", e.id);
+  if (!w.state.staff.some(s => s.role === "keeper")) w.hire("keeper");
+  const run = m => { let top = 0; for (let k = 0; k < m; k++) { w.advance(1); a.need.hunger = a.need.thirst = a.need.enrich = 0; a.health = 100; e.food.fish = 100; top = Math.max(top, b.left); } return top; };
+  b.left = 0; a.stale.fishice = 1; const had = shed.stock.fish; run(60);
+  assert.ok(b.left === 0 && shed.stock.fish === had, "sick of it: none brought");
+  a.stale = {}; const top = run(300);
+  assert.ok(top > 14, "brought " + top + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why]))); assert.ok(had - shed.stock.fish <= 33, "nothing thrown away: " + (had - shed.stock.fish));
+});
+
+test("a pen that's all water gets its frozen fish from the gate", () => {
+  const { w, e } = pen("anom", 34, 18), a = w.spawn("anom", e.id);
+  assert.equal(w.paint("gate", [[36, 39]]), ""); w.paint("path", line(36, 40, 36, 41)); w.paint("path", line(30, 41, 59, 41));
+  assert.equal(w.place("shed", 48, 43), ""); assert.equal(w.place("fishice", 35, 28), ""); w.hire("keeper");
+  const b = w.state.buildings.find(b => b.type === "fishice"); b.left = 0; let top = 0;
+  for (let k = 0; k < 400; k++) { w.advance(1); a.need.hunger = 0; a.health = 100; a.stale = {}; top = Math.max(top, b.left); }
+  assert.ok(top > 14, "brought " + top + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
 });
 
 test("an animal that has just been playing is more fun to watch, and older saves know what toys are", () => {

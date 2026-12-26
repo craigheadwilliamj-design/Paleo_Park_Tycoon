@@ -12,6 +12,7 @@ import { findRegions } from "./exhibits.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
+import { meltTick } from "./play.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
@@ -536,6 +537,7 @@ export class World {
       animalTick(s, this.derived, this.bus, dt);
       scrapsTick(s, this.bus, dt); pilesTick(s);
       staffTick(s, this.derived, this.bus, dt);
+      meltTick(s, dt);
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus, dt);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();

@@ -124,7 +124,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; continue; }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); continue; }
-    if (k === "b") { if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0); ctx.globalAlpha = 1; continue; }
+    if (k === "b") { if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; continue; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); continue; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); continue; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); continue; }
@@ -333,7 +333,8 @@ function drawStand(ctx, type, look, px, py, T, z) {
 // Buildings select their front, back or shared side sprite by rot (grid.js); east mirrors the west side.
 // Missing directions keep the placeholder. It marks its front: a door in the wall facing the camera, a door on
 // the side it faces, or an awning along the back, and a doorstep on the ground in front (not for anySide buildings).
-function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
+// full: what's left of the food on it, 1 to 0 (hangs).
+function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
   if (def.still) rot = 0;
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
@@ -355,6 +356,12 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0) {
       ctx.save(); ctx.translate(px + w, py + h - height); ctx.scale(-1, 1);
       ctx.drawImage(im, 0, 0, w, height); ctx.restore();
     } else ctx.drawImage(im, px, py + h - height, w, height);
+    return;
+  }
+  if (full < 1) {   // dwindling: a lower block, down to a stain
+    const rise = Math.round((h + front * 0.3) * full / z) * z, side = Math.min(front, rise);
+    ctx.fillStyle = shade(def.color, -0.45); ctx.fillRect(px, py + h - 3 * z, w, 3 * z);
+    if (rise > 0) { ctx.fillStyle = def.color; ctx.fillRect(px, py + h - rise, w, rise); ctx.fillStyle = shade(def.color, -0.3); ctx.fillRect(px, py + h - side, w, side); }
     return;
   }
   ctx.fillStyle = shade(def.color, -0.3); ctx.fillRect(px, py + h - front, w, front);

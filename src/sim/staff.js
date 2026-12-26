@@ -7,7 +7,7 @@ import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
 import { rand, range, pick } from "./rng.js";
 import { stars, trait, total, walkSpeed, workTime, carries, wageOf, replaceApplicant } from "./people.js";
-import { canPlay } from "./play.js";
+import { canPlay, tiredOf } from "./play.js";
 import { called } from "./quirks.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
@@ -43,9 +43,9 @@ function planFeed(state, derived, e) {
   return why;
 }
 
-// What hangs in a pen for its animals to tear at (BUILDINGS hangs), nearly gone: more of it, once they've been fed.
+// The food put out for a pen to play with (BUILDINGS hangs), nearly gone: more of it, once they've been fed, while anyone in there still cares for it.
 function planHangs(state, derived) {
-  const low = b => { const h = BUILDINGS[b.type].hangs, ex = h && derived.exOf[idx(state.grid, b.x, b.y)]; return ex && (b.left || 0) <= h.n * PLAY.restock && animalsIn(state, ex).some(a => canPlay(a.sp, b.type)) ? ex : 0; };
+  const low = b => { const h = BUILDINGS[b.type].hangs, ex = h && derived.exOf[idx(state.grid, b.x, b.y)]; return ex && (b.left || 0) <= h.n * PLAY.restock && animalsIn(state, ex).some(a => canPlay(a.sp, b.type) && !tiredOf(a, b.type)) ? ex : 0; };
   for (const j of state.jobs.filter(j => j.kind === "hang" && !j.by)) { const b = state.buildings.find(b => b.id === j.bld); if (!b || low(b) !== j.ex) dropJob(state, j); }
   for (const b of state.buildings) { const ex = low(b); if (ex) postJob(state, { key: `hang:${b.id}`, kind: "hang", role: "keeper", ex, bld: b.id, type: BUILDINGS[b.type].hangs.type, pri: 1 }); }
 }
@@ -99,6 +99,11 @@ function goals(state, derived, stage, job) {
     if (!t) return [];
     if (dangerousPen(state, job.ex))   // a chute: stand outside the pen, beside the chute
       return t.chutes.flatMap(c => neighbours(g, c).filter(j => derived.exOf[j] !== job.ex && walkable(g, j, "staff")));
+    const afloat = job.bld && state.buildings.find(b => b.id === job.bld);
+    if (afloat && g.water[idx(g, afloat.x, afloat.y)]) {   // out in the water: tossed in from the nearest bank, or the gate
+      const bank = [...t.tiles, ...t.gates].filter(j => walkable(g, j, "staff")), off = j => Math.hypot(j % g.w - afloat.x, Math.floor(j / g.w) - afloat.y), near = Math.min(...bank.map(off));
+      return bank.filter(j => off(j) < near + 2);
+    }
     return state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
   }
   if (job.kind === "repair") return neighbours(g, job.tile).filter(j => walkable(g, j, "staff"));
@@ -241,7 +246,8 @@ function arrive(state, derived, bus, s, job) {
     const shed = state.buildings.find(b => b.type === "shed" && (b.stock[job.type] || 0) > 0 && besideBuilding(state, b).includes(here));
     if (!shed) { s.stage = "fetch"; return startStage(state, derived, s, job); }
     if (s.stage === "fetch") { s.stage = "fill"; s.t = takes(state, s, job, STAFF.fillMin); return; }
-    const n = Math.min(carries(s, FOOD.carry), shed.stock[job.type]);
+    const b = job.kind === "hang" && state.buildings.find(b => b.id === job.bld), room = b ? BUILDINGS[b.type].hangs.n - (b.left || 0) : Infinity;   // no more than fits on it
+    const n = Math.min(carries(s, FOOD.carry), shed.stock[job.type], room);
     shed.stock[job.type] -= n; s.carry = { type: job.type, n }; s.stage = "deliver";
     return startStage(state, derived, s, job);
   }

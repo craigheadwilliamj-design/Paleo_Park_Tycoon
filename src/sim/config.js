@@ -58,6 +58,7 @@ export const PLAY = {
   from: 0.5,             // novelty under which it won't bother
   lively: 60,            // minutes after a go that guests enjoy it more (GUESTS.lively)
   bite: 0.25,            // share of a day's food in a go at a hanging carcass
+  melt: 0.14,            // of the season's thaw (weather.js) that ice loses: a block lasts about a day in summer, a week in winter
   restock: 0.25,         // share left on one at which a keeper brings more
   roll: 3,               // tiles a ball rolls at most
 };

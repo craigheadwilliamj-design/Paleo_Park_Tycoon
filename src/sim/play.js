@@ -2,6 +2,7 @@
 // that animal (a.stale, by item type, 0 fresh to 1 worn out) and it comes back with time, so different things beat more of the same.
 import { DAY_MIN, PLAY } from "./config.js";
 import { SPECIES, BUILDINGS } from "./data.js";
+import { seasonOn } from "./weather.js";
 import { matches } from "./opinions.js";
 
 export const loves = (sp, type) => (SPECIES[sp].toys || []).includes(type);
@@ -23,9 +24,9 @@ export function hadGo(state, a, b) {
   if (!good) return false;
   a.need.enrich *= 1 - Math.min(PLAY.most, PLAY.fun * good);
   a.stale[b.type] = Math.min(1, (a.stale[b.type] || 0) + PLAY.wears);
-  a.lively = PLAY.lively;
+  a.lively = PLAY.lively * (BUILDINGS[b.type].show || 1);
   if (hangs) {   // and a bite with it
-    const bite = Math.min(b.left, s.food * PLAY.bite), eaten = state.books.today.eaten;
+    const bite = hangs.whole ? b.left : Math.min(b.left, s.food * (hangs.bite || PLAY.bite)), eaten = state.books.today.eaten;
     b.left -= bite; eaten[hangs.type] = (eaten[hangs.type] || 0) + bite;
     return bite;
   }
@@ -35,4 +36,9 @@ export function hadGo(state, a, b) {
 export function playTick(a, dt) {
   if (a.lively > 0) a.lively = Math.max(0, a.lively - dt);
   for (const k in a.stale) if ((a.stale[k] -= dt / (PLAY.back * DAY_MIN)) <= 0) delete a.stale[k];
+}
+// Ice dwindles, faster in a warm season.
+export function meltTick(state, dt) {
+  const thaw = seasonOn(state.day).melt * PLAY.melt * dt / (DAY_MIN / 24);
+  for (const b of state.buildings) { const h = BUILDINGS[b.type].hangs; if (h && h.melts && b.left > 0) b.left = Math.max(0, b.left - h.n * thaw); }
 }
