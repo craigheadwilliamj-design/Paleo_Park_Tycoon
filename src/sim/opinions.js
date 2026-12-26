@@ -30,6 +30,19 @@ export function watched(state, gst, exId, animals) {
   if (how === "heart") day.loved[sp] = (day.loved[sp] || 0) + 1;
   if (how === "meh") grumble(state, gst, "sad");
 }
+// One animal killed another in the pen they're watching. by, sp: the species that did it, and that it was done to. gst.kill keeps the worst or
+// best of it: { how: "love", "gasp" or "hate", by, until: when it stops showing }.
+export function sawKill(state, exId, by, sp) {
+  const K = GUESTS.kill, until = state.day * DAY_MIN + state.clock + K.mins;
+  for (const gst of state.guests) {
+    if (gst.panic || gst.plan !== "watch" || gst.at !== exId || gst.path.length) continue;
+    const how = TASTES[tasteOf(gst.id)].kill || "gasp";
+    gst.fun = Math.max(0, gst.fun + K[how]); gst.kill = { how, by, until };
+    if (how !== "hate") { gst.t += K.stay; continue; }
+    grumble(state, gst, "kill"); gst.saw.push({ ex: exId, sp, how: "sad" });   // they've seen enough: off somewhere else
+    gst.seen.push(exId); gst.plan = ""; gst.t = 0;
+  }
+}
 // Something bugged them: counted once a guest. far: there is one, but they can't get to it.
 export function grumble(state, gst, what, far = false) {
   const key = far ? what + " far" : what;
@@ -45,8 +58,8 @@ export function grumbleInfo(key) { const [what, far] = key.split(" "), g = GRUMB
 const worth = (state, gst) => gst.fun / Math.max(10, state.ticket * 0.8);
 export function visitStars(state, gst) {
   if (gst.panic) return 0.5;
-  const off = n => n > 80 ? 0.5 : 0;
-  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.bladder) - off(gst.tired) - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
+  const off = n => n > 80 ? 0.5 : 0, kill = gst.miss.includes("kill") ? GUESTS.kill.stars : 0;
+  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.bladder) - off(gst.tired) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
 }
 export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "upset";
 const bestSaw = gst => gst.saw.find(x => x.how === "heart" && suits(gst.id, x.sp)) || gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];
@@ -55,7 +68,9 @@ export const favorite = gst => bestSaw(gst) || null;
 // What they'd say: a low score names what went wrong, a good one what they loved. A review keeps { id, stars, about, sp }.
 export function review(state, gst) {
   const stars = visitStars(state, gst), best = bestSaw(gst), bad = gst.panic ? "loose" : gst.miss.includes("sad") ? "sad" : gst.miss[0];
-  const about = bad && (stars < 3 || !best || best.how !== "heart") ? bad : best && best.how !== "meh" ? (best.how === "heart" ? "loved" : "liked") : gst.saw.length ? "fine" : "new";
+  if (!gst.panic && gst.miss.includes("kill")) return { id: gst.id, stars, about: "kill", sp: best ? best.sp : "" };   // nothing else about the day comes close
+  if (!gst.panic && gst.kill && gst.kill.how === "love") return { id: gst.id, stars, about: "hunt", sp: gst.kill.by };
+  const about = bad && (stars < 3 || !best || best.how !== "heart") ? bad : best && best.how !== "meh" ? (best.how === "heart" ? "loved" : "liked") : gst.saw.length ? "fine" : gst.kill ? "gasp" : "new";
   return { id: gst.id, stars, about, sp: best ? best.sp : "" };
 }
 export const words = r => from(SAYS[r.about] || GRUMBLES[r.about.split(" ")[0]].say, r.id, 3).replace("{a}", r.sp ? SPECIES[r.sp].name : "");

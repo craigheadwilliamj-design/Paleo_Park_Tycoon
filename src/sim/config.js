@@ -113,6 +113,7 @@ export const GUESTS = {
   taste: [1.25, 0.85],   // fun from an animal that's their thing, and from any other
   wow: 15,               // fun from one kind of animal that wins over anybody
   sadUnder: 40,          // happiness under which guests feel sorry for an animal
+  kill: { love: 20, gasp: 6, hate: -20, stars: 1, mins: 10, stay: 8 },   // seeing one animal kill another: fun for those who love it, for most, and for those who can't bear it, stars it costs them, how long it shows on them, and minutes longer the others stay to watch
   poorValue: 0.6,        // fun against the ticket's cost under which the visit wasn't worth it
   reviewEvery: 15,       // park minutes between the reviews the park keeps
   litterMax: 40,         // litter on the paths in a day that costs every leaving guest half a star
