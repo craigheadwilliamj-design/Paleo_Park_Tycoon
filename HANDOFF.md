@@ -53,7 +53,7 @@ The user: "the *park* building aspect is the weakest part of the game right now"
 - **Lines and prices: approved from the GIF, on the same branch and in the preview, not on `main` yet.** How it works: `docs/architecture.md` "Guests" (`shops.js`). Snack and Gift Stands serve 3 at a time, restrooms 4. ❓ The numbers (`SHOPS`, `lanes`, `stay`) are guesses: in test parks $9 popcorn earned about the same per visitor as $6, and $12 less.
 - After it: the new shops themselves (they need the user's pictures), and little moments (these need art).
 - **Shops, agreed:** each sells one thing and has its own price, with a toggle to sync the price across all shops of that kind (on by default). No stocking, no vendors. What's nearby matters (plushies by a favorite animal). Plushies are about eight shapes in the animal's colors, not one picture an animal. **Food and drinks are picked: 6 concession stands and 9 food carts, the table in `docs/systems.md` "The shops".** Souvenirs aren't picked yet.
-- **Offered, not picked:** redrawing the buildings from the user's pictures in the shelters' materials, themed areas, a tougher rating, custodians.
+- **Offered, not picked:** redrawing the older buildings from the user's pictures (the shops' look is "Bass Pro Shops style", `docs/systems.md` "The shops"), themed areas, a tougher rating, custodians.
 
 ## Done: more enrichment (merged and in the preview)
 The user liked the rule that animals tire of repeats and picked the first five items: scratching post, giant ball, carcass hang, forage box, bubble jet. How it works: `docs/architecture.md` "Animals" (`play.js`).

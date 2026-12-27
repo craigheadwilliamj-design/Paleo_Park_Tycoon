@@ -124,6 +124,7 @@ Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stand
 
 - Stands serve 3 at once, cost more and have more upkeep; carts serve 1 and are cheap.
 - Needs thirst, a new guest need.
+- Look, by the user's word: a modern zoo with a rustic cabin feel, "Bass Pro Shops style". Not bone, rope and tree-trunk wheels.
 - Art: one stand design and one cart design, each shop with its own awning color and a big topper, readable without its sign.
 - Suggested, not picked: the Snack Stand becomes the Burger Stand in older saves; a Shops tab in the Buildings menu.
 - **Souvenirs are not picked yet.** Suggested: plushies and hats as stands, balloons and umbrellas as carts, a fossil dig later.
