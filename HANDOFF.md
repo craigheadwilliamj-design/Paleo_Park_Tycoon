@@ -16,7 +16,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
-## Food storage (on `claude/determined-ptolemy-cp9z89`, not merged, not in the preview)
+## Food storage (in the preview; on `claude/determined-ptolemy-cp9z89`, not merged)
 - The user approved: one shared space a shed (1,600), part deliveries when money is short, more to the sheds keepers use, unused food back to the nearest shed. Bugs are cut as a food (nothing ate them). How it works: `docs/architecture.md`, the sheds.
 - The user asked for storage upgrades in the Research Lab, in the Park Ops track (they turned down a track of their own): Tall Shelves (2nd), Walk-In Cooler (4th, 2 stars) and Deep Freeze (6th, 3 stars), 50% more room each. ❓ Names, sizes, order and star gates are Claude's guesses.
 
