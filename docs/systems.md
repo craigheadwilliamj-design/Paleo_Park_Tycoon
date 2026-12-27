@@ -98,6 +98,36 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Museum:** an attraction, one building with no modules. Its appeal grows with the events (Cambrian Explosion, Great Dying, K-Pg Impact...) recorded by Time Travel Lab expeditions to their sites.
 - **Thoughts:** short lines for the guest panel ("This T. rex is amazing.", "Too expensive.").
 
+### The shops (list picked by the user, not built yet)
+Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stands and carts is the user's yes. Prices and what sets each apart were shown to the user but are starting guesses.
+
+| Concession stand (4x4) | Usual price | What sets it apart |
+|---|---|---|
+| Burgers | $12 | The big meal, slower line |
+| Pizza | $10 | Feeds the whole party in one stop |
+| Tacos | $9 | A good meal, quick line |
+| Fries | $5 | Sells best by burgers and hot dogs; makes them thirsty |
+| Smoothies | $8 | Thirst and a little hunger; only the freer spenders |
+| Coffee | $5 | Mornings and cold days; adults only; perks up the tired |
+
+| Food cart (2x2) | Usual price | What sets it apart |
+|---|---|---|
+| Hot Dogs | $7 | Cheap, quick, fits anywhere |
+| Popcorn | $6 | Impulse buy while watching; makes them thirsty |
+| Cotton Candy | $5 | Kids beg for it |
+| Ice Cream | $6 | Hot days |
+| Soda | $4 | Everyday drink, best by food |
+| Water | $2 | Everyone, any weather, next to no profit |
+| Lemonade | $5 | Warm, sunny days |
+| Slushies | $6 | Hot days, kids |
+| Hot Cocoa | $5 | Cold and snow, kids and adults |
+
+- Stands serve 3 at once, cost more and have more upkeep; carts serve 1 and are cheap.
+- Needs thirst, a new guest need.
+- Art: one stand design and one cart design, each shop with its own awning color and a big topper, readable without its sign.
+- Suggested, not picked: the Snack Stand becomes the Burger Stand in older saves; a Shops tab in the Buildings menu.
+- **Souvenirs are not picked yet.** Suggested: plushies and hats as stands, balloons and umbrellas as carts, a fossil dig later.
+
 ## 7. Getting animals and plants
 The Time Travel Lab and the Genetics Lab work as in v1 (`DISCOVERY_PLAN.md` in the v1 repo (`craigheadwilliamj-design/genesis-game`)), with the changes below. The site data (`tools/timeline/` in v1) carries over; a site shows only when one of its animals is in the roster.
 - **Time Travel Lab:** a timeline of real fossil sites. Drones scout a site to discover its animals, then fly expeditions to it to collect genome. Expeditions for an animal are locked until the park reaches its stars.
