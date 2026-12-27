@@ -5,7 +5,7 @@
 import { FENCES, BUILDINGS, BIOMES, DECOR, TRACKS, SPECIES } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
 import { hasTech, hasStars, isFound, genomeOf } from "../sim/science.js";
-import { afford, buildPrice } from "../sim/money.js";
+import { afford } from "../sim/money.js";
 import { stars } from "../sim/people.js";
 import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
 
@@ -139,9 +139,6 @@ export class BuildMenu {
   refresh(state) {
     const apps = state.hr.applicants, ids = apps.map(a => a.id).join();
     if (ids !== this.lastApps) { this.lastApps = ids; HIRES.forEach((r, k) => { this.el.querySelector(`[data-page="staff-${k}"]`).innerHTML = apps.filter(a => a.role === r).map(hireCard).join(""); }); }
-    this.el.querySelectorAll('[data-tool^="place:"] [data-cost]').forEach(x => {   // the first of each essential is free
-      const n = buildPrice(state, x.closest("[data-tool]").dataset.tool.slice(6)); if (Number(x.dataset.cost) !== n) { x.dataset.cost = n; x.innerHTML = ico("coin") + (n ? money(n) : "Free"); }
-    });
     this.el.querySelectorAll("[data-cost]").forEach(x => x.classList.toggle("poor", !afford(state, Number(x.dataset.cost))));
     const key = [state.science.done, state.buildings.map(b => b.type), JSON.stringify(state.science.genome), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
     if (key === this.lastKey) return;

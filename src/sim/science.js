@@ -205,4 +205,4 @@ export function scienceTick(state, bus, dt) {
 
 // Wages and lab upkeep, paid every night.
 export const scienceBill = state => state.science.crew.reduce((n, c) => n + SCIENCE.crew[c.role].wage, 0)
-  + state.buildings.reduce((n, b) => n + (b.free ? 0 : BUILDINGS[b.type].upkeep || 0), 0);
+  + state.buildings.reduce((n, b) => n + (BUILDINGS[b.type].upkeep || 0), 0);

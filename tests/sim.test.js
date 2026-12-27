@@ -318,7 +318,7 @@ test("placeProblem says why place would refuse, without changing anything", () =
   assert.equal(w.placeProblem("shed", -1, 5), "Off the map.");
   assert.equal(w.placeProblem("feeder", 5, 5), "Feeders go inside an exhibit.");
   w.state.money = 0;
-  assert.equal(w.placeProblem("research", 5, 5), "Not enough money.");
+  assert.equal(w.placeProblem("shed", 5, 5), "Not enough money.");
   w.state.money = before;
   assert.equal(w.place("research", 5, 5), "");
   assert.equal(w.placeProblem("research", 12, 5), "Only one a park.");
@@ -2603,13 +2603,13 @@ test("upkeep is charged at midnight, booked, and said once; older saves load wit
   const old = JSON.parse(serialize(s)); delete old.books.today.upkeep; delete old.books.last.upkeep; assert.equal(deserialize(JSON.stringify(old)).books.last.upkeep, 0);
 });
 
-test("the first of each essential building is free, and never a way to make money", () => {
-  const w = newPark(4), s = w.state; w.paint("path", line(20, 40, 60, 40)); s.money = -200;
-  for (const [type, x] of [["shed", 20], ["burger", 26], ["bottled", 32], ["restroom", 38]]) assert.equal(w.place(type, x, type === "bottled" ? 41 : 36), "", type);
-  assert.equal(s.money, -200, "even in debt"); assert.equal(scienceBill(s), 0, "nothing to run them either"); s.money = 0;
-  assert.equal(w.placeProblem("taco", 44, 36), "Not enough money.", "a second food stand isn't"); assert.equal(w.placeProblem("bench", 50, 36), "Not enough money.");
-  assert.equal(w.bulldozePlan([[27, 37]]).refund, 0); w.bulldoze([[27, 37]]); assert.equal(s.money, 0); assert.equal(w.place("taco", 26, 36), "", "the last one can always be replaced");
-  s.money = 5000; assert.equal(w.place("burger", 44, 36), ""); assert.equal(s.money, 3500); assert.ok(w.bulldozePlan([[45, 37]]).refund > 0);
+test("a beginner's park pays its way: three species, three labs, a skeleton crew, a shed, a restroom and two shops", () => {
+  const { w, s } = zoo([{ lyst: 3 }, { arth: 1 }, { dryo: 4 }]), put = (type, x, y) => assert.equal(w.place(type, x, y), "", type);
+  s.exhibits.forEach((e, k) => { const x = 2 + k * 11; w.setBiome(e.id, ["grassland", "wetland", "temperate"][k]); w.paint("water:shallow", line(x + 7, 2, x + 8, 5)); w.paint("gate", [[x + 4, 9]]); put("feeder", x + 2, 6); put("log", x + 3, 3); });
+  put("research", 2, 30); put("timetravel", 12, 30); put("genetics", 22, 30); put("shed", 32, 30); put("burger", 50, 20); put("restroom", 50, 26); put("bottled", 50, 32);
+  for (const r of ["keeper", "mechanic"]) w.hire(r); w.hireCrew("researcher"); w.setTicket(20);
+  w.advance(DAY_MIN); const cash = s.money; w.advance(DAY_MIN * 3);
+  assert.ok(s.money > cash + 3 * 1500, "a day: " + (s.money - cash) / 3);
 });
 
 test("a park that stays in debt is closed by the bank, and one that gets out isn't", () => {

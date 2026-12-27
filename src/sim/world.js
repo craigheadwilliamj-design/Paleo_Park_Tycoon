@@ -26,7 +26,7 @@ import { called } from "./quirks.js";
 import { socialHour, gone } from "./social.js";
 import { leavePile, pilesTick, scrapsTick } from "./hunts.js";
 import { Bus } from "./events.js";
-import { afford, charge, buildPrice, isClosed } from "./money.js";
+import { afford, charge, isClosed } from "./money.js";
 
 const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, upkeep: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
 
@@ -141,7 +141,7 @@ export class World {
       else if (wildDecor(g, this.derived.exOf, i) >= 0) plan.decor.push(i);   // grew there by itself: nothing back
     }
     plan.blds = [...blds];
-    for (const b of plan.blds) if (!b.free) plan.refund += BUILDINGS[b.type].price;
+    for (const b of plan.blds) plan.refund += BUILDINGS[b.type].price;
     plan.refund = Math.round(plan.refund * REFUND);
     const opens = this.opensPens(plan.clear);
     if (opens.length) plan.ask = `Open a gap in ${opens.map(e => e.name).join(", ")}?`;
@@ -213,10 +213,8 @@ export class World {
     const why = this.placeProblem(type, x, y, rot);
     if (why) return why;
     const def = BUILDINGS[type];
-    const cost = buildPrice(this.state, type);
-    if (!this.spend(cost, "build")) return "Not enough money.";
+    if (!this.spend(def.price, "build")) return "Not enough money.";
     const b = this.putBuilding(type, x, y, rot), sc = this.state.science;
-    if (!cost) b.free = true;   // nothing back for it
     if (def.lab === "genetics" && !crewOf(this.state, "geneticist").length) sc.crew.push({ id: this.state.nextId++, role: "geneticist", track: "" });   // comes with one
     if (def.lab === "timetravel") for (const s of SITES.filter(s => s.known)) { sc.seen[s.id] = true; for (const sp of s.fauna) if (SPECIES[sp]) sc.found[sp] = true; }
     this.changed();
@@ -228,7 +226,7 @@ export class World {
     const def = BUILDINGS[type];
     if (!def || def.fixed) return "Can't build that.";
     if (def.unique && this.state.buildings.some(b => b.type === type)) return "Only one a park.";
-    return this.spotProblem(type, x, y, 0, rot) || (!afford(this.state, buildPrice(this.state, type)) ? "Not enough money." : "");
+    return this.spotProblem(type, x, y, 0, rot) || (!afford(this.state, def.price) ? "Not enough money." : "");
   }
   // Something came down on a path: whoever stood there steps off it, and anyone headed there thinks again.
   stepAside(b) {
