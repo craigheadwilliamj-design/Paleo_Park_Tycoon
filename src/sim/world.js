@@ -6,7 +6,7 @@ import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS } from "./data.js";
 import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, starProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip,
+import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, starProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, canRepeat,
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { TECHS } from "./progress.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
@@ -453,6 +453,7 @@ export class World {
   repeatTrip(id, on) {
     const t = this.state.science.trips.find(t => t.id === id);
     if (!t) return "No such trip.";
+    if (on && !canRepeat(this.state)) return `Needs ${TECHS.autopilot.name}.`;
     t.again = !!on; return "";
   }
   // Sandbox: land the trip or hatch the clone now, even while paused.

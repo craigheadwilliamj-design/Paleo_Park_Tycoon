@@ -157,8 +157,9 @@ export function tripProblem(state, iv, target = "") {
 }
 // The lowest number (from 0) not in use: which drone flies a trip, which incubator grows a clone.
 export const freeSlot = list => { let i = 0; while (list.some(x => x.slot === i)) i++; return i; };
-// Trips repeat until told not to; in sandbox mode, where they're over at once, only those after one animal.
-export function sendTrip(state, iv, target = "", again = !!target || !state.sandbox) {
+// One trip, there and back, sent by the player. again: it repeats, which takes Autopilot and is only ever switched on by hand (World.repeatTrip).
+export const canRepeat = state => effect(state, "autopilot") > 0;
+export function sendTrip(state, iv, target = "", again = false) {
   const start = nowMin(state), trips = state.science.trips;
   charge(state, tripCost(iv)); state.books.today.science += tripCost(iv);
   trips.push({ id: state.nextId++, iv: iv.id, sp: target, again, slot: freeSlot(trips), start, end: start + tripDays(state, iv) * DAY_MIN });
@@ -190,16 +191,14 @@ function land(state, bus, t) {
   }
   sc.reports.unshift(r); sc.reports.length = Math.min(sc.reports.length, REPORTS_KEPT);
   const names = f => r.got.filter(f).map(g => SPECIES[g.sp].name).join(", "), found = names(g => g.fresh), whole = names(g => g.to >= 100);
-  if (found) bus.emit("notify", { text: `${t.iv}: ${found} discovered.` });
-  if (whole) bus.emit("notify", { text: `Genome complete: ${whole}.` });
-  if (r.failed && !t.again) bus.emit("notify", { text: `${t.iv}: the drone came back empty.` });
+  bus.emit("notify", { text: [`Drone ${t.slot + 1} is back from the ${t.iv}${r.failed ? ", empty" : ""}.`, found && `${found} discovered.`, whole && `Genome complete: ${whole}.`].filter(Boolean).join(" ") });
 }
-// It goes straight back until its animal's genome, or everyone's from then, is complete, the money runs short, or it's told to stop.
+
+// A trip on repeat goes straight back until its animal's genome, or everyone's from then, is complete, or the money runs short.
 function goAgain(state, bus, t) {
-  if (!t.again || state.sandbox && !t.sp) return;
+  if (!t.again || !canRepeat(state) || state.sandbox) return;
   const iv = INTERVALS[t.iv], why = tripProblem(state, iv, t.sp);
-  if (why) bus.emit("notify", { text: `Drone ${t.slot + 1} is back from the ${t.iv}. ${t.sp && why === "Genome complete." ? `${SPECIES[t.sp].name}: genome complete.` : why}` });
-  else sendTrip(state, iv, t.sp, true);
+  if (why) bus.emit("notify", { text: `Drone ${t.slot + 1} stopped repeating. ${why}` }); else sendTrip(state, iv, t.sp, true);
 }
 
 // ---- the Genetics Lab ----
@@ -220,9 +219,7 @@ export function cloneProblem(state, sp) {
 // Runs every sim step: drones land, clones hatch into crates.
 export function scienceTick(state, bus) {
   const sc = state.science, now = nowMin(state);
-  for (let t; (t = sc.trips.find(t => t.end <= now));) {   // in sandbox mode the next trip has landed already
-    sc.trips = sc.trips.filter(x => x !== t); land(state, bus, t); goAgain(state, bus, t);
-  }
+  for (const t of sc.trips.filter(t => t.end <= now)) { sc.trips = sc.trips.filter(x => x !== t); land(state, bus, t); goAgain(state, bus, t); }
   for (const c of sc.clones.filter(c => c.end <= now)) {
     sc.clones = sc.clones.filter(x => x !== c);
     const a = newAnimal(state, c.sp, 0); a.crated = true; crateBeside(state, a); state.animals.push(a);

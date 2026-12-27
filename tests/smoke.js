@@ -310,9 +310,9 @@ Object.assign(labs, await page.evaluate(async (keep) => {
   out.shut = !!side.querySelector('.gt-bar.shut[data-period="Cretaceous"]') && !side.querySelector('.gt-bar.shut[data-period="Permian"]');
   side.querySelector('[data-send="Permian"]').click();
   out.out = w.state.science.trips.length;
-  out.droneCard = /Stop repeating/.test(side.textContent); side.querySelector("[data-again]").click(); out.once = w.state.science.trips[0].again === false;
+  out.droneCard = /left/.test(side.querySelector(".drone.out").textContent);
   w.advance(720 * 2); ui.refresh();
-  out.reports = w.state.science.reports.length;
+  out.reports = w.state.science.reports.length; out.once = w.state.science.trips.length === 0;
   side.querySelector('[data-tab="tt"][data-k="reports"]').click();
   out.reportShown = /Permian/.test(side.textContent);
   side.querySelector("[data-report]").click();

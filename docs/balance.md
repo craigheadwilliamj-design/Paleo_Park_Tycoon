@@ -23,7 +23,7 @@ What's in the game now is only a stand-in for each.
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 6,760 points.
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 7,560 points.
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -65,6 +65,7 @@ Simulated 40 times with made-up points and money no object, buying Signature Loc
 | Faster Trips | 60 |  | Expeditions are back sooner. (20%) |
 | Faster Trips II | 150 | Faster Trips | Expeditions are back sooner. (15%) |
 | Faster Trips III | 340 | Faster Trips II | Expeditions are back sooner. (15%) |
+| Autopilot | 800 | Faster Trips II | A drone can be told to keep going back. Off until switched on for a trip. |
 | Clean Samples | 50 |  | Each sample fills in more of a genome. (+3 points of %) |
 | Clean Samples II | 140 | Clean Samples | Each sample fills in more of a genome. (+3 points of %) |
 | Clean Samples III | 340 | Clean Samples II | Each sample fills in more of a genome. (+4 points of %) |

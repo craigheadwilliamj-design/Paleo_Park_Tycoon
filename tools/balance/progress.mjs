@@ -50,7 +50,7 @@ if (process.argv[2] === "points") {
         const open = PERIODS.filter(p => periodOpen(s, p.id)).map(p => INTERVALS[p.id]).filter(iv => incomplete(s, iv).length); if (!open.length) break;
         const near = open.flatMap(iv => incomplete(s, iv).filter(sp => canTarget(s, iv, sp) && !sc.trips.some(t => t.sp === sp)).map(sp => [iv, sp])).sort((a, b) => genomeOf(s, b[1]) - genomeOf(s, a[1]))[0];
         const iv = near ? near[0] : open.sort((a, b) => incomplete(s, b).length - incomplete(s, a).length)[0]; if (tripProblem(s, iv, near ? near[1] : "")) break;
-        must(w.expedition(iv.id, near ? near[1] : ""), "trip"); sc.trips.at(-1).again = false; flown++; last += tripCost(iv);
+        must(w.expedition(iv.id, near ? near[1] : ""), "trip"); flown++; last += tripCost(iv);
       }
       s.clock += DAY_MIN / 4; while (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; s.day++; }
       scienceTick(s, w.bus);

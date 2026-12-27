@@ -384,7 +384,7 @@ test("scientists are researched, hired like anyone, and earn points only by fini
 // A park with a Time Travel Lab and money, and a way to fly one trip to the end.
 function drones(seed = 5) {
   const w = newPark(seed), sc = w.state.science; w.state.money = 1e8; w.state.prestige.best = 5; w.place("timetravel", 5, 5);
-  const fly = (iv, sp = "") => { const why = w.expedition(iv, sp); if (why) return why; const t = sc.trips[sc.trips.length - 1]; t.again = false; t.end = 0; w.advance(1); return sc.reports[0]; };
+  const fly = (iv, sp = "") => { const why = w.expedition(iv, sp); if (why) return why; const t = sc.trips[sc.trips.length - 1]; t.end = 0; w.advance(1); return sc.reports[0]; };
   return { w, sc, fly };
 }
 
@@ -433,12 +433,23 @@ test("the starters' genomes are whole from the beginning: never drawn, never a t
   sc.genome.lyst = 35; assert.equal(genomeOf(s, "lyst"), 100, "an older park with part of one"); w.place("genetics", 12, 5); assert.equal(w.clone("lyst"), "");
 });
 
-test("a drone repeats until the time is fully recovered, the money runs out or it's told to stop, and says which", () => {
-  const { w, sc } = drones(), s = w.state, pool = speciesIn(INTERVALS.Permian); for (const sp of pool) sc.genome[sp] = 100; sc.genome.dime = 60; sc.genome.dcau = 60;
-  assert.equal(w.expedition("Permian"), ""); w.advance(DAY_MIN / 2 + 5); assert.equal(sc.trips.length, 1, "straight back"); for (let k = 0; k < 40 && sc.trips.length; k++) w.advance(DAY_MIN / 2);
-  assert.equal(sc.trips.length, 0); assert.ok(sc.genome.dime === 100 && sc.genome.dcau === 100); assert.ok(s.bell.some(n => /back from the Permian\. Fully recovered/.test(n.text)));
-  assert.equal(w.expedition("Jurassic"), ""); assert.equal(w.repeatTrip(sc.trips[0].id, false), ""); w.advance(DAY_MIN); assert.equal(sc.trips.length, 0, "told to stop"); assert.equal(w.repeatTrip(1, true), "No such trip.");
-  assert.equal(w.expedition("Jurassic"), ""); s.money = 0; w.advance(DAY_MIN * 0.8); assert.equal(sc.trips.length, 0); assert.ok(s.bell.some(n => /back from the Jurassic\. Not enough money/.test(n.text)));
+test("a drone makes one trip, says it's back, and waits: nothing goes out by itself", () => {
+  const { w, sc } = drones(), s = w.state; sc.done = ["quality1", "lock1"]; sc.genome.dime = 10; sc.found.dime = true;
+  for (const [iv, sp] of [["Permian", ""], ["Permian", "dime"]]) {
+    s.bell.length = 0; const cash = s.money, was = sc.reports.length; assert.equal(w.expedition(iv, sp), ""); const cost = cash - s.money; assert.ok(cost > 0);
+    s.closed = 0; for (let k = 0; k < 6; k++) { w.advance(60 * 5); s.money = Math.max(s.money, 1e6); } assert.equal(sc.trips.length, 0); assert.equal(sc.reports.length, was + 1, "one trip"); assert.equal(s.bell.filter(n => /^Drone 1 is back from the Permian/.test(n.text)).length, 1);
+  }
+  s.sandbox = true; const had = sc.reports.length; w.expedition("Permian", "dime"); assert.equal(sc.reports.length, had + 1, "one at a time in sandbox mode too");
+});
+
+test("with Autopilot a trip can be told to repeat, until there's nothing left, the money runs out or it's told to stop", () => {
+  const { w, sc } = drones(), s = w.state, half = () => w.advance(DAY_MIN / 2 + 1); w.expedition("Permian"); const id = sc.trips[0].id;
+  assert.equal(w.repeatTrip(id, true), "Needs Autopilot."); sc.trips[0].again = true; half(); assert.equal(sc.trips.length, 0, "not without it, in an older save either");
+  sc.done = ["autopilot"]; w.expedition("Permian"); half(); assert.equal(sc.trips.length, 0, "off until it's switched on");
+  w.expedition("Permian"); assert.equal(w.repeatTrip(sc.trips[0].id, true), ""); half(); assert.equal(sc.trips.length, 1, "straight back"); assert.equal(w.repeatTrip(sc.trips[0].id, false), ""); half(); assert.equal(sc.trips.length, 0, "told to stop"); assert.equal(w.repeatTrip(1, true), "No such trip.");
+  w.expedition("Permian"); w.repeatTrip(sc.trips[0].id, true); s.money = 0; half(); assert.equal(sc.trips.length, 0); assert.ok(s.bell.some(n => n.text === "Drone 1 stopped repeating. Not enough money."));
+  s.money = 1e6; for (const sp of speciesIn(INTERVALS.Permian)) sc.genome[sp] = 100; sc.genome.dime = 95; w.expedition("Permian"); w.repeatTrip(sc.trips[0].id, true); for (let k = 0; k < 30 && sc.trips.length; k++) half();
+  assert.equal(sc.genome.dime, 100); assert.ok(s.bell.some(n => n.text === "Drone 1 stopped repeating. Fully recovered."));
 });
 
 test("Signature Lock goes after an animal whose DNA is in hand, from its own time, until its genome is complete", () => {
@@ -527,7 +538,7 @@ test("drones and incubators keep their numbers, and every trip leaves a report",
   w.place("timetravel", 5, 5); w.buyDrone(); w.buyDrone();
   assert.equal(w.expedition("Permian"), ""); assert.equal(w.expedition("Permian"), ""); assert.equal(w.expedition("Jurassic"), "");
   assert.deepEqual(sc.trips.map(t => t.slot), [0, 1, 2]);
-  sc.trips[1].again = false; sc.trips[1].end = 0;   // drone 2 lands first
+  sc.trips[1].end = 0;   // drone 2 lands first
   w.advance(1);
   assert.equal(sc.reports.length, 1); assert.equal(sc.reports[0].slot, 1);
   assert.equal(w.expedition("Quaternary"), ""); assert.equal(sc.trips.find(t => t.iv === "Quaternary").slot, 1, "the free drone flies it");
@@ -843,7 +854,7 @@ test("sandbox mode: trips, clones and research are instant, even paused", () => 
   w.place("timetravel", 12, 5); w.place("genetics", 19, 5); w.hireCrew("geneticist");
   assert.equal(w.expedition("Permian"), ""); assert.equal(sc.trips.length, 0, "the drone is back already"); assert.equal(sc.reports.length, 1, "once");
   sc.done = [...sc.done, "quality1", "lock1"]; sc.genome.dime = 20; sc.found.dime = true;   // star requirements are off too
-  assert.equal(w.expedition("Permian", "dime"), ""); assert.equal(sc.genome.dime, 100, "after one animal, until it's whole");
+  for (let k = 0; k < 60 && sc.genome.dime < 100; k++) assert.equal(w.expedition("Permian", "dime"), ""); assert.equal(sc.genome.dime, 100);
   assert.equal(w.clone("dime"), "");
   assert.ok(w.state.animals.some(a => a.sp === "dime" && a.crated), "hatched straight into a crate");
 });

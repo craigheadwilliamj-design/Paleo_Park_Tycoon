@@ -25,6 +25,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 ## Research and time travel (in the preview for the user to play; on `claude/bold-albattani-6yqwbl`, not merged)
 - The user's own design, their "Research, Time Travel & Full Roster Overhaul", replacing research tracks and picking sites off a map. How it works: `docs/systems.md` section 7; the code: `docs/architecture.md`.
 - **Waiting for the user:** every number, and the open decisions, in `docs/balance.md`: starting periods, whether species keep their stars (now asked for at cloning), the Research Lab's fate, failed trips, sea samples, scientists. Don't settle these without them.
+- From the user playing it: no drone automation from the start; it's an expensive upgrade instead (Autopilot, 800 points, ❓ Claude's number), off until switched on for a trip, and the three starters' genomes start whole.
 - Measured with `tools/balance/progress.mjs`; not played by hand. Clone prices and stars weren't in that measurement.
 - Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
 - The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.

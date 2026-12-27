@@ -72,6 +72,7 @@ export const TECHS = {
   fasttrips: { name: "Faster Trips", line: "Expedition Speed", cat: "timetravel", level: 1, cost: 60, needs: [], effect: { tripTime: 0.2 }, about: "Expeditions are back sooner." },
   speed2: { name: "Faster Trips II", line: "Expedition Speed", cat: "timetravel", level: 2, cost: 150, needs: ["fasttrips"], effect: { tripTime: 0.15 }, about: "Expeditions are back sooner." },
   speed3: { name: "Faster Trips III", line: "Expedition Speed", cat: "timetravel", level: 3, cost: 340, needs: ["speed2"], effect: { tripTime: 0.15 }, about: "Expeditions are back sooner." },
+  autopilot: { name: "Autopilot", cat: "timetravel", cost: 800, needs: ["speed2"], effect: { autopilot: 1 }, about: "A drone can be told to keep going back." },
   quality1: { name: "Clean Samples", line: "Sample Quality", cat: "timetravel", level: 1, cost: 50, needs: [], effect: { quality: 3 }, about: "Each sample fills in more of a genome." },
   quality2: { name: "Clean Samples II", line: "Sample Quality", cat: "timetravel", level: 2, cost: 140, needs: ["quality1"], effect: { quality: 3 }, about: "Each sample fills in more of a genome." },
   quality3: { name: "Clean Samples III", line: "Sample Quality", cat: "timetravel", level: 3, cost: 340, needs: ["quality2"], effect: { quality: 4 }, about: "Each sample fills in more of a genome." },

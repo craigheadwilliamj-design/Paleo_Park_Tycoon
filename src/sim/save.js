@@ -51,7 +51,7 @@ function pointsScience(s) {
   for (const id of old.done || []) { const t = BECAME[id] || id; if (FENCES[id]) now.kept.push(id); else if (TECHS[t] && !now.done.includes(t)) now.done.push(t); }
   now.periods = PERIODS.map(p => p.id).filter(p => now.periods.includes(p) || seen.some(x => x.period === p) || known.some(sp => SPECIES[sp].period === p));
   for (const x of SITES) if (x.sea && (seen.includes(x) || x.fauna.some(sp => known.includes(sp)))) now.waters[x.sea] = true;
-  now.trips = (old.trips || []).flatMap(({ id, site, slot, start, end }, i) => { const x = SITES.find(x => x.id === site); if (!x) return []; if (!now.periods.includes(x.period)) now.periods.push(x.period); return [{ id, iv: x.period, sp: "", again: false, slot: slot ?? i, start, end }]; });
+  now.trips = (old.trips || []).flatMap(({ id, site, slot, start, end }, i) => { const x = SITES.find(x => x.id === site); if (!x) return []; if (!now.periods.includes(x.period)) now.periods.push(x.period); return [{ id, iv: x.period, sp: "", slot: slot ?? i, start, end }]; });
   now.clones.forEach((c, i) => { if (c.slot === undefined) c.slot = i; });
   s.bell.unshift({ text: "Research now runs on points that guests earn by looking at animals, and drones go to a time instead of a site. What you had carries over.", day: s.day, clock: s.clock, urgent: true });
   return now;

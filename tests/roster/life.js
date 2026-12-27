@@ -32,7 +32,7 @@ function live(id) {
   const when = Object.values(INTERVALS).filter(iv => speciesIn(iv).includes(id)).sort((x, y) => speciesIn(x).length - speciesIn(y).length)[0].id;
   for (let k = 0; k < 90 && !isFound(st, id); k++) ok(w.expedition(when), id + " expedition");
   assert.ok(isFound(st, id), id + " discovered");
-  if (genomeOf(st, id) < 100) ok(w.expedition(when, id), id + " targeted"); assert.equal(genomeOf(st, id), 100, id + " genome");
+  for (let k = 0; k < 60 && genomeOf(st, id) < 100; k++) ok(w.expedition(when, id), id + " targeted"); assert.equal(genomeOf(st, id), 100, id + " genome");
   ok(w.clone(id), id + " clone");
   const a = st.animals[0]; assert.ok(a && a.crated && a.sp === id, id + " crate");
   // Into the pen, by the keeper; then two days of its life.

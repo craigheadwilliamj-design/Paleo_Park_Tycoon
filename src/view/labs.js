@@ -6,7 +6,7 @@ import { SPECIES, PERIODS, BUILDINGS, PERIOD_COLOR, TIMELINE_MAP_SIZE } from "..
 import { SCIENCE, DAY_MIN } from "../sim/config.js";
 import { TECHS } from "../sim/progress.js";
 import { afford } from "../sim/money.js";
-import { crewOf, tripProblem, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, incomplete, speciesIn,
+import { crewOf, tripProblem, canRepeat, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, incomplete, speciesIn,
          nextDronePrice, genomeOf, cloneProblem, cloneMinutes, incubators, nowMin, sitesIn, INTERVALS, agesOf, EPOCHS, epochsOf, yearsAt, uAt } from "../sim/science.js";
 import { esc, fmtMoney as money, ico, animalPic, genomePic } from "./icons.js";
 import { researchHtml } from "./research.js";
@@ -95,7 +95,7 @@ function ttCardHtml(ui, state) {
 }
 function droneCard(state, i) {
   const t = state.science.trips.find(x => x.slot === i);
-  return `<div class="in drone${t ? " out" : ""}">${ico("drone", 40)}<span>Drone ${i + 1}<small${t ? ` title="${esc(t.iv)}${t.sp ? ", " + esc(SPECIES[t.sp].name) : ""}"` : ""}>${t ? esc(t.sp ? SPECIES[t.sp].name : t.iv) : "Ready"}</small>${t ? `${bar(`trip:${t.id}`)}<small data-left="trip:${t.id}"></small><button class="t" data-again="${t.id}" data-on="${t.again ? "" : 1}" title="${t.again ? "Goes back until it's done" : "Last trip"}">${t.again ? "Stop repeating" : "Repeat"}</button>` : ""}</span></div>`;
+  return `<div class="in drone${t ? " out" : ""}">${ico("drone", 40)}<span>Drone ${i + 1}<small${t ? ` title="${esc(t.iv)}${t.sp ? ", " + esc(SPECIES[t.sp].name) : ""}"` : ""}>${t ? esc(t.sp ? SPECIES[t.sp].name : t.iv) : "Ready"}</small>${t ? `${bar(`trip:${t.id}`)}<small data-left="trip:${t.id}"></small>${canRepeat(state) ? `<button class="t" data-again="${t.id}" data-on="${t.again ? "" : 1}">${t.again ? "Stop repeating" : "Repeat"}</button>` : ""}` : ""}</span></div>`;
 }
 function reportHtml(r) {
   return `<div class="in report${r.got.some(g => g.fresh) ? " new" : ""}" role="status"><small>Day ${r.day}, Drone ${r.slot + 1}${r.sp ? `, after ${esc(SPECIES[r.sp].name)}` : ""}</small><h3>${esc(r.iv)}</h3>${r.failed ? `<span>Came back empty handed.</span>` : ""}${r.got.map(g => `<div class="got"><span class="art">${genomePic(g.sp, 84, 48, g.to, 2)}</span><span>${g.fresh ? `<em>Discovered</em>` : ""}${g.to >= 100 ? `<em class="whole">Genome complete</em>` : ""}<b>${esc(SPECIES[g.sp].name)}</b><small>${count(g.n, "sample")}, ${Math.floor(g.from)}% to ${Math.floor(g.to)}%</small></span></div>`).join("")}<button data-report="${r.id}">Done</button></div>`;

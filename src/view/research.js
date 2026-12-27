@@ -14,6 +14,7 @@ const EFFECT = {
   samples: ["dna", (v, was) => `${SCIENCE.samples + was} to ${SCIENCE.samples + was + v} samples a trip.`],
   quality: ["dna", (v, was) => `A sample is worth about ${SCIENCE.quality + was + v}% of a genome, up from ${SCIENCE.quality + was}%.`],
   tripTime: ["sun", (v, was) => `Expeditions take ${pct(was + v)} less time than at first${was ? `, up from ${pct(was)}` : ""}.`],
+  autopilot: ["drone", () => "Adds a Repeat button to a drone that's out. Every trip still costs money."],
   lock: ["heart", (v, was) => was ? "Every sample is from the animal you picked, until its genome is complete." : `Pick an animal you have DNA from: ${pct(SCIENCE.lock[1])} of samples are from it, the rest random.`],
   scouting: ["info", (v, was) => SCOUTS[was]],
   precision: ["path", (v, was) => was ? "Drones can be sent to one age of an epoch, like the Maastrichtian." : "Drones can be sent to one epoch, like the Late Cretaceous, in any period that's open."],
