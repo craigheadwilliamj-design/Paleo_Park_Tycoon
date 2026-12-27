@@ -110,7 +110,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 23. Sacabambaspis
 24. Stegosaurus
 25. Megalodon (built early, at the user's request)
-26. Basilosaurus
+26. Basilosaurus (built early, at the user's request)
 27. Great Auk
 28. Eryops (Carboniferous; built early, at the user's request)
 29. Estemmenosuchus

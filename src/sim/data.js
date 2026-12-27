@@ -236,6 +236,12 @@ export const SPECIES = {
           sprite: { name: "cameroceras", frame: [240, 96], frames: 16, anchor: [120, 64], cycle: 2.2,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [24, 30, 204, 66], west: [36, 30, 216, 66] } } },
+  basi: { name: "Basilosaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 4.5, len: 18, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
+          body: [11, 2], group: [1, 2], foodType: "fish", toys: ["ball", "jet"], food: 48, appeal: 23, price: 75000, moves: "swim", sea: true, seas: ["modern"], breathes: true, scenery: ["nose"], cruise: true, color: "#414e5d",
+          sprite: { name: "basilosaurus", frame: [256, 112], frames: 16, anchor: [128, 84], cycle: 2.2,   // box: without the lunge
+                    idle: { frames: 16, s: 4.4 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 5.0 }, eat: { frames: 16, s: 3.0 },
+                    attack: { frames: 16, s: 1.8 },
+                    box: { east: [15, 33, 238, 86], west: [18, 33, 241, 86] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -424,6 +430,7 @@ export const SITES = [
   { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo"] },
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"], sea: "chalk" },
+  { id: "jackson",   name: "Jackson Group", where: "Alabama, USA", period: "Paleogene", from: 35e6, to: 34e6, at: { paleogene: [80, 36] }, fauna: ["basi"] },
   { id: "gatun",     name: "Gatun Formation", where: "Colón, Panama", period: "Neogene", from: 10.5e6, to: 9.5e6, at: { neogene: [73, 57] }, fauna: ["otod"] },
   { id: "riverbluff", name: "Riverbluff Cave", where: "Springfield, Missouri, USA", period: "Quaternary", from: 830000, to: 50000, at: { pleistocene: [71, 33] }, fauna: ["arct"] },
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
