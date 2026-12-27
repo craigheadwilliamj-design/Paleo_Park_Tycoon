@@ -213,6 +213,11 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.5 },
                     box: { east: [28, 40, 172, 136], west: [28, 40, 172, 136] } } },
+  eryo: { name: "Eryops", size: 2, active: "day", period: "Carboniferous", stars: 1, len: 2, danger: 2, biomes: ["wetland", "tropical"], water: 0.4, weather: { rain: -1 },
+          body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 7, appeal: 7, price: 9000, moves: "both", color: "#6a5c43",
+          sprite: { name: "eryops", frame: [208, 96], frames: 16, anchor: [104, 85], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 },   // box: standing
+                    idle: { frames: 16, s: 3.7 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.4 }, attack: { frames: 11, s: 1.6 },
+                    box: { east: [32, 36, 176, 86], west: [32, 36, 176, 86] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -359,6 +364,7 @@ export const SITES = [
   { id: "fram",      name: "Fram Formation", where: "Ellesmere Island, Canada", period: "Devonian", from: 378e6, to: 372e6, at: { devonian: [117, 65] }, fauna: ["tikt"] },
   { id: "cleveland", name: "Cleveland Shale", where: "Cleveland, Ohio, USA", period: "Devonian", from: 362e6, to: 359e6, at: { devonian: [110, 94] }, fauna: ["dunk"], sea: "dark" },
   { id: "joggins",   name: "Joggins Fossil Cliffs", where: "Nova Scotia, Canada", period: "Carboniferous", from: 315e6, to: 312e6, at: { carboniferous: [126, 70] }, fauna: ["arth"] },
+  { id: "elcobre",   name: "El Cobre Canyon", where: "New Mexico, USA", period: "Carboniferous", from: 306e6, to: 299e6, at: { carboniferous: [103, 63] }, fauna: ["eryo"] },
   { id: "texasred",  name: "Texas Red Beds", where: "Texas, USA", period: "Permian", from: 290e6, to: 275e6, at: { permian: [106, 61] }, fauna: ["dime"] },
   { id: "hennessey", name: "Hennessey Formation", where: "Oklahoma, USA", period: "Permian", from: 276e6, to: 272e6, at: { permian: [114, 60] }, fauna: ["coty"] },
   { id: "karoolate", name: "Karoo, Daptocephalus Zone", where: "Eastern Cape, South Africa", period: "Permian", from: 256e6, to: 252.2e6, at: { permian: [116, 114] }, fauna: ["lyst"] },
