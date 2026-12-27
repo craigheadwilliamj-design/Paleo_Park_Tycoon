@@ -6,7 +6,7 @@ import { newPark } from "../../src/sim/world.js";
 import { SPECIES } from "../../src/sim/data.js";
 import { TECHS } from "../../src/sim/progress.js";
 import { DAY_MIN } from "../../src/sim/config.js";
-import { researchValue, INTERVALS, speciesIn } from "../../src/sim/science.js";
+import { researchValue, isFound, genomeOf, INTERVALS, speciesIn } from "../../src/sim/science.js";
 import { rate } from "../../src/sim/prestige.js";
 import { needsOf } from "../../src/sim/animals.js";
 import { exhibitDraw } from "../../src/sim/guests.js";
@@ -30,9 +30,9 @@ function live(id) {
   ok(w.hireCrew("geneticist")); ok(w.hire("keeper")); ok(w.hire("mechanic"));
   // Found, collected, cloned.
   const when = Object.values(INTERVALS).filter(iv => speciesIn(iv).includes(id)).sort((x, y) => speciesIn(x).length - speciesIn(y).length)[0].id;
-  for (let k = 0; k < 90 && !st.science.found[id]; k++) ok(w.expedition(when), id + " expedition");
-  assert.ok(st.science.found[id], id + " discovered");
-  if ((st.science.genome[id] || 0) < 100) ok(w.expedition(when, id), id + " targeted"); assert.equal(st.science.genome[id], 100, id + " genome");
+  for (let k = 0; k < 90 && !isFound(st, id); k++) ok(w.expedition(when), id + " expedition");
+  assert.ok(isFound(st, id), id + " discovered");
+  if (genomeOf(st, id) < 100) ok(w.expedition(when, id), id + " targeted"); assert.equal(genomeOf(st, id), 100, id + " genome");
   ok(w.clone(id), id + " clone");
   const a = st.animals[0]; assert.ok(a && a.crated && a.sp === id, id + " crate");
   // Into the pen, by the keeper; then two days of its life.

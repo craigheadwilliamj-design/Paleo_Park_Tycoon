@@ -41,7 +41,7 @@ Measured in the real game over three days: 3 species at 1 star, 61 points a day;
 | Neogene | 8 | 140 | $840 | 0.5 | 9% |
 | Quaternary | 15 | open | $720 | 0.5 | 8% |
 
-An animal that lived in two periods counts in both.
+An animal that lived in two periods counts in both. The three starters are counted, but their genomes are whole from the start, so drones never bring back their DNA.
 
 ## Expeditions
 | What | Start | Upgraded |
@@ -52,7 +52,7 @@ An animal that lived in two periods counts in both.
 | Signature Lock: a sample is the animal picked | no | 60%, 100% |
 | How likely a sample is from rarity 1 to 5 | 10, 6, 3.5, 2, 1 | |
 
-Simulated 40 times with made-up points and money no object, buying Signature Lock first: first genome on day 4 (8 trips), 10 by day 10, 25 by day 16, 50 by day 20, all 100 by day 24. Trips a genome fall from 8 to about 1. Opening periods before Signature Lock puts the first genome at day 11. A real park is slower: clones cost money and stars. All the trips together cost about $165,000, which is little next to the animals.
+Simulated 40 times with made-up points and money no object, buying Signature Lock first: first genome on day 4 (8 trips), 10 by day 10, 25 by day 16, 50 by day 20, all 100 by day 24. Trips a genome fall from 8 to about 1. Opening periods before Signature Lock puts the first genome at day 11. A real park is slower: clones cost money and stars. All the trips together cost about $160,000, which is little next to the animals.
 
 ## Technologies
 

@@ -30,11 +30,12 @@ if (process.argv[2] === "points") {
     console.log(`${name}: ${avg("visitors")} visitors, ${avg("guests")} points from guests, ${avg("scientists")} from scientists, a day${d.at(-1).out ? ` (${d.at(-1).out} animals got out)` : ""}`);
   }
 } else {
+  // Genomes are counted past the three starters', which are whole from the start.
   // A made-up player: points grow with the animals found, drones are bought as the days go by, and each goes to the open time with the most left to find,
   // or after the animal nearest to whole once there's a Signature Lock, which it buys first ("genomes wide": only after opening some periods).
   const WIDE = ["scouting1", "quality1", "cal:Cretaceous", "capacity1", "fasttrips", "cal:Triassic", "lock1", "cal:Neogene", "quality2", "precision1", "cal:Paleogene", "capacity2", "scouting2", "cal:Carboniferous", "cal:Devonian", "speed2", "cal:Cambrian", "lock2", "cal:Silurian", "cal:Ordovician", "quality3", "precision2", "capacity3", "speed3"];
   const ORDER = process.argv[3] === "wide" ? WIDE : ["quality1", "lock1", ...WIDE.filter(id => !["quality1", "lock1"].includes(id))];
-  const runs = 40, marks = [1, 5, 10, 25, 50, 75, 100], when = marks.map(() => []), trips = marks.map(() => []), cash = [];
+  const runs = 40, marks = [1, 5, 10, 25, 50, 75, 97], when = marks.map(() => []), trips = marks.map(() => []), cash = [];
   for (let r = 0; r < runs; r++) {
     const w = newPark(100 + r), s = w.state, sc = s.science; s.money = 1e9; s.prestige.best = 5; w.place("timetravel", 5, 5); let flown = 0, last = 0, next = 0;
     for (let q = 0; q < 2000; q++) {

@@ -130,7 +130,8 @@ export const tripCost = iv => Math.round(period(iv.period).trip * SCIENCE.tripCo
 export const tripOdds = iv => Math.max(0, Math.min(1, 1 - SCIENCE.fail - period(iv.period).risk));   // that it comes back with anything
 export const freeDrones = state => state.science.drones - state.science.trips.length;
 export const nextDronePrice = state => Math.round(SCIENCE.drones.price * Math.pow(SCIENCE.drones.growth, Math.max(0, state.science.drones - 1)));
-export const genomeOf = (state, sp) => state.science.genome[sp] || 0;
+// A starter's is whole from the beginning, so drones never bring back its DNA.
+export const genomeOf = (state, sp) => SPECIES[sp].starter ? 100 : state.science.genome[sp] || 0;
 export const isFound = (state, sp) => !!(state.science.found[sp] || SPECIES[sp].starter);
 // How much of an animal to show: 2 its name, 1 only its shape, 0 nothing. Scouting shows what hasn't been found; it finds nothing.
 export const knownAs = (state, sp) => isFound(state, sp) || scouting(state) >= 3 ? 2 : scouting(state) >= 2 ? 1 : 0;

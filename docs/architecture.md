@@ -104,7 +104,7 @@ What neglect costs, `PROTEST` and `FINES` in config.
 - The signs are drawn in `carry.js` (`signOf`): half say what's wrong, from `protest.about`.
 
 ## Getting animals (world.js, science.js)
-`starter` species are bought, one at a time, once the park has their stars (Dryosaurus needs 1). The rest are cloned, also one at a time. Drones go back by themselves (`trip.again`, `repeatTrip`). The Genetics Lab comes with a geneticist.
+`starter` species are bought, one at a time, once the park has their stars (Dryosaurus needs 1); their genomes are whole from the start (`genomeOf`), so drones never bring back their DNA. The rest are cloned, also one at a time. Drones go back by themselves (`trip.again`, `repeatTrip`). The Genetics Lab comes with a geneticist.
 
 ## Sandbox (money.js, science.js)
 `state.sandbox` (Sandbox money on the Park board, `setSandbox`) is unlimited money for testing. Every money check goes through `afford(state, n)` and every charge through `charge(state, n)`: in sandbox mode everything is affordable and the bank isn't touched (income still comes in), while the books still record the costs. The HUD shows ∞, with the real bank in its tooltip. Sandbox also makes the labs instant: trips and clones take no time (`tripDays`, `cloneMinutes` return 0), technologies cost no points, and the commands that start them (`expedition`, `clone`) run `instant()`, a zero-length `scienceTick`, so they land even while paused. Star requirements go through `hasStars`, which sandbox always passes.

@@ -24,7 +24,7 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, periodOpen, guestStudies, sampleWeight } from "../src/sim/science.js";
+import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight } from "../src/sim/science.js";
 import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
@@ -418,18 +418,25 @@ test("an expedition brings back its samples from random animals of that time; th
 
 test("only unfinished genomes are drawn, even within a trip, every one of them can be, and a finished time is refused", () => {
   const { w, sc, fly } = drones(), pool = speciesIn(INTERVALS.Permian); for (const sp of pool) sc.genome[sp] = 100;
-  assert.equal(w.expedition("Permian"), "Fully recovered."); sc.genome.lyst = 95; sc.genome.heli = 95; let rep;
-  for (let k = 0; k < 40 && (sc.genome.lyst < 100 || sc.genome.heli < 100); k++) { rep = fly("Permian"); assert.ok(rep.got.every(g => ["lyst", "heli"].includes(g.sp) && g.n === 1), "nothing spent on a whole genome"); }
+  assert.equal(w.expedition("Permian"), "Fully recovered."); sc.genome.dcau = 95; sc.genome.heli = 95; let rep;
+  for (let k = 0; k < 40 && (sc.genome.dcau < 100 || sc.genome.heli < 100); k++) { rep = fly("Permian"); assert.ok(rep.got.every(g => ["dcau", "heli"].includes(g.sp) && g.n === 1), "nothing spent on a whole genome"); }
   assert.equal(sc.genome.heli, 100, "the rare one too"); assert.equal(w.expedition("Permian"), "Fully recovered.");
   // Rarer ones turn up less.
-  const d = drones(9), n = {}; for (let k = 0; k < 300; k++) { d.sc.genome = {}; for (const g of fly2(d, "Permian")) n[g.sp] = (n[g.sp] || 0) + g.n; } assert.ok(n.lyst > n.dime && n.dime > n.inos && n.inos > 0, JSON.stringify(n));
+  const d = drones(9), n = {}; for (let k = 0; k < 300; k++) { d.sc.genome = {}; for (const g of fly2(d, "Permian")) n[g.sp] = (n[g.sp] || 0) + g.n; } assert.ok(n.dcau > n.dime && n.dime > n.inos && n.inos > 0, JSON.stringify(n));
 });
 const fly2 = (d, iv) => d.fly(iv).got;
 
+test("the starters' genomes are whole from the beginning: never drawn, never a target, and cloned like any other", () => {
+  const { w, sc, fly } = drones(), s = w.state, starters = Object.keys(SPECIES).filter(sp => SPECIES[sp].starter); assert.equal(starters.length, 3);
+  for (const sp of starters) { assert.equal(genomeOf(s, sp), 100, sp); assert.equal(knownAs(s, sp), 2); }
+  sc.done = ["quality1", "lock1"]; assert.equal(w.expedition("Permian", "lyst"), "Genome complete."); for (let k = 0; k < 40; k++) { sc.genome = {}; assert.ok(fly("Permian").got.every(g => g.sp !== "lyst")); }
+  sc.genome.lyst = 35; assert.equal(genomeOf(s, "lyst"), 100, "an older park with part of one"); w.place("genetics", 12, 5); assert.equal(w.clone("lyst"), "");
+});
+
 test("a drone repeats until the time is fully recovered, the money runs out or it's told to stop, and says which", () => {
-  const { w, sc } = drones(), s = w.state, pool = speciesIn(INTERVALS.Permian); for (const sp of pool) sc.genome[sp] = 100; sc.genome.dime = 60; sc.genome.lyst = 60;
+  const { w, sc } = drones(), s = w.state, pool = speciesIn(INTERVALS.Permian); for (const sp of pool) sc.genome[sp] = 100; sc.genome.dime = 60; sc.genome.dcau = 60;
   assert.equal(w.expedition("Permian"), ""); w.advance(DAY_MIN / 2 + 5); assert.equal(sc.trips.length, 1, "straight back"); for (let k = 0; k < 40 && sc.trips.length; k++) w.advance(DAY_MIN / 2);
-  assert.equal(sc.trips.length, 0); assert.ok(sc.genome.dime === 100 && sc.genome.lyst === 100); assert.ok(s.bell.some(n => /back from the Permian\. Fully recovered/.test(n.text)));
+  assert.equal(sc.trips.length, 0); assert.ok(sc.genome.dime === 100 && sc.genome.dcau === 100); assert.ok(s.bell.some(n => /back from the Permian\. Fully recovered/.test(n.text)));
   assert.equal(w.expedition("Jurassic"), ""); assert.equal(w.repeatTrip(sc.trips[0].id, false), ""); w.advance(DAY_MIN); assert.equal(sc.trips.length, 0, "told to stop"); assert.equal(w.repeatTrip(1, true), "No such trip.");
   assert.equal(w.expedition("Jurassic"), ""); s.money = 0; w.advance(DAY_MIN * 0.8); assert.equal(sc.trips.length, 0); assert.ok(s.bell.some(n => /back from the Jurassic\. Not enough money/.test(n.text)));
 });
