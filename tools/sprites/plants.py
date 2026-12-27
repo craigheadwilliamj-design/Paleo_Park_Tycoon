@@ -81,8 +81,9 @@ def clean(a):
     o=Image.new("RGBA",(W,H)); d=o.load()
     for q,c in px.items(): d[q]=c+(255,)
     return o.crop(o.getbbox()),dict(n)
-# The bushes came out as wide as trees at 64 px, so they're redrawn small (a person is 28 px tall): canvas, and the most it may be wide and tall.
-SMALL={"cycad":(32,32,27),"cattails":(40,30,38),"reeds":(40,30,38),"lilypads":(32,30,24),"horsetail":(40,30,38),"creosote":(32,32,30),"welwitschia":(48,44,25)}
+# The bushes came out as wide as trees at 64 px, and the everyday rocks twice a person's height, so they're redrawn small (a person is 28 px tall): canvas, and the most it may be wide and tall.
+SMALL={"cycad":(32,32,27),"cattails":(40,30,38),"reeds":(40,30,38),"lilypads":(32,30,24),"horsetail":(40,30,38),"creosote":(32,32,30),"welwitschia":(48,44,25),
+  "boulder":(48,46,38),"mossyrock":(48,46,42),"snowrock":(48,46,36),"fossilrock":(40,34,30),"basking":(48,48,24)}
 CS=" Drawn small: few, big, simple shapes with clean readable pixels, a dark outline, filling the picture."
 def shrink(path,size,w,h):   # the big picture made small in its own colors: too mushy to use, but a good reference
     a=Image.open(path).convert("RGBA");a=a.crop(a.getbbox());k=min(w/a.width,h/a.height);pal=[c[:3] for n,c in a.getcolors(9999) if c[3]>128 and n>5]
@@ -92,7 +93,7 @@ def shrink(path,size,w,h):   # the big picture made small in its own colors: too
     o=Image.new("RGBA",(size,size));o.paste(s,((size-s.width)//2,size-s.height));return {"image":b64(o),"width":size,"height":size}
 def main(name,seed,out,old=None):
     size,d=(P.get(name) or ROCKS[name]); refs=[shrink(old,*SMALL[name])] if old else [style(p,size) for p in REF]
-    j=req("POST","/generate-with-style-v2",{"style_images":refs,"description":d+(CS if old else CR if name in ROCKS else C),"style_description":SD,"seed":seed,"no_background":True})["background_job_id"]
+    j=req("POST","/generate-with-style-v2",{"style_images":refs,"description":d+(CR if name in ROCKS else "" if old else C)+(CS if old else ""),"style_description":SD,"seed":seed,"no_background":True})["background_job_id"]
     for _ in range(90):
         time.sleep(6); r=req("GET",f"/background-jobs/{j}")
         if r["status"] not in("processing","pending","queued"): break
