@@ -98,7 +98,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Museum:** an attraction, one building with no modules. Its appeal grows with the events (Cambrian Explosion, Great Dying, K-Pg Impact...) recorded by Time Travel Lab expeditions to their sites.
 - **Thoughts:** short lines for the guest panel ("This T. rex is amazing.", "Too expensive.").
 
-### The shops (list picked by the user; food and drinks are built, souvenirs aren't)
+### The shops (list picked by the user; all built)
 Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stands and carts is the user's yes. Prices and what sets each apart were shown to the user but are starting guesses.
 
 | Concession stand (4x4) | Usual price | What sets it apart |
@@ -127,7 +127,7 @@ Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stand
 - Look, by the user's word: a modern zoo with a rustic cabin feel, "Bass Pro Shops style". Not bone, rope and tree-trunk wheels.
 - Art: one stand design and one cart design (both the user's pictures), each shop with its own awning color and a big topper, readable without its sign.
 - The Snack Stand is now the Burger Stand, in older saves too (the user's yes).
-- **Souvenirs are not picked yet.** Suggested: plushies and hats as stands, balloons and umbrellas as carts, a fossil dig later.
+- **Souvenirs** (the user's yes): Plushies (stand, $18, the animal the guest liked best, kids like them more), Hats (stand, $14, warm days), Balloons (cart, $6, an impulse buy for kids), Umbrellas (cart, $10, only while it rains). Guests carry or wear what they bought for the rest of the visit, one of each at most. The Gift Stand is now the Plushie Stand, in older saves too. About 4 in 10 guests bring an umbrella; the rest get wet unless they can buy one, but nobody complains. A fossil dig was suggested for later.
 
 ## 7. Getting animals and plants
 The Time Travel Lab and the Genetics Lab work as in v1 (`DISCOVERY_PLAN.md` in the v1 repo (`craigheadwilliamj-design/genesis-game`)), with the changes below. The site data (`tools/timeline/` in v1) carries over; a site shows only when one of its animals is in the roster.

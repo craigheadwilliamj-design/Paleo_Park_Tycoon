@@ -63,6 +63,8 @@ export function weatherAt(state) {
   return { kind: sky.amount ? sky.kind : "", amount: sky.amount, cover: coverAt(t), season };
 }
 
+// How hard rain is coming down, 0 to 1.
+export const pouring = state => { const { kind, amount } = weatherAt(state); return (kind === "rain" || kind === "storm") && amount >= WEATHER.from ? amount : 0; };
 // How warm it is, 0 (freezing) to 1 (hot): the season, the hour and what's falling. The usual is about a half.
 const WARM = { Spring: 0.5, Summer: 0.85, Fall: 0.4, Winter: 0.1 }, CHILL = { rain: 0.2, storm: 0.25, snow: 0.3, fog: 0.1 };
 export function warmth(state) {

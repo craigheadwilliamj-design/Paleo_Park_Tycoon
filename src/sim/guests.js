@@ -2,8 +2,8 @@
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
 import { SPEED, GUESTS, HOURS, STAFF, CROWD, SHOPS } from "./config.js";
-import { SPECIES, BUILDINGS } from "./data.js";
-import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted } from "./shops.js";
+import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
+import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted, hasUmbrella } from "./shops.js";
 import { route } from "./paths.js";
 import { tileOf } from "./movers.js";
 import { crowdMap, amble, goWatch, goTo, goStroll, fidget } from "./crowd.js";
@@ -11,7 +11,7 @@ import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
 import { funOf, watched, grumble, settled, wentHome } from "./opinions.js";
-import { warmth } from "./weather.js";
+import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
 export { pathsBeside };
@@ -71,7 +71,7 @@ function together(party, plan, send) {
 function decide(state, derived, party) {
   for (const m of party) m.spot = null;
   const open = isOpen(state);
-  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "gift"])) return;
+  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "wet", "gift"])) return;
   const lead = party[0];
   if (open && state.clock < Math.max(...party.map(m => m.until))) {
     const options = state.exhibits.filter(e => party.every(m => !m.seen.includes(e.id)) && derived.ex.get(e.id)?.viewing.length && exhibitDraw(state, e.id) > 0)
@@ -105,6 +105,7 @@ function errand(state, derived, party, kinds, home = false) {
     if (def.lanes) {
       const buyers = party.filter(m => wanting(m, serves, home) > (GUESTS.also[serves] ?? 70)), { b, why } = pickShop(state, party, buyers, serves, serves === "gift" && !home ? SHOPS.loveWalk : Infinity);
       if (b) { visit(state, derived, party, buyers, b); return true; }
+      if (!GRUMBLES[serves]) continue;   // nobody expects to find one
       if (why === "later" || serves === "gift" && !home) continue;
     } else {
       const fronts = stands.flatMap(b => pathsBeside(state, b));
@@ -127,6 +128,7 @@ function goHome(state, gst, by) {
 export function guestTick(state, derived, bus, dt) {
   arrivals(state, derived, dt);
   const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
+  const rain = pouring(state);
   tidyLines(state);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3);
   for (const party of parties(state)) {
@@ -136,6 +138,7 @@ export function guestTick(state, derived, bus, dt) {
       m.hunger = Math.min(100, m.hunger + dt * 100 / 300);
       m.thirst = Math.min(100, (m.thirst || 0) + dry);
       m.bladder = Math.min(100, (m.bladder || 0) + dt * 100 / 360 * (m.kid ? GUESTS.kidBladder : 1));
+      m.wet = rain && !hasUmbrella(m) ? Math.min(100, (m.wet || 0) + dt * rain * 100 / GUESTS.soak) : Math.max(0, (m.wet || 0) - dt * 100 / GUESTS.dryOff);
       m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin);
     }
     // One of them has to think again: so do the rest, once they've counted what they were just looking at.

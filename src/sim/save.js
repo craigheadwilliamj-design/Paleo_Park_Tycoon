@@ -45,6 +45,10 @@ export function migrate(s) {
     for (const b of s.buildings || []) if (b.type === "snack") { b.type = "burger"; delete b.price; }
     if (s.prices) delete s.prices.snack;
   }
+  if (s.version < 8) {   // v7 -> v8: the Gift Stand became the Plushie Stand
+    for (const b of s.buildings || []) if (b.type === "gift") { b.type = "plush"; delete b.price; }
+    if (s.prices) delete s.prices.gift;
+  }
   s.power = s.power || { on: true };
   s.testing = s.testing || {};
   s.bell = s.bell || [];
@@ -64,6 +68,7 @@ export function migrate(s) {
   for (const gst of s.guests || []) {   // guests from before restrooms and gift stands
     if (gst.bladder === undefined) gst.bladder = 0;
     if (gst.thirst === undefined) gst.thirst = 0;
+    if (gst.wet === undefined) gst.wet = 0;
     if (gst.gift === undefined) gst.gift = false;
     if (gst.tired === undefined) gst.tired = 0;
     if (gst.litter === undefined) gst.litter = 0;
@@ -134,7 +139,7 @@ function growLogs(s) {
 
 // v4 -> v5: buildings grew to fit the people. Each goes to the nearest spot its new size fits, facing the same way and
 // still with a usable front; one with no room anywhere is paid back in full.
-const OLD_SIZE = { entrance: [3, 2], shed: [2, 2], research: [4, 3], timetravel: [4, 3], genetics: [4, 3], burger: [2, 2], restroom: [2, 2], gift: [2, 2] };
+const OLD_SIZE = { entrance: [3, 2], shed: [2, 2], research: [4, 3], timetravel: [4, 3], genetics: [4, 3], burger: [2, 2], restroom: [2, 2], plush: [2, 2] };
 const oldDef = type => (OLD_SIZE[type] ? { ...BUILDINGS[type], w: OLD_SIZE[type][0], h: OLD_SIZE[type][1] } : BUILDINGS[type]);
 function growBuildings(s) {
   const g = s.grid, derived = {}, lost = [];

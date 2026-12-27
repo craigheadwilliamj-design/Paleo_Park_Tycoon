@@ -3,15 +3,15 @@
 // A shop keeps b.line (guest ids, the next one first), b.desks (who is at each counter, 0 for nobody), b.till (what it made)
 // and b.lost (who walked off today over the price or the line).
 import { hourOf } from "./day.js";
-import { SHOPS, S_PATH, DAY_MIN } from "./config.js";
-import { BUILDINGS } from "./data.js";
+import { SHOPS, S_PATH, DAY_MIN, GUESTS } from "./config.js";
+import { BUILDINGS, SPECIES, GRUMBLES } from "./data.js";
 import { frontTiles } from "./grid.js";
 import { flood } from "./paths.js";
 import { tileOf } from "./movers.js";
 import { rand } from "./rng.js";
 import { amble, goTo, wayTo } from "./crowd.js";
-import { warmth } from "./weather.js";
-import { grumble, settled, mix } from "./opinions.js";
+import { warmth, pouring } from "./weather.js";
+import { grumble, settled, mix, favorite } from "./opinions.js";
 
 // Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
 export function pathsBeside(state, b) {
@@ -38,6 +38,7 @@ export function setSync(state, type, on, b) {
 }
 // How much someone fancies what a shop sells right now: about 1, none at all 0. The weather, and whether it's for kids.
 export function fancy(state, m, def, warm = warmth(state)) {
+  if (def.rain && !pouring(state)) return 0;
   if (def.posh && m.id !== undefined && spender(m) < def.posh) return 0;
   const [a, b] = SHOPS.early, dawn = def.early ? def.early * Math.max(0, Math.min(1, (b - hourOf(state.clock)) / (b - a))) : 0;
   return Math.max(0, 1 + (def.warm || 0) * (warm - 0.5) * 2 + dawn) * ((m.kid ? def.kids : def.adults) ?? 1);
@@ -50,6 +51,9 @@ export function pairs(state, b) {
   return !!goes && state.buildings.some(x => goes.includes(x.type) && Math.hypot(x.x - b.x, x.y - b.y) <= SHOPS.near);
 }
 const drawn = (state, m, b) => fancy(state, m, BUILDINGS[b.type]) * (pairs(state, b) ? SHOPS.nearWorth : 1);
+// Things they've bought and still have with them, or for an umbrella brought from home.
+export const hasUmbrella = m => !!(m.own && m.own.umbrella) || mix(m.id, 17) % 1000 < GUESTS.brolly * 1000;
+const hasOne = (m, def) => !!(def.keep && m.own && m.own[def.keep]);
 const needs = (m, def) => m[def.serves] || 0;
 // Would they have it at all? A slushie in the snow only if they're desperate.
 const wouldHave = (state, m, def) => { const f = fancy(state, m, def); return f >= SHOPS.off || f > 0 && needs(m, def) >= SHOPS.desperate; };
@@ -125,7 +129,8 @@ const patience = m => (SHOPS.patience[0] + (mix(m.id, 11) % 1000) / 1000 * (SHOP
 const shuns = (state, m, b) => !!m.shun && m.shun[b.id] > nowMin(state);
 const shun = (state, m, b) => { m.shun = { ...m.shun, [b.id]: nowMin(state) + SHOPS.shun }; };
 function huff(state, m, b, why) {
-  grumble(state, m, why === "price" ? "costly" : "line"); shun(state, m, b);
+  if (GRUMBLES[BUILDINGS[b.type].serves]) grumble(state, m, why === "price" ? "costly" : "line");   // over a need, not a balloon
+  shun(state, m, b);
   b.lost = b.lost || { price: 0, line: 0 }; b.lost[why]++;
 }
 
@@ -139,7 +144,7 @@ export function pickShop(state, party, buyers, serves, within = Infinity) {
     if (far === Infinity) continue;
     reach = true;
     if (far > within) continue;
-    const able = buyers.filter(m => !shuns(state, m, b) && wouldHave(state, m, def)); if (!able.length) continue;
+    const able = buyers.filter(m => !shuns(state, m, b) && !hasOne(m, def) && wouldHave(state, m, def)); if (!able.length) continue;
     const coming = state.guests.filter(m => m.plan === "use" && m.shop === b.id && m.buys && m.stage === "go").length, wait = waitAt(b) + coming / def.lanes * def.stay;
     if (able.every(m => wait > patience({ ...m, use: serves }))) { swamped.push([b, able]); continue; }   // one look at that line
     const c = far + wait * SHOPS.waitWorth + (def.sale ? (priceOf(state, b) / def.sale - 1) * SHOPS.priceWorth : 0) + (100 - (def.fills ?? 100) - (party.length > 1 ? def.share || 0 : 0)) * SHOPS.fillWorth
@@ -215,9 +220,10 @@ function aside(state, m, L) {
 }
 function sell(state, m, b, def) {
   const net = sells(def) ? priceOf(state, b) - def.cost : def.sale - def.cost;
-  if (m.use === "gift") m.gift = false; else m[m.use] = Math.max(0, needs(m, def) - (def.fills ?? 100));
+  if (m.use === "gift") m.gift = false; else if (m[m.use]) m[m.use] = Math.max(0, needs(m, def) - (def.fills ?? 100));
   for (const [k, n] of Object.entries(def.gives || {})) m[k] = Math.max(0, Math.min(100, (m[k] || 0) + n));
   if (def.share && m.party) for (const x of state.guests) if (x !== m && x.party === m.party) x[def.serves] = Math.max(0, needs(x, def) - def.share);
+  if (def.keep) m.own = { ...m.own, [def.keep]: def.keep === "plush" ? (favorite(m) || {}).sp || state.animals.find(a => !a.crated)?.sp || Object.keys(SPECIES)[0] : 1 };
   if (sells(def)) m.had = { type: b.type, until: nowMin(state) + SHOPS.had };
   for (const k of [m.use, "line", "costly"]) settled(m, k);
   state.money += net; state.books.today.shops += net; b.uses.today++; b.till = b.till || { today: 0, last: 0 }; b.till.today += net;
@@ -229,5 +235,5 @@ export function tempted(state, party, b) {
   const def = BUILDINGS[b.type];
   if (waitAt(b) > SHOPS.impulseWait) return [];
   const now = nowMin(state), over = def.treat ? SHOPS.treat : SHOPS.peckish;
-  return party.filter(m => !shuns(state, m, b) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
+  return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : def.serves === "whim" || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
 }

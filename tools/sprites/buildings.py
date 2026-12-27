@@ -449,4 +449,4 @@ def entrance():
 
 if __name__ == "__main__":
     shed(); entrance(); bins(); feeders(); logs(); crates(); cart()
-    stand("gift", "gift")      # the snack stand made way for stands.py
+    # the snack and gift stands made way for stands.py

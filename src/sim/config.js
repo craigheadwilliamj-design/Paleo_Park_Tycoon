@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
@@ -155,9 +155,10 @@ export const GUESTS = {
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot
   parties: [[2, [0]], [4, [0, 0]], [1.5, [0, 0, 0]], [1, [0, 0, 0, 0]], [1, [0, 1]], [1, [0, 2]], [1.5, [0, 0, 1]], [1.5, [0, 0, 2]], [2, [0, 0, 1, 2]], [0.7, [0, 0, 1, 1, 2]]],   // who comes together, and how often: 0 a grown up, 1 a big kid, 2 a little one
-  also: { hunger: 50, thirst: 40, bladder: 50, tired: 50, litter: 70 },   // need over which someone uses a stand their party has come to anyway
+  also: { hunger: 50, thirst: 40, bladder: 50, tired: 50, litter: 70, wet: 25 },   // need over which someone uses a stand their party has come to anyway
   thirst: 260, thirstHeat: [0.6, 1.5],   // park minutes to go from fine to parched, and how much faster that goes when it's freezing and when it's hot
   kidBladder: 1.4,       // times as fast a kid needs the restroom
+  brolly: 0.4, soak: 45, dryOff: 60,   // share who brought an umbrella, minutes of pouring rain to get soaked without one, and to dry off again
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out
   taste: [1.25, 0.85],   // fun from an animal that's their thing, and from any other

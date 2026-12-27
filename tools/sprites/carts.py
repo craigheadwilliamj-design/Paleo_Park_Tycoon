@@ -35,6 +35,10 @@ CARTS = {
               [".......rr", "......r..", "...PPr...", "..PPPpp..", ".PPPpppd.", ".PPpppdd.", "ccccccccc", ".QQqqqqq.", ".QQqqqqq.", ".PPppppd.", "..Ppppd.."]),
     "cocoa": ("#7a4a2c", {"m": "#ffffff", "M": "#e8d8c4", "c": "#6b3a20", "C": "#8c5430", "w": "#fff4e0", "W": "#e0c8a4", "r": "#d8402f"},
               ["..mmM.mM.....", ".cmmMcmMCc...", "wwwwwwwwwW...", "wwwwwwwwWWwwW", "wrrwrrwwWW..W", "wrrrrrwwWW..W", "wwrrrwwwWWwwW", "wwwrwwwwWW...", ".wwwwwwWW...."]),
+    "balloon": ("#c04878", {"r": "#e2483c", "R": "#fc8c74", "d": "#a82c28", "y": "#f8c83c", "Y": "#ffe88c", "b": "#4a9ad8", "B": "#98d0f8", "c": "#2c6ca8", "s": "#f4efe2"},
+                ["....RRrr.....", "...RRrrrd....", "...Rrrrrd....", ".YYRrrrrdBBb.", "YYyyrrrdBBbbc", "Yyyyyrd.Bbbbc", "yyyyy.s.bbbbc", ".yyy..s..bbc.", "...s..s..s...", "....s.s.s....", ".....sss....."]),
+    "umbrella": ("#34548c", {"g": "#3f7a4a", "G": "#5ca060", "c": "#f4e8cc", "C": "#d8c8a4", "s": "#d4d8da", "h": "#b87838", "d": "#2c5834"},
+                 [".......s.......", ".....GGccg.....", "...GGccccggC...", "..GGcccccgggC..", ".GGccccccggggC.", "GGGccccccgggCCd", "GG.ccc.cc.gg.Cd", ".......s.......", ".......s.......", ".......s.......", ".....h.h.......", ".....hhh......."]),
 }
 
 
@@ -124,7 +128,7 @@ def main(out):
             im.alpha_composite(top, ((W - top.width) // 2 if suffix != "-side" else 5, UP + 2 - top.height if UP + 2 >= top.height else 0))
             im.save(os.path.join(out, f"cart-{name}{suffix}.png"))
             if not suffix:      # its picture on the menu and its page, with somebody in it
-                card = Image.new("RGBA", im.size); card.alpha_composite(minder.crop((24, n * 36, 48, n * 36 + 21)), (7, UP + HEAD - 7)); card.alpha_composite(im); card.save(os.path.join(out, f"cart-{name}-card.png"))
+                card = Image.new("RGBA", im.size); card.alpha_composite(minder.crop((24, n % 10 * 36, 48, n % 10 * 36 + 21)), (7, UP + HEAD - 7)); card.alpha_composite(im); card.save(os.path.join(out, f"cart-{name}-card.png"))
 
 
 if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "buildings"))

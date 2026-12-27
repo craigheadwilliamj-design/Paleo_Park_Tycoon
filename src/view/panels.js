@@ -154,7 +154,7 @@ export function buildingPanel(ui, b) {
   const s = ui.world.state, def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), shop = sells(def), k = shop && kindPrice(s, b.type), many = s.buildings.filter(x => x.type === b.type).length;
   const price = shop ? `<div class="in">${priceRow(`<span>Price</span>`, `data-price="${b.id}"`, priceOf(s, b))}
     <div class="row"><span>Same price at all${many > 1 ? " " + many : ""}</span><button data-sync="${b.type}" data-from="${b.id}" aria-pressed="${k.sync}">${k.sync ? "On" : "Off"}</button></div>${row("Costs you", fmtMoney(def.cost) + " each")}</div>` : "";
-  const slow = shop && fancy(s, {}, def) < 0.6 ? def.warm > 0 ? "Too cold for it." : "Too warm for it." : "";
+  const slow = shop && !def.rain && def.warm && fancy(s, {}, def) < 0.6 ? def.warm > 0 ? "Too cold for it." : "Too warm for it." : "";
   const lost = b.lost || { price: 0, line: 0 };
   const body = b.stock
     ? Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / FOOD.shedCap)}</div>`).join("")
@@ -224,7 +224,7 @@ export function guestPage(ui, m) {
     + (partyOf(s, m).length ? `<div class="in with"><span>With</span>${partyOf(s, m).map(x => `<button class="face" data-guest="${x.id}" aria-label="${esc(guestName(x.id))}">${guestMug(x)}</button>`).join("")}</div>` : "")
     + (cards ? `<div class="tiles">${cards}</div>` : "")
     + `<div class="in">${m.saw.length ? `<div class="row"><span>Visit so far</span>${starRow(Math.round(stars), 24)}</div>` : ""}${need("Fun", "heart", m.fun / Math.max(10, s.ticket * 1.28))}${need("Food", "meat", full(m.hunger))}${need("Drink", "drop", full(m.thirst))}${need("Restroom", "toilet", full(m.bladder))}${need("Rest", "seat", full(m.tired))}</div>`
-    + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}</div>`
+    + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}${m.own ? row("Bought", Object.entries(m.own).map(([k, v]) => k === "plush" ? SPECIES[v].name + " plushie" : k).join(", ")) : ""}</div>`
     + `<footer class="one"><button data-goto="${m.id}">Go to</button></footer>`;
 }
 // What guests think: the rating, how those here and those gone home feel, the best loved animals, the grumbles and the latest reviews.

@@ -110,6 +110,11 @@ def push_arm(far, bob):      # held out level to a cart's handle, 14 px off the 
     return {(11 + k, TOP + 11 + bob + min(2 - bob, (k + 1) // 3) + i - (1 if far else 0)): ("S" if far else "s") if k > 5 else "T" if i or far else "t" for k in range(8) for i in range(2)}
 
 
+# One arm bent up, the fist beside the shoulder at rows 17 and 18 (carry.js FIST): for umbrellas, balloons and plushies.
+HOLD_S = {(10, 18): "T", (11, 18): "T", (10, 19): "T", (11, 19): "T", (12, 20): "T", (11, 20): "T", (13, 20): "s", (12, 21): "T", (13, 21): "s", (14, 20): "s", (14, 19): "s", (15, 19): "s", (15, 18): "s", (16, 18): "s", (15, 17): "s", (16, 17): "s"}
+HOLD_F = {(16, 17): "T", (16, 18): "T", (16, 19): "T", (16, 20): "T", (17, 20): "s", (17, 19): "s", (18, 19): "s", (18, 18): "s", (17, 18): "s", (17, 17): "s", (18, 17): "s"}
+
+
 def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     pal, extra = look["pal"], look["extra"]; c = Cell(pal); X = 5
     walking = frame > 0; ph = (frame - 1) / 8
@@ -126,6 +131,7 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
         for name, rows, y in (("long", LONG_S, 7), ("curly", CURLY_S, 0), ("cap", CAP_S, 0), ("hat", HAT, -2)):
             if name in extra: c.rows(s(rows), X, TOP + y + bob)
         if push: c.part(push_arm(False, bob)); return c.im
+        if "hold" in extra: c.part({(x, y + bob): ch for (x, y), ch in HOLD_S.items()}); return c.im
         arm = side_arm(swing, False, bob); hand = max(arm, key=lambda q: (q[1], q[0]))
         body = {(x, y) for y in range(TOP + 10 + bob, TOP + 17 + bob) for x in range(X + 4, X + 9)}
         for (x, y) in arm:      # outlined only where it leaves the body, a dark edge along its front inside it
@@ -150,10 +156,12 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     c.rows(["...oppPppPpo..."[:14]], X, TOP + 17 + bob)
     c.rows(["...opppppPPo.."[:14]], X, TOP + 17 + bob)
     for x, d in ((X + 2, r - l), (X + 11, l - r)):      # arms, 1 px and an outline
+        if "hold" in extra and (x > 12) == (view == "front"): continue
         d = -1 if "push" in extra else max(-1, min(1, d)); n = 7 - (d < 0) + (d > 0)
         c.part({(x, TOP + 10 + bob + k): "s" if k >= n - 2 else "t" if x < 12 else "T" for k in range(n)})
     c.rows(s(BODY_F), X, TOP + 9 + bob)
     back = view == "back"
+    if "hold" in extra: c.part({(x if not back else 23 - x, y + bob): ch for (x, y), ch in HOLD_F.items()})
     if "badge" in extra and not back: c.rows(["yy", "yY"], X + 8, TOP + 11 + bob)
     if "bag" in extra: c.rows(s(BAG_B if back else BAG_F), X, TOP + 9 + bob)
     c.rows(s(HEAD_B if back else HEAD_F), X, TOP + bob)
@@ -259,4 +267,5 @@ if __name__ == "__main__":
     for y, k in enumerate(VENDORS):
         for x, view in enumerate(("side", "front")): v.paste(vendor(view, k), (x * W, y * H))
     v.save(os.path.join(OUT, "vendors.png"))
-    sheet(guests() + kids()).save(os.path.join(OUT, "guests.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))
+    everyone = guests() + kids(); sheet(everyone).save(os.path.join(OUT, "guests.png"))
+    sheet([{**k, "extra": k["extra"] + ["hold"]} for k in everyone]).save(os.path.join(OUT, "guests-hold.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))

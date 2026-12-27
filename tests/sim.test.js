@@ -8,7 +8,7 @@ import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth } from "../src/sim/weather.js";
-import { priceOf, mostFor, fancy, passing, pairs } from "../src/sim/shops.js";
+import { priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
@@ -114,7 +114,7 @@ test("guests use restrooms and buy souvenirs", () => {
   w.setBiome(e.id, "desert");
   for (let k = 0; k < 4; k++) assert.equal(w.buyAnimal("lyst", e.id), "");
   assert.equal(w.place("restroom", ex + 1, 46), "");
-  assert.equal(w.place("gift", ex - 4, 46), "");
+  assert.equal(w.place("plush", ex - 4, 46), "");
   w.advance(200);
   const s = w.state, shops0 = s.books.today.shops;
   const gst = s.guests.find(x => x.plan !== "leave" && s.clock < x.until - 60);   // one with time left, not on its way out
@@ -1203,7 +1203,7 @@ test("version 4 saves: buildings grow into the nearest free spot, still facing t
   w.bulldoze([[shed0.x, shed0.y]]);
   for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === ent.id && (i % g.w < ex - 1 || i % g.w > ex + 1)) { g.bld[i] = 0; g.struct[i] = 0; }
   ent.x = ex - 1;   // the old three-tile entrance
-  const snack = oldPlace(w, "burger", ex - 2, 44, 2, 2, 3), shed = oldPlace(w, "shed", ex + 2, 42, 2, 2), gift = oldPlace(w, "gift", ex - 10, 41, 2, 2, 2);
+  const snack = oldPlace(w, "burger", ex - 2, 44, 2, 2, 3), shed = oldPlace(w, "shed", ex + 2, 42, 2, 2), gift = oldPlace(w, "plush", ex - 10, 41, 2, 2, 2);
   const lab = oldPlace(w, "research", 5, 5, 4, 3);
   w.setBiome(e.id, "desert"); w.buyAnimal("lyst", e.id); w.hire("keeper"); w.hire("mechanic");
   const path = [...g.struct].filter(s => s === S_PATH).length, money = w.state.money;
@@ -1227,13 +1227,13 @@ test("version 4 saves: buildings grow into the nearest free spot, still facing t
 
 test("version 4 saves: a building with no room for its new size is paid back", () => {
   const w = newPark(7), g = w.state.grid;
-  const b = oldPlace(w, "gift", 10, 10, 2, 2);
+  const b = oldPlace(w, "plush", 10, 10, 2, 2);
   for (let i = 0; i < g.struct.length; i++) if (!g.struct[i]) g.water[i] = 1;
   const money = w.state.money; w.state.version = 4;
   const s = new World(deserialize(serialize(w.state))).state;
   assert.ok(!s.buildings.some(x => x.id === b.id) && ![...s.grid.bld].includes(b.id));
-  assert.equal(s.money, money + BUILDINGS.gift.price);
-  assert.equal(s.bell[0].text, "No room for the bigger Gift Stand. Refunded.");
+  assert.equal(s.money, money + BUILDINGS.plush.price);
+  assert.equal(s.bell[0].text, "No room for the bigger Plushie Stand. Refunded.");
 });
 
 test("version 2 saves: buildings face a path they already had", () => {
@@ -2296,4 +2296,29 @@ test("the stands: what sets each apart, and the Snack Stand is now the Burger St
   const v = new World(deserialize(serialize(s))).state, b = v.buildings.find(x => x.type === "pizza"); b.type = "snack"; b.price = 3; v.prices.snack = { sync: false, price: 3 }; v.version = 6;
   const back = new World(deserialize(serialize(v))), c = back.state.buildings.find(x => x.id === b.id);
   assert.equal(c.type, "burger"); assert.equal(priceOf(back.state, c), 12); assert.equal(back.state.version, SAVE_VERSION); back.advance(5);
+});
+
+test("souvenirs: umbrellas in the rain, balloons for kids, plushies of a favorite, and nobody buys a second", () => {
+  const { w, ex } = buildPark(), s = w.state;
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+  const guest = (id, more) => ({ id, seed: id, x: ex + 0.5, y: 57.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 20, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, ...more });
+  const shop = id => s.buildings.find(b => b.type === id), without = Array.from({ length: 60 }, (_, k) => k + 1).filter(id => !hasUmbrella({ id }));
+  assert.ok(without.length > 25 && without.length < 48, "some bring their own: " + without.length);
+  try {
+    assert.equal(w.place("umbrellas", ex - 2, 46), "");
+    forceWeather({ kind: "", amount: 0 }); assert.equal(fancy(s, {}, BUILDINGS.umbrellas), 0, "not while it's dry");
+    s.clock = minuteAt(12); s.guests = [guest(without[0])]; w.advance(40); assert.equal(shop("umbrellas").uses.today, 0);
+    forceWeather({ kind: "rain", amount: 1 }); s.clock = minuteAt(12); s.guests = without.slice(0, 4).map(id => guest(id, { wet: 80 })); const four = s.guests; w.advance(90);
+    assert.equal(shop("umbrellas").uses.today, 4, "one each"); assert.ok(four.every(m => m.own.umbrella && hasUmbrella(m) && m.wet < 100));
+    // A plushie of what they liked best, and only one.
+    forceWeather({ kind: "", amount: 0 }); assert.equal(w.place("plush", ex - 4, 50), "");
+    s.clock = minuteAt(12); s.guests = [guest(1, { gift: true, saw: [{ ex: 1, sp: "lyst", how: "happy" }, { ex: 2, sp: "trex", how: "heart" }] })]; const m = s.guests[0]; w.advance(60);
+    assert.equal(m.own.plush, "trex"); assert.equal(m.gift, false);
+    s.clock = minuteAt(12); m.gift = true; m.plan = ""; m.had = null; s.guests = [m]; w.advance(60); assert.equal(shop("plush").uses.today, 1);
+    assert.ok(fancy(s, { kid: 1 }, BUILDINGS.balloons) > 5 * fancy(s, {}, BUILDINGS.balloons));
+    assert.deepEqual(deserialize(serialize({ ...s, guests: [m] })).guests[0].own, m.own);
+  } finally { forceWeather(null); }
+  // An older park's Gift Stand.
+  const v = new World(deserialize(serialize(s))).state, b = v.buildings.find(x => x.type === "plush"); b.type = "gift"; v.version = 7; v.prices.gift = { sync: true, price: 3 };
+  const back = new World(deserialize(serialize(v))); assert.equal(back.state.buildings.find(x => x.id === b.id).type, "plush"); assert.equal(priceOf(back.state, b.id && back.state.buildings.find(x => x.id === b.id)), 18);
 });

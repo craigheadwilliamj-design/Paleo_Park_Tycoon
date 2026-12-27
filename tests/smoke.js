@@ -348,7 +348,7 @@ const buildingArt = await page.evaluate(async () => {
   const { newPark } = await import("./src/sim/world.js");
   const { BUILDINGS } = await import("./src/sim/data.js");
   const w = newPark(7); w.setSandbox(true);
-  const types = ["restroom", "burger", "gift", "bench", "bin"];
+  const types = ["restroom", "burger", "plush", "bench", "bin"];
   for (let row = 0; row < types.length; row++) for (let rot = 0; rot < 4; rot++) w.place(types[row], 10 + rot * 5, 10 + row * 4, rot);
   const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 512;
   const ctx = canvas.getContext("2d"), original = ctx.drawImage, cam = { x: 0, y: 0, zoom: 2 };
