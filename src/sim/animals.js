@@ -509,6 +509,9 @@ function choose(c, a) {
 // Is it outside this species' waking hours right now?
 const offHours = (state, s) => ((s.active || "day") === "day") !== isDay(state);
 
+// Which way it faces as it swims: 1 forward, -1 for one that goes backward.
+export const wayOn = s => (s.backward ? -1 : 1);
+
 export function animalTick(state, derived, bus, dt) {
   const g = state.grid, sky = skyNow(state);
   for (const a of state.animals) {
@@ -521,7 +524,7 @@ export function animalTick(state, derived, bus, dt) {
     playTick(a, dt);
     if (huntTick(state, derived, a, dt)) continue;
     if (a.act === "rest" && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
-    if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt)) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
+    if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt, wayOn(s))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
     if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for
     if (a.act === "test") testFence(state, derived, bus, a, dt);
     if (a.act === "maul" && a.fence !== undefined) g.cond[a.fence] = Math.max(0, g.cond[a.fence] - (WEAR.mauledPerHour * dt) / 60);

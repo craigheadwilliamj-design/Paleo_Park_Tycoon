@@ -19,7 +19,7 @@ import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
-import { preysOn, preyWarning, pileStage } from "../src/sim/hunts.js";
+import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
@@ -2111,6 +2111,31 @@ test("a pair of Megalodon lives in deep Modern Sea water: fed from the gate, nev
   for (let m = 0; m < DAY_MIN * 5; m += 5) { w.advance(5); for (const a of w.state.animals) acts.add(a.act); }
   assert.ok(acts.has("eat") && acts.has("play") && acts.has("hover") && !acts.has("rest"), [...acts].join());
   assert.ok(w.state.animals.length === 2 && w.state.animals.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_DEEP), JSON.stringify(w.state.animals.map(a => [a.health, a.need])));
+});
+
+test("a Cameroceras swims backward, turns arms first for its food and toys, and hunts arms first", () => {
+  const { w, e, ex, top } = tank(), g = w.state.grid, acts = new Set(), way = { back: 0, on: 0 };
+  for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
+  assert.equal(w.place("ball", ex - 14, 34), ""); w.hire("mechanic"); w.state.science.seen.trenton = true; assert.equal(w.setSea(e.id, "lime"), "");
+  w.spawn("came", e.id); w.spawn("came", e.id); let turned = 0;
+  for (let m = 0; m < DAY_MIN * 5; m++) {
+    const was = w.state.animals.map(a => a.x); w.advance(1);
+    w.state.animals.forEach((a, k) => {
+      acts.add(a.act); const dx = a.x - was[k];
+      if (a.path.length && a.fx && Math.sign(dx) === a.fx) way[a.face === -a.fx ? "back" : "on"]++;
+      const d = a.look === undefined || a.path.length ? 0 : a.look % g.w - Math.floor(a.x);
+      if (d && a.act === "eat") { turned++; assert.equal(a.face, Math.sign(d), "arms toward the food"); }
+    });
+  }
+  assert.ok(way.back > 200 && way.on === 0, JSON.stringify(way)); assert.ok(turned > 0);
+  assert.ok(acts.has("eat") && acts.has("play") && acts.has("hover") && !acts.has("rest"), [...acts].join());
+  assert.equal(homeRank(e, "came"), 0);
+  assert.ok(w.state.animals.length === 2 && w.state.animals.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_DEEP), JSON.stringify(w.state.animals.map(a => [a.health, a.need])));
+  const [a] = w.state.animals; w.spawn("saca", e.id); const b = w.state.animals.at(-1); w.state.jobs = [];
+  Object.assign(a, { x: ex - 13.5, y: 30.5, act: "idle", path: [], t: 5, noHunt: 0 }); Object.assign(b, { x: ex - 4.5, y: 30.5, act: "idle", path: [], t: 999 });
+  assert.ok(startHunt(w.state, w.derived, w.bus, a)); a.act = "hunt"; let seen = 0;
+  for (let k = 0; k < 200 && a.act === "hunt"; k++) { w.advance(0.25); if (a.act === "hunt" && a.path.length && a.fx) { seen++; assert.equal(a.face, a.fx, "arms first after prey"); } }
+  assert.ok(seen > 0, "it hunted");
 });
 
 test("a sea is unlocked by scouting where it's known from, costs money and takes a day to change", () => {

@@ -48,6 +48,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // space: tiles per animal. group: [min, max]. food: units a day of foodType. appeal: guest draw.
 // moves: "land", "swim" or "both". sea: lives in sea water (needs a sea exhibit). cruise: keeps swimming while it wanders instead of stopping at each spot.
 // seabed (optional): it crawls on the bottom of its tank instead of swimming up in the water (view/sea.js).
+// backward (optional): it swims backward, facing away from where it's going, except on a hunt; it turns round to eat, play or attack.
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
 // stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs.
@@ -230,6 +231,11 @@ export const SPECIES = {
                     idle: { frames: 16, s: 4.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [23, 28, 121, 57], west: [23, 28, 121, 57] } } },
+  came: { name: "Cameroceras", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Ordovician", stars: 2.5, len: 5.7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
+          body: [9, 2], group: [1, 2], foodType: "fish", toys: ["ball", "fishice"], food: 18, appeal: 14, price: 30000, moves: "swim", sea: true, backward: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#24574f",
+          sprite: { name: "cameroceras", frame: [240, 96], frames: 16, anchor: [120, 64], cycle: 2.2,   // box: without the lunge
+                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [24, 30, 204, 66], west: [36, 30, 216, 66] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -399,6 +405,7 @@ export const TIMELINE_MAP_SIZE = [260, 130];
 export const SITES = [
   { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom"], sea: "slime" },
   { id: "anzaldo",   name: "Anzaldo Formation", where: "Sacabamba, Cochabamba, Bolivia", period: "Ordovician", from: 467e6, to: 460e6, at: { ordovician: [32, 86] }, fauna: ["saca"], sea: "lime" },
+  { id: "trenton",   name: "Trenton Limestone", where: "Middleville, New York", period: "Ordovician", from: 454e6, to: 450e6, at: { ordovician: [94, 83] }, fauna: ["came"], sea: "lime" },
   { id: "wrensnest", name: "Wren's Nest", where: "Dudley, England", period: "Silurian", from: 430e6, to: 427e6, at: { silurian: [117, 88] }, fauna: ["tril"], sea: "lime" },
   { id: "fram",      name: "Fram Formation", where: "Ellesmere Island, Canada", period: "Devonian", from: 378e6, to: 372e6, at: { devonian: [117, 65] }, fauna: ["tikt"] },
   { id: "cleveland", name: "Cleveland Shale", where: "Cleveland, Ohio, USA", period: "Devonian", from: 362e6, to: 359e6, at: { devonian: [110, 94] }, fauna: ["dunk"], sea: "dark" },

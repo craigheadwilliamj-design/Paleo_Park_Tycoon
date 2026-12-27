@@ -5,7 +5,7 @@ import { DAY_MIN, HUNT, SCRAP, PILE, SPEED } from "./config.js";
 import { SPECIES } from "./data.js";
 import { idx, walkable } from "./grid.js";
 import { walk, tileOf } from "./movers.js";
-import { wayTo, standable, animalsIn } from "./animals.js";
+import { wayTo, standable, animalsIn, wayOn } from "./animals.js";
 import { range, rand, pick } from "./rng.js";
 import { quirk, called } from "./quirks.js";
 
@@ -119,7 +119,7 @@ function fleeTick(state, derived, a, dt) {
     const to = look.sort((i, j) => worth(j) - worth(i))[0];
     if (to !== undefined) a.path = wayTo(state, derived, a, [to]) || [];
   }
-  walk(state.grid, a, pace(a) * HUNT.flee, dt);
+  walk(state.grid, a, pace(a) * HUNT.flee, dt, wayOn(SPECIES[a.sp]));
   return true;
 }
 
