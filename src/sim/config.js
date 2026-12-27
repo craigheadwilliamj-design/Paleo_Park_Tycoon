@@ -1,13 +1,14 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
 export const DAY_MIN = 720;              // park minutes a day, midnight to midnight (day.js turns them into clock hours)
 export const HOURS = { open: [9, 21], day: [6, 20] };   // clock hours: when guests can be here, and when day animals are up
 export const STEP_MIN = 0.25;            // one sim step, in park minutes
-export const START_MONEY = 60000;
+export const START_MONEY = 50000;
+export const DEBT = { days: 3 };   // nights in a row in debt the bank puts up with; the next one closes the park
 
 // Tile layers (grid.js). Values of the struct layer:
 export const S_NONE = 0, S_PATH = 1, S_FENCE = 2, S_BUILDING = 3, S_STAFF = 4;   // S_STAFF: a staff only path
@@ -43,8 +44,9 @@ export const ANIMAL = {
   boredAt: 80,           // enrichment need from which the game calls an animal bored: the chip, and one message a species a pen
   room: { min: 4, full: 8 },   // pen tiles an animal wants, times its body's: under min it gets sick, at full the Space meter is full
   maulFrom: 80,          // enrichment need from which a big animal attacks the fence
-  sell: 0.5,             // share of the species' price selling an animal pays
+  sell: 0.5,             // share of what an animal cost that selling it pays
   stress: { needs: 1.5, weights: { hunger: 1, thirst: 1, enrich: 0.5 }, habitat: 0.8, cramped: 0.8, loose: 0.6, ease: 0.3 },   // weights toward the stress target (boredom counts half), and the share of the way it moves an hour
+  misery: { from: 60, least: 20, health: 25 },   // hunger or thirst from which it caps how happy an animal can be, that cap at 100, and how far over its health it can be
   health: { starveFrom: 90, starve: 1.5, boredSick: 0.5, cramped: 0.5, crampedMax: 4, stressed: 0.5, stressFrom: 70, heal: 2, weak: 30 },   // hunger or thirst over starveFrom costs health, ramping up to starve points an hour at 100 (boredSick for boredom, small animals only; cramped: disease at half its minimum room, up to crampedMax times that in a fuller pen); stressed: lost an hour under high stress; heal: gained an hour when all is well
 };
 
@@ -150,8 +152,14 @@ export const SPEED = { guest: 1.6, staff: 2.2, animal: 0.3 };
 export const GUESTS = {
   rush: [[9, 3.4], [10, 3.9], [12, 3.5], [15, 2.2], [19, 0]],   // how busy the gates are by clock hour, times the average: it has to average 1 over the day
   wrapUp: 30,            // park minutes before closing by which a guest means to head home
-  baseRate: 0.25,        // arrivals a park minute, averaged over the day, at a 3 star rating and the default ticket
-  ticket: 25,            // default ticket price
+  baseRate: 0.25,        // arrivals a park minute, averaged over the day, times fame, pull and what the ticket does below
+  fame: [0.45, 0.22],    // times that for a park with no stars, and more for each star
+  pull: { least: 0.15, most: 3.4, half: 68 },   // times that for what there is to see: it climbs to least + most, half of it at this much draw
+  comfort: { watch: 1.25, path: 0.25, lane: 3 },   // guests who fit in comfort at each place to watch from, on a path tile and at each counter
+  off: { need: 0.75, protest: 0.75, line: 0.5, crowd: 0.5, crush: 1.5 },   // stars lost for each thing they went without, a line they gave up on, a full park, and the most a packed one costs
+  ticket: 20,            // default ticket price
+  fair: [10, 8],         // what guests think a ticket is worth in a park with no stars, and more for each star
+  dear: 2, bargain: 1.2, // times that price at which nobody comes any more, and the most a cheap ticket adds to the crowd (1: at the fair price)
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot
   parties: [[2, [0]], [4, [0, 0]], [1.5, [0, 0, 0]], [1, [0, 0, 0, 0]], [1, [0, 1]], [1, [0, 2]], [1.5, [0, 0, 1]], [1.5, [0, 0, 2]], [2, [0, 0, 1, 2]], [0.7, [0, 0, 1, 1, 2]]],   // who comes together, and how often: 0 a grown up, 1 a big kid, 2 a little one
@@ -173,6 +181,45 @@ export const GUESTS = {
   litterMax: 40,         // litter on the paths in a day that costs every leaving guest half a star
 };
 
+// Zoo prestige (prestige.js): a score of 0 to 100 from five parts, and the stars it earns.
+export const PRESTIGE = {
+  weights: { collection: 30, welfare: 25, guests: 20, infrastructure: 15, looks: 10 },
+  // What each step needs: all three, and every step under it. Fixed numbers, never a share of the species there are, so new ones change nothing.
+  stars: [[0.5, 0, 1, 1], [1, 10, 1, 1], [1.5, 30, 3, 2], [2, 40, 5, 3], [2.5, 50, 7, 4], [3, 60, 10, 5], [3.5, 70, 14, 7], [4, 80, 18, 9], [4.5, 87, 20, 10], [5, 92, 25, 13]]
+    .map(([stars, score, species, exhibits]) => ({ stars, score, species, exhibits })),
+  days: 3,               // days that welfare, visits and jobs are averaged over, today included
+  slack: 3,              // how far under its score a park keeps its stars
+  sickly: 30,            // health under which an animal doesn't count toward the collection
+  collection: { species: 0.7, fullSpecies: 25, fullExhibits: 13 },   // the species' share of it, and how many make full marks
+  welfare: { marks: [30, 85], worst: 0.25, worstShare: 0.3 },   // happiness (or health, if lower) for none and for full marks; the worst off quarter of the groups counts for this much on its own
+  guests: [1, 4.5],      // guests' own stars for none and for full marks
+  needs: ["hunger", "thirst", "bladder", "tired", "litter"],   // what the park should see to
+  served: 0.95,          // share of those met that is full marks
+  infrastructure: { met: 0.6, view: 0.2, staff: 0.2 },   // guests' needs met, animals they can get to see, and jobs not left waiting
+  staff: { late: 240, spare: 4, perPen: 2 },   // park minutes a job waits before it counts, and how many late ones, plus so many a pen, are the worst there is
+  looks: { tidy: 0.4, litter: 0.3, near: 3, lined: 0.6, kinds: 12, menus: ["plants", "modern", "rock"] },   // the clean paths' share, litter a visitor that is none of it, tiles from a path a plant shows, share of the path with some and kinds that make full marks
+  unhappy: 50, common: 0.15,   // what the board calls unhappy, and the share of guests who have to grumble before it's listed
+};
+
+// Running costs (upkeep.js), a day.
+export const UPKEEP = {
+  exhibit: 600, freeExhibits: 2,    // for each exhibit with animals in it, past the first two
+  visitor: 18, freeVisitors: 150,   // for each visitor, past the first of the day
+  most: [{ under: 1.5, share: 0 }, { under: 2, share: 0.1 }, { under: 2.5, share: 0.2 }, { under: 3, share: 0.35 }],   // the most it takes of a day's income in a park with fewer stars than this
+};
+
+// Protests at pens whose animals are in a bad way, and fines (protests.js). An hour is 60 park minutes, 12 a day.
+export const PROTEST = {
+  under: 45, over: 55,   // happiness (or health, if lower) of the worst off kind in a pen: under this is a bad way, over the other is all right again
+  after: 2, calm: 3,     // hours in a row of the one before a protest starts, and of the other before it's over
+  want: 85,              // hunger or thirst that ends up on the signs
+  size: [4, 3, 12], share: 0.5,   // protesters at a pen on the first day, how many more each day after, and the most; and the most for each tile of path along its fence
+  joins: 0.6, leaves: 0.3,   // chance that a party who saw the pen joins in, and that one who didn't goes straight home
+  keeps: 0.3,            // share of the crowd at the gate that still comes with a protest at every pen
+  stars: 1.5,            // the most stars a protester gives
+};
+export const FINES = { escape: 500, death: 0.5, deathMost: 5000 };   // for each step of danger of what got out, the share of its price when one dies, and the most that is
+
 // How guests walk and stand (crowd.js). Distances in tiles.
 export const CROWD = {
   pace: 0.4,             // spread of walking speeds: this share of the usual between the slowest and the quickest
@@ -186,6 +233,7 @@ export const CROWD = {
   turn: 0.6,             // how slowly they turn, 0 to 1
   tile: 2,               // watchers a tile holds before the next one looks elsewhere
   far: 0.15, packed: 3, behind: 2.5, whim: 6,   // picking a place to watch from: what a tile's walk, each person on it, the second row and pure whim weigh
+  picket: [2, 6],        // minutes between a protester's steps
   fidget: [1.5, 5],      // park minutes between turning after another animal
   shuffle: 0.35,         // share of those times they also shuffle along
   stroll: [4, 14],       // how far off they go for a while when a pen is packed
@@ -226,7 +274,7 @@ export const FOOD = {
 
 // The labs (science.js). Times in park days.
 export const SCIENCE = {
-  crew: { researcher: { lab: "research", hire: 3000, wage: 250 }, geneticist: { lab: "genetics", hire: 3500, wage: 350 } },
+  crew: { researcher: { lab: "research", hire: 3000, wage: 250 }, geneticist: { lab: "genetics", hire: 3500, wage: 150 } },
   research: { first: 1, growth: 1.6 },   // days a track's first step takes with one researcher; each next step this many times longer
   drones: { max: 5, price: 10000, growth: 1.5 },   // the Time Travel Lab comes with one; each next costs growth times the last
   sizeLen: [1, 12],      // body length (m) treated as smallest and largest for the numbers below

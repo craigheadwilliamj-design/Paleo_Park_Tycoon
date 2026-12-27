@@ -1,10 +1,10 @@
 // What guests think: who each one is, how they liked what they saw, what they went without, and the stars and words that come of it.
 // The park keeps the day's tally and the latest reviews in state.opinion.
-import { GUESTS, DAY_MIN } from "./config.js";
+import { GUESTS, PROTEST, DAY_MIN } from "./config.js";
 import { SPECIES, NAMES, TASTES, GRUMBLES, SAYS, BUILDINGS } from "./data.js";
 import { quirk } from "./quirks.js";
 
-const emptyDay = () => ({ happy: 0, fine: 0, upset: 0, loved: {}, grumbles: {} });
+const emptyDay = () => ({ happy: 0, fine: 0, upset: 0, stars: 0, loved: {}, grumbles: {} });
 export const newOpinion = () => ({ today: emptyDay(), last: null, reviews: [] });
 export function opinionNight(state) { const o = state.opinion; o.last = o.today; o.today = emptyDay(); }
 
@@ -57,12 +57,16 @@ export const settled = (gst, what) => { gst.miss = gst.miss.filter(k => k.split(
 // A grumble as the boards show it.
 export function grumbleInfo(key) { const [what, far] = key.split(" "), g = GRUMBLES[what], def = Object.values(BUILDINGS).find(b => b.serves === what); return { text: far ? g.far : g.text, icon: g.icon, art: def && def.sprite }; }
 
-// Fun had against what the ticket cost, and the stars that makes less what they went without: 0.5 to 5.
+// What guests think a ticket here is worth: more the more stars the park has.
+export const fairTicket = state => GUESTS.fair[0] + GUESTS.fair[1] * state.prestige.stars;
+// Fun had against what the ticket cost makes up to 5 stars, and what went wrong comes off that: 0.5 to 5. gst.crush: how full the park was, 1 as full as is comfortable.
 const worth = (state, gst) => gst.fun / Math.max(10, state.ticket * 0.8);
 export function visitStars(state, gst) {
   if (gst.panic) return 0.5;
-  const off = n => n > 80 ? 0.5 : 0, kill = gst.miss.includes("kill") ? GUESTS.kill.stars : 0;
-  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.thirst || 0) - off(gst.bladder) - off(gst.tired) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
+  if (gst.protested) return Math.min(PROTEST.stars, 1 + worth(state, gst));
+  const O = GUESTS.off, bugged = k => gst.miss.some(x => x.split(" ")[0] === k), off = k => (gst[k] || 0) > 80 || bugged(k) ? O.need : 0, kill = gst.miss.includes("kill") ? GUESTS.kill.stars : 0;
+  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5) - ["hunger", "thirst", "bladder", "tired", "litter"].reduce((n, k) => n + off(k), 0) - (bugged("line") ? O.line : 0) - (bugged("protest") ? O.protest : 0)
+    - (gst.crush > 1 ? Math.min(O.crush, O.crowd + gst.crush - 1) : 0) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax));
 }
 export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "upset";
 const bestSaw = gst => gst.saw.find(x => x.how === "heart" && suits(gst.id, x.sp)) || gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];
@@ -82,9 +86,8 @@ export const words = r => from(SAYS[r.about] || GRUMBLES[r.about.split(" ")[0]].
 // Going home: count them, and now and then keep what they said.
 export function wentHome(state, gst) {
   const w = worth(state, gst), o = state.opinion;
-  if (!gst.panic && w < GUESTS.poorValue) grumble(state, gst, state.ticket > GUESTS.ticket * 1.2 ? "price" : "few");
+  if (!gst.panic && w < GUESTS.poorValue) grumble(state, gst, state.ticket > fairTicket(state) * 1.2 ? "price" : "few");
   const r = review(state, gst), now = state.day * DAY_MIN + state.clock;
-  o.today[moodOf(r.stars)]++;
+  o.today[moodOf(r.stars)]++; o.today.stars = (o.today.stars || 0) + r.stars;
   if (!o.reviews.length || now - o.reviews[0].at >= GUESTS.reviewEvery) { o.reviews.unshift({ ...r, at: now }); o.reviews.length = Math.min(o.reviews.length, 6); }
-  return r.stars;
 }

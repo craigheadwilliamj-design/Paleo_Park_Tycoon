@@ -66,7 +66,7 @@ export class Overlay {
   ringHtml(a) {
     const { state } = this.ui.world, id = `data-id="${a.id}"`;
     const b = (cls, icon, label, data) => `<div class="${cls}"><button class="round" ${data} ${id} aria-label="${label}">${ico(icon, 36)}</button><span class="wood">${label}</span></div>`;
-    if (this.ui.sellAsk === a.id) return `<div class="ask wood">Sell for ${fmtMoney(sellPrice(a.sp))}?</div>${b("w", "coin", "Sell", "data-sell-yes")}${b("e", "plus", "Keep", "data-sell-no")}`;
+    if (this.ui.sellAsk === a.id) return `<div class="ask wood">Sell for ${fmtMoney(sellPrice(a))}?</div>${b("w", "coin", "Sell", "data-sell-yes")}${b("e", "plus", "Keep", "data-sell-no")}`;
     if (a.escaped || a.carried) return b("n", "info", "Info", "data-info");
     const job = state.jobs.some(j => j.kind === "haul" && j.animal === a.id);
     return b("nw", "info", "Info", "data-info") + (job ? b("ne", "move", "Stop", "data-cancel-move") : b("ne", "move", "Move", "data-drop"))
@@ -93,7 +93,7 @@ export class Overlay {
     }
     for (const e of state.exhibits) { const i = worstFence(state, ui.world.derived, e.id); if (i >= 0) pin(i, "hammer", "bad"); }   // a tile, not an animal
     const { cam, canvas } = ui, k = cam.zoom / (window.devicePixelRatio || 1), spots = [], now = state.day * DAY_MIN + state.clock, slot = Math.floor(now / CROWD.slot);
-    const thinking = state.guests.filter(m => m.id !== ui.guest && !(spotOf(state, m) || {}).gone && (m.panic || m.sob > now || shaken(m, now) || hash(m.id, slot) < CROWD.share)).map(m => ({ m, t: guestThought(m, now), x: (m.x * TILE - cam.x) * k, y: (m.y * TILE - cam.y) * k }))
+    const thinking = state.guests.filter(m => m.id !== ui.guest && m.plan !== "protest" && !(spotOf(state, m) || {}).gone && (m.panic || m.sob > now || shaken(m, now) || hash(m.id, slot) < CROWD.share)).map(m => ({ m, t: guestThought(m, now), x: (m.x * TILE - cam.x) * k, y: (m.y * TILE - cam.y) * k }))
       .filter(p => p.t && p.x > 0 && p.y > 0 && p.x < canvas.clientWidth && p.y < canvas.clientHeight).sort((p, q) => !!shaken(q.m, now) - !!shaken(p.m, now) || this.bubbles.has(q.m) - this.bubbles.has(p.m) || p.m.id - q.m.id);   // a kill first, then those already up keep theirs
     for (const p of thinking) if (!spots.some(q => Math.hypot(p.x - q.x, p.y - q.y) < CROWD.apart)) { spots.push(p); pin(p.m, p.t, "sm"); }
     for (const [m, b] of this.bubbles) if (!seen.has(m)) { b.remove(); this.bubbles.delete(m); }

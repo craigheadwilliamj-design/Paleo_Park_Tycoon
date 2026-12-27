@@ -1,16 +1,19 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
-import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
+import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
-import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS } from "./data.js";
+import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS, SITES } from "./data.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, scoutCost,
+import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, hasStars, scoutCost,
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
 import { flood } from "./paths.js";
 import { findRegions } from "./exhibits.js";
 import { newWater, fillWith, filterPen, waterTick } from "./water.js";
+import { newPrestige, prestigeHour, prestigeNight, prestigeUp, rate } from "./prestige.js";
+import { upkeepOf } from "./upkeep.js";
+import { protestHour, fineEscape, fineDeath } from "./protests.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
@@ -24,13 +27,13 @@ import { called } from "./quirks.js";
 import { socialHour, gone } from "./social.js";
 import { leavePile, pilesTick, scrapsTick } from "./hunts.js";
 import { Bus } from "./events.js";
-import { afford, charge } from "./money.js";
+import { afford, charge, isClosed } from "./money.js";
 
-const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
+const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, upkeep: 0, fines: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
 
 export function newState(seed = 12345) {
   return {
-    version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
+    version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, debt: 0, closed: 0, prestige: newPrestige(), ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
     testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [], trash: [],
   };
@@ -45,9 +48,11 @@ export class World {
     this.bus.on("breakFence", ({ tile }) => { clearTile(this.state.grid, tile); this.changed(); });
     this.bus.on("caught", ({ animal }) => this.caught(animal));
     this.bus.on("rolled", ({ id }) => this.roll(id));
+    this.bus.on("escaped", ({ animal }) => { const n = fineEscape(this.state, this.state.animals.find(a => a.id === animal)); if (n) this.note(`Fined $${n.toLocaleString("en-US")} for the escape.`, true); });
     this.bus.on("animalDied", ({ animal, by }) => this.died(animal, by));
     this.changed();
     freeCrates(this.state);
+    if (this.state.prestige.stars < 0) { this.state.prestige.stars = 0; prestigeUp(this.state, this.derived); } else rate(this.state, this.derived);
     if (!this.state.hr.applicants.length) freshFaces(this.state);
   }
 
@@ -211,7 +216,9 @@ export class World {
     if (why) return why;
     const def = BUILDINGS[type];
     if (!this.spend(def.price, "build")) return "Not enough money.";
-    const b = this.putBuilding(type, x, y, rot);
+    const b = this.putBuilding(type, x, y, rot), sc = this.state.science;
+    if (def.lab === "genetics" && !crewOf(this.state, "geneticist").length) sc.crew.push({ id: this.state.nextId++, role: "geneticist", track: "" });   // comes with one
+    if (def.lab === "timetravel") for (const s of SITES.filter(s => s.known)) { sc.seen[s.id] = true; for (const sp of s.fauna) if (SPECIES[sp]) sc.found[sp] = true; }
     this.changed();
     if (b.under) this.stepAside(b);
     return "";
@@ -380,16 +387,15 @@ export class World {
     const s = SPECIES[sp], e = this.state.exhibits.find(e => e.id === exId);
     if (!s) return "No such animal.";
     if (!s.starter) return "Clone it at the Genetics Lab.";
+    if (!hasStars(this.state, s.stars)) return `Needs ${s.stars} ${s.stars === 1 ? "star" : "stars"}.`;
     if (!e) return "Not in an exhibit.";
     const misfit = penProblem(this.state, this.derived, sp, exId);
     if (misfit) return misfit;
     if (!this.spend(s.price, "animals")) return "Not enough money.";
-    const a = newAnimal(this.state, sp, exId);
-    dropIn(this.state, this.derived, a);
-    this.state.animals.push(a);
+    this.spawn(sp, exId);
     return "";
   }
-  // For tests and dev: an animal straight into an exhibit, free.
+  // An animal straight into an exhibit, free (buyAnimal charges first).
   spawn(sp, exId) {
     const a = newAnimal(this.state, sp, exId);
     dropIn(this.state, this.derived, a); this.state.animals.push(a); return a;
@@ -443,9 +449,15 @@ export class World {
     if (why) return why;
     this.spend(SPECIES[sp].price, "animals");
     const start = nowMin(this.state);
-    const clones = this.state.science.clones;
+    const { clones } = this.state.science;
     clones.push({ id: this.state.nextId++, sp, slot: freeSlot(clones), start, end: start + cloneMinutes(this.state, sp) });
     this.instant(); return "";
+  }
+  // Whether the drone looking for this animal goes back once it lands.
+  repeatTrip(sp, on) {
+    const t = this.state.science.trips.find(t => t.kind === "dig" && t.sp === sp);
+    if (!t) return "No drone is on it.";
+    t.again = !!on; return "";
   }
   // Sandbox: land the trip, hatch the clone or finish the research step now, even while paused.
   instant() { if (this.state.sandbox) scienceTick(this.state, this.bus, 0); }
@@ -470,7 +482,7 @@ export class World {
     s.jobs = s.jobs.filter(j => j.animal !== id);
     s.books.today.deaths = (s.books.today.deaths || 0) + 1;
     const killer = by && s.animals.find(b => b.id === by);
-    this.note(killer ? `${called(killer)} killed ${called(a)}.` : `${called(a)} has died.`, true);
+    this.note(killer ? `${called(killer)} killed ${called(a)}.` : `${called(a)} has died. Fined $${fineDeath(s, a).toLocaleString("en-US")}.`, true);
     if (killer && a.ex) sawKill(s, a.ex, killer.sp, a.sp);
     leavePile(s, a);
     gone(s, this.bus, a);
@@ -542,13 +554,13 @@ export class World {
     if (st && st.job === job.id) { st.job = 0; st.path = []; st.stage = ""; st.t = 0; }
     this.state.jobs = this.state.jobs.filter(j => j !== job);
   }
-  // Sell an animal (or its crate) to a partner park for a share of its price.
+  // Sell an animal (or its crate) to a partner park for a share of what it cost.
   sellAnimal(id) {
     const s = this.state, a = s.animals.find(a => a.id === id);
     if (!a) return "No such animal.";
     if (a.escaped) return "Catch it first.";
     if (a.carried) return "It's on its way.";
-    const got = sellPrice(a.sp);
+    const got = sellPrice(a);
     for (const j of s.jobs.filter(j => j.animal === id)) this.dropJob(j);
     s.animals = s.animals.filter(b => b !== a);
     s.money += got; s.books.today.sold += got;
@@ -581,6 +593,7 @@ export class World {
   // Advance by minutes of park time in fixed steps.
   advance(minutes) {
     const s = this.state;
+    if (isClosed(s)) return;
     for (let left = minutes; left > 1e-9; left -= STEP_MIN) {
       const dt = Math.min(STEP_MIN, left);
       const hourBefore = Math.floor(s.clock / 60), quarter = Math.floor(s.clock / 15);
@@ -593,14 +606,16 @@ export class World {
       scienceTick(s, this.bus, dt);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
       if (Math.floor(s.clock / 15) !== quarter) { waterTick(s, this.derived, this.bus, 15); planJobs(s, this.derived, this.bus); }
-      if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); }
+      if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); if (isClosed(s)) return; }
     }
   }
   hourly() {
     rebuildExhibits(this.state, this.derived);   // fences wear and get tested, so security is rechecked each hour
     socialHour(this.state, this.bus);
     updateWellbeing(this.state, this.derived, this.bus);
+    protestHour(this.state, this.derived, this.bus);
     this.checkFences();
+    prestigeHour(this.state, this.derived, this.bus);
   }
   // Say when a pen's fence gets damaged: once a pen, and again only after it has all been mended.
   checkFences() {
@@ -611,10 +626,20 @@ export class World {
       e.frail = bad;
     }
   }
+  // A night that ends in debt counts toward the bank closing the park; one out of it starts the count over.
+  checkDebt() {
+    const s = this.state; if (s.sandbox) return;
+    if (s.money >= 0) { if (s.debt) this.note("The park is out of debt."); s.debt = 0; return; }
+    const left = DEBT.days - s.debt++;
+    if (left > 0) this.note(`In debt. The bank closes the park in ${left} ${left === 1 ? "day" : "days"}.`, true);
+    else { s.closed = s.day; this.note("The bank closed the park.", true); }
+  }
   // The day rolls over: wages, the nightly food delivery, fence wear, the books.
   night() {
     const s = this.state, g = s.grid, b = s.books.today;
     const pay = wages(s) + scienceBill(s); charge(s, pay); b.wages += pay;
+    b.upkeep = upkeepOf(s); charge(s, b.upkeep);
+    if (b.upkeep && !s.upkept) { s.upkept = true; this.note(`The park is big enough to need upkeep: $${b.upkeep.toLocaleString("en-US")} today.`); }
     // Food for what was eaten or what the animals here need, whichever is more: ordering by meals alone starves a park that ran short.
     const needs = {}; for (const a of s.animals) if (a.ex && !a.crated) { const { foodType: t, food } = SPECIES[a.sp]; needs[t] = (needs[t] || 0) + food; }
     for (const shed of s.buildings.filter(x => x.type === "shed")) {
@@ -632,6 +657,8 @@ export class World {
       g.cond[i] = Math.max(0, g.cond[i] - WEAR.perDay * (f ? f.wear : 1) * (1 - effect(s, "wearCut")));
     }
     for (const x of s.buildings) { if (x.uses) x.uses = { today: 0, last: x.uses.today }; if (x.till) { x.till = { today: 0, last: x.till.today }; x.lost = { price: 0, line: 0 }; } }
+    prestigeNight(s, this.derived, this.bus);
+    this.checkDebt();
     s.litter = 0; s.trash = [];   // swept up overnight until custodians exist
     s.books.last = b; s.books.today = emptyBooks(); opinionNight(s); s.day++;
     freshFaces(s);
@@ -640,8 +667,8 @@ export class World {
   }
 }
 
-// What selling an animal of this species pays.
-export const sellPrice = sp => Math.round(SPECIES[sp].price * ANIMAL.sell);
+// What selling an animal pays.
+export const sellPrice = a => Math.round(SPECIES[a.sp].price * ANIMAL.sell);
 
 // A fresh park: an entrance at the bottom middle, facing north, with a short path into the park.
 export function newPark(seed) {

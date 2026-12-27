@@ -4,6 +4,7 @@ import { newWater } from "./water.js";
 import { SAVE_VERSION } from "./config.js";
 import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
+import { newPrestige } from "./prestige.js";
 import { newOpinion } from "./opinions.js";
 import { newHr, newPerson } from "./people.js";
 import { newSelf } from "./quirks.js";
@@ -57,8 +58,16 @@ export function migrate(s) {
   for (const e of [...(s.exhibits || []), ...s.openPens]) e.frail = !!e.frail;   // its damaged fence has been mentioned
   for (const e of [...(s.exhibits || []), ...s.openPens]) e.water = newWater(e.water);   // tanks from before the water needed looking after start out clear
   s.sandbox = !!s.sandbox;
+  s.debt = s.debt || 0; s.closed = s.closed || 0; s.upkept = !!s.upkept;
   s.opinion = s.opinion || newOpinion();
-  for (const b of [s.books.today, s.books.last]) if (b) { b.sold = b.sold || 0; b.science = b.science || 0; }
+  if (!s.prestige) {   // v8 -> v9: stars are prestige now, not what guests thought on the way out. Whatever those opened stays open.
+    const o = s.opinion, tally = d => { d.stars = d.happy * 4.5 + d.fine * 3.2 + d.upset * 1.5; return { visits: d.happy + d.fine + d.upset, stars: d.stars, grumbles: { ...d.grumbles } }; };
+    s.prestige = { ...newPrestige(), stars: -1, best: s.rating ?? 0 }; tally(o.today);
+    if (o.last) s.prestige.log.push({ hours: 0, welfare: 0, staffed: 0, litter: 0, ...tally(o.last) });
+    delete s.rating;
+    s.bell.unshift({ text: "Stars now rate the whole park, not just guests' visits. Nothing you've unlocked is lost.", day: s.day, clock: s.clock, urgent: true });
+  }
+  for (const b of [s.books.today, s.books.last]) if (b) { b.upkeep = b.upkeep || 0; b.fines = b.fines || 0; b.sold = b.sold || 0; b.science = b.science || 0; }
   if (!s.science) {   // saves from before the labs keep the fences they already built
     s.science = newScience();
     for (const k of new Set(s.grid.fence)) { const f = k && FENCES[FENCE_IDS[k - 1]]; if (f && f.tech) s.science.done.push(f.tech); }

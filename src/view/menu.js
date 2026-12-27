@@ -4,7 +4,7 @@
 // while its shelf and tab are showing, and closing them (Esc, the dock button again, another tab) goes back to Select.
 import { FENCES, BUILDINGS, BIOMES, DECOR, TRACKS, SPECIES } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
-import { hasTech, isFound, genomeOf } from "../sim/science.js";
+import { hasTech, hasStars, isFound, genomeOf } from "../sim/science.js";
 import { afford } from "../sim/money.js";
 import { stars } from "../sim/people.js";
 import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
@@ -54,7 +54,8 @@ const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.i
 
 const price = (cost, unit = "") => `<span class="price" data-cost="${cost}">${ico("coin")}${money(cost)}${unit}</span>`;
 const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${t.img}" alt="">`}</span><b>${esc(t.label)}</b>${price(t.cost, t.unit)}</button>`;
-const animalCard = ([id, s]) => s.starter
+const sold = s => (!s.starter ? 0 : s.stars ? 1 : 2);
+const animalCard = ([id, s]) => sold(s)
   ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false">${ico("alert", 24, "risk")}<span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${price(s.price)}</button>`
   : `<button class="scard" data-genome="${id}"><span class="art">${animalPic(id, 108, 76)}</span><b></b><span class="price"></span></button>`;
 // Someone who wants the job: their face, stars and traits, and what taking them on costs.
@@ -76,7 +77,7 @@ const shelves = () => [
   { id: "paths", label: "Paths", icon: "path", tabs: [["Paths", cards([
     { tool: "path", label: "Guest Path", cost: PRICE.path, unit: " a tile", icon: ICON.path, tip: "Guests only walk on paths." },
     { tool: "staffpath", label: "Staff Path", cost: PRICE.staffpath, unit: " a tile", icon: ICON.staffpath, tip: "Staff only. Guests never walk on it." }])]] },
-  { id: "animals", label: "Animals", icon: "paw", tabs: [["Animals", Object.entries(SPECIES).sort(([, a], [, b]) => !!b.starter - !!a.starter).map(animalCard).join("")]] },
+  { id: "animals", label: "Animals", icon: "paw", tabs: [["Animals", Object.entries(SPECIES).sort(([, a], [, b]) => sold(b) - sold(a)).map(animalCard).join("")]] },
   { id: "staff", label: "Staff", icon: "guest", tabs: HIRES.map(r => [r[0].toUpperCase() + r.slice(1) + "s", ""]), note: "New faces every morning" },
 ];
 
@@ -139,14 +140,14 @@ export class BuildMenu {
     const apps = state.hr.applicants, ids = apps.map(a => a.id).join();
     if (ids !== this.lastApps) { this.lastApps = ids; HIRES.forEach((r, k) => { this.el.querySelector(`[data-page="staff-${k}"]`).innerHTML = apps.filter(a => a.role === r).map(hireCard).join(""); }); }
     this.el.querySelectorAll("[data-cost]").forEach(x => x.classList.toggle("poor", !afford(state, Number(x.dataset.cost))));
-    const key = [state.science.done, state.buildings.map(b => b.type), JSON.stringify(state.science.genome), Object.keys(state.science.found)].join("|");
+    const key = [state.science.done, state.buildings.map(b => b.type), JSON.stringify(state.science.genome), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.el.querySelectorAll("[data-tool]").forEach(x => {
       const t = x.dataset.tool, f = t.startsWith("fence:") && FENCES[t.slice(6)], d = t.startsWith("place:") && BUILDINGS[t.slice(6)];
-      const locked = f && !hasTech(state, f.tech), built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
+      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast && !hasStars(state, beast.stars), locked = early || f && !hasTech(state, f.tech), built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
       x.classList.toggle("locked", !!(locked || built));
-      if (locked || built || x.dataset.tip) x.title = locked ? `Research: ${stepName(f.tech)}.` : built ? "Already built." : x.dataset.tip;
+      if (locked || built || x.dataset.tip) x.title = early ? `Needs ${beast.stars} ${beast.stars === 1 ? "star" : "stars"}.` : locked ? `Research: ${stepName(f.tech)}.` : built ? "Already built." : x.dataset.tip;
     });
     this.el.querySelectorAll("[data-genome]").forEach(x => {
       const sp = x.dataset.genome, known = isFound(state, sp), g = Math.floor(genomeOf(state, sp));

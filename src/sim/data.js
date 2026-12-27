@@ -51,7 +51,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // backward (optional): it swims backward, facing away from where it's going, except on a hunt; it turns round to eat, play or attack.
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
-// stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs.
+// stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
 // sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facing east, which the game mirrors for west, plus optionally
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
@@ -186,7 +186,7 @@ export const SPECIES = {
                     attack: { frames: 12, s: 1.4 },
                     box: { east: [28, 38, 216, 101], west: [32, 38, 220, 101] } } },
   dryo: { name: "Dryosaurus", plush: "biter", herd: true, size: 2, active: "day", period: "Jurassic", stars: 1, len: 3, danger: 2, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [4, 1], group: [4, 12], foodType: "greens", toys: ["forage", "fruitice"], food: 6, appeal: 5, price: 8000, moves: "land", color: "#3c5440",
+          body: [4, 1], group: [4, 12], foodType: "greens", toys: ["forage", "fruitice"], food: 6, appeal: 5, price: 5000, starter: true, moves: "land", color: "#3c5440",
           sprite: { name: "dryosaurus", frame: [216, 104], frames: 16, anchor: [108, 93], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.3 },
@@ -296,8 +296,8 @@ export const BUILDINGS = {
   shelter_thatch_m: { name: "Medium Hut", sprite: "art/buildings/shelter-thatch-m.png", front: "art/buildings/shelter-thatch-m-front.png", plant: true, w: 11, h: 3, gap: [1, 2, 3, 4, 5, 6, 7, 8, 9], back: 1, roof: 4, price: 1500, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Animals up to large can get out of the weather here.", color: "#c9973f" },
   shelter_thatch_l: { name: "Large Hut", sprite: "art/buildings/shelter-thatch-l.png", front: "art/buildings/shelter-thatch-l-front.png", plant: true, w: 15, h: 4, gap: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: 1, roof: 5, price: 3800, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Any animal, even the biggest, can get out of the weather here.", color: "#c9973f" },
   research: { name: "Research Lab", lit: true, w: 7, h: 5, price: 9000, upkeep: 120, unique: true, sprite: "art/buildings/research.png", spriteBack: "art/buildings/research-back.png", spriteSide: "art/buildings/research-side.png", lab: "research", ask: true, menu: "science", tip: "Researchers work down the research tracks here.", color: "#5a4a8c" },
-  timetravel: { name: "Time Travel Lab", lit: true, w: 7, h: 5, price: 15000, upkeep: 200, unique: true, sprite: "art/buildings/timetravel.png", spriteBack: "art/buildings/timetravel-back.png", spriteSide: "art/buildings/timetravel-side.png", lab: "timetravel", ask: true, menu: "science", tip: "Drones scout fossil sites and bring back genomes. Comes with one drone.", color: "#2f7a7e" },
-  genetics: { name: "Genetics Lab", lit: true, w: 7, h: 5, price: 6000, upkeep: 160, unique: true, sprite: "art/buildings/genetics.png", spriteBack: "art/buildings/genetics-back.png", spriteSide: "art/buildings/genetics-side.png", lab: "genetics", ask: true, menu: "science", tip: "Geneticists clone animals with a complete genome.", color: "#8e3a46" },
+  timetravel: { name: "Time Travel Lab", lit: true, w: 7, h: 5, price: 8000, upkeep: 80, unique: true, sprite: "art/buildings/timetravel.png", spriteBack: "art/buildings/timetravel-back.png", spriteSide: "art/buildings/timetravel-side.png", lab: "timetravel", ask: true, menu: "science", tip: "Drones scout fossil sites and bring back genomes. Comes with one drone.", color: "#2f7a7e" },
+  genetics: { name: "Genetics Lab", lit: true, w: 7, h: 5, price: 4000, upkeep: 60, unique: true, sprite: "art/buildings/genetics.png", spriteBack: "art/buildings/genetics-back.png", spriteSide: "art/buildings/genetics-side.png", lab: "genetics", ask: true, menu: "science", tip: "Geneticists clone animals with a complete genome.", color: "#8e3a46" },
   // The concession stands (tools/sprites/stands.py), three guests at a time.
   ...Object.fromEntries([
     ["burger", "Burger Stand", { hand: ["burger"], price: 1500, serves: "hunger", sale: 12, cost: 4, stay: 2.4, gives: { thirst: 15 }, tip: "A big meal, but a slower line. Put it beside a path." }],
@@ -407,6 +407,7 @@ export const TIMELINE_MAP_SIZE = [260, 130];
 
 // Real fossil sites the Time Travel Lab's drones fly to (from v1's tools/timeline/sites.py). from/to: years ago.
 // fauna: species found there; a site shows only while one of them is in SPECIES. Its period is the one it starts in.
+// known: already scouted when the Time Travel Lab goes up.
 // at: its marker's pixel on each map it shows on (placed by plate reconstruction in v1's tools/timeline/placesites.py).
 export const SITES = [
   { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom"], sea: "slime" },
@@ -436,7 +437,7 @@ export const SITES = [
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
   { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega"] },
   { id: "berelyokh", name: "Berelyokh Mammoth Graveyard", where: "Yakutia, Russia", period: "Quaternary", from: 15000, to: 12000, at: { pleistocene: [182, 9] }, fauna: ["mamm"] },
-  { id: "maresonges", name: "Mare aux Songes", where: "Mauritius", period: "Quaternary", from: 4300, to: 4100, at: { holocene: [170, 83] }, fauna: ["dodo"] },
+  { id: "maresonges", name: "Mare aux Songes", where: "Mauritius", period: "Quaternary", from: 4300, to: 4100, at: { holocene: [170, 83] }, fauna: ["dodo"], known: true },
 ];
 
 // Research tracks: each a straight line of steps. A step's effects add up once it's done (fences name their step in `tech`).
@@ -555,11 +556,13 @@ export const GRUMBLES = {
   litter: { text: "No bins.", far: "Can't reach a bin.", icon: "meh", say: ["I carried a wrapper all day.", "Not a bin in sight."] },
   gift: { text: "No souvenirs.", far: "Can't reach the souvenirs.", icon: "bag", say: ["I wanted a souvenir.", "Nothing to take home for the kids."] },
   sad: { text: "Unhappy animals.", icon: "meh", say: ["Those poor animals.", "The animals looked miserable."] },
+  protest: { text: "Protesters.", icon: "sad", say: ["I came to see animals, not a protest.", "They had signs. They had a point.", "Had to explain a picket line to a six year old."] },
   kill: { text: "Saw a kill.", icon: "sad", say: ["It ATE him. In front of my kids!", "I came for the cute ones. I left in tears.", "Why would you put those two together?!", "We don't talk about what we saw."] },
   few: { text: "Not much to see.", icon: "meh", say: ["Is that all of it?", "I'd seen it all in no time."] },
   price: { text: "Pricey tickets.", icon: "ticket", say: ["They want how much for this?", "Not worth the ticket."] },
   costly: { text: "Pricey shops.", icon: "coin", say: ["For THAT much? I'll starve.", "Everything costs a fortune in there."] },
   line: { text: "Long lines.", icon: "guest", say: ["I spent the whole day in line.", "That line never moved."] },
+  crowd: { text: "Too crowded.", icon: "guest", say: ["I saw a lot of the backs of heads.", "You couldn't move in there."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
 // Everything else they say. {a}: the animal they liked best.

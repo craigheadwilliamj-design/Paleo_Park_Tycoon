@@ -594,6 +594,9 @@ export function updateWellbeing(state, derived, bus) {
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
     a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + WEATHER.happy * wet + (felt < 0 ? WEATHER.likes : 0) + w.happy);
     a.happy = Math.max(0, Math.min(100, a.happy));
+    // Nothing makes up for an empty stomach, or for being ill.
+    const M = ANIMAL.misery, worst = Math.max(a.need.hunger, keys.includes("thirst") ? a.need.thirst : 0);
+    a.happy = Math.round(Math.min(a.happy, 100 - (100 - M.least) * Math.max(0, worst - M.from) / (100 - M.from), a.health + M.health));
     if (a.escaped) a.happy = Math.min(a.happy, 20);
   }
   for (const a of state.animals.filter(a => !a.crated && a.health <= 0)) bus.emit("animalDied", { animal: a.id });
@@ -616,6 +619,7 @@ export function settleAnimals(state, derived, bus) {
       }
       a.home = a.ex; a.escaped = true; a.ex = 0; a.path = []; a.act = "idle"; a.t = 0;
       bus.emit("notify", { text: `${called(a)} has escaped!`, urgent: true });
+      bus.emit("escaped", { animal: a.id });
     }
   }
 }

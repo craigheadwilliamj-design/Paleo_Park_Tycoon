@@ -56,7 +56,7 @@ export function rebuildExhibits(state, derived) {
   const remembered = new Set(prev);
   state.openPens = [...old.values()].filter(e => !claimed.has(e.id) && !next.includes(e) && remembered.has(e.id));
   state.exhibits = next;
-  derived.exOf = exOf;
+  derived.exOf = exOf; derived.comfort = undefined;
   derived.regionOf = region;
   derived.regions = list;
   derived.ex = new Map();

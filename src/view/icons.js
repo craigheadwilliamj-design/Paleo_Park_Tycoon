@@ -38,7 +38,7 @@ const guestCut = ({ id, kid }, k, [x, y, w, h]) => `<svg class="pic" width="${w 
 export const guestPic = (who, k = 3) => guestCut(who, k, [2, 0, 20, 36]);
 export const guestMug = who => guestCut(who, 2, [1, 1 + KID_SHORT[who.kid || 0], 22, 28]);
 export const face = who => staffCut(who, 3, [4, 4, 16, 16]);
-export const starRow = (n, px = 20) => `<span class="stars" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => ico("star", px, i <= n ? "" : "off")).join("")}</span>`;
+export const starRow = (n, px = 20) => `<span class="stars" role="img" aria-label="${Math.round(n * 2) / 2} of 5 stars">${[1, 2, 3, 4, 5].map(i => { const has = Math.round(n * 2) / 2 - i + 1; return has >= 1 ? ico("star", px) : has <= 0 ? ico("star", px, "off") : `<span class="half" style="width:${px}px;height:${px}px">${ico("star", px, "off")}${ico("star", px)}</span>`; }).join("")}</span>`;
 const traitLines = list => list.map(([i, n]) => `<span class="what">${ico(i, 24)}<span>${esc(n)}</span></span>`).join("");
 // A person's favorite animal and traits, a line each, and an animal's traits.
 export const animalTraits = a => traitLines(a.traits.map(t => [ANIMAL_TRAITS[t].icon, ANIMAL_TRAITS[t].name]));

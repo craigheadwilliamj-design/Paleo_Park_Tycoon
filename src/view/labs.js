@@ -131,6 +131,8 @@ function ttCardHtml(ui, state) {
   const g = genomeOf(state, sp), why = expeditionProblem(state, s, sp);
   h += `<div class="scene sand">${genomePic(sp, ui.small ? 300 : 330, 168, g, 8)}</div><div class="big">${esc(SPECIES[sp].name)}</div><div class="bar gene">${ico("dna", 28)}${bar("", g / 100, "dna")}<b>${Math.floor(g)}%</b></div>`;
   if (g >= 100) return h + `<div class="row"><b>${ico("check", 24)}Genome complete</b></div>`;
+  const out = state.science.trips.find(t => t.kind === "dig" && t.sp === sp);
+  if (out) return h + cost(days, tripOdds(state, s, sp)) + `<div class="row"><span>${out.again ? "Goes back until it's done" : "Last trip"}</span><button data-again="${sp}" data-on="${out.again ? "" : 1}">${out.again ? "Stop" : "Repeat"}</button></div>`;
   return h + cost(days, tripOdds(state, s, sp)) + (why === "Not enough money." ? flag(why) : "") + sendBtn("Send a drone", expeditionCost(s, sp), `data-dig="${s.id}" data-sp="${sp}"`, why);
 }
 function droneCard(state, i) {
@@ -227,6 +229,7 @@ export function labAction(ui, el) {
   if (d.assign) { const why = w.assign(d.assign, Number(d.d)), at = trackStep(w.state, d.assign); if (!why && at) ui.rsStep = at.step.id; return why; }
   if (d.drone !== undefined) return w.buyDrone();
   if (d.scout) return w.scout(d.scout);
+  if (d.again) return w.repeatTrip(d.again, !!d.on);
   if (d.dig) return w.expedition(d.dig, d.sp);
   if (d.report) return w.dismissReport(Number(d.report));
   if (d.clone) return w.clone(d.clone);

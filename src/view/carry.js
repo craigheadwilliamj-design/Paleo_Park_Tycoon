@@ -93,16 +93,40 @@ export function drawSpill(q, type, x, y, z, age) {
   q.restore();
 }
 
+// ---- protest signs: painted board on a stick, with what the fuss is about ----
+const BOARDS = ["#fff6e4", "#ffe08a", "#f4b8a8", "#cfe6f2"];
+const SIGNS = {
+  hunger: ["....www..", "...wwwww.", "...wwwww.", "...wwwww.", "..kwwww..", ".kk.ww...", "kkk......", ".kk......"],   // a drumstick
+  thirst: ["....b....", "...bbb...", "...bbb...", "..bbbbb..", ".bbBbbbb.", ".bBbbbbb.", ".bbbbbbb.", "..bbbbb.."],
+  room: ["k.k.k.k.k", "kkkkkkkkk", "k.k.k.k.k", "k.krkrk.k", "k.krrrk.k", "k.k.k.k.k", "kkkkkkkkk", "k.k.k.k.k"],
+  play: ["..rrrrr..", ".rrrrwwr.", "rrrrrwwrr", "wwwwwwwww", "wwwwwwwww", "rrrrrrrrr", ".rrrrrrr.", "..rrrrr.."],
+  sick: ["...rrr...", "...rrr...", "...rrr...", "rrrrrrrrr", "rrrrrrrrr", "...rrr...", "...rrr...", "...rrr..."],
+  sad: ["..ggggg..", ".ggggggg.", "ggkgggkgg", "ggkgggkgg", "ggggggggg", "gggkkkggg", ".gkgggkg.", "..ggggg.."],
+  no: ["...k.k...", "...k.k...", "...k.k...", "...k.k...", "...k.k...", ".........", "...k.k...", "...k.k..."],
+  heart: [".rr...rr.", "rrrr.rrrr", "rrrrkrrrr", "rrrkrrrrr", ".rrrkrrr.", "..rkrrr..", "...rkr...", "....r...."],
+};
+const PAINT = { k: INK, w: "#ffffff", r: "#d8382c", b: "#3f8ed0", B: "#bfe4f8", g: "#5fa84a" };
+// Half the signs say what's wrong, the rest are a sad dinosaur, a broken heart or two exclamation marks.
+export const signOf = (n, about) => ({ kind: "sign", about: n % 2 ? about : ["sad", "heart", "no"][(n >> 1) % 3], k: (n >> 3) % BOARDS.length });
+const sign = up => picture("s" + up.about + up.k, 15, 14, put => {
+  const c = BOARDS[up.k]; put(0, 0, INK, 15, 14); put(1, 1, c, 13, 12); put(1, 12, tone(c, 0.8), 13); put(13, 1, tone(c, 0.88), 1, 12); put(1, 1, tone(c, 1.1), 12);
+  rows(put, SIGNS[up.about], up.about === "hunger" ? { ...PAINT, w: "#b8542c", k: INK } : PAINT, 3, 3);
+});
+
 // ---- on a guest ----
 // Drawn with the middle of their feet at 0, 0, x to the way they face. up: the thing in the hand: { kind, k }.
 export function drawHat(q, k, view, frame, kid, z) { const y = fistAt(view, frame, kid)[1]; q.drawImage(hat(k, view), -7 * z, (y - 13) * z, 14 * z, 8 * z); }
 export function drawHeld(q, up, view, frame, kid, z, sway = 0) {
-  const [x, y] = fistAt(view, frame, kid), im = up.kind === "umbrella" ? umbrella(up.k) : up.kind === "balloon" ? balloon(up.k) : up.kind === "food" ? food(up.k) : plush(up.k), pic = (px, py) => q.drawImage(im, px * z, py * z, im.width * z, im.height * z), box = (px, py, w, h, col) => { q.fillStyle = col; q.fillRect(px * z, py * z, w * z, h * z); };
+  const [x, y] = fistAt(view, frame, kid), im = up.kind === "umbrella" ? umbrella(up.k) : up.kind === "balloon" ? balloon(up.k) : up.kind === "food" ? food(up.k) : up.kind === "sign" ? sign(up) : plush(up.k), pic = (px, py) => q.drawImage(im, px * z, py * z, im.width * z, im.height * z), box = (px, py, w, h, col) => { q.fillStyle = col; q.fillRect(px * z, py * z, w * z, h * z); };
   if (up.kind === "umbrella") {   // the pole up out of the fist, the hook under it, and the top over their head
     const lean = view === 0 ? -2 : x > 0 ? -3 : 3, top = y - 19;
     box(x - 1, top + 6, 3, 13, INK); box(x, top + 6, 1, 13, "#d4d8da");
     box(x - 1, y + 2, 3, 3, INK); box(x, y + 2, 1, 2, "#b87838"); box(x + 1, y + 3, 2, 2, INK); box(x + 1, y + 3, 1, 1, "#b87838");
     pic(x + lean - 10, top);
+  } else if (up.kind === "sign") {   // pumped up and down over their head
+    const lift = Math.round(Math.abs(sway) * 3), top = y - 25 - lift;
+    box(x - 1, top + 13, 3, 14, INK); box(x, top + 13, 1, 13, "#d8a860");
+    pic(x - 7, top); box(x - 1, y, 3, 2, "#e8b088");
   } else if (up.kind === "balloon") {
     const n = 14; for (let k = 0; k < n; k++) box(Math.round(x + sway * (k / n) ** 2 * 2), y - 1 - k, 1, 1, "#f4efe2");
     pic(Math.round(x + sway * 2) - 5, y - n - 14);
