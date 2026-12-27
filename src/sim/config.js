@@ -158,6 +158,7 @@ export const GUESTS = {
   also: { hunger: 50, thirst: 40, bladder: 50, tired: 50, litter: 70, wet: 25 },   // need over which someone uses a stand their party has come to anyway
   thirst: 260, thirstHeat: [0.6, 1.5],   // park minutes to go from fine to parched, and how much faster that goes when it's freezing and when it's hot
   kidBladder: 1.4,       // times as fast a kid needs the restroom
+  eats: 16, oops: 0.012, sob: 5, melts: 90,   // minutes they carry what they're eating, the chance a minute a walking kid drops an ice cream, and how long the tears and the mess last
   brolly: 0.4, soak: 45, dryOff: 60,   // share who brought an umbrella, minutes of pouring rain to get soaked without one, and to dry off again
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out

@@ -77,6 +77,7 @@ export function migrate(s) {
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
   s.prices = s.prices || {};
+  s.spills = s.spills || [];
   for (const gst of s.guests || []) if (!Array.isArray(gst.passed)) gst.passed = [];
   for (const gst of s.guests || []) if (gst.plan === "use" && gst.shop === undefined) { gst.plan = ""; gst.path = []; gst.t = 0; }   // from before lines
   s.hr = s.hr || newHr(s.seed);

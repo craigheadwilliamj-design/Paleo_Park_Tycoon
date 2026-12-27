@@ -31,7 +31,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [],
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [],
   };
 }
 

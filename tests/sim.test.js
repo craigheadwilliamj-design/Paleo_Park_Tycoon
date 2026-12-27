@@ -8,10 +8,10 @@ import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth } from "../src/sim/weather.js";
-import { priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
+import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
+import { SHOPS, GUESTS, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
@@ -2321,4 +2321,22 @@ test("souvenirs: umbrellas in the rain, balloons for kids, plushies of a favorit
   // An older park's Gift Stand.
   const v = new World(deserialize(serialize(s))).state, b = v.buildings.find(x => x.type === "plush"); b.type = "gift"; v.version = 7; v.prices.gift = { sync: true, price: 3 };
   const back = new World(deserialize(serialize(v))); assert.equal(back.state.buildings.find(x => x.id === b.id).type, "plush"); assert.equal(priceOf(back.state, b.id && back.state.buildings.find(x => x.id === b.id)), 18);
+});
+
+test("little moments: kids drop ice creams and cry, the mess melts, and a food's in hand only while it lasts", () => {
+  const { w, ex } = buildPark(), s = w.state, oops = GUESTS.oops;
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+  const now = () => s.day * 720 + s.clock;
+  const guest = (id, kid) => ({ id, seed: id, kid, x: ex + 1.5, y: 58.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 20, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, going: true, own: {}, had: { type: "icecream", until: now() + SHOPS.had } });
+  try {
+    GUESTS.oops = 1000; forceWeather({ kind: "", amount: 0 }); s.clock = minuteAt(12);
+    const kid = guest(1, 1), big = guest(2, 0); assert.equal(eating(s, kid), "icecream");
+    s.guests = [kid, big]; w.advance(3);
+    assert.equal(s.spills.length, 1); assert.equal(s.spills[0].kind, "icecream"); assert.equal(kid.had, null); assert.ok(kid.sob > now(), "in tears");
+    assert.equal(eating(s, big), "icecream", "grown-ups hold on to theirs");
+    const [x, y] = [kid.x, kid.y]; w.advance(1); assert.deepEqual([kid.x, kid.y], [x, y], "stands there crying");
+    assert.equal(deserialize(serialize(s)).spills.length, 1);
+    w.advance(GUESTS.sob + 1); assert.ok(kid.sob < now(), "over it"); assert.equal(eating(s, big) || "", now() - s.day * 720 - minuteAt(12) < GUESTS.eats ? "icecream" : "");
+    w.advance(GUESTS.melts); assert.equal(s.spills.length, 0);
+  } finally { GUESTS.oops = oops; forceWeather(null); }
 });

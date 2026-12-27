@@ -128,6 +128,7 @@ Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stand
 - Art: one stand design and one cart design (both the user's pictures), each shop with its own awning color and a big topper, readable without its sign.
 - The Snack Stand is now the Burger Stand, in older saves too (the user's yes).
 - **Souvenirs** (the user's yes): Plushies (stand, $18, the animal the guest liked best, kids like them more), Hats (stand, $14, warm days), Balloons (cart, $6, an impulse buy for kids), Umbrellas (cart, $10, only while it rains). Guests carry or wear what they bought for the rest of the visit, one of each at most. The Gift Stand is now the Plushie Stand, in older saves too. About 4 in 10 guests bring an umbrella; the rest get wet unless they can buy one, but nobody complains. A fossil dig was suggested for later.
+- **Little moments:** guests point, take photos and throw their arms up at the pens, carry their food and drinks while they last, and now and then a kid drops an ice cream or cotton candy and cries. Just for looks.
 
 ## 7. Getting animals and plants
 The Time Travel Lab and the Genetics Lab work as in v1 (`DISCOVERY_PLAN.md` in the v1 repo (`craigheadwilliamj-design/genesis-game`)), with the changes below. The site data (`tools/timeline/` in v1) carries over; a site shows only when one of its animals is in the roster.

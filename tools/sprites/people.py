@@ -115,6 +115,36 @@ HOLD_S = {(10, 18): "T", (11, 18): "T", (10, 19): "T", (11, 19): "T", (12, 20): 
 HOLD_F = {(16, 17): "T", (16, 18): "T", (16, 19): "T", (16, 20): "T", (17, 20): "s", (17, 19): "s", (18, 19): "s", (18, 18): "s", (17, 18): "s", (17, 17): "s", (18, 17): "s"}
 
 
+# Poses for standing still (guests-pose.png: side, front, back of each): the arms, drawn after the head. In the front and back views the
+# right half is given; both: the left arm does the same, else it hangs.
+ARM = lambda pts: {(x, y): ch for x, y, ch in pts}
+UPPER = [(16, 17, "T"), (16, 18, "T")]
+POSES = {
+    "point": dict(side=[(10, 17, "T"), (11, 17, "T"), (12, 17, "T"), (13, 17, "T"), (14, 17, "T"), (12, 16, "t"), (13, 16, "t"), (14, 16, "t"), (15, 16, "s"), (16, 16, "s"), (17, 15, "s"), (18, 15, "s"), (15, 17, "s"), (16, 15, "s")],
+                  front=UPPER + [(17, 17, "T"), (18, 17, "T"), (17, 16, "t"), (18, 16, "t"), (19, 16, "s"), (20, 16, "s"), (20, 15, "s"), (21, 15, "s"), (19, 17, "s")]),
+    "photo": dict(side=[(11, 17, "T"), (12, 17, "T"), (12, 16, "T"), (13, 16, "T"), (13, 15, "T"), (14, 15, "s"), (14, 14, "s"), (15, 14, "s")],
+                  front=UPPER + [(17, 16, "T"), (17, 15, "T"), (17, 14, "s"), (16, 14, "s"), (16, 13, "s")], both=True),
+    "cheer": dict(side=[(11, 17, "T"), (12, 17, "T"), (13, 17, "T"), (13, 16, "T"), (14, 16, "T"), (14, 15, "T"), (15, 15, "T"), (15, 14, "T"), (16, 13, "s"), (16, 12, "s"), (17, 12, "s"), (17, 11, "s"), (17, 10, "s"), (16, 14, "s")],
+                  front=[(16, 17, "T"), (17, 17, "T"), (17, 16, "T"), (18, 15, "T"), (18, 14, "T"), (18, 16, "T"), (19, 13, "s"), (19, 12, "s"), (18, 13, "s"), (19, 11, "s"), (18, 12, "s")], both=True),
+    "cry": dict(side=[(11, 17, "T"), (12, 17, "T"), (12, 16, "T"), (13, 15, "s"), (13, 14, "s"), (13, 13, "s"), (14, 13, "s"), (14, 14, "s"), (13, 12, "s"), (14, 12, "s")],
+                front=UPPER + [(16, 16, "T"), (16, 15, "T"), (15, 14, "s"), (15, 13, "s"), (14, 13, "s"), (15, 12, "s"), (14, 12, "s")], both=True),
+}
+CAMERA = ["..ooo..", "ooommoo", "ommoomo", "omomwoo", "ommoomo", "ooooooo"]
+
+
+def posed(view, look, name):
+    k = POSES[name]; c = Cell(look["pal"]); body = person(view, 0, {**look, "extra": look["extra"] + ["armless"]}); c.im = body; c.p = body.load()
+    if view == "side": c.part(ARM(k["side"]))
+    else:
+        right = ARM(k["front"]); left = {(23 - x, y): ch for (x, y), ch in right.items()}
+        hang = {(7, TOP + 10 + i): "s" if i >= 5 else "t" for i in range(7)}
+        if view == "back" and name in ("photo", "cry"):      # hands out of sight in front of the face: just the elbows
+            right = {q: "T" for q in right if q[1] >= 15}; left = {q: "T" for q in left if q[1] >= 15}
+        c.part(right); c.part(left if k.get("both") else hang)
+    if name == "photo" and view != "back": c.rows(CAMERA if view == "front" else ["oooo.", "ommmo", "ommmw", "ommmo", "oooo."], 8 if view == "front" else 15, 10)
+    return c.im
+
+
 def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     pal, extra = look["pal"], look["extra"]; c = Cell(pal); X = 5
     walking = frame > 0; ph = (frame - 1) / 8
@@ -131,6 +161,7 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
         for name, rows, y in (("long", LONG_S, 7), ("curly", CURLY_S, 0), ("cap", CAP_S, 0), ("hat", HAT, -2)):
             if name in extra: c.rows(s(rows), X, TOP + y + bob)
         if push: c.part(push_arm(False, bob)); return c.im
+        if "armless" in extra: return c.im
         if "hold" in extra: c.part({(x, y + bob): ch for (x, y), ch in HOLD_S.items()}); return c.im
         arm = side_arm(swing, False, bob); hand = max(arm, key=lambda q: (q[1], q[0]))
         body = {(x, y) for y in range(TOP + 10 + bob, TOP + 17 + bob) for x in range(X + 4, X + 9)}
@@ -156,6 +187,7 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     c.rows(["...oppPppPpo..."[:14]], X, TOP + 17 + bob)
     c.rows(["...opppppPPo.."[:14]], X, TOP + 17 + bob)
     for x, d in ((X + 2, r - l), (X + 11, l - r)):      # arms, 1 px and an outline
+        if "armless" in extra: continue
         if "hold" in extra and (x > 12) == (view == "front"): continue
         d = -1 if "push" in extra else max(-1, min(1, d)); n = 7 - (d < 0) + (d > 0)
         c.part({(x, TOP + 10 + bob + k): "s" if k >= n - 2 else "t" if x < 12 else "T" for k in range(n)})
@@ -268,4 +300,10 @@ if __name__ == "__main__":
         for x, view in enumerate(("side", "front")): v.paste(vendor(view, k), (x * W, y * H))
     v.save(os.path.join(OUT, "vendors.png"))
     everyone = guests() + kids(); sheet(everyone).save(os.path.join(OUT, "guests.png"))
-    sheet([{**k, "extra": k["extra"] + ["hold"]} for k in everyone]).save(os.path.join(OUT, "guests-hold.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))
+    sheet([{**k, "extra": k["extra"] + ["hold"]} for k in everyone]).save(os.path.join(OUT, "guests-hold.png"))
+    a = Image.new("RGBA", (W * 12, H * len(everyone)))
+    for y, k in enumerate(everyone):
+        for n, name in enumerate(POSES):
+            for v, view in enumerate(("side", "front", "back")):
+                im = posed(view, k, name); a.paste(shrink(im, k["kid"]) if "kid" in k else im, ((n * 3 + v) * W, y * H))
+    a.save(os.path.join(OUT, "guests-pose.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))

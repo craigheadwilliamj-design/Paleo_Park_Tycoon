@@ -51,6 +51,8 @@ export function pairs(state, b) {
   return !!goes && state.buildings.some(x => goes.includes(x.type) && Math.hypot(x.x - b.x, x.y - b.y) <= SHOPS.near);
 }
 const drawn = (state, m, b) => fancy(state, m, BUILDINGS[b.type]) * (pairs(state, b) ? SHOPS.nearWorth : 1);
+// What they're still eating or drinking, by the shop it's from: "" for nothing.
+export const eating = (state, m) => (m.had && BUILDINGS[m.had.type].hand && m.had.until - nowMin(state) > SHOPS.had - GUESTS.eats ? m.had.type : "");
 // Things they've bought and still have with them, or for an umbrella brought from home.
 export const hasUmbrella = m => !!(m.own && m.own.umbrella) || mix(m.id, 17) % 1000 < GUESTS.brolly * 1000;
 const hasOne = (m, def) => !!(def.keep && m.own && m.own[def.keep]);

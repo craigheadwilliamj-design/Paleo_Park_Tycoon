@@ -1,6 +1,6 @@
 // What guests carry and wear: umbrellas, and the balloons, plushies and park hats they bought (m.own, shops.js). Small pictures made
 // here once each, drawn over a guest from art/people/guests-hold.png, whose raised fist is at FIST.
-import { SPECIES } from "../sim/data.js";
+import { SPECIES, BUILDINGS } from "../sim/data.js";
 import { KID_SHORT } from "./display.js";
 
 const INK = "#1c1512", made = new Map();
@@ -67,11 +67,37 @@ const SPIKY = [
 const STRAW = [["....oooooo....", "...okkkkkko...", "...okkkkkKo...", "...oyyyyyyo...", ".ookkkkkkkkoo.", "okkkkkkkkkkkKo", ".oooooooooooo."]];
 export const hat = (k, view) => picture("h" + k + view, 14, 8, put => { const [c, y] = HATS[k]; rows(put, k < 3 ? SPIKY[view] : STRAW[0], { o: INK, k: c, K: tone(c, 0.76), y, e: "#0c0808", w: "#fff6e4" }, 0, k < 3 ? 0 : 1); });
 
+// ---- food and drink ----
+const FOOD = {
+  burger: [".oooo..", "ohHhho.", "ogggGo.", "ommmmo.", "obbbbo.", ".oooo.."],
+  slice: ["oooooo.", "obBBbo.", "oyryyo.", ".oyyo..", ".oryo..", "..oo..."],
+  taco: ["..ggr..", ".orgro.", "ohhhhho", "ohbbbbo", ".ooooo."],
+  fries: [".y.y.y.", ".yYyYy.", "oyYyYyo", "orrrrro", ".orwro.", ".orrro.", "..ooo.."],
+  hotdog: [".......", ".oooooo", "obyryBo", "orryrro", "obbbbbo", ".ooooo."],
+  popcorn: [".wyww..", "wwwywwo", "oywwywo", "orwrwro", "orwrwro", ".orwro.", "..ooo.."],
+  floss: ["..ooo..", ".oPPpo.", "oPPpppo", "oPppppo", "oppppqo", ".opqqo.", "..owo..", "...w..."],
+  cone: ["..ooo..", ".oPPpo.", "oPppppo", "owwwwwo", ".obBbo.", "..obo..", "..obo..", "...o..."],
+  cup: ["....r..", "...r...", "oooooo.", "owwwwo.", "occCdo.", "occCdo.", ".occo..", ".oooo.."],
+  mug: ["..s....", "...s...", "ooooo..", "oWWWoo.", "occdo.o", "occdoo.", "occdo..", ".ooo..."],
+  bottle: ["..oo...", "..wo...", ".oiio..", ".oiio..", ".oBBo..", ".oiio..", ".oiio..", ".oooo.."],
+};
+const BITE = { o: INK, h: "#f2b45c", H: "#ffd28c", b: "#d8913c", B: "#f0b868", g: "#7cc850", G: "#4c9a3c", m: "#6b3420", r: "#d8382c", y: "#ffd84c", Y: "#ffee94", w: "#fff6e4", W: "#f4efe2", P: "#ffc8e0", p: "#f29ab4", q: "#dc78a8", s: "#ffffffb0", i: "#a8e0f4" };
+export const food = type => { const [kind, c = "#5fa0e0"] = BUILDINGS[type].hand; return picture("f" + type, 7, FOOD[kind].length, put => rows(put, FOOD[kind], { ...BITE, c, C: tone(c, 1.2), d: tone(c, 0.74), ...(kind === "bottle" ? { B: "#3f8fc8" } : {}) })); };
+// Dropped on the path at x, y: a cone upside down in a puddle that spreads, then dries up. age: 0 fresh, 1 gone.
+export function drawSpill(q, type, x, y, z, age) {
+  const pink = BUILDINGS[type].hand[0] === "cone", w = Math.round(4 + 5 * Math.min(1, age * 4)), box = (a, b, n, m, col) => { q.fillStyle = col; q.fillRect(x + a * z, y + b * z, n * z, m * z); };
+  q.save(); q.globalAlpha *= Math.min(1, (1 - age) * 3);
+  box(-w + 1, 0, 2 * w - 1, 1, "#f6b4c8"); box(-w, 1, 2 * w + 1, 2, "#f29ab4"); box(-w + 2, 3, 2 * w - 4, 1, "#dc86a4"); box(-w + 3, 1, 2, 1, "#ffe0ec");
+  if (pink) { box(-3, -1, 7, 2, "#fff0dc"); box(-2, -2, 5, 1, INK); box(-3, -1, 1, 1, INK); box(3, -1, 1, 1, INK); box(-1, -5, 3, 3, "#e8a850"); box(0, -7, 1, 2, "#e8a850"); box(1, -4, 1, 2, "#c07c30"); box(-2, -4, 1, 2, INK); box(2, -4, 1, 2, INK); box(-1, -6, 1, 1, INK); box(1, -6, 1, 1, INK); box(0, -8, 1, 1, INK); }
+  else { box(-3, -1, 6, 2, "#ffc8e0"); box(2, -2, 4, 1, "#f4efe2"); }
+  q.restore();
+}
+
 // ---- on a guest ----
 // Drawn with the middle of their feet at 0, 0, x to the way they face. up: the thing in the hand: { kind, k }.
-export function drawHat(q, k, view, frame, kid, z) { const [, y] = fistAt(view, frame, kid); q.drawImage(hat(k, view), -7 * z, (y - 13) * z, 14 * z, 8 * z); }
+export function drawHat(q, k, view, frame, kid, z) { const y = fistAt(view, frame, kid)[1]; q.drawImage(hat(k, view), -7 * z, (y - 13) * z, 14 * z, 8 * z); }
 export function drawHeld(q, up, view, frame, kid, z, sway = 0) {
-  const [x, y] = fistAt(view, frame, kid), im = up.kind === "umbrella" ? umbrella(up.k) : up.kind === "balloon" ? balloon(up.k) : plush(up.k), pic = (px, py) => q.drawImage(im, px * z, py * z, im.width * z, im.height * z), box = (px, py, w, h, col) => { q.fillStyle = col; q.fillRect(px * z, py * z, w * z, h * z); };
+  const [x, y] = fistAt(view, frame, kid), im = up.kind === "umbrella" ? umbrella(up.k) : up.kind === "balloon" ? balloon(up.k) : up.kind === "food" ? food(up.k) : plush(up.k), pic = (px, py) => q.drawImage(im, px * z, py * z, im.width * z, im.height * z), box = (px, py, w, h, col) => { q.fillStyle = col; q.fillRect(px * z, py * z, w * z, h * z); };
   if (up.kind === "umbrella") {   // the pole up out of the fist, the hook under it, and the top over their head
     const lean = view === 0 ? -2 : x > 0 ? -3 : 3, top = y - 19;
     box(x - 1, top + 6, 3, 13, INK); box(x, top + 6, 1, 13, "#d4d8da");
@@ -80,5 +106,9 @@ export function drawHeld(q, up, view, frame, kid, z, sway = 0) {
   } else if (up.kind === "balloon") {
     const n = 14; for (let k = 0; k < n; k++) box(Math.round(x + sway * (k / n) ** 2 * 2), y - 1 - k, 1, 1, "#f4efe2");
     pic(Math.round(x + sway * 2) - 5, y - n - 14);
-  } else if (view !== 2) pic(view ? x - 8 : x - 3, y - 2);   // hugged to the chest; from behind you can't see it
+  } else if (up.kind === "food") { if (view !== 2) pic(x - (view ? 3 : 1), y - im.height + 2); }
+  else if (view !== 2) pic(view ? x - 8 : x - 3, y - 2);   // hugged to the chest; from behind you can't see it
 }
+// A camera's flash, and tears flying off someone crying.
+export function drawFlash(q, view, kid, z) { const x = view === 0 ? 9 : 0, y = -22 + KID_SHORT[kid]; q.fillStyle = "#ffffff"; for (const [a, b, w, h] of view === 2 ? [[-1, -13, 3, 8], [-12, -1, 24, 3], [-9, -8, 18, 14], [-6, -10, 12, 18]] : [[-1, -5, 3, 11], [-5, -1, 11, 3], [-3, -3, 7, 7]]) q.fillRect((x + a) * z, (y + b) * z, w * z, h * z); }
+export function drawTears(q, kid, z, t) { const y = -21 + KID_SHORT[kid]; q.fillStyle = "#8cd4f4"; for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const a = (t * 1.6 + k / 2 + (s > 0 ? 0.25 : 0)) % 1; q.fillRect(Math.round(s * (5 + a * 5)) * z, Math.round(y - 3 * a + 9 * a * a) * z, z, 2 * z); } }

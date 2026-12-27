@@ -4,7 +4,7 @@ import { isOpen } from "../sim/day.js";
 import { TILE, displayPx, personPx, staffRow, guestLook, KID_SHORT } from "./display.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
-import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
+import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
@@ -16,8 +16,9 @@ import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { underRoof, seasonOn } from "../sim/weather.js";
-import { hasUmbrella } from "../sim/shops.js";
-import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld } from "./carry.js";
+import { hasUmbrella, eating } from "../sim/shops.js";
+import { momentOf } from "./moments.js";
+import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld, drawSpill, drawFlash, drawTears } from "./carry.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, brollyUp, snowOn, SNOWS_ON } from "./weather.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
@@ -46,6 +47,7 @@ export function draw(ctx, world, cam, ui) {
   ctx.drawImage(groundCanvas(world), x0 * TILE, y0 * TILE, (x1 - x0) * TILE, (y1 - y0) * TILE, sx(x0), sy(y0), (x1 - x0) * T, (y1 - y0) * T);
   drawWater(ctx, world, animT, { x: cam.x, y: cam.y, w: W / z, h: H / z }, X => Math.round((X - cam.x) * z), Y => Math.round((Y - cam.y) * z), z);
   drawSnow(ctx, world, cam, sky.cover);
+  for (const p of state.spills) drawSpill(ctx, p.kind, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z, Math.min(1, (state.day * DAY_MIN + state.clock - p.at) / GUESTS.melts));
   drawSplashes(ctx, world, cam, sky, animT);
 
   toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
@@ -170,7 +172,7 @@ export function draw(ctx, world, cam, ui) {
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
-    else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id, m.kid), watchDir(state, derived, m), carried(m, sky), animT); }
+    else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id, m.kid), watchDir(state, derived, m), carried(state, m, sky), animT); }
   };
   // After dark the tanks are lit from inside. What of that light can be seen is kept on a sheet of its own (glow): each piece of water adds its share, and whatever stands in front takes its shape out again.
   const glow = lit > 0 && water.length ? glowSheet(ctx) : null;
@@ -710,11 +712,13 @@ const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 };
 export const personBox = m => [m.x * TILE - 8, m.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], m.x * TILE + 8, m.y * TILE + 1];
 const KID_STEP = [1, 0.6, 0.45];   // a kid's stride against a grown up's
 const steps = new WeakMap();
+const POSES = ["point", "photo", "cheer", "cry"];   // the order in guests-pose.png
 // What a guest has on and in their hand: the umbrella while it's wet, else a balloon, else a plushie.
-function carried(m, sky) {
+function carried(state, m, sky) {
   const own = m.own || {}, pick = (k, n) => Math.floor(hash(m.id, k) * n);
-  const up = hasUmbrella(m) && brollyUp(m.id, sky) ? { kind: "umbrella", k: own.umbrella ? UMBRELLAS.length - 1 : pick(9, UMBRELLAS.length - 1) } : own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : own.plush ? { kind: "plush", k: own.plush } : null;
-  return { up, hat: own.hat ? pick(23, HATS.length - (m.kid ? 1 : 0)) : -1 };
+  const up = hasUmbrella(m) && brollyUp(m.id, sky) ? { kind: "umbrella", k: own.umbrella ? UMBRELLAS.length - 1 : pick(9, UMBRELLAS.length - 1) } : eating(state, m) ? { kind: "food", k: m.had.type } : own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : own.plush ? { kind: "plush", k: own.plush } : null;
+  const does = momentOf(state, m, !up ? 2 : up.kind === "plush" ? 1 : 0);
+  return { does, balloon: up && up.kind === "food" && own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : null, up: does && does.pose && does.pose !== "point" ? null : up, hat: own.hat ? pick(23, HATS.length - (m.kid ? 1 : 0)) : -1 };
 }
 function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir, has, animT = 0) {
   let w = steps.get(m);
@@ -722,12 +726,18 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir, has, animT = 0) {
   w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
   const moving = m.going ?? (m.path && m.path.length > 0), [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
   const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / (PERSON.cycle * KID_STEP[m.kid || 0])) * PERSON.frames) % PERSON.frames : 0;
-  const im = has && has.up && spriteImg(`art/people/${sheet}-hold.png`) || spriteImg(`art/people/${sheet}.png`);
+  const does = has && has.does, pose = does && does.pose ? POSES.indexOf(does.pose) : -1, hop = does && does.hop ? Math.round(Math.abs(Math.sin(animT * 7 + m.id)) * 4) : 0, posed = pose >= 0 && spriteImg("art/people/guests-pose.png");
+  const im = posed || has && has.up && spriteImg(`art/people/${sheet}-hold.png`) || spriteImg(`art/people/${sheet}.png`);
   if (!im) return;
   ctx.save(); ctx.translate(fx, fy);
-  if (dx < 0) ctx.scale(-1, 1);
-  ctx.drawImage(im, (view * 9 + f) * PERSON.w, row * PERSON.h, PERSON.w, PERSON.h, -PERSON.w / 2 * z, -PERSON.foot * z, PERSON.w * z, PERSON.h * z);
+  if (view ? does && does.pose === "point" && does.left : dx < 0) ctx.scale(-1, 1);
+  if (hop) ctx.translate(0, -hop * z);
+  if (does && does.flash && view === 2) drawFlash(ctx, view, m.kid || 0, z);   // lights up around their head
+  ctx.drawImage(im, (posed ? pose * 3 + view : view * 9 + f) * PERSON.w, row * PERSON.h, PERSON.w, PERSON.h, -PERSON.w / 2 * z, -PERSON.foot * z, PERSON.w * z, PERSON.h * z);
   if (has && has.hat >= 0) drawHat(ctx, has.hat, view, f, m.kid || 0, z);
+  if (does && does.flash && view !== 2) drawFlash(ctx, view, m.kid || 0, z);
+  if (does && does.pose === "cry" && view !== 2) drawTears(ctx, m.kid || 0, z, animT);
+  if (has && has.balloon) drawHeld(ctx, has.balloon, view, f, m.kid || 0, z, Math.sin(animT * 1.3 + m.id));
   if (has && has.up) drawHeld(ctx, has.up, view, f, m.kid || 0, z, Math.sin(animT * 1.3 + m.id));
   ctx.restore();
 }

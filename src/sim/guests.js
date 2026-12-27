@@ -1,9 +1,9 @@
 // Guests: arrive at the entrance, pay, walk the paths to exhibits they haven't seen, watch, eat, and leave.
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
-import { SPEED, GUESTS, HOURS, STAFF, CROWD, SHOPS } from "./config.js";
+import { SPEED, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
-import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted, hasUmbrella } from "./shops.js";
+import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted, hasUmbrella, eating } from "./shops.js";
 import { route } from "./paths.js";
 import { tileOf } from "./movers.js";
 import { crowdMap, amble, goWatch, goTo, goStroll, fidget } from "./crowd.js";
@@ -129,6 +129,7 @@ export function guestTick(state, derived, bus, dt) {
   arrivals(state, derived, dt);
   const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
   const rain = pouring(state);
+  if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
   tidyLines(state);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3);
   for (const party of parties(state)) {
@@ -170,6 +171,12 @@ function glance(state, derived, party) {
 }
 // Get on with what they're up to. True once it's done.
 function doing(state, derived, crowd, m, dt) {
+  const now = state.day * DAY_MIN + state.clock, food = m.kid && m.going && !m.panic && BUILDINGS[eating(state, m)];
+  if (m.sob > now && !m.panic) { m.going = false; return false; }   // standing there in tears
+  if (food && food.drops && rand(m) < GUESTS.oops * food.drops * dt) {   // oh no
+    state.spills = [...state.spills, { x: m.x + 0.6 * (m.face || 1), y: m.y + 0.1, kind: m.had.type, at: now }].slice(-40);
+    m.had = null; m.sob = now + GUESTS.sob; m.going = false; return false;
+  }
   if (m.plan === "use" && m.shop && m.buys) return buying(state, derived, crowd, m, SPEED.guest, dt);
   if (!amble(state, crowd, m, SPEED.guest, dt)) return false;
   if (!m.plan) return false;   // the ground changed under them: think again next time round
