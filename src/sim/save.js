@@ -137,9 +137,9 @@ export function migrate(s) {
   if (s.version < 6) growLogs(s);
   if (s.version < 10) widenGate(s);
   for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map
-  if (s.version < 12) {   // v11 -> v12: most shops have to be researched; the kinds a park already has stay open
+  if (s.version < 13) {   // v11 -> v12: most shops have to be researched; v12 -> v13: so do the fancier enrichment and the Fossil Dig. The kinds a park already has stay open
     for (const b of s.buildings || []) { const t = BUILD_TECH[b.type]; if (t && !s.science.done.includes(t)) s.science.done.push(t); }
-    s.bell.unshift({ text: "Most shops are researched now, under Guest Services. The kinds you've built stay open.", day: s.day, clock: s.clock });
+    s.bell.unshift({ text: `${s.version < 12 ? "Most shops, the" : "The"} Fossil Dig and the fancier enrichment are researched now. The kinds you've built stay open.`, day: s.day, clock: s.clock });
   }
   s.version = SAVE_VERSION;
   return s;

@@ -426,6 +426,16 @@ test("only unfinished genomes are drawn, even within a trip, every one of them c
 });
 const fly2 = (d, iv) => d.fly(iv).got;
 
+test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
+  const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
+  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["dig"]);
+  for (const m of ["staff", "shelter", "exhibits", "plants"]) assert.deepEqual(shut(m), []);
+  for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
+  s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
+  oldPlace(w, "carcass", 10, 10, 4, 1); s.version = 12; const old = new World(deserialize(serialize(s)));
+  assert.equal(old.state.version, SAVE_VERSION); assert.ok(old.state.science.done.includes("toy:carcass") && !old.state.science.done.includes("toy:shank"));
+});
+
 test("one food, one drink and one gift shop are open from the start; the rest are researched, and an older park keeps the kinds it has", () => {
   const w = newPark(5), s = w.state, shops = Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === "shop"), shut = shops.filter(id => w.placeProblem(id, 20, 20) === "Not researched yet.");
   assert.deepEqual(shops.filter(id => !shut.includes(id)).sort(), ["burger", "plush", "soda"]); assert.equal(shut.length, 16);

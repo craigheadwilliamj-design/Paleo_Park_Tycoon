@@ -110,9 +110,10 @@ export const TECHS = {
   tills: { name: "Quick Tills", cat: "guests", level: 1, cost: 80, needs: [], effect: { serveCut: 0.2 }, about: "Lines at shops and restrooms move faster." },
   tills2: { name: "Quick Tills II", cat: "guests", level: 2, cost: 200, needs: ["tills"], effect: { serveCut: 0.15 }, about: "Lines at shops and restrooms move faster." },
 };
-// Shops: three are open from the start, one food, one drink and one gift (Burger Stand, Soda Cart, Plushie Stand: whatever the weather, for anyone). Each of the
-// others is a technology of its own, `builds` being the building it opens (data.js): [building, name, cost, the shop it comes after, about].
-const SHOP_TECHS = [
+// Buildings that have to be researched, each a technology of its own, `builds` being the building it opens (data.js): [building, name, cost, the one it comes after, about].
+// Shops open from the start: one food, one drink and one gift (Burger Stand, Soda Cart, Plushie Stand: whatever the weather, for anyone).
+// Enrichment open from the start: the log, the forage box (the starters love it) and the ball, so there's something for every animal, on land or in water.
+const SHOPS = [
   ["hotdog", "Hot Dog Cart", 25, "", "A quick, cheap bite."],
   ["fries", "Fry Stand", 40, "hotdog", "Sells best near burgers and hot dogs."],
   ["pizza", "Pizza Stand", 90, "fries", "One stop feeds a whole party."],
@@ -130,7 +131,20 @@ const SHOP_TECHS = [
   ["umbrellas", "Umbrella Cart", 35, "balloons", "Everybody wants one once it rains."],
   ["hats", "Hat Stand", 70, "balloons", "Sells on warm days."],
 ];
+const ATTRACTIONS = [
+  ["dig", "Fossil Dig", 80, "", "Guests dig for fossils and take one home."],
+];
+const TOYS = [
+  ["scratcher", "Scratching Post", 35, "", "Big plant eaters love to rub up against it."],
+  ["melon", "Whole Melon", 45, "scratcher", "Plant eaters smash it in one go, and guests love it."],
+  ["fruitice", "Frozen Fruit", 35, "", "A cold treat for plant eaters."],
+  ["shank", "Frozen Shank", 50, "fruitice", "A cold treat for meat eaters."],
+  ["carcass", "Carcass Hang", 90, "shank", "Meat eaters leap at it."],
+  ["fishice", "Frozen Fish", 50, "fruitice", "A cold treat for fish eaters, floating in their water."],
+  ["jet", "Bubble Jet", 60, "", "For animals that swim."],
+];
 export const BUILD_TECH = {};   // building -> the technology that opens it
-for (const [id, name, cost, after, about] of SHOP_TECHS) { TECHS[BUILD_TECH[id] = `shop:${id}`] = { name, line: "Shops", cat: "guests", cost, needs: after ? [`shop:${after}`] : [], builds: id, about }; }
+for (const [kind, line, cat, list] of [["shop", "Shops", "guests", SHOPS], ["fun", "Attractions", "guests", ATTRACTIONS], ["toy", "Enrichment", "habitats", TOYS]])
+  for (const [id, name, cost, after, about] of list) TECHS[BUILD_TECH[id] = `${kind}:${id}`] = { name, line, cat, cost, needs: after ? [`${kind}:${after}`] : [], builds: id, about };
 // One for every period: `opens` lets drones go there for good. None needs another.
 for (const [id, cost] of Object.entries(CALIBRATION)) TECHS[`cal:${id}`] = { name: `${id} Calibration`, line: "Temporal Calibration", cat: "timetravel", cost, needs: [], opens: id, about: `Tune the Time Travel Lab to the ${id}.` };

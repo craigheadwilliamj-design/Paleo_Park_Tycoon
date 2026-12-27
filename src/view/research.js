@@ -36,11 +36,14 @@ const EFFECT = {
   serveCut: ["coin", v => `Shops and restrooms serve ${pct(v)} faster.`],
 };
 const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
-const picture = t => t.builds ? `<img src="${BUILDINGS[t.builds].card}" alt="">` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
+// SHELF: where a building is built from, by its menu.
+const shot = b => `<img src="${b.card || b.sprite}" alt="">`;
+const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment" };
+const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
 function does(state, t) {
-  if (t.builds) return `Opens it for $${BUILDINGS[t.builds].price.toLocaleString("en-US")} each, under Buildings, Shops.`;
+  if (t.builds) { const b = BUILDINGS[t.builds]; return `$${b.price.toLocaleString("en-US")} each, under ${SHELF[b.menu]}.`; }
   if (!t.opens) return own(t).map(([k, v]) => EFFECT[k][1](v, before(t, k))).join(" ");
   const n = speciesIn(INTERVALS[t.opens]).length;
   return `Drones can go to the ${t.opens}, for good.${scouting(state) >= 1 ? ` ${n} kinds of animals.` : ""}`;

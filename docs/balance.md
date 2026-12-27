@@ -23,7 +23,7 @@ What's in the game now is only a stand-in for each.
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 8,305 points.
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 8,750 points.
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -132,6 +132,19 @@ Open from the start: Burger Stand, Soda Cart, Plushie Stand.
 | Balloon Cart | 30 |  | Kids want one the moment they see it. |
 | Umbrella Cart | 35 | Balloon Cart | Everybody wants one once it rains. |
 | Hat Stand | 70 | Balloon Cart | Sells on warm days. |
+
+### Fossil Dig (Guest Services) and enrichment (Habitats)
+Open from the start: Enrichment Log, Forage Box, Giant Ball.
+| Building | Points | After | |
+|---|---|---|---|
+| Fossil Dig | 80 |  | Guests dig for fossils and take one home. |
+| Scratching Post | 35 |  | Big plant eaters love to rub up against it. |
+| Whole Melon | 45 | Scratching Post | Plant eaters smash it in one go, and guests love it. |
+| Frozen Fruit | 35 |  | A cold treat for plant eaters. |
+| Frozen Shank | 50 | Frozen Fruit | A cold treat for meat eaters. |
+| Carcass Hang | 90 | Frozen Shank | Meat eaters leap at it. |
+| Frozen Fish | 50 | Frozen Fruit | A cold treat for fish eaters, floating in their water. |
+| Bubble Jet | 60 |  | For animals that swim. |
 
 ## Species
 Lived: years ago. Rarity: 1 common DNA to 5 rare. Research: 1 to 10. Lagoon and aquarium animals are marked (sea).
