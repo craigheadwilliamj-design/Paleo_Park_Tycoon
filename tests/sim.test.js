@@ -835,6 +835,33 @@ test("a shoal of Sacabambaspis lives in a shallow aquarium: eats and plays from 
   assert.ok(f.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_SHALLOW), "healthy, home and in the water");
 });
 
+test("a herd of Trilobites lives in a shallow Lime Sea aquarium: eats, plays and curls up to sleep, healthy and in the water", () => {
+  const w = newPark(3), g = w.state.grid, ex = Math.floor(g.w / 2);
+  researchAll(w);
+  w.state.money = 1e6;
+  assert.equal(w.paint("path", line(ex - 22, 40, ex + 2, 40)), "");
+  assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
+  assert.equal(w.paint("fence:aquarium", ring(ex - 14, 30, ex - 2, 39)), "");
+  assert.equal(w.paint("gate", [[ex - 4, 39]]), "");
+  const e = w.state.exhibits[0];
+  assert.equal(w.setBiome(e.id, "sea"), "");
+  assert.equal(w.paint("water:shallow", line(ex - 13, 31, ex - 3, 37)), "");
+  assert.equal(w.place("filter", ex - 10, 28), "");
+  assert.equal(w.place("feeder", ex - 8, 38), "");   // on the land strip, beside the water
+  assert.equal(w.place("log", ex - 12, 38), "");
+  assert.equal(w.place("shed", ex + 2, 42), "");
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
+  assert.equal(w.hire("keeper"), "");
+  for (let i = 0; i < 6; i++) w.spawn("tril", e.id);
+  w.state.science.seen.wrensnest = true; assert.equal(w.setSea(e.id, "lime"), "");   // its own site unlocks its favorite sea
+  const acts = new Set();
+  for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
+  const f = w.state.animals.filter(a => a.sp === "tril");
+  assert.equal(f.length, 6); assert.equal(homeRank(e, "tril"), 0);
+  assert.ok(acts.has("eat") && acts.has("play") && acts.has("rest") && !acts.has("hover"), "eats, plays and sleeps: " + [...acts]);
+  assert.ok(f.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_SHALLOW), "healthy, home and in the water");
+});
+
 test("a pair of Dunkleosteus lives in a deep sea lagoon: eats and plays from the water's edge, stays healthy and in deep water", () => {
   const w = newPark(3), g = w.state.grid, ex = Math.floor(g.w / 2);
   researchAll(w);
