@@ -159,14 +159,14 @@ export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, sha
       const tall = raw[3] - raw[1], bed = !!SPECIES[a.sp].seabed, rise = bed ? 0 : 0.5 + 0.5 * Math.sin(t * 0.35 + a.id * 2.4), slide = slideOf(p, a, raw, t);
       const float = Math.min((p.deep ? 9 : 4) * rise, raw[1] - (topAt(p, a.x * TILE, a.y * TILE) + 2)), [near, foot] = byGlass(p, a.x * TILE, a.y * TILE), lift = Math.round(float + (raw[3] - foot + float * 0.3 - float) * near);   // at the front it swims past the window
       drifts.set(a, { x: slide, y: -lift, t }); now.add(a);
-      return { a, x: a.x * TILE + slide, box: [raw[0] + slide, raw[1], raw[2] + slide, raw[3]], tall, bed, rise, lift, floor: near ? foot + 3 : 1e9 };
-    }).sort((m, n) => m.a.y - n.a.y);
+      return { a, x: a.x * TILE + slide, box: [raw[0] + slide, raw[1], raw[2] + slide, raw[3]], at: a.y + Math.max(0, -lift) / TILE, tall, bed, rise, lift, floor: near ? foot + 3 : 1e9 };
+    }).sort((m, n) => m.at - n.at);   // at: the row it's drawn at, so one down at the window is in front of the plants it has come past
     for (const s of here) { q.globalAlpha = 0.3 - 0.1 * s.rise; shade(q, s.a, sx(s.x), sy(Math.min(s.floor, s.a.y * TILE + (s.bed ? 0 : p.deep ? 7 : 3) + Math.max(0, -s.lift)))); }
     q.globalAlpha = 1;
     const grown = plants(p.id).sort((m, n) => m.y - n.y); let next = 0;
     const grow = to => { for (; next < grown.length && grown[next].y + 0.8 < to; next++) drawWeed(q, p, grown[next], sx, sy, z, t); };
     for (const s of here) {
-      grow(s.a.y);
+      grow(s.at);
       const pad = s.a.act === "play" ? 64 : 24, w = Math.ceil((s.box[2] - s.box[0] + 2 * pad) * z), h = Math.ceil((s.tall + 2 * pad) * z); one = sized(one, w, h);
       const o = one.getContext("2d"); o.clearRect(0, 0, w, h); o.imageSmoothingEnabled = false;
       const X = sx(s.x), Y = sy(s.a.y * TILE), left = X - Math.round((s.x - s.box[0] + pad) * z), top = Y - Math.round((s.a.y * TILE - s.box[1] + pad) * z);
