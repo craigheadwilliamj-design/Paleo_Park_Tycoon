@@ -120,11 +120,11 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
   mosa: { name: "Mosasaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Cretaceous", stars: 4.5, len: 15, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#3f5a6e",
-          sprite: { name: "mosasaurus", frame: [224, 96], frames: 16, anchor: [112, 74], cycle: 1.6,   // box: without the lunge
-                    idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
-                    attack: { frames: 16, s: 1.5 },
-                    box: { east: [21, 19, 202, 75], west: [22, 19, 203, 75] } } },
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#447f92",
+          sprite: { name: "mosasaurus", frame: [240, 112], frames: 12, anchor: [120, 84], cycle: 1.6,   // box: without the lunge
+                    idle: { frames: 16, s: 4.0 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.6 },
+                    attack: { frames: 16, s: 1.6 },
+                    box: { east: [26, 29, 210, 86], west: [30, 29, 214, 86] } } },
   mamm: { name: "Woolly Mammoth", plush: "tusks", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3.5, len: 5.5, danger: 3, biomes: ["tundra", "grassland"], water: 0.05, weather: { snow: -1 },
           body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 36, appeal: 16, price: 40000, moves: "land", color: "#b8472a",
           sprite: { name: "mammoth", frame: [192, 104], frames: 16, anchor: [96, 92], cycle: 2.5,   // box: standing
