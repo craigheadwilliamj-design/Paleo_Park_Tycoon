@@ -673,9 +673,9 @@ export const sellPrice = a => Math.round(SPECIES[a.sp].price * ANIMAL.sell);
 // A fresh park: an entrance at the bottom middle, facing north, with a short path into the park.
 export function newPark(seed) {
   const w = new World(newState(seed)), g = w.state.grid;
-  const ex = Math.floor(g.w / 2) - 2, ey = g.h - 2;
+  const ex = Math.floor(g.w / 2) - 3, ey = g.h - 2;
   w.putBuilding("entrance", ex, ey, 2);
-  for (let y = ey - 1; y > ey - 6; y--) g.struct[idx(g, ex + 2, y)] = S_PATH;
+  for (let y = ey - 1; y > ey - 6; y--) g.struct[idx(g, ex + 3, y)] = S_PATH;
   w.changed();
   return w;
 }

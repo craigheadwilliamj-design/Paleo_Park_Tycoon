@@ -1,6 +1,6 @@
 // The tile grid: a few flat typed-array layers, saved as they are. Only commands (world.js) write to it.
 import { S_NONE, S_PATH, S_FENCE, S_BUILDING, S_STAFF, W_NONE, W_DEEP, F_GATE } from "./config.js";
-import { FENCE_IDS } from "./data.js";
+import { FENCE_IDS, BUILDINGS } from "./data.js";
 
 export function newGrid(w, h) {
   const n = w * h;
@@ -46,6 +46,12 @@ export const isGap = (def, rot, u, v = 0) => !!def.gap && v >= (def.back || 0) &
 export function bldTiles(g, x, y, def, rot = 0, gaps = false) {
   const [w, h] = bldSize(def, rot), out = [];
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (inside(g, xx, yy) && isGap(def, rot, xx - x, yy - y) === gaps) out.push(idx(g, xx, yy));
+  return out;
+}
+// The way through a building with a `gate` (the entrance, which always faces north).
+export function gateTiles(g, b) {
+  const def = BUILDINGS[b.type], [from, n] = def.gate, out = [];
+  for (let y = b.y; y < b.y + def.h; y++) for (let x = b.x + from; x < b.x + from + n; x++) if (g.bld[idx(g, x, y)] === b.id) out.push(idx(g, x, y));
   return out;
 }
 export function frontTiles(g, x, y, def, rot = 0) {

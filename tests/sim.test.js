@@ -124,7 +124,7 @@ test("guests use restrooms and buy souvenirs", () => {
   const s = w.state, shops0 = s.books.today.shops;
   const gst = s.guests.find(x => x.plan !== "leave" && s.clock < x.until - 60);   // one with time left, not on its way out
   assert.ok(gst, "a guest is in the park");
-  gst.bladder = 100; gst.gift = true; gst.fun = 50; gst.hunger = 0;
+  gst.bladder = 100; gst.gift = true; gst.fun = 50; gst.hunger = 0; gst.own = {}; gst.shun = {};   // hasn't bought one yet
   const seen = new Set(gst.plan === "use" ? [gst.use] : []);   // it may already be on its way to a stand
   for (let k = 0; k < 120 && s.guests.includes(gst); k++) { w.advance(1); if (gst.plan === "use") seen.add(gst.use); }
   assert.ok(seen.has("bladder"), "the guest went to a restroom");
@@ -141,7 +141,7 @@ test("guests sit on benches and bin their rubbish", () => {
   assert.equal(w.place("bench", ex + 1, 46, 1), "");   // two tiles long: turned west to face the path
   assert.equal(w.place("bin", ex - 1, 46), "");
   w.advance(200);
-  const s = w.state, gst = s.guests.find(x => x.plan === "watch" || x.plan === "leave" || x.plan === "use") || s.guests[0];
+  const s = w.state, gst = s.guests.find(x => !x.gate && (x.plan === "watch" || x.plan === "leave" || x.plan === "use")) || s.guests[0];
   assert.ok(gst, "a guest is in the park");
   gst.tired = 100; gst.litter = 71; gst.fun = 50; gst.hunger = 0; gst.bladder = 0;
   gst.path = []; gst.plan = ""; gst.t = 0; gst.until = s.clock + 300;   // decide afresh
@@ -638,7 +638,7 @@ test("a stand counts its guests, and says when they can't get to it", () => {
   const old = JSON.parse(serialize(w.state)), sb = (old.state || old).buildings.find(x => x.id === b.id); delete sb.uses;
   assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.buildings.find(x => x.id === b.id).uses, { today: 0, last: 0 });
   const front = frontTiles(g, b.x, b.y, BUILDINGS.burger, b.rot), ent = w.state.buildings.find(x => x.type === "entrance");
-  w.bulldoze([[ent.x + 2, ent.y - 1]].concat([[ent.x + 2, ent.y - 2]]));
+  w.bulldoze([[ent.x + 3, ent.y - 1]].concat([[ent.x + 3, ent.y - 2]]));
   assert.equal(w.buildingProblem(b), "No path from the entrance.");
   w.bulldoze(front.map(i => [i % g.w, (i / g.w) | 0]));
   assert.equal(w.buildingProblem(b), "No path at the front.");
@@ -1272,6 +1272,8 @@ test("version 4 saves: a building with no room for its new size is paid back", (
 test("version 2 saves: buildings face a path they already had", () => {
   const w = newPark(7), g = w.state.grid, ex = Math.floor(g.w / 2);
   w.paint("path", line(ex, 30, ex, g.h - 3));
+  const gate = w.state.buildings.find(b => b.type === "entrance"); gate.x = ex - 1;   // three tiles wide, back then
+  for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === gate.id && Math.abs(i % g.w - ex) > 1) { g.bld[i] = 0; g.struct[i] = 0; }
   oldPlace(w, "burger", ex + 1, 40, 2, 2); oldPlace(w, "restroom", ex - 2, 44, 2, 2); oldPlace(w, "shed", 10, 10, 2, 2);
   w.state.version = 2;
   for (const b of w.state.buildings) delete b.rot;
@@ -1698,7 +1700,9 @@ test("guests remember what they saw, say what they went without, and the day's t
   assert.ok(s.opinion.reviews.length > 0 && s.opinion.reviews.length <= 6);
   for (const r of s.opinion.reviews) { const said = words(r); assert.ok(said && !/undefined|\{a\}/.test(said), said); }
   s.clock = 360; w.advance(60);
-  const m = s.guests.find(x => x.saw.length); assert.ok(m, "someone has seen something");
+  const looker = () => s.guests.find(x => x.saw.length && !s.guests.some(y => y.gate && (y === x || x.party && y.party === x.party)));   // and nobody they came with is on the way out
+  for (let k = 0; k < 60 && !looker(); k++) w.advance(1);
+  const m = looker(); assert.ok(m, "someone has seen something");
   assert.equal(m.saw[0].ex, e.id); assert.equal(m.saw[0].sp, "lyst");
   assert.equal(m.saw[0].how, suits(m.id, "lyst") ? "heart" : "happy");
   assert.equal(guestName(m.id), guestName(m.id)); assert.ok(tasteOf(m.id));
@@ -2206,6 +2210,7 @@ test("guests spread out along a pen, each on a spot of their own, and never leav
     const was = new Map(s.guests.map(m => [m.id, [m.x, m.y]]));
     w.advance(0.25);
     for (const m of s.guests) {
+      if (m.gate) continue;   // still coming in
       assert.ok(walkable(g, idx(g, Math.floor(m.x), Math.floor(m.y)), "guest"), "on the path");
       const p = was.get(m.id); if (p && Math.abs(m.x - p[0]) > 0.05 && Math.abs(m.y - p[1]) > 0.05) angled = true;
       if (mine.has(m.id) && m.plan === "watch" && !m.path.length && !m.going) { tiles.add(Math.floor(m.x)); rows.add(Math.floor(m.y)); spots.add(m.x.toFixed(2) + "," + m.y.toFixed(2)); }
@@ -2438,7 +2443,7 @@ test("bins, benches and carts stand on a path, which is there again when they go
   assert.equal(w.place("bench", ex, 51, 0), ""); assert.equal(w.place("bin", ex - 3, 51, 0), "");
   assert.equal(w.frontProblem("bench", ex, 51, 0), ""); assert.equal(w.buildingProblem(bld("bench")), "");
   assert.equal(w.placeProblem("burger", ex - 6, 50), "Something is in the way.", "not the big stands"); assert.equal(w.placeProblem("bench", ex, 51, 0), "Something is in the way.");
-  assert.equal(w.derived.paved.size, 7); assert.equal(new World(deserialize(serialize(s))).derived.paved.size, 7);
+  assert.equal(w.derived.paved.size, 7 + 6, "and the way through the gate"); assert.equal(new World(deserialize(serialize(s))).derived.paved.size, 7 + 6);
   // Moved a tile over its own feet, turned, and taken away.
   const b = bld("bench"); assert.equal(w.moveBuilding(b.id, ex + 1, 51), ""); assert.equal(g.struct[at(ex, 51)], 1); assert.equal(g.struct[at(ex + 2, 51)], 3);
   assert.equal(w.moveBuilding(b.id, ex + 1, 47), "", "off the path"); assert.equal(b.under, undefined); assert.equal(g.struct[at(ex + 1, 51)], 1); assert.equal(g.struct[at(ex + 2, 51)], 1);
@@ -2658,4 +2663,29 @@ test("an escape is fined once a pen a day, by how dangerous it was, and a death 
   w.died(s.animals[0].id); assert.equal(s.books.today.fines, 500 + 1750);
   w.died(s.animals[0].id, s.animals[1].id); assert.equal(s.books.today.fines, 2250, "a kill isn't neglect");
   const old = JSON.parse(serialize(s)); delete old.books.today.fines; assert.equal(deserialize(JSON.stringify(old)).books.today.fines, 0);
+});
+
+test("guests come in off the street through the gate, and leave the same way", () => {
+  const { w, e, ex } = buildPark(), s = w.state, ent = s.buildings.find(b => b.type === "entrance"), g = s.grid;
+  w.setBiome(e.id, "desert"); for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+  const under = m => m.y >= ent.y && m.x >= ent.x + 2 && m.x <= ent.x + 5; s.clock = minuteAt(12);
+  let came = 0, left = 0, last = new Map();
+  for (let k = 0; k < 6000 && (came < 5 || left < 5); k++) {
+    if (k === 1500) for (const m of s.guests) m.until = 0;
+    w.advance(0.1); const here = new Map(s.guests.map(m => [m.id, { x: m.x, y: m.y, plan: m.plan }]));
+    for (const [id, m] of here) if (!last.has(id)) { came++; assert.ok(under(m), "starts under the arch"); }
+    for (const [id, m] of last) if (!here.has(id)) { left++; assert.ok(under(m) && m.y > ent.y + 1.5, "gone at the street"); }
+    last = here;
+  }
+  assert.ok(came >= 5 && left >= 5, `${came} ${left}`);
+  assert.equal(w.derived.paved.get(idx(g, ex, g.h - 1)), S_PATH, "it's paved through");
+});
+
+test("version 9 saves: the entrance widens where it stands, round what's beside it", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid, ent = s.buildings.find(b => b.type === "entrance"), y = ent.y;
+  for (const x of [ent.x, ent.x + 6]) for (const yy of [y, y + 1]) { g.struct[idx(g, x, yy)] = 0; g.bld[idx(g, x, yy)] = 0; }
+  ent.x += 1; assert.equal(w.paint("path", [[ent.x - 1, y]]), ""); s.version = 9;
+  const s2 = new World(deserialize(serialize(s))).state, e2 = s2.buildings.find(b => b.type === "entrance");
+  assert.equal(e2.x, ex - 3); assert.equal([...s2.grid.bld].filter(id => id === e2.id).length, 13); assert.equal(s2.grid.struct[idx(g, ex - 3, y)], S_PATH, "the path beside it stays");
+  s2.version = 9; assert.equal(new World(deserialize(serialize(s2))).state.buildings.find(b => b.type === "entrance").x, ex - 3, "only once");
 });

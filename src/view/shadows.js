@@ -173,6 +173,9 @@ function paintSheet(m, world, img, skip) {
     const sw = im.naturalWidth / (def.frames || 1), deep = Math.round(bh * TILE * TILT);
     let [l, r] = stand(path, im, sw); if (rot === 3 && !def.roof) [l, r] = [sw - r, sw - l];
     if (def.roof) l += 9;   // its near corner stands out past its side wall
+    if (def.gate) {   // the sun gets through it
+      const [from, n] = def.gate; for (const x of [0, from + n]) box(q, X + x * TILE + 1, foot - deep - 1, from * TILE - 2, deep, 30); continue;
+    }
     box(q, X + (bw * TILE - sw) / 2 + l, foot - deep - (def.roof ? 3 : 1), r - l, deep, Math.max(5, im.naturalHeight - deep));
   }
 }

@@ -107,7 +107,7 @@ export function drawLight(ctx, world, cam, t, running = true, glow = null) {
     for (const l of lampsOf(world)) if (lit > l.on) lights.push([l.x * TILE + 8, l.y * TILE + 4, LAMPS.reach]);
     for (const b of state.buildings) {
       const def = BUILDINGS[b.type]; if (!def.lit) continue;
-      const [w, h] = bldSize(def, b.rot), [fx, fy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][b.rot || 0];   // at its front
+      const [w, h] = bldSize(def, b.rot), [fx, fy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][def.still ? 0 : b.rot || 0];   // at its front
       lights.push([(b.x + w / 2 + fx * (w / 2 - 0.5)) * TILE, (b.y + h / 2 + fy * (h / 2 - 0.5)) * TILE, 48 + 5 * w]);
     }
   }

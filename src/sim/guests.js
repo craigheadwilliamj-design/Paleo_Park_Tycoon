@@ -19,6 +19,18 @@ import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
 export { pathsBeside };
+// Where the gate lets people out into the park: straight ahead of the way through it, or anywhere along its front if there's no path there.
+function gateSpots(state, ent) {
+  const [from, n] = BUILDINGS[ent.type].gate, all = pathsBeside(state, ent), ahead = all.filter(i => { const k = i % state.grid.w - ent.x - from; return k >= 0 && k < n; });
+  return ahead.length ? ahead : all;
+}
+// Through the gate, in or out: m.gate is { x, y: where to, out }. True once they're there.
+function through(m, dt) {
+  const dx = m.gate.x - m.x, dy = m.gate.y - m.y, d = Math.hypot(dx, dy), s = SPEED.guest * dt;
+  m.going = true; m.fx = 0; m.fy = Math.sign(dy) || -1;
+  if (d > s) { m.x += dx / d * s; m.y += dy / d * s; return false; }
+  m.x = m.gate.x; m.y = m.gate.y; m.going = false; return true;
+}
 // Can guests walk from the entrance to this building's front?
 export function guestsReach(state, b) {
   const ent = state.buildings.find(x => x.type === "entrance"), front = pathsBeside(state, b);
@@ -48,7 +60,7 @@ function arrivals(state, derived, dt) {
     const party = state.nextParty = state.nextParty || newParty(state);   // they wait outside until they're all there
     if (state.arrivalAcc < party.length) return;
     state.arrivalAcc -= party.length; state.nextParty = null;
-    const spots = pathsBeside(state, ent);
+    const spots = gateSpots(state, ent);
     if (!spots.length) return;
     const at = spots[Math.floor(rand(state) * spots.length)], until = Math.min(state.clock + range(state, ...GUESTS.stay), minuteAt(HOURS.open[1]) - GUESTS.wrapUp), lead = state.nextId;
     for (const kid of party) {
@@ -57,6 +69,8 @@ function arrivals(state, derived, dt) {
                     bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], saw: [], miss: [], until, at: 0 };
       gst.x = at % state.grid.w + range(gst, 0.15, 0.85); gst.y = Math.floor(at / state.grid.w) + range(gst, 0.15, 0.85);
       gst.thirst = range(gst, 0, 30);
+      const [from, n] = BUILDINGS[ent.type].gate, street = ent.y + BUILDINGS[ent.type].h - 0.05;
+      gst.gate = { x: gst.x, y: gst.y, out: false }; gst.x = ent.x + from + range(gst, 0.4, n - 0.4); gst.y = street;   // in off the street
       state.guests.push(gst);
       state.money += state.ticket; state.books.today.tickets += state.ticket;
     }
@@ -146,9 +160,15 @@ function rest(state, party, stay, over = GUESTS.also.tired, near = Infinity) {
   }
   return false;
 }
+// At the gate: out through it to the street. False if they never got to it.
+function outBy(state, m) {
+  const ent = state.buildings.find(b => b.type === "entrance"); if (!ent || !pathsBeside(state, ent).includes(tileOf(state.grid, m))) return false;
+  const def = BUILDINGS[ent.type], [from, n] = def.gate, x0 = ent.x + from;
+  m.gate = { x: Math.max(x0 + 0.4, Math.min(x0 + n - 0.4, m.x)), y: ent.y + def.h - 0.05, out: true }; return true;
+}
 function goHome(state, gst, by) {
   const ent = state.buildings.find(b => b.type === "entrance");
-  if (!ent || !goTo(state, gst, pathsBeside(state, ent), by)) { gst.path = []; gst.spot = null; }
+  if (!ent || !goTo(state, gst, gateSpots(state, ent), by)) { gst.path = []; gst.spot = null; }
   gst.plan = "leave"; gst.t = 0;
 }
 
@@ -170,13 +190,17 @@ export function guestTick(state, derived, bus, dt) {
       m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin);
     }
     // One of them has to think again: so do the rest, once they've counted what they were just looking at.
-    if (party.some(m => !m.plan)) {
+    if (party.some(m => !m.plan) && !party.some(m => m.gate)) {
       for (const m of party) if (m.plan === "watch" && !m.path.length && !m.going) looked(state, derived, m);
       decide(state, derived, party);
     }
     glance(state, derived, party);
     keepPace(party);
-    for (const m of party) if (m.plan !== "wait" && doing(state, derived, crowd, m, dt)) { if (m.plan === "leave") gone.push(m); else m.plan = "wait"; }
+    for (const m of party) {
+      if (m.gate) { if (through(m, dt)) { if (m.gate.out) gone.push(m); m.gate = null; } continue; }
+      if (m.plan === "wait" || !doing(state, derived, crowd, m, dt)) continue;
+      if (m.plan !== "leave") m.plan = "wait"; else if (!outBy(state, m)) gone.push(m);
+    }
     if (party.every(m => m.plan === "wait")) decide(state, derived, party);
   }
   for (const gst of gone) leave(state, gst);

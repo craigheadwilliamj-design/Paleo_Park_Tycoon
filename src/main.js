@@ -4,6 +4,7 @@ import { serialize, deserialize } from "./sim/save.js";
 import { draw } from "./view/renderer.js";
 import { UI } from "./view/ui.js";
 import { TILE } from "./view/display.js";
+import { BUILDINGS } from "./sim/data.js";
 
 const SAVE_KEY = "ppt2-save";
 const MIN_PER_SEC = 2;   // park minutes a real second at 1x
@@ -38,7 +39,7 @@ function zoom(dir, ev) {
 }
 function centerOnEntrance() {
   const ent = world.state.buildings.find(b => b.type === "entrance");
-  if (ent) { cam.x = ent.x * TILE - canvas.width / cam.zoom / 2; cam.y = ent.y * TILE - canvas.height / cam.zoom * 0.7; }
+  if (ent) { cam.x = (ent.x + BUILDINGS.entrance.w / 2) * TILE - canvas.width / cam.zoom / 2; cam.y = ent.y * TILE - canvas.height / cam.zoom * 0.7; }
   clamp();
 }
 

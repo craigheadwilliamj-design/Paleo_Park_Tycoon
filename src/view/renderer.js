@@ -147,7 +147,7 @@ export function draw(ctx, world, cam, ui) {
     // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].roof).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
-    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.y }; }).filter(p => !(p.seat && p.seat.gone)),
+    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && p.seat.gone)),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
   const put = (ctx, { k, m, ty, art, c, b, own, front, r, seat }) => {
     if (k === "w") { drawPiece(ctx, r, cam); return; }
@@ -160,7 +160,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
     if (k === "b" && BUILDINGS[m.type].cleans) { drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m)); return; }
-    if (k === "b") { if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
+    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
@@ -692,15 +692,24 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
   for (const lx of [0.15, 0.7]) ctx.fillRect(x + len * lx, y + h * 0.8, Math.max(z, len * 0.1), h * 0.2);  // legs
   if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(x - 2, y - 2, len + 4, h + 4); }
 }
+// Under the arch: behind its sign, and in front of whoever is further in.
+function behindArch(state, y) {
+  const arch = state.buildings.find(b => BUILDINGS[b.type].gate); return arch ? Math.min(y, arch.y - 0.01 / (1 + Math.max(0, y - arch.y))) : y;
+}
+// It's dark in a ticket booth: what shows through its windows behind whoever is in there.
+function drawWindows(ctx, def, px, py, z) {
+  const { apart, w, up: [lo, hi] } = def.windows; ctx.fillStyle = "#3a2018";
+  for (const k of [-0.5, 0.5]) ctx.fillRect(px + (def.w * TILE / 2 + k * apart - w / 2) * z, py + (def.h * TILE - hi) * z, w * z, (hi - lo) * z);
+}
 // Whoever minds a food cart (one) or a stand (two), behind the counter: they bob while they serve and look about when nobody's there. Drawn before the cart,
 // whose picture has a hole there. From behind there's a wall. art/people/vendors.png: a row a face, side (east) and front.
 function drawVendor(ctx, b, px, py, z, t) {
-  const def = BUILDINGS[b.type], im = spriteImg("art/people/vendors.png"), rot = b.rot || 0, [w, h] = bldSize(def, rot), n = def.vendor; if (!im || rot === 2) return;
+  const def = BUILDINGS[b.type], im = spriteImg("art/people/vendors.png"), rot = def.still ? 0 : b.rot || 0, [w, h] = bldSize(def, rot), n = def.vendor, apart = def.windows ? def.windows.apart : 20; if (!im || rot === 2) return;
   for (let k = 0; k < n; k++) {
     const T = t + k * 3.1, busy = !!(b.desks && b.desks[k]), q = (T + b.id * 1.7) % 9, glance = busy || q < 5 || q > 6.2 && q < 7.5 ? 0 : q < 6.2 ? 1 : -1;
     const dir = rot === 0 ? glance : (rot === 3 ? 1 : -1) * (glance < 0 ? 0 : 1), bob = busy && Math.floor(T * 2.5) % 2 ? 1 : 0;
-    const look = (b.id * 7 + k * 3) % (im.naturalHeight / PERSON.h), out = n > 1 ? (rot ? 12 - k * 9 : 0) : 3, lean = rot === 1 ? -out : rot === 3 ? out : n > 1 ? k * 20 - 10 : 0;
-    ctx.save(); ctx.translate(px + Math.floor(w * TILE / 2 + lean) * z, py + (h * TILE - PERSON.h + bob + (n > 1 ? 3 : rot ? -3 : 0)) * z);
+    const look = (b.id * 7 + k * 3) % (im.naturalHeight / PERSON.h), out = n > 1 ? (rot ? 12 - k * 9 : 0) : 3, lean = rot === 1 ? -out : rot === 3 ? out : n > 1 ? (k - 0.5) * apart : 0;
+    ctx.save(); ctx.translate(px + Math.floor(w * TILE / 2 + lean) * z, py + (h * TILE - PERSON.h + bob + (def.windows ? 0 : n > 1 ? 3 : rot ? -3 : 0)) * z);
     if (dir < 0) ctx.scale(-1, 1);
     ctx.drawImage(im, dir ? 0 : PERSON.w, look * PERSON.h, PERSON.w, 21, -PERSON.w / 2 * z, 0, PERSON.w * z, 21 * z);
     ctx.restore();

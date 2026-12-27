@@ -116,9 +116,18 @@ export function migrate(s) {
   for (const b of s.buildings || []) if (BUILDINGS[b.type].lanes) Object.assign(b, { line: b.line || [], desks: b.desks || Array(BUILDINGS[b.type].lanes).fill(0), till: b.till || { today: 0, last: 0 }, lost: b.lost || { price: 0, line: 0 } });
   if (s.version < 5) growBuildings(s);
   if (s.version < 6) growLogs(s);
+  if (s.version < 10) widenGate(s);
   for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map
   s.version = SAVE_VERSION;
   return s;
+}
+
+// v9 -> v10: the entrance is seven tiles wide, not five. It takes the tile each side of it where that's free.
+function widenGate(s) {
+  const g = s.grid, derived = {}, b = s.buildings.find(b => b.type === "entrance"); if (!b) return;
+  const xs = [...g.bld].flatMap((id, i) => id === b.id ? [i % g.w] : []); if (!xs.length || Math.max(...xs) - Math.min(...xs) > 4) return;
+  rebuildExhibits(s, derived); b.x = Math.max(0, Math.min(g.w - BUILDINGS.entrance.w, b.x - 1));
+  for (const i of bldTiles(g, b.x, b.y, BUILDINGS.entrance, b.rot)) if (!g.struct[i] && !g.water[i] && !derived.exOf[i]) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
 }
 
 // v5 -> v6: the enrichment log is two tiles long. Each grows onto a free tile beside it in the same exhibit, lying the way
