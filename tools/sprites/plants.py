@@ -3,6 +3,7 @@ stray pixels. Writes <plant>-<seed>-<n>.png into the out folder; the ones the us
 Needs the cloud environment's PixelLab access (AGENTS.md). Run from the repo root:
 
   python3 tools/sprites/plants.py <plant> <seed> <out folder>
+  python3 tools/sprites/plants.py <bush> <seed> <out folder> <old picture>   redraws a bush at its SMALL size, from its big picture
 """
 import base64,io,json,time,urllib.request,urllib.error,sys
 from collections import Counter
@@ -80,8 +81,18 @@ def clean(a):
     o=Image.new("RGBA",(W,H)); d=o.load()
     for q,c in px.items(): d[q]=c+(255,)
     return o.crop(o.getbbox()),dict(n)
-def main(name,seed,out):
-    size,d=(P.get(name) or ROCKS[name]); j=req("POST","/generate-with-style-v2",{"style_images":[style(p,size) for p in REF],"description":d+(CR if name in ROCKS else C),"style_description":SD,"seed":seed,"no_background":True})["background_job_id"]
+# The bushes came out as wide as trees at 64 px, so they're redrawn small (a person is 28 px tall): canvas, and the most it may be wide and tall.
+SMALL={"cycad":(32,32,27),"cattails":(40,30,38),"reeds":(40,30,38),"lilypads":(32,30,24),"horsetail":(40,30,38),"creosote":(32,32,30),"welwitschia":(48,44,25)}
+CS=" Drawn small: few, big, simple shapes with clean readable pixels, a dark outline, filling the picture."
+def shrink(path,size,w,h):   # the big picture made small in its own colors: too mushy to use, but a good reference
+    a=Image.open(path).convert("RGBA");a=a.crop(a.getbbox());k=min(w/a.width,h/a.height);pal=[c[:3] for n,c in a.getcolors(9999) if c[3]>128 and n>5]
+    s=a.resize((round(a.width*k),round(a.height*k)),Image.BOX);q=s.load()
+    for y in range(s.height):
+        for x in range(s.width): c=q[x,y];q[x,y]=min(pal,key=lambda v:sum((i-j)**2 for i,j in zip(v,c)))+(255,) if c[3]>110 else (0,0,0,0)
+    o=Image.new("RGBA",(size,size));o.paste(s,((size-s.width)//2,size-s.height));return {"image":b64(o),"width":size,"height":size}
+def main(name,seed,out,old=None):
+    size,d=(P.get(name) or ROCKS[name]); refs=[shrink(old,*SMALL[name])] if old else [style(p,size) for p in REF]
+    j=req("POST","/generate-with-style-v2",{"style_images":refs,"description":d+(CS if old else CR if name in ROCKS else C),"style_description":SD,"seed":seed,"no_background":True})["background_job_id"]
     for _ in range(90):
         time.sleep(6); r=req("GET",f"/background-jobs/{j}")
         if r["status"] not in("processing","pending","queued"): break
@@ -89,4 +100,4 @@ def main(name,seed,out):
     for i,im in enumerate(r["last_response"]["images"]):
         a=im.get("base64") if isinstance(im,dict) else im
         clean(Image.open(io.BytesIO(base64.b64decode(a.split(",")[-1]))))[0].save(f"{out}/{name}-{seed}-{i}.png")
-if __name__=="__main__": main(sys.argv[1],int(sys.argv[2]),sys.argv[3])
+if __name__=="__main__": main(sys.argv[1],int(sys.argv[2]),*sys.argv[3:])
