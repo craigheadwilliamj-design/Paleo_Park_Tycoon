@@ -11,18 +11,18 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | Piece | State |
 |---|---|
 | 30 animals, all animations | ✅ done, all in the look that matches the plants |
-| The other 70 of the roster | ✅ playable as labelled blocks, on `claude/bold-albattani-6yqwbl`, not merged; art to come |
+| The other 70 of the roster | ✅ playable as labelled blocks, on `main` and in the preview; art to come |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
-## The full roster (in the preview; on `claude/bold-albattani-6yqwbl`, not merged)
+## The full roster (on `main` and in the preview)
 - The user asked for all 100 species to be playable whatever their art, so research, time travel, expedition odds and the economy can be tested against all the content. How it works: `docs/architecture.md` "Species without art".
 - ❓ Every number of the 70 new ones is a first guess, listed in each one's `provisional`; 57 keep v1's price, stars, appeal and group. None has been balanced: v1's are low beside what the user set for v2 (Smilodon $18,000 became $30,000, Velociraptor $15,000 became $20,000).
 - Watch the preview's limit of 512 files: at 7 pictures an animal, 70 more won't fit as they are.
 
-## Research and time travel (in the preview for the user to play; on `claude/bold-albattani-6yqwbl`, not merged)
+## Research and time travel (on `main` and in the preview; the user is playing it, and more research work is to come)
 - The user's own design, their "Research, Time Travel & Full Roster Overhaul", replacing research tracks and picking sites off a map. How it works: `docs/systems.md` section 7; the code: `docs/architecture.md`.
 - **Waiting for the user:** every number, and the open decisions, in `docs/balance.md`: starting periods, whether species keep their stars (now asked for at cloning), the Research Lab's fate, failed trips, sea samples, scientists. Don't settle these without them.
 - From the user playing it: no drone automation from the start; it's an expensive upgrade instead (Autopilot, 800 points, ❓ Claude's number), off until switched on for a trip, and the three starters' genomes start whole.
@@ -205,5 +205,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-27, on `claude/bold-albattani-6yqwbl`: `tests/sim.test.js` 184/184, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-27, on `main`: `tests/sim.test.js` 200/200, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.
