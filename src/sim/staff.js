@@ -2,6 +2,7 @@
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. Who they are is people.js.
 import { takeOut, putBack } from "./stores.js";
+import { effect } from "./science.js";
 import { SPEED, FOOD, COND, STAFF, PLAY, WATER, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
 import { BIOMES, SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
@@ -256,7 +257,7 @@ function arrive(state, derived, bus, s, job) {
     if (!shed) { s.stage = "fetch"; return startStage(state, derived, s, job); }
     if (s.stage === "fetch") { s.stage = "fill"; s.t = takes(state, s, job, STAFF.fillMin); return; }
     const b = job.kind === "hang" && state.buildings.find(b => b.id === job.bld), room = b ? BUILDINGS[b.type].hangs.n - (b.left || 0) : Infinity;   // no more than fits on it
-    const n = Math.min(carries(s, FOOD.carry), shed.stock[job.type], room);
+    const n = Math.min(carries(s, FOOD.carry * (1 + effect(state, "foodTrip"))), shed.stock[job.type], room);
     takeOut(shed, job.type, n); s.carry = { type: job.type, n }; s.stage = "deliver";
     return startStage(state, derived, s, job);
   }

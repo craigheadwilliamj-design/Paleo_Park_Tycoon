@@ -2777,3 +2777,14 @@ test("saves from when sheds stocked bugs lose them", () => {
   const s = deserialize(serialize(w.state)), now = s.buildings.find(b => b.type === "shed");
   assert.deepEqual(now.stock, { greens: 120, meat: 120, fish: 120 }); assert.deepEqual(now.took, {}); assert.ok(!("bugs" in s.exhibits[0].food));
 });
+
+test("Feed Carts: keepers carry half as much food again", () => {
+  const most = carts => {
+    const { w, e } = buildPark(), s = w.state; s.sandbox = true; s.science.done = s.science.done.filter(x => carts || x !== "feedcarts");
+    for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
+    w.hire("keeper"); s.staff[0].traits = []; s.staff[0].xp = 0; let n = 0;
+    for (let k = 0; k < 600 && !n; k++) { w.advance(0.5); n = s.staff[0].carry?.n || 0; }
+    return n;
+  };
+  assert.equal(most(false), FOOD.carry); assert.equal(most(true), FOOD.carry * 1.5);
+});
