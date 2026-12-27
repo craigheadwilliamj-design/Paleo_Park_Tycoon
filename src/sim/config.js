@@ -155,7 +155,8 @@ export const GUESTS = {
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot
   parties: [[2, [0]], [4, [0, 0]], [1.5, [0, 0, 0]], [1, [0, 0, 0, 0]], [1, [0, 1]], [1, [0, 2]], [1.5, [0, 0, 1]], [1.5, [0, 0, 2]], [2, [0, 0, 1, 2]], [0.7, [0, 0, 1, 1, 2]]],   // who comes together, and how often: 0 a grown up, 1 a big kid, 2 a little one
-  also: { hunger: 50, bladder: 50, tired: 50, litter: 70 },   // need over which someone uses a stand their party has come to anyway
+  also: { hunger: 50, thirst: 40, bladder: 50, tired: 50, litter: 70 },   // need over which someone uses a stand their party has come to anyway
+  thirst: 260, thirstHeat: [0.6, 1.5],   // park minutes to go from fine to parched, and how much faster that goes when it's freezing and when it's hot
   kidBladder: 1.4,       // times as fast a kid needs the restroom
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out
@@ -202,8 +203,11 @@ export const SHOPS = {
   apart: 1.1, hang: 7,   // how far one shop's line keeps from another's, and how far off those waiting for someone will go
   patience: [12, 26],    // how long they'll wait
   shun: 60,              // how long they stay away from a shop that was too pricey or too busy
-  waitWorth: 1.5, priceWorth: 12,   // picking a shop: a minute's wait, and a price twice the usual, in tiles of walking
-  impulse: 0.3, impulseWait: 4, peckish: 30,   // walking by: the chance they stop, the longest wait they'd put up with, and the hunger it takes
+  waitWorth: 2.5, priceWorth: 12,   // picking a shop: a minute's wait, and a price twice the usual, in tiles of walking
+  impulse: 0.3, impulseWait: 4, peckish: 30, treat: 10,   // walking by: the chance they stop, the longest wait they'd put up with, and the hunger or thirst it takes (less for a treat)
+  had: 40,               // after buying something, how long before they'd stop on impulse again
+  fillWorth: 0.25, fancyWorth: 10, again: 25,   // picking a shop, in tiles of walking: each point of need it leaves, not fancying what it sells, and having just had it
+  off: 0.4, desperate: 85,   // fancying something less than this they won't have it, unless the need is over this
 };
 
 export const FOOD = {

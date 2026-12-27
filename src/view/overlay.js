@@ -30,7 +30,7 @@ function thought(state, a) {
 }
 
 // A guest's: what they need and can't get, or how they like what they're looking at.
-const NEEDS = [["bladder", "bladder"], ["hunger", "hunger"], ["tired", "tired"]];
+const NEEDS = [["bladder", "bladder"], ["hunger", "hunger"], ["thirst", "thirst"], ["tired", "tired"]];
 const shaken = (m, now) => m.kill && m.kill.until > now;   // they've just seen a kill
 function guestThought(m, now) {
   if (m.panic) return "alert";

@@ -208,6 +208,19 @@ def crew(job, *carry):
 STAFF = crew("keeper") + crew("keeper", "pail") + crew("keeper", "push") + crew("mechanic", "box") + crew("guard", "badge")
 
 
+# Whoever minds a food cart: cream shirt, green apron and a green cap on most. Not staff: they come with the cart. vendors.png has a
+# row each and two cells, side and front (nobody sees their back).
+VENDORS = [(1, 3, "cap"), (4, 0, "curly"), (0, 6, "long"), (2, 0, "cap"), (5, 0, "long cap"), (3, 1, "short"), (0, 4, "long cap"), (1, 7, "cap"), (3, 2, "long"), (5, 0, "cap")]
+
+
+def vendor(view, look):
+    s, h, wear = look; pal = palette(SKIN[s], HAIR[h], "#efe4cc", "#41402f", hat="#3f6b3c"); pal.update(a=hx("#3f6b3c"), A=hx("#2f522f"))
+    im = person(view, 0, dict(pal=pal, extra=wear.split())); c = Cell(pal); c.im = im; c.p = im.load()
+    if view == "front": c.rows(["a....a", "a....a", "aaaaaA", "aaaaaA", "aaaaaA", "aaaaaA", "aaaaaA"], 9, TOP + 9)
+    else: c.rows([".a.", ".aA", ".aA", ".aA", ".aA", ".aA"], 11, TOP + 10)
+    return im
+
+
 # Children are the same people with rows of the chest, arms and legs left out (rows of the cell, from the top), so
 # the head stays its size. They take shorter steps: 3 px a side for the big ones, 2 for the little ones.
 KID = {1: ([19, 20, 25, 27, 29], 3), 2: ([18, 19, 20, 22, 25, 26, 28, 29, 30], 2)}
@@ -242,4 +255,8 @@ def sheet(looks):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    v = Image.new("RGBA", (W * 2, H * len(VENDORS)))
+    for y, k in enumerate(VENDORS):
+        for x, view in enumerate(("side", "front")): v.paste(vendor(view, k), (x * W, y * H))
+    v.save(os.path.join(OUT, "vendors.png"))
     sheet(guests() + kids()).save(os.path.join(OUT, "guests.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))

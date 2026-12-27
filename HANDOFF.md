@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log (use `git log` and the PRs for history). Protocol: `AGENTS.md` section 0.
 
-**Last updated:** 2026-12-26. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-27. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 ## Goal: a beta
@@ -51,7 +51,8 @@ The user: "the *park* building aspect is the weakest part of the game right now"
 - **Walking and watching: approved from the GIF ("WAY more natural looking"), on `claude/laughing-brahmagupta-f7b5zd` and in the preview, not on `main` yet.** How it works: `docs/architecture.md` "Guests" (`crowd.js`). Income is unchanged; guests stay about 83 minutes, was 64. ❓ Not tried on a real phone.
 - **Families and groups: approved from the GIF, on the same branch and in the preview, not on `main` yet.** 20 kid looks drawn by `people.py`, no PixelLab. A "With" row on a guest's page opens the others. How it works: `docs/architecture.md` "Guests" (`parties.js`). Income is about the same. ❓ How often each kind of party comes (`GUESTS.parties`) is a guess, and kids pay full price.
 - **Lines and prices: approved from the GIF, on the same branch and in the preview, not on `main` yet.** How it works: `docs/architecture.md` "Guests" (`shops.js`). Snack and Gift Stands serve 3 at a time, restrooms 4. ❓ The numbers (`SHOPS`, `lanes`, `stay`) are guesses: in test parks $9 popcorn earned about the same per visitor as $6, and $12 less.
-- After it: the new shops themselves (they need the user's pictures), and little moments (these need art).
+- **Food carts, their vendors and thirst: approved from the GIF, on the same branch and in the preview, not on `main` yet.** All nine carts, a Shops tab, prices at the bottom of the Money board. The cart is the user's picture and they approved it and the toppers. The user found empty carts "bizarre", so each has a vendor (looks only, no wages); the new stands should have one too. In test parks cocoa sold about 48 per 100 guests in winter and 8 in summer, slushies 7 and 42. Parks with no drinks now get "Nothing to drink." grumbles. ❓ Numbers are guesses; not tried on a phone.
+- After it: the six concession stands (they need the user's picture: "Bass Pro Shops style"), souvenirs (not picked), and little moments (these need art).
 - **Shops, agreed:** each sells one thing and has its own price, with a toggle to sync the price across all shops of that kind (on by default). No stocking, no vendors. What's nearby matters (plushies by a favorite animal). Plushies are about eight shapes in the animal's colors, not one picture an animal. **Food and drinks are picked: 6 concession stands and 9 food carts, the table in `docs/systems.md` "The shops".** Souvenirs aren't picked yet.
 - **Offered, not picked:** redrawing the older buildings from the user's pictures (the shops' look is "Bass Pro Shops style", `docs/systems.md` "The shops"), themed areas, a tougher rating, custodians.
 

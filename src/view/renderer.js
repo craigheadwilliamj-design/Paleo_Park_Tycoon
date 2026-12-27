@@ -1,5 +1,6 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
+import { isOpen } from "../sim/day.js";
 import { TILE, displayPx, personPx, staffRow, guestLook, KID_SHORT } from "./display.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
@@ -153,7 +154,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
     if (k === "b" && BUILDINGS[m.type].cleans) { drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m)); return; }
-    if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
+    if (k === "b") { if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
@@ -218,7 +219,7 @@ export function draw(ctx, world, cam, ui) {
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
-    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
+    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * (def.natural ? 1 : w * TILE / im.naturalWidth) - h * TILE) * z : 0;
     brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
   }
   const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && state.guests.find(m => m.id === ui.guest);
@@ -440,6 +441,11 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (im && def.frames) {
     const sw = im.naturalWidth / def.frames, height = Math.round(w * im.naturalHeight / sw);
     ctx.drawImage(im, frame * sw, 0, sw, im.naturalHeight, px, py + h - height, w, height); return;
+  }
+  if (im && def.natural) {   // at its picture's own size: the eaves stand out past the footprint
+    const W = im.naturalWidth * z, H = im.naturalHeight * z, x = px + Math.floor((bw * TILE - im.naturalWidth) / 2) * z, y = py + h - H;
+    if (rot === 3) { ctx.save(); ctx.translate(x + W, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, W, H); ctx.restore(); } else ctx.drawImage(im, x, y, W, H);
+    return;
   }
   if (im) {
     if (def.sideFill && rot & 1) {   // a long side view (the bench): scaled to the footprint's length, centred across it
@@ -680,6 +686,18 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
   ctx.fillStyle = shade(s.color, -0.3);
   for (const lx of [0.15, 0.7]) ctx.fillRect(x + len * lx, y + h * 0.8, Math.max(z, len * 0.1), h * 0.2);  // legs
   if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(x - 2, y - 2, len + 4, h + 4); }
+}
+// Whoever minds a food cart, behind its counter: they bob while they serve and look about when nobody's there. Drawn before the cart,
+// whose picture has a hole there. From behind there's a wall. art/people/vendors.png: a row a face, side (east) and front.
+function drawVendor(ctx, b, px, py, z, t) {
+  const im = spriteImg("art/people/vendors.png"), rot = b.rot || 0, [w, h] = bldSize(BUILDINGS[b.type], rot); if (!im || rot === 2) return;
+  const busy = !!(b.desks && b.desks[0]), q = (t + b.id * 1.7) % 9, glance = busy || q < 5 || q > 6.2 && q < 7.5 ? 0 : q < 6.2 ? 1 : -1;
+  const dir = rot === 0 ? glance : (rot === 3 ? 1 : -1) * (glance < 0 ? 0 : 1), bob = busy && Math.floor(t * 2.5) % 2 ? 1 : 0;   // side on they face their customers, and now and then you
+  const look = b.id * 7 % (im.naturalHeight / PERSON.h), lean = rot === 1 ? -3 : rot === 3 ? 3 : 0;
+  ctx.save(); ctx.translate(px + Math.floor(w * TILE / 2 + lean) * z, py + (h * TILE - PERSON.h + bob - (rot ? 3 : 0)) * z);
+  if (dir < 0) ctx.scale(-1, 1);
+  ctx.drawImage(im, dir ? 0 : PERSON.w, look * PERSON.h, PERSON.w, 21, -PERSON.w / 2 * z, 0, PERSON.w * z, 21 * z);
+  ctx.restore();
 }
 // People: art/people/guests.png and staff.png (tools/sprites/people.py), one row a look and 27 columns: side (east; west
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.

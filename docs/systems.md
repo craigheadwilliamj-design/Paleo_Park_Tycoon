@@ -98,7 +98,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Museum:** an attraction, one building with no modules. Its appeal grows with the events (Cambrian Explosion, Great Dying, K-Pg Impact...) recorded by Time Travel Lab expeditions to their sites.
 - **Thoughts:** short lines for the guest panel ("This T. rex is amazing.", "Too expensive.").
 
-### The shops (list picked by the user, not built yet)
+### The shops (list picked by the user; the carts are built, the stands aren't)
 Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stands and carts is the user's yes. Prices and what sets each apart were shown to the user but are starting guesses.
 
 | Concession stand (4x4) | Usual price | What sets it apart |
@@ -123,10 +123,10 @@ Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stand
 | Hot Cocoa | $5 | Cold and snow, kids and adults |
 
 - Stands serve 3 at once, cost more and have more upkeep; carts serve 1 and are cheap.
-- Needs thirst, a new guest need.
+- Guests get thirsty, quicker when it's hot and after popcorn or a hot dog.
 - Look, by the user's word: a modern zoo with a rustic cabin feel, "Bass Pro Shops style". Not bone, rope and tree-trunk wheels.
-- Art: one stand design and one cart design, each shop with its own awning color and a big topper, readable without its sign.
-- Suggested, not picked: the Snack Stand becomes the Burger Stand in older saves; a Shops tab in the Buildings menu.
+- Art: one stand design and one cart design (the cart is the user's picture), each shop with its own awning color and a big topper, readable without its sign.
+- Suggested, not picked: the Snack Stand becomes the Burger Stand in older saves.
 - **Souvenirs are not picked yet.** Suggested: plushies and hats as stands, balloons and umbrellas as carts, a fossil dig later.
 
 ## 7. Getting animals and plants

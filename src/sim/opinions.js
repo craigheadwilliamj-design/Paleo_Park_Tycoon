@@ -62,7 +62,7 @@ const worth = (state, gst) => gst.fun / Math.max(10, state.ticket * 0.8);
 export function visitStars(state, gst) {
   if (gst.panic) return 0.5;
   const off = n => n > 80 ? 0.5 : 0, kill = gst.miss.includes("kill") ? GUESTS.kill.stars : 0;
-  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.bladder) - off(gst.tired) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
+  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.thirst || 0) - off(gst.bladder) - off(gst.tired) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
 }
 export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "upset";
 const bestSaw = gst => gst.saw.find(x => x.how === "heart" && suits(gst.id, x.sp)) || gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];

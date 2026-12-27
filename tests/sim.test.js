@@ -7,7 +7,8 @@ import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
-import { priceOf, mostFor } from "../src/sim/shops.js";
+import { warmth } from "../src/sim/weather.js";
+import { priceOf, mostFor, fancy, passing } from "../src/sim/shops.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
@@ -1304,7 +1305,7 @@ test("new hires walk in through the gate and wait clear of it, each on their own
 });
 
 test("every building's art files exist", () => {
-  for (const [type, d] of Object.entries(BUILDINGS)) for (const k of ["sprite", "spriteBack", "spriteSide"])
+  for (const [type, d] of Object.entries(BUILDINGS)) for (const k of ["sprite", "spriteBack", "spriteSide", ...d.card ? ["card"] : []])
     if (d[k]) assert.ok(existsSync(new URL("../" + d[k], import.meta.url)), type + " " + k);
 });
 
@@ -2222,4 +2223,40 @@ test("a shop has its own price, or every shop of its kind shares one", () => {
   s.guests = [{ id: 9001, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
   w.advance(12); assert.ok(a.lost.price + b.lost.price > 0 && s.opinion.today.grumbles.costly === 1, "too much: they walk off and say so");
   assert.equal(deserialize(serialize(s)).prices.snack.price, 50);
+});
+
+test("carts sell by the weather and to kids, and drinks take care of thirst", () => {
+  const { w, ex } = buildPark(), s = w.state;
+  s.clock = minuteAt(13);
+  const like = (id, day, kid = 0) => { s.day = day; return fancy(s, { kid }, BUILDINGS[id]); };
+  forceWeather({ kind: "", amount: 0 });
+  try {
+    s.day = 6; const hot = warmth(s); s.day = 14; const cold = warmth(s); assert.ok(hot > 0.85 && cold < 0.3, `${hot} ${cold}`);
+    for (const id of ["slush", "icecream", "lemonade"]) assert.ok(like(id, 6) > 1.4 && like(id, 14) < 0.6, id);
+    assert.ok(like("cocoa", 14) > 1.4 && like("cocoa", 6) < 0.4);
+    assert.ok(like("candy", 6, 1) > 2 * like("candy", 6));
+    // A thirsty guest goes for the cocoa when it's cold and the slushie when it's hot.
+    assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), ""); assert.equal(w.place("slush", ex - 2, 46), ""); assert.equal(w.place("cocoa", ex - 2, 50), "");
+    for (const [day, id] of [[14, "cocoa"], [6, "slush"]]) {
+      s.day = day; s.clock = minuteAt(13);
+      s.guests = [{ id: 7000 + day, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 0, thirst: 80, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
+      const m = s.guests[0], b = s.buildings.find(b => b.type === id), n = b.uses.today;
+      for (let k = 0; k < 40 && b.uses.today === n; k++) w.advance(0.5);
+      assert.equal(b.uses.today, n + 1, id); assert.ok(m.thirst < 25, "and it did the job: " + m.thirst);
+    }
+  } finally { forceWeather(null); }
+  // Older saves have no thirst.
+  const old = JSON.parse(serialize(s)), st = old.state || old; for (const m of st.guests) { delete m.thirst; m.passed = 3; }
+  const back = new World(deserialize(JSON.stringify(old))); back.advance(5); assert.ok(back.state.guests.every(m => m.thirst >= 0));
+});
+
+test("popcorn makes them thirsty, and shops facing each other both tempt whoever walks between", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid;
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+  assert.equal(w.place("popcorn", ex - 2, 48), ""); assert.equal(w.place("soda", ex + 2, 48), "");
+  assert.deepEqual(passing(s, w.derived).get(idx(g, ex, 48)).map(b => b.type).sort(), ["popcorn", "soda"]);
+  s.clock = minuteAt(13);
+  s.guests = [{ id: 1, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 80, thirst: 20, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
+  const m = s.guests[0], b = s.buildings.find(b => b.type === "popcorn"); for (let k = 0; k < 60 && !b.uses.today; k++) w.advance(0.5);
+  assert.equal(b.uses.today, 1); assert.ok(m.thirst >= 45 && m.hunger < 60 && m.hunger > 40, "a snack, not a meal");
 });

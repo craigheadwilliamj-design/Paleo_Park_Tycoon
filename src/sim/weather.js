@@ -63,6 +63,13 @@ export function weatherAt(state) {
   return { kind: sky.amount ? sky.kind : "", amount: sky.amount, cover: coverAt(t), season };
 }
 
+// How warm it is, 0 (freezing) to 1 (hot): the season, the hour and what's falling. The usual is about a half.
+const WARM = { Spring: 0.5, Summer: 0.85, Fall: 0.4, Winter: 0.1 }, CHILL = { rain: 0.2, storm: 0.25, snow: 0.3, fog: 0.1 };
+export function warmth(state) {
+  const sky = weatherAt(state), h = hourOf(state.clock);
+  return Math.max(0, Math.min(1, WARM[sky.season] + 0.15 * Math.cos((h - 14) / 12 * Math.PI) - (CHILL[sky.kind] || 0) * sky.amount));
+}
+
 // ---- what animals make of it ----
 // How much an animal minds being out in this sky: 0 not at all, 1 a lot, below 0 it likes it. Its species' own feelings
 // (SPECIES.weather) go before the usual ones, and its nerves count. In the water nothing falling bothers it.

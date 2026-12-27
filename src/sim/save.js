@@ -59,6 +59,7 @@ export function migrate(s) {
   for (const list of [s.science.trips, s.science.clones]) list.forEach((x, i) => { if (x.slot === undefined) x.slot = i; });   // drone and incubator numbers
   for (const gst of s.guests || []) {   // guests from before restrooms and gift stands
     if (gst.bladder === undefined) gst.bladder = 0;
+    if (gst.thirst === undefined) gst.thirst = 0;
     if (gst.gift === undefined) gst.gift = false;
     if (gst.tired === undefined) gst.tired = 0;
     if (gst.litter === undefined) gst.litter = 0;
@@ -67,6 +68,7 @@ export function migrate(s) {
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
   s.prices = s.prices || {};
+  for (const gst of s.guests || []) if (!Array.isArray(gst.passed)) gst.passed = [];
   for (const gst of s.guests || []) if (gst.plan === "use" && gst.shop === undefined) { gst.plan = ""; gst.path = []; gst.t = 0; }   // from before lines
   s.hr = s.hr || newHr(s.seed);
   s.bonds = s.bonds || {};

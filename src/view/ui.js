@@ -485,7 +485,7 @@ export class UI {
       else if (d.sync) w.syncPrices(d.sync, b.getAttribute("aria-pressed") !== "true", Number(d.from));
       else if (d.moneyDay) this.moneyDay = d.moneyDay;
       else if (d.lab) { this.clearPick(); this.selectedBld = Number(d.lab); }
-      else if (d.place) { this.closePanel(); this.menu.open("build"); this.menu.showTab("build", 2); this.setTool("place:" + d.place); return; }
+      else if (d.place) { this.closePanel(); this.menu.open("build"); this.menu.showTab("build", 3); this.setTool("place:" + d.place); return; }
       else if (d.power !== undefined) w.setPower(!w.state.power.on);
       else if (d.sandbox !== undefined) w.setSandbox(!w.state.sandbox);
       else if (d.new !== undefined) this.newArmed = true;

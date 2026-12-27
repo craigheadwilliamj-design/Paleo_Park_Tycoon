@@ -11,6 +11,7 @@ import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
 import { funOf, watched, grumble, settled, wentHome } from "./opinions.js";
+import { warmth } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
 export { pathsBeside };
@@ -44,9 +45,10 @@ function arrivals(state, derived, dt) {
     const at = spots[Math.floor(rand(state) * spots.length)], until = Math.min(state.clock + range(state, ...GUESTS.stay), minuteAt(HOURS.open[1]) - GUESTS.wrapUp), lead = state.nextId;
     for (const kid of party) {
       const id = state.nextId++;
-      const gst = { id, party: party.length > 1 ? lead : 0, kid, seed: Math.imul(id, 2654435761), x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], plan: "arrive", t: 0, fun: 0, hunger: range(state, 0, 40),
+      const gst = { id, party: party.length > 1 ? lead : 0, kid, seed: Math.imul(id, 2654435761), x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], plan: "arrive", t: 0, fun: 0, hunger: range(state, 0, 40), thirst: 0,
                     bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], saw: [], miss: [], until, at: 0 };
       gst.x = at % state.grid.w + range(gst, 0.15, 0.85); gst.y = Math.floor(at / state.grid.w) + range(gst, 0.15, 0.85);
+      gst.thirst = range(gst, 0, 30);
       state.guests.push(gst);
       state.money += state.ticket; state.books.today.tickets += state.ticket;
     }
@@ -69,7 +71,7 @@ function together(party, plan, send) {
 function decide(state, derived, party) {
   for (const m of party) m.spot = null;
   const open = isOpen(state);
-  if (open && errand(state, derived, party, ["hunger", "bladder", "tired", "litter", "gift"])) return;
+  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "gift"])) return;
   const lead = party[0];
   if (open && state.clock < Math.max(...party.map(m => m.until))) {
     const options = state.exhibits.filter(e => party.every(m => !m.seen.includes(e.id)) && derived.ex.get(e.id)?.viewing.length && exhibitDraw(state, e.id) > 0)
@@ -124,7 +126,7 @@ function goHome(state, gst, by) {
 
 export function guestTick(state, derived, bus, dt) {
   arrivals(state, derived, dt);
-  const gone = [], crowd = crowdMap(state);
+  const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
   tidyLines(state);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3);
   for (const party of parties(state)) {
@@ -132,6 +134,7 @@ export function guestTick(state, derived, bus, dt) {
       for (const m of party) { m.panic = true; m.until = 0; goHome(state, m); }   // nobody gets left behind
     for (const m of party) {
       m.hunger = Math.min(100, m.hunger + dt * 100 / 300);
+      m.thirst = Math.min(100, (m.thirst || 0) + dry);
       m.bladder = Math.min(100, (m.bladder || 0) + dt * 100 / 360 * (m.kid ? GUESTS.kidBladder : 1));
       m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin);
     }
@@ -154,11 +157,13 @@ function looked(state, m) { const here = animalsIn(state, m.at); m.fun += funOf(
 function glance(state, derived, party) {
   const lead = party[0];
   if (lead.panic || !lead.path.length || !["watch", "stroll", "leave"].includes(lead.plan) || !isOpen(state)) return;
-  const b = passing(state, derived).get(tileOf(state.grid, lead));
-  if (!b || lead.passed === b.id) return;
-  lead.passed = b.id;
-  const buyers = tempted(state, party, b);
-  if (buyers.length) visit(state, derived, party, buyers, b);
+  const near = passing(state, derived).get(tileOf(state.grid, lead)) || [], been = lead.passed || [];
+  if (!near.length && been.length) lead.passed = [];
+  for (const b of near) if (!been.includes(b.id)) {   // one look at each, till they're clear of them
+    lead.passed = [...(lead.passed || []), b.id].slice(-6);
+    const buyers = tempted(state, party, b);
+    if (buyers.length) { visit(state, derived, party, buyers, b); return; }
+  }
 }
 // Get on with what they're up to. True once it's done.
 function doing(state, derived, crowd, m, dt) {
