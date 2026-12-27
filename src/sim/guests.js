@@ -15,6 +15,7 @@ import { newParty, parties, keepPace } from "./parties.js";
 import { comfort } from "./prestige.js";
 import { outraged, stillOn, wordOfMouth } from "./protests.js";
 import { fairTicket, funOf, watched, grumble, settled, wentHome } from "./opinions.js";
+import { effect, guestStudies } from "./science.js";
 import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
@@ -175,7 +176,7 @@ function goHome(state, gst, by) {
 export function guestTick(state, derived, bus, dt) {
   arrivals(state, derived, dt);
   const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
-  const rain = pouring(state);
+  const rain = pouring(state), easy = 1 - effect(state, "tiredCut");
   if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
   tidyLines(state);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3);
@@ -187,7 +188,7 @@ export function guestTick(state, derived, bus, dt) {
       m.thirst = Math.min(100, (m.thirst || 0) + dry);
       m.bladder = Math.min(100, (m.bladder || 0) + dt * 100 / 360 * (m.kid ? GUESTS.kidBladder : 1));
       m.wet = rain && !hasUmbrella(m) ? Math.min(100, (m.wet || 0) + dt * rain * 100 / GUESTS.soak) : Math.max(0, (m.wet || 0) - dt * 100 / GUESTS.dryOff);
-      m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin);
+      m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin * easy);
     }
     // One of them has to think again: so do the rest, once they've counted what they were just looking at.
     if (party.some(m => !m.plan) && !party.some(m => m.gate)) {
@@ -210,7 +211,7 @@ export function guestTick(state, derived, bus, dt) {
 function looked(state, derived, m) {
   const here = animalsIn(state, m.at), crush = state.guests.length / comfort(state, derived);
   if (crush > 1) { m.crush = Math.max(m.crush || 0, crush); grumble(state, m, "crowd"); }
-  m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here);
+  m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here); guestStudies(state, m, here);
   m.outrage = m.at;
 }
 // Walking past a shop, some fancy something they hadn't set out for.

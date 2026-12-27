@@ -1,15 +1,20 @@
-// The three labs. The Research Lab's researchers work down research tracks; the Time Travel Lab's drones scout fossil
-// sites (discovering their animals) and fly expeditions that fill genomes; the Genetics Lab's geneticists clone an animal
-// once its genome is complete, and the clone arrives in a crate. Everything is timed in park minutes and finishes the
-// minute it's due. No DOM; world.js wraps the commands.
+// Research and the labs. Guests looking at animals (and scientists studying them) earn research points, which buy technologies there and then. The Time
+// Travel Lab's drones fly to a stretch of time and bring back random DNA samples of what lived then, each filling in part of a genome; the first
+// one discovers the animal. The Genetics Lab's geneticists clone an animal once its genome is complete, and the clone arrives in a crate. No DOM;
+// world.js wraps the commands. What there is to research, and when each species lived, is progress.js.
 import { DAY_MIN, SCIENCE } from "./config.js";
-import { SPECIES, SEAS, SITES, PERIODS, TRACKS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
+import { SPECIES, SEAS, SITES, PERIODS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
+import { TECHS, AGES, START_PERIODS, BUILD_TECH } from "./progress.js";
 import { newAnimal, crateBeside } from "./animals.js";
-import { rand, chance, pick } from "./rng.js";
+import { rand, chance } from "./rng.js";
 import { afford, charge } from "./money.js";
 
+const noPoints = () => ({ guests: 0, scientists: 0 });
+// points: research points in hand; earned: { today, last } by who earned them; done: technologies bought; periods: open since the park began; kept: fences
+// open whatever the stars (from older saves); waters: seas sampled; found: species discovered; genome: species -> %; studied: when a scientist last looked at each.
 export const newScience = () => ({
-  done: [], tracks: {}, crew: [], drones: 0, seen: {}, found: {}, genome: {}, trips: [], clones: [], reports: [],
+  points: 0, earned: { today: noPoints(), last: noPoints() }, done: [], periods: [...START_PERIODS], kept: [], waters: {}, studied: {},
+  crew: [], drones: 0, found: {}, genome: {}, trips: [], clones: [], reports: [],
 });
 const REPORTS_KEPT = 12;
 
@@ -17,8 +22,8 @@ const REPORTS_KEPT = 12;
 export const nowMin = state => (state.day - 1) * DAY_MIN + state.clock;
 const lerp = (a, b, t) => a + (b - a) * t;
 const period = id => PERIODS.find(p => p.id === id);
-export const siteById = id => SITES.find(s => s.id === id);
-export const sitesShown = () => SITES.filter(s => s.fauna.some(sp => SPECIES[sp]));
+
+// ---- time ----
 // Every epoch, oldest first: {name, from, to (years ago), period, pi (period index), ej (epoch index in its period), map}.
 // Each ends where the next begins, the last at TIMELINE_FLOOR.
 export const EPOCHS = PERIODS.flatMap((p, pi) => p.epochs.map(([name, from], ej) => ({ name, from, period: p.id, pi, ej })))
@@ -37,38 +42,77 @@ export function uAt(years) {
   const e = epochOf(years), t = Math.log(years / e.from) / Math.log(e.to / e.from);
   return (e.pi + (e.ej + t) / PERIODS[e.pi].epochs.length) / PERIODS.length;
 }
-// The sites that show in an epoch: their window touches it, and the epoch's map has a marker for them.
-export const sitesIn = ep => sitesShown().filter(s => s.from > ep.to && s.to < ep.from && s.at && s.at[ep.map]);
+// Where a drone can be sent, by name: a whole period (level 0), an epoch (1) or an age (2). { id, level, period, epoch, from, to }.
+export const INTERVALS = Object.fromEntries([
+  ...PERIODS.map(p => { const all = epochsOf(p.id); return { id: p.id, level: 0, period: p.id, epoch: "", from: all[0].from, to: all[all.length - 1].to }; }),
+  ...EPOCHS.map(e => ({ id: e.name, level: 1, period: e.period, epoch: e.name, from: e.from, to: e.to })),
+  ...EPOCHS.flatMap(e => (AGES[e.name] || []).map(([id, from], i, all) => ({ id, level: 2, period: e.period, epoch: e.name, from, to: i + 1 < all.length ? all[i + 1][1] : e.to }))),
+].map(iv => [iv.id, iv]));
+export const agesOf = epoch => Object.values(INTERVALS).filter(iv => iv.level === 2 && iv.epoch === epoch);
+// Every species alive in some part of it: the pool a drone draws from. Art has nothing to do with it.
+export const speciesIn = iv => Object.keys(SPECIES).filter(sp => SPECIES[sp].range[0] > iv.to && SPECIES[sp].range[1] < iv.from);
+// Fossil sites, for the map to show where the animals found so far are known from. Nothing goes by them.
+export const sitesIn = ep => SITES.filter(s => s.from > ep.to && s.to < ep.from && s.at && s.at[ep.map]);
 
-// ---- research ----
+// ---- stars ----
 // The park has, or has ever had, the stars for something (always, in sandbox mode).
 export const hasStars = (state, n) => !!state.sandbox || state.prestige.best + 1e-9 >= (n || 0);
-export const hasTech = (state, id) => !id || state.science.done.includes(id);
-// The sum of an effect over every finished step.
+export const needsStars = n => `Needs ${n} ${n === 1 ? "star" : "stars"}.`;
+// Why something built (a fence or building with `stars`) is still locked, or "". Stars open it for good, with no research.
+export const starProblem = (state, id, def) => !def.stars || hasStars(state, def.stars) || state.science.kept.includes(id) ? "" : needsStars(def.stars);
+
+// ---- research ----
+export const hasTech = (state, id) => state.science.done.includes(id);
+// Whether a building still has to be researched (never in sandbox mode), and why one can't be built yet, or "".
+export const unlearned = (state, id) => !!BUILD_TECH[id] && !state.sandbox && !hasTech(state, BUILD_TECH[id]);
+export const buildProblem = (state, id, def) => unlearned(state, id) ? "Not researched yet." : starProblem(state, id, def);
+// The sum of an effect over every technology bought.
+const sums = new WeakMap();
 export function effect(state, key) {
-  let n = 0;
-  for (const t of Object.values(TRACKS)) for (const st of t.steps) if (st.effect && st.effect[key] && state.science.done.includes(st.id)) n += st.effect[key];
-  return n;
+  const done = state.science.done, was = sums.get(done);
+  if (was && was.n === done.length) return was.all[key] || 0;
+  const all = {}; for (const id of done) for (const [k, v] of Object.entries(TECHS[id]?.effect || {})) all[k] = (all[k] || 0) + v;
+  sums.set(done, { n: done.length, all }); return all[key] || 0;
 }
-// The step a track is on (null when it's finished), with its index.
-export function trackStep(state, id) {
-  const steps = TRACKS[id].steps, i = steps.findIndex(st => !state.science.done.includes(st.id));
-  return i < 0 ? null : { step: steps[i], i };
+export const hasPoints = (state, n) => !!state.sandbox || state.science.points + 1e-9 >= n;
+// Why a technology can't be bought now, or "".
+export function researchProblem(state, id) {
+  const t = Object.hasOwn(TECHS, id) && TECHS[id];
+  if (!t) return "No such research.";
+  if (hasTech(state, id) || t.opens && state.science.periods.includes(t.opens)) return "Already done.";
+  const missing = t.needs.filter(n => !hasTech(state, n));
+  if (missing.length) return `Needs ${missing.map(n => TECHS[n].name).join(" and ")}.`;
+  return hasPoints(state, t.cost) ? "" : "Not enough research points.";
 }
-// Park minutes the i-th step of a track takes with one researcher.
-export const stepMinutes = i => SCIENCE.research.first * Math.pow(SCIENCE.research.growth, i) * DAY_MIN;
+// Buy one: paid for and working at once, for good.
+export function buyTech(state, id) {
+  if (!state.sandbox) state.science.points = Math.max(0, state.science.points - TECHS[id].cost);
+  state.science.done = [...state.science.done, id];
+}
+export const researchValue = sp => SPECIES[sp].research;
+function earn(state, n, who) { state.science.points += n; state.science.earned.today[who] += n; }
+// A guest has finished looking at these animals: each kind there counts once, however many of it there are, and for less each time this guest has seen it before today.
+export function guestStudies(state, gst, animals) {
+  gst.studied = gst.studied || {};
+  for (const sp of new Set(animals.map(a => a.sp))) {
+    const times = gst.studied[sp] || 0; gst.studied[sp] = times + 1;
+    earn(state, researchValue(sp) * SCIENCE.points.view * Math.pow(SCIENCE.points.repeat, times) * (1 + effect(state, "learn")), "guests");
+  }
+}
+// How much there is to learn from another look at a species, 0 to 1: it comes back over SCIENCE.points.again days.
+export const freshness = (state, sp) => { const at = state.science.studied[sp]; return at === undefined ? 1 : Math.max(0, Math.min(1, (nowMin(state) - at) / (SCIENCE.points.again * DAY_MIN))); };
+// The one of these species most worth a scientist's time, and what they'd learn.
+export const bestStudy = (state, animals) => [...new Set(animals.map(a => a.sp))].map(sp => ({ sp, worth: researchValue(sp) * freshness(state, sp) })).sort((a, b) => b.worth - a.worth)[0] || null;
+// A scientist has finished watching a pen.
+export function scientistStudies(state, animals) {
+  const best = bestStudy(state, animals); if (!best) return false;
+  earn(state, best.worth * SCIENCE.points.observe * (1 + effect(state, "studyMore")), "scientists");
+  state.science.studied[best.sp] = nowMin(state); return true;
+}
+export function scienceNight(state) { const e = state.science.earned; e.last = e.today; e.today = noPoints(); }
+
 export const crewOf = (state, role) => state.science.crew.filter(c => c.role === role);
-export const onTrack = (state, id) => state.science.crew.filter(c => c.role === "researcher" && c.track === id).length;
 const labBuilt = (state, lab) => state.buildings.some(b => BUILDINGS[b.type].lab === lab);
-// Why a track isn't moving, or "".
-export function trackWhy(state, id) {
-  const at = trackStep(state, id);
-  if (!at) return "";
-  if (!labBuilt(state, "research")) return "No Research Lab.";
-  if (!hasStars(state, at.step.stars)) return `Needs ${at.step.stars} stars.`;
-  if (!onTrack(state, id)) return "No researchers.";
-  return "";
-}
 
 // ---- the Time Travel Lab ----
 // 0 for the smallest animal, 1 for the largest, on a log scale of body length.
@@ -76,90 +120,88 @@ export function sizeOf(sp) {
   const [a, b] = SCIENCE.sizeLen, l = SPECIES[sp].len;
   return Math.max(0, Math.min(1, Math.log(l / a) / Math.log(b / a)));
 }
-// In sandbox mode (state.sandbox) trips, clones and research steps finish at once.
-const tripDays = (state, p) => state.sandbox ? 0 : p.days * (1 - effect(state, "tripTime"));
-export const siteTripDays = (state, site) => tripDays(state, period(site.period));
-export const siteComplete = (state, site) => !!state.science.seen[site.id] && site.fauna.every(sp => !SPECIES[sp] || state.science.found[sp]);
-export const scoutCost = site => period(site.period).trip;
-export const expeditionCost = (site, sp) => Math.round(period(site.period).trip * lerp(...SCIENCE.costMul, sizeOf(sp)) / 10) * 10;
-// Chance an expedition for sp at this site brings back genome.
-export function tripOdds(state, site, sp) {
-  const fail = (lerp(...SCIENCE.fail, sizeOf(sp)) + period(site.period).risk) * (1 - effect(state, "droneCut"));
-  return Math.max(0, Math.min(1, 1 - fail));
-}
+export const periodOpen = (state, id) => state.science.periods.includes(id) || hasTech(state, `cal:${id}`);
+export const precision = state => effect(state, "precision");
+export const scouting = state => effect(state, "scouting");
+// What drones do now: samples a trip, % of a genome each, the chance a sample is the animal they were sent after (0: can't be sent after one).
+export const samplesOf = state => SCIENCE.samples + effect(state, "samples");
+export const qualityOf = state => SCIENCE.quality + effect(state, "quality");
+export const lockOdds = state => SCIENCE.lock[Math.min(effect(state, "lock"), SCIENCE.lock.length - 1)];
+// In sandbox mode (state.sandbox) trips and clones finish at once.
+export const tripDays = (state, iv) => state.sandbox ? 0 : period(iv.period).days * (1 - effect(state, "tripTime"));
+export const tripCost = iv => Math.round(period(iv.period).trip * SCIENCE.tripCost / 10) * 10;
+export const tripOdds = iv => Math.max(0, Math.min(1, 1 - SCIENCE.fail - period(iv.period).risk));   // that it comes back with anything
 export const freeDrones = state => state.science.drones - state.science.trips.length;
 export const nextDronePrice = state => Math.round(SCIENCE.drones.price * Math.pow(SCIENCE.drones.growth, Math.max(0, state.science.drones - 1)));
+// A starter's is whole from the beginning, so drones never bring back its DNA.
+export const genomeOf = (state, sp) => SPECIES[sp].starter ? 100 : state.science.genome[sp] || 0;
 export const isFound = (state, sp) => !!(state.science.found[sp] || SPECIES[sp].starter);
-export const genomeOf = (state, sp) => state.science.genome[sp] || 0;
+// How much of an animal to show: 2 its name, 1 only its shape, 0 nothing. Scouting shows what hasn't been found; it finds nothing.
+export const knownAs = (state, sp) => isFound(state, sp) || scouting(state) >= 3 ? 2 : scouting(state) >= 2 ? 1 : 0;
+export const incomplete = (state, iv) => speciesIn(iv).filter(sp => genomeOf(state, sp) < 100);
+export const canTarget = (state, iv, sp) => lockOdds(state) > 0 && genomeOf(state, sp) > 0 && genomeOf(state, sp) < 100 && speciesIn(iv).includes(sp);
 
-function tripProblem(state) {
+// Why a drone can't go there (after one animal, if target is given), or "".
+export function tripProblem(state, iv, target = "") {
+  if (!iv) return "No such time.";
   if (!labBuilt(state, "timetravel")) return "No Time Travel Lab.";
+  if (!periodOpen(state, iv.period)) return "Not calibrated.";
+  if (iv.level > precision(state)) return `Needs ${TECHS[iv.level > 1 ? "precision2" : "precision1"].name}.`;
+  if (!speciesIn(iv).length) return "No animals known.";
+  if (!incomplete(state, iv).length) return "Fully recovered.";
+  if (target) {
+    if (!Object.hasOwn(SPECIES, target) || !speciesIn(iv).includes(target)) return "Not from this time.";
+    if (!lockOdds(state)) return `Needs ${TECHS.lock1.name}.`;
+    if (!genomeOf(state, target)) return "No DNA to go by.";
+    if (genomeOf(state, target) >= 100) return "Genome complete.";
+  }
   if (freeDrones(state) < 1) return "No free drone.";
-  return "";
-}
-export function scoutProblem(state, site) {
-  if (!site) return "No such site.";
-  const why = tripProblem(state); if (why) return why;
-  if (state.science.trips.some(t => t.kind === "scout" && t.site === site.id)) return "A drone is already scouting it.";
-  if (siteComplete(state, site)) return "Site complete.";
-  if (!afford(state, scoutCost(site))) return "Not enough money.";
-  return "";
-}
-export function expeditionProblem(state, site, sp) {
-  if (!site || !site.fauna.includes(sp) || !SPECIES[sp]) return "No such animal there.";
-  const why = tripProblem(state); if (why) return why;
-  if (!state.science.seen[site.id] || !state.science.found[sp]) return "Not discovered here.";
-  if (genomeOf(state, sp) >= 100) return "Genome complete.";
-  if (!hasStars(state, SPECIES[sp].stars)) return `Needs ${SPECIES[sp].stars} stars.`;
-  if (state.science.trips.some(t => t.kind === "dig" && t.sp === sp)) return "A drone is already on it.";
-  if (!afford(state, expeditionCost(site, sp))) return "Not enough money.";
-  return "";
-}
-// A drone looking for genome goes straight back (t.again) until the genome is complete or the money runs short.
-function goAgain(state, t) {
-  const site = siteById(t.site);
-  if (!t.again || expeditionProblem(state, site, t.sp)) return;
-  const cost = expeditionCost(site, t.sp);
-  charge(state, cost); state.books.today.science += cost; sendTrip(state, "dig", site, t.sp);
+  return afford(state, tripCost(iv)) ? "" : "Not enough money.";
 }
 // The lowest number (from 0) not in use: which drone flies a trip, which incubator grows a clone.
 export const freeSlot = list => { let i = 0; while (list.some(x => x.slot === i)) i++; return i; };
-export function sendTrip(state, kind, site, sp) {
-  const p = period(site.period), start = nowMin(state), trips = state.science.trips;
-  trips.push({ id: state.nextId++, kind, again: kind === "dig", site: site.id, sp: sp || "", slot: freeSlot(trips), start, end: start + tripDays(state, p) * DAY_MIN });
+// One trip, there and back, sent by the player. again: it repeats, which takes Autopilot and is only ever switched on by hand (World.repeatTrip).
+export const canRepeat = state => effect(state, "autopilot") > 0;
+export function sendTrip(state, iv, target = "", again = false) {
+  const start = nowMin(state), trips = state.science.trips;
+  charge(state, tripCost(iv)); state.books.today.science += tripCost(iv);
+  trips.push({ id: state.nextId++, iv: iv.id, sp: target, again, slot: freeSlot(trips), start, end: start + tripDays(state, iv) * DAY_MIN });
 }
-// A trip's report waits in the Time Travel Lab until dismissed: lines are [text, big].
-function report(state, t, lines) {
-  const sc = state.science;
-  sc.reports.unshift({ id: state.nextId++, kind: t.kind, site: t.site, slot: t.slot || 0, day: state.day, lines });
-  sc.reports.length = Math.min(sc.reports.length, REPORTS_KEPT);
+// Which species a sample is from: likelier the commoner its DNA. Every one with a genome still to finish has a chance; the rest are never drawn.
+export const sampleWeight = sp => SCIENCE.rarity[SPECIES[sp].rarity - 1];
+function drawSample(state, iv, target) {
+  const pool = incomplete(state, iv);
+  if (!pool.length) return "";
+  if (target && genomeOf(state, target) < 100 && chance(state, lockOdds(state))) return target;
+  let at = rand(state) * pool.reduce((n, sp) => n + sampleWeight(sp), 0);
+  return pool.find(sp => (at -= sampleWeight(sp)) < 0) || pool[pool.length - 1];
+}
+// The first DNA of a species: it's discovered for good, along with the water it lived in.
+function discover(state, bus, sp) {
+  const sc = state.science; sc.found[sp] = true;
+  for (const s of SITES) if (s.sea && s.fauna.includes(sp) && !sc.waters[s.sea]) { sc.waters[s.sea] = true; bus.emit("notify", { text: `${SEAS[s.sea].name} water sample.` }); }
+}
+// A drone lands. Its report waits in the lab until dismissed: { id, slot, day, iv, sp (its target), failed, got: [{ sp, n: samples, from, to: genome %, fresh: just discovered }] }.
+function land(state, bus, t) {
+  const sc = state.science, iv = INTERVALS[t.iv], r = { id: state.nextId++, slot: t.slot, day: state.day, iv: t.iv, sp: t.sp, failed: !chance(state, tripOdds(iv)), got: [] };
+  if (!r.failed) for (let k = samplesOf(state); k > 0; k--) {
+    const sp = drawSample(state, iv, t.sp); if (!sp) break;
+    const from = genomeOf(state, sp), to = Math.min(100, Math.round((from + qualityOf(state) * (1 + (rand(state) * 2 - 1) * SCIENCE.spread)) * 10) / 10);
+    let g = r.got.find(g => g.sp === sp);
+    if (!g) r.got.push(g = { sp, n: 0, from, to, fresh: !isFound(state, sp) });
+    g.n++; g.to = sc.genome[sp] = to;
+    if (!sc.found[sp]) discover(state, bus, sp);
+  }
+  sc.reports.unshift(r); sc.reports.length = Math.min(sc.reports.length, REPORTS_KEPT);
+  const names = f => r.got.filter(f).map(g => SPECIES[g.sp].name).join(", "), found = names(g => g.fresh), whole = names(g => g.to >= 100);
+  bus.emit("notify", { text: [`Drone ${t.slot + 1} is back from the ${t.iv}${r.failed ? ", empty" : ""}.`, found && `${found} discovered.`, whole && `Genome complete: ${whole}.`].filter(Boolean).join(" ") });
 }
 
-// A drone lands: scouting lights the site and spots at least one of its animals; an expedition may bring back genome.
-function land(state, bus, t) {
-  const site = siteById(t.site), sc = state.science;
-  if (t.kind === "scout") {
-    const first = !sc.seen[site.id];
-    sc.seen[site.id] = true;
-    const unseen = site.fauna.filter(sp => SPECIES[sp] && !sc.found[sp]);
-    let spotted = unseen.filter(sp => chance(state, lerp(...SCIENCE.scoutFind, sizeOf(sp))));
-    if (!spotted.length && unseen.length) spotted = [pick(state, unseen)];   // never a wasted trip
-    for (const sp of spotted) sc.found[sp] = true;
-    const names = spotted.map(sp => SPECIES[sp].name).join(", "), left = site.fauna.filter(sp => SPECIES[sp] && !sc.found[sp]).length;
-    const water = first && site.sea;
-    report(state, t, [...(water ? [[`${SEAS[site.sea].name} Water Sample`, true]] : []), ...spotted.map(sp => [`${SPECIES[sp].name} Discovered`, true]), ...(spotted.length ? [] : [["No new animals found."]]),
-      ...(left ? [[`${left} still undiscovered.`]] : [["Site Complete", true]])]);
-    bus.emit("notify", { text: names ? `${site.name}: ${names} discovered.` : first ? `${site.name} scouted. Nothing found yet.` : `${site.name}: nothing new found.` });
-    if (water) bus.emit("notify", { text: `${site.name}: ${SEAS[site.sea].name} water sample.` });
-    return;
-  }
-  const s = SPECIES[t.sp];
-  if (!chance(state, tripOdds(state, site, t.sp))) { report(state, t, [["Came back empty handed."]]); bus.emit("notify", { text: `${site.name}: came back empty handed.` }); return; }
-  const avg = 100 / lerp(...SCIENCE.trips, sizeOf(t.sp)), gain = avg * (1 + (rand(state) * 2 - 1) * SCIENCE.spread);
-  const before = genomeOf(state, t.sp), after = Math.min(100, before + gain);
-  sc.genome[t.sp] = Math.round(after * 10) / 10;
-  report(state, t, [[`${s.name} Sample Found`, true], [`Genome ${Math.floor(before)}% to ${Math.floor(after)}%.`], ...(after >= 100 ? [[`${s.name} Genome Complete`, true]] : [])]);
-  bus.emit("notify", { text: after >= 100 ? `${s.name} genome complete.` : `${site.name}: ${s.name} sample found (${Math.floor(after)}%).` });
+// A trip on repeat goes straight back until its animal's genome, or everyone's from then, is complete, or the money runs short.
+function goAgain(state, bus, t) {
+  if (!t.again || !canRepeat(state) || state.sandbox) return;
+  const iv = INTERVALS[t.iv], why = tripProblem(state, iv, t.sp);
+  if (why) bus.emit("notify", { text: `Drone ${t.slot + 1} stopped repeating. ${why}` }); else sendTrip(state, iv, t.sp, true);
 }
 
 // ---- the Genetics Lab ----
@@ -170,29 +212,17 @@ export function cloneProblem(state, sp) {
   if (!s) return "No such animal.";
   if (!labBuilt(state, "genetics")) return "No Genetics Lab.";
   if (genomeOf(state, sp) < 100) return "Genome incomplete.";
+  if (SCIENCE.cloneStars && !hasStars(state, s.stars)) return needsStars(s.stars);
   if (state.science.clones.length >= incubators(state)) return crewOf(state, "geneticist").length ? "No free incubator." : "No geneticists.";
   if (!afford(state, s.price)) return "Not enough money.";
   return "";
 }
 
 // ---- the tick ----
-// Runs every sim step: research moves along, drones land, clones hatch into crates.
-export function scienceTick(state, bus, dt) {
+// Runs every sim step: drones land, clones hatch into crates.
+export function scienceTick(state, bus) {
   const sc = state.science, now = nowMin(state);
-  for (const id of Object.keys(TRACKS)) {
-    const at = trackStep(state, id);
-    if (!at || trackWhy(state, id)) continue;
-    const tr = (sc.tracks[id] = sc.tracks[id] || { prog: 0 });
-    tr.prog += dt * onTrack(state, id);
-    if (state.sandbox || tr.prog >= stepMinutes(at.i)) {
-      tr.prog = 0; sc.done.push(at.step.id);
-      bus.emit("notify", { text: `Research done: ${at.step.name}.` });
-    }
-  }
-  for (let t; (t = sc.trips.find(t => t.end <= now));) {   // in sandbox mode the next trip has landed already
-    sc.trips = sc.trips.filter(x => x !== t); land(state, bus, t);
-    if (t.kind === "dig") goAgain(state, t);
-  }
+  for (const t of sc.trips.filter(t => t.end <= now)) { sc.trips = sc.trips.filter(x => x !== t); land(state, bus, t); goAgain(state, bus, t); }
   for (const c of sc.clones.filter(c => c.end <= now)) {
     sc.clones = sc.clones.filter(x => x !== c);
     const a = newAnimal(state, c.sp, 0); a.crated = true; crateBeside(state, a); state.animals.push(a);
@@ -200,6 +230,6 @@ export function scienceTick(state, bus, dt) {
   }
 }
 
-// Wages and lab upkeep, paid every night.
+// Geneticists' wages and lab upkeep, paid every night.
 export const scienceBill = state => state.science.crew.reduce((n, c) => n + SCIENCE.crew[c.role].wage, 0)
   + state.buildings.reduce((n, b) => n + (BUILDINGS[b.type].upkeep || 0), 0);

@@ -2,6 +2,7 @@
 // Each shop sells one thing at a price the player sets, for that shop or for every one of its kind (state.prices).
 // A shop keeps b.line (guest ids, the next one first), b.desks (who is at each counter, 0 for nobody), b.till (what it made)
 // and b.lost (who walked off today over the price or the line).
+import { effect } from "./science.js";
 import { hourOf } from "./day.js";
 import { SHOPS, S_PATH, DAY_MIN, GUESTS } from "./config.js";
 import { BUILDINGS, SPECIES, GRUMBLES } from "./data.js";
@@ -198,7 +199,7 @@ export function buying(state, derived, crowd, m, speed, dt) {
   if (m.stage === "line") {
     const k = b.line.indexOf(m.id), free = b.desks.indexOf(0);
     if (k < 0) { m.stage = "go"; return false; }
-    if (k === 0 && free >= 0) { b.line.shift(); b.desks[free] = m.id; m.stage = "desk"; m.path = []; m.spot = L.desks[free]; m.look = L.face; m.t = def.stay; return false; }
+    if (k === 0 && free >= 0) { b.line.shift(); b.desks[free] = m.id; m.stage = "desk"; m.path = []; m.spot = L.desks[free]; m.look = L.face; m.t = def.stay * (1 - effect(state, "serveCut")); return false; }
     const n = Math.min(k, L.slots.length - 1);
     if (n >= 0) { m.spot = L.slots[n]; m.look = L.looks[n]; }
     if ((m.waited += dt) > patience(m) && k >= def.lanes) {   // had enough, unless they're nearly there: and whoever they came with

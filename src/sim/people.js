@@ -2,7 +2,7 @@
 // of person before they're hired. Everything random here draws on state.hr.seed, so hiring never shifts the rest of the park.
 import { STAFF } from "./config.js";
 import { SPECIES, TRAITS, NAMES } from "./data.js";
-import { isFound } from "./science.js";
+import { isFound, hasTech } from "./science.js";
 import { rand, pick, chance } from "./rng.js";
 
 export const newHr = seed => ({ seed: (seed ^ 0x51f15e) | 0, applicants: [] });
@@ -39,8 +39,12 @@ const applicant = (state, role) => {
 };
 // Each morning: three new people for every job.
 export function freshFaces(state) {
-  state.hr.applicants = [];
-  for (const role of Object.keys(STAFF.hire)) for (let i = 0; i < STAFF.applicants; i++) state.hr.applicants.push(applicant(state, role));
+  state.hr.applicants = []; newFaces(state);
+}
+// Jobs nobody is up for yet but could be, as when research opens one.
+export const roleOpen = (state, role) => !STAFF.needs[role] || hasTech(state, STAFF.needs[role]);
+export function newFaces(state) {
+  for (const role of Object.keys(STAFF.hire)) if (roleOpen(state, role) && !state.hr.applicants.some(a => a.role === role)) for (let i = 0; i < STAFF.applicants; i++) state.hr.applicants.push(applicant(state, role));
 }
 // Someone was hired: another comes to stand in their place.
 export function replaceApplicant(state, id) {

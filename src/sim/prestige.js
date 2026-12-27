@@ -2,7 +2,7 @@
 // which is one part of it. The numbers are PRESTIGE (config.js).
 // state.prestige: { stars, best: the most it has ever had (what unlocks go by), today: this day's hourly samples, log: the days before it }.
 import { PRESTIGE, GUESTS, S_PATH, DAY_MIN } from "./config.js";
-import { SPECIES, BUILDINGS } from "./data.js";
+import { SPECIES, BUILDINGS, FENCES } from "./data.js";
 import { animalsIn } from "./animals.js";
 import { pathsBeside } from "./shops.js";
 import { standsOf } from "./crowd.js";
@@ -109,7 +109,10 @@ export function prestigeUp(state, derived, bus) {
   const p = state.prestige, r = rate(state, derived), got = starsFor(r.score, r.species, r.exhibits);
   if (got <= p.stars) return;
   p.stars = got;
-  if (got > p.best) { p.best = got; if (bus) bus.emit("notify", { text: `The park has ${got} ${got === 1 ? "star" : "stars"}.` }); }
+  if (got > p.best) {
+    const kept = state.science.kept, open = Object.entries({ ...FENCES, ...BUILDINGS }).filter(([id, d]) => d.stars > p.best && d.stars <= got && !kept.includes(id)).map(([, d]) => d.name);   // what they open
+    p.best = got; if (bus) bus.emit("notify", { text: `The park has ${got} ${got === 1 ? "star" : "stars"}.${open.length ? ` New to build: ${open.join(", ")}.` : ""}` });
+  }
 }
 export function prestigeHour(state, derived, bus) {
   const p = state.prestige, herd = groups(state);

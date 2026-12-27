@@ -12,10 +12,10 @@ import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "..
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { FOOD, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
+import { FOOD, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
-import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
+import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
 import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
@@ -24,14 +24,15 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { trackStep, stepMinutes, tripOdds, siteById, hasStars, scienceBill } from "../src/sim/science.js";
+import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight } from "../src/sim/science.js";
+import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
 import { picketing, wordOfMouth } from "../src/sim/protests.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
 
 // Every research step done, so tests can build any fence.
-const researchAll = w => { w.state.science.done = Object.values(TRACKS).flatMap(t => t.steps.map(s => s.id)); };
+const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH)]; w.state.science.kept = Object.keys(FENCES); };   // every fence open, and the everyday park technologies
 
 // A rectangle's outline as [x, y] tiles.
 const ring = (x0, y0, x1, y1) => {
@@ -322,90 +323,215 @@ test("placeProblem says why place would refuse, without changing anything", () =
   w.state.money = 0;
   assert.equal(w.placeProblem("shed", 5, 5), "Not enough money.");
   w.state.money = before;
-  assert.equal(w.place("research", 5, 5), "");
-  assert.equal(w.placeProblem("research", 12, 5), "Only one a park.");
+  assert.equal(w.place("genetics", 5, 5), "");
+  assert.equal(w.placeProblem("genetics", 12, 5), "Only one a park.");
   assert.equal(w.placeProblem("shed", 5, 5), "Something is in the way.");
 });
 
-test("research: researchers on a track unlock its steps in order; deep steps wait for stars", () => {
-  const w = newPark(11), sc = w.state.science;
-  w.state.money = 1e6;
-  assert.equal(w.paint("fence:stone", [[5, 30]]), "Not researched yet.");
-  assert.equal(w.hireCrew("researcher"), "No Research Lab.");
-  assert.equal(w.place("research", 5, 5), "");
-  assert.equal(w.place("research", 12, 5), "Only one a park.");
-  assert.equal(w.hireCrew("researcher"), "");
-  assert.equal(w.assign("exhibits", 1), "");
-  assert.equal(w.assign("exhibits", 1), "No idle researchers.");
-  w.advance(stepMinutes(0) + 1);
-  assert.ok(sc.done.includes("stone"), "first step done after its time");
-  assert.equal(w.paint("fence:stone", [[5, 30]]), "");
-  assert.equal(trackStep(w.state, "exhibits").step.id, "glass");
-  sc.done.push("glass"); w.state.prestige.best = 1;
-  w.advance(stepMinutes(2) + 1);
-  assert.ok(!sc.done.includes("aquarium"), "the Aquarium Wall waits for 2 stars");
-  assert.ok(w.state.bell.some(n => /Research done: Stone Wall/.test(n.text)));
+test("stars open fences and walls by themselves, for good, with nothing to research", () => {
+  const w = newPark(11), s = w.state; s.money = 1e6;
+  assert.equal(w.paint("fence:concrete", [[5, 30]]), "Needs 3 stars."); s.prestige.best = 3;
+  const cash = s.money; assert.equal(w.paint("fence:concrete", [[5, 30]]), ""); assert.equal(cash - s.money, FENCES.concrete.price, "open, not free");
+  s.prestige.stars = 0; assert.equal(w.paint("fence:concrete", [[6, 30]]), "", "a park that falls keeps it");
+  assert.equal(w.paint("fence:lagoon", [[7, 30]]), "Needs 4 stars.");
+  assert.equal(w.place("research", 5, 5), "Can't build that.");
+  for (const [id, t] of Object.entries(TECHS)) assert.ok(!FENCES[id] && !BUILDINGS[id], t.name + " isn't something the stars open");
 });
 
-test("time travel to cloning: scout a site, collect the genome, clone, release", () => {
-  const w = newPark(5), sc = w.state.science, site = siteById("texasred");
-  w.state.money = 1e7;
-  assert.equal(w.scout("texasred"), "No Time Travel Lab.");
-  assert.equal(w.place("timetravel", 5, 5), "");
-  assert.equal(sc.drones, 1, "the lab comes with a drone");
-  assert.equal(w.scout("texasred"), "");
-  assert.equal(w.scout("hellcreek"), "No free drone.");
-  for (let k = 0; k < 12 && !sc.found.dime; k++) { w.advance(DAY_MIN * 2); if (!sc.found.dime) w.scout("texasred"); }
-  assert.ok(sc.found.dime, "scouting discovered Dimetrodon");
-  w.state.prestige.best = 0.5;
-  assert.equal(w.expedition("texasred", "dime"), "Needs 1 stars.");
-  w.state.prestige.best = 1.5;
-  assert.ok(tripOdds(w.state, site, "dime") > 0.4 && tripOdds(w.state, site, "dime") < 0.9);
-  assert.equal(w.expedition("texasred", "dime"), "");
-  for (let k = 0; k < 60 && (sc.genome.dime || 0) < 100; k++) { assert.equal(sc.trips.length, 1, "the drone keeps going back"); w.advance(DAY_MIN / 2); }
-  assert.equal(sc.trips.length, 0, "until the genome is complete");
-  assert.equal(sc.genome.dime, 100);
-  assert.equal(w.expedition("texasred", "dime"), "Genome complete.");
-  assert.equal(w.buyAnimal("dime", 0), "Clone it at the Genetics Lab.");
-  assert.equal(w.clone("dime"), "No Genetics Lab.");
-  assert.equal(w.place("genetics", 12, 5), "");
-  assert.equal(w.state.science.crew.length, 1, "the lab comes with a geneticist");
-  assert.equal(w.clone("dime"), "");
-  assert.equal(w.clone("dime"), "No free incubator.");
-  w.advance(DAY_MIN * 3);
-  const a = w.state.animals.find(x => x.sp === "dime");
-  assert.ok(a && a.crated, "the clone waits in a crate");
-  assert.ok(w.state.bell.some(n => /clone is ready/.test(n.text)));
+test("the technologies: every one costs points, does something, and can be reached without another being given up", () => {
+  const w = newPark(1), left = new Set(Object.keys(TECHS)); w.state.science.points = 1e6;
+  for (const [id, t] of Object.entries(TECHS)) { assert.ok(CATEGORIES[t.cat] && t.cost > 0 && t.about && (t.opens || BUILDINGS[t.builds] || Object.keys(t.effect).length), id); for (const n of t.needs) assert.ok(TECHS[n] && TECHS[n].cat === t.cat, id + " needs " + n); }
+  for (const p of START_PERIODS) { assert.equal(w.research("cal:" + p), "Already done."); left.delete("cal:" + p); }
+  for (let k = 0; k < 10 && left.size; k++) for (const id of [...left]) if (!w.research(id)) left.delete(id);
+  assert.deepEqual([...left], []); assert.equal(effect(w.state, "precision"), 2);
 });
 
-test("a scouting trip always discovers something, however unlucky", () => {
-  for (let seed = 1; seed <= 12; seed++) for (const site of ["texasred", "morrison"]) {
-    const w = newPark(seed), sc = w.state.science;
-    w.state.money = 1e6; w.place("timetravel", 5, 5);
-    assert.equal(w.scout(site), ""); w.advance(DAY_MIN);
-    assert.ok(siteById(site).fauna.some(sp => sc.found[sp]), `${site}, seed ${seed}`);
+test("research points buy a technology at once: needs first, then the cost, never below nothing", () => {
+  const w = newPark(11), sc = w.state.science; w.advance(DAY_MIN * 2); assert.equal(sc.points, 0, "nothing comes in by itself");
+  assert.equal(w.research("nope"), "No such research."); assert.equal(w.research("constructor"), "No such research.");
+  assert.equal(w.research("tough"), "Not enough research points."); sc.points = TECHS.tough.cost + 0.5;
+  assert.equal(w.research("tough2"), "Needs Hardwearing Fences."); assert.equal(w.research("tough"), "");
+  assert.equal(sc.points, 0.5); assert.equal(effect(w.state, "wearCut"), 0.25); assert.equal(w.research("tough"), "Already done.");
+  const again = new World(deserialize(serialize(w.state))); assert.equal(effect(again.state, "wearCut"), 0.25); assert.equal(again.state.science.points, 0.5);
+});
+
+test("a guest's look earns points by species: once each however many there are, and much less the next time", () => {
+  const s = newPark(1).state, sc = s.science, of = (...sp) => sp.map(x => ({ sp: x })), gst = {}, got = f => { const was = sc.points; f(); return sc.points - was; };
+  const one = got(() => guestStudies(s, gst, of("lyst"))); assert.ok(Math.abs(one - SPECIES.lyst.research * SCIENCE.points.view) < 1e-9);
+  assert.equal(got(() => guestStudies(s, {}, of("lyst", "lyst", "lyst"))), one, "a herd is one species");
+  assert.ok(Math.abs(got(() => guestStudies(s, gst, of("lyst"))) - one * SCIENCE.points.repeat) < 1e-9, "the same guest again");
+  assert.ok(got(() => guestStudies(s, {}, of("lyst", "arth"))) > one, "a mixed pen teaches more");
+  sc.done = ["signs"]; assert.ok(got(() => guestStudies(s, {}, of("lyst"))) > one);
+});
+
+test("a park with visitors earns research points, and an empty one doesn't", () => {
+  const { w, e } = buildPark(), s = w.state; w.advance(DAY_MIN); assert.equal(s.science.points, 0, "guests, but nothing to look at");
+  w.setBiome(e.id, "grassland"); for (let k = 0; k < 3; k++) w.buyAnimal("lyst", e.id); w.hire("keeper"); w.advance(DAY_MIN * 2);
+  const { last, today } = s.science.earned; assert.ok(last.guests > 1 && last.scientists === 0, JSON.stringify(last)); assert.ok(s.science.points >= last.guests + today.guests - 1e-6);
+});
+
+test("scientists are researched, hired like anyone, and earn points only by finishing an observation", () => {
+  const { w, e } = buildPark(), s = w.state, sc = s.science; s.money = 1e6; sc.done = sc.done.filter(x => x !== "scientists");
+  assert.notEqual(w.hire("scientist"), "", "nobody applies yet"); sc.points = 500; assert.equal(w.research("scientists"), "");
+  assert.ok(s.hr.applicants.some(a => a.role === "scientist")); assert.equal(w.hire("scientist"), "");
+  sc.points = 0; w.advance(DAY_MIN); assert.equal(sc.earned.last.scientists + sc.earned.today.scientists, 0, "on the payroll, with nothing to study");
+  w.setBiome(e.id, "grassland"); for (let k = 0; k < 3; k++) w.buyAnimal("lyst", e.id); w.hire("keeper"); w.advance(DAY_MIN);
+  const who = s.staff.find(m => m.role === "scientist"), day = sc.earned.last.scientists + sc.earned.today.scientists; assert.ok(who.done.study > 0 && day > 0, "observed");
+  const full = SPECIES.lyst.research * SCIENCE.points.observe; assert.ok(day <= full * (2 / SCIENCE.points.again + 1), `one species runs dry: ${day}`); assert.ok(freshness(s, "lyst") < 1);
+  assert.ok(!s.jobs.some(j => j.role === "scientist"), "no jobs of their own");
+});
+
+// A park with a Time Travel Lab and money, and a way to fly one trip to the end.
+function drones(seed = 5) {
+  const w = newPark(seed), sc = w.state.science; w.state.money = 1e8; w.state.prestige.best = 5; w.place("timetravel", 5, 5);
+  const fly = (iv, sp = "") => { const why = w.expedition(iv, sp); if (why) return why; const t = sc.trips[sc.trips.length - 1]; t.end = 0; w.advance(1); return sc.reports[0]; };
+  return { w, sc, fly };
+}
+
+test("where drones can go: a period once it's open, an epoch or an age once they're precise enough, in any order", () => {
+  const { w, sc } = drones(), bare = newPark(2); bare.state.money = 1e6; assert.equal(bare.expedition("Permian"), "No Time Travel Lab.");
+  for (const p of START_PERIODS) assert.ok(periodOpen(w.state, p));
+  assert.equal(w.expedition("Cambrian"), "Not calibrated."); assert.equal(w.expedition("nowhere"), "No such time."); assert.equal(w.expedition("toString"), "No such time.");
+  sc.points = 1e4; const had = sc.points; assert.equal(w.research("cal:Cambrian"), ""); assert.equal(had - sc.points, CALIBRATION.Cambrian);
+  assert.equal(w.expedition("Late Jurassic"), "Needs Epoch Targeting."); w.research("scouting1"); w.research("precision1");
+  assert.equal(w.expedition("Tithonian"), "Needs Age Targeting."); assert.equal(w.expedition("Late Jurassic"), ""); assert.equal(w.expedition("Cambrian"), "No free drone.");
+  assert.equal(sc.crew.length, 0, "nobody needed");
+});
+
+test("a time's animals are all those alive in it, and each finer time is part of the wider one", () => {
+  for (const iv of Object.values(INTERVALS)) { assert.ok(iv.from > iv.to, iv.id); if (iv.level) for (const sp of speciesIn(iv)) assert.ok(speciesIn(INTERVALS[iv.level === 2 ? iv.epoch : iv.period]).includes(sp), `${sp} in ${iv.id}`); }
+  assert.ok(speciesIn(INTERVALS.Paleogene).includes("hyae") && speciesIn(INTERVALS.Neogene).includes("hyae"), "Hyaenodon lived in both");
+  for (const [id, s] of Object.entries(SPECIES)) { assert.ok(s.range[0] > s.range[1] && s.rarity >= 1 && s.rarity <= 5 && s.research > 0 && sampleWeight(id) > 0, id); assert.ok(speciesIn(INTERVALS[s.period]).includes(id), id + " lived in its period"); }
+  for (const s of SITES) for (const sp of s.fauna) assert.ok(SPECIES[sp].range[0] >= s.to && SPECIES[sp].range[1] <= s.from, `${sp} was alive at ${s.id}`);
+  for (const [ep, ages] of Object.entries(AGES)) { assert.equal(ages[0][1], INTERVALS[ep].from, ep); ages.forEach(([, y], i) => assert.ok(!i || y < ages[i - 1][1], ep)); }
+});
+
+test("an expedition brings back its samples from random animals of that time; the first one discovers the animal", () => {
+  const { w, sc, fly } = drones(), seen = new Set();
+  for (let k = 0; k < 30; k++) {
+    const had = { ...sc.genome }, known = { ...sc.found }, rep = fly("Permian"); if (rep.failed) { assert.deepEqual(sc.genome, had); continue; }
+    assert.equal(rep.got.reduce((n, g) => n + g.n, 0), samplesOf(w.state));
+    for (const g of rep.got) { seen.add(g.sp); assert.ok(speciesIn(INTERVALS.Permian).includes(g.sp)); assert.equal(g.fresh, !known[g.sp] && !SPECIES[g.sp].starter); assert.ok(sc.found[g.sp]); assert.equal(g.from, had[g.sp] || 0); assert.equal(g.to, sc.genome[g.sp]); assert.ok(g.to > g.from && g.to <= 100); }
   }
+  assert.ok(seen.size >= 6, `${seen.size} kinds`); assert.ok(sc.reports.some(x => x.got.length > 1), "several kinds on one trip");
+});
+
+test("only unfinished genomes are drawn, even within a trip, every one of them can be, and a finished time is refused", () => {
+  const { w, sc, fly } = drones(), pool = speciesIn(INTERVALS.Permian); for (const sp of pool) sc.genome[sp] = 100;
+  assert.equal(w.expedition("Permian"), "Fully recovered."); sc.genome.dcau = 95; sc.genome.heli = 95; let rep;
+  for (let k = 0; k < 40 && (sc.genome.dcau < 100 || sc.genome.heli < 100); k++) { rep = fly("Permian"); assert.ok(rep.got.every(g => ["dcau", "heli"].includes(g.sp) && g.n === 1), "nothing spent on a whole genome"); }
+  assert.equal(sc.genome.heli, 100, "the rare one too"); assert.equal(w.expedition("Permian"), "Fully recovered.");
+  // Rarer ones turn up less.
+  const d = drones(9), n = {}; for (let k = 0; k < 300; k++) { d.sc.genome = {}; for (const g of fly2(d, "Permian")) n[g.sp] = (n[g.sp] || 0) + g.n; } assert.ok(n.dcau > n.dime && n.dime > n.inos && n.inos > 0, JSON.stringify(n));
+});
+const fly2 = (d, iv) => d.fly(iv).got;
+
+test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
+  const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
+  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["dig"]);
+  for (const m of ["staff", "shelter", "exhibits", "plants"]) assert.deepEqual(shut(m), []);
+  for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
+  s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
+  oldPlace(w, "carcass", 10, 10, 4, 1); s.version = 12; const old = new World(deserialize(serialize(s)));
+  assert.equal(old.state.version, SAVE_VERSION); assert.ok(old.state.science.done.includes("toy:carcass") && !old.state.science.done.includes("toy:shank"));
+});
+
+test("one food, one drink and one gift shop are open from the start; the rest are researched, and an older park keeps the kinds it has", () => {
+  const w = newPark(5), s = w.state, shops = Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === "shop"), shut = shops.filter(id => w.placeProblem(id, 20, 20) === "Not researched yet.");
+  assert.deepEqual(shops.filter(id => !shut.includes(id)).sort(), ["burger", "plush", "soda"]); assert.equal(shut.length, 16);
+  for (const [id, t] of Object.entries(BUILD_TECH)) { assert.equal(TECHS[t].name, BUILDINGS[id].name); assert.equal(TECHS[t].builds, id); }
+  assert.equal(w.place("restroom", 30, 30), "", "nothing else is"); s.science.points = 65; assert.match(w.research("shop:fries"), /Needs Hot Dog Cart/); assert.equal(w.research("shop:hotdog"), ""); assert.equal(w.place("hotdog", 20, 20), "");
+  assert.equal(w.research("shop:fries"), ""); assert.equal(s.science.points, 0); assert.equal(w.place("taco", 40, 30), "Not researched yet."); s.sandbox = true; assert.equal(w.place("taco", 40, 30), "", "open in sandbox mode"); s.sandbox = false;
+  s.version = 11; s.science.done = []; const old = new World(deserialize(serialize(s))); assert.deepEqual(old.state.science.done.sort(), ["shop:hotdog", "shop:taco"]); assert.equal(old.state.version, SAVE_VERSION); assert.equal(old.placeProblem("pizza", 40, 40), "Not researched yet."); assert.equal(old.placeProblem("taco", 40, 40), "");
+});
+
+test("the starters' genomes are whole from the beginning: never drawn, never a target, and cloned like any other", () => {
+  const { w, sc, fly } = drones(), s = w.state, starters = Object.keys(SPECIES).filter(sp => SPECIES[sp].starter); assert.equal(starters.length, 3);
+  for (const sp of starters) { assert.equal(genomeOf(s, sp), 100, sp); assert.equal(knownAs(s, sp), 2); }
+  sc.done = ["quality1", "lock1"]; assert.equal(w.expedition("Permian", "lyst"), "Genome complete."); for (let k = 0; k < 40; k++) { sc.genome = {}; assert.ok(fly("Permian").got.every(g => g.sp !== "lyst")); }
+  sc.genome.lyst = 35; assert.equal(genomeOf(s, "lyst"), 100, "an older park with part of one"); w.place("genetics", 12, 5); assert.equal(w.clone("lyst"), "");
+});
+
+test("a drone makes one trip, says it's back, and waits: nothing goes out by itself", () => {
+  const { w, sc } = drones(), s = w.state; sc.done = ["quality1", "lock1"]; sc.genome.dime = 10; sc.found.dime = true;
+  for (const [iv, sp] of [["Permian", ""], ["Permian", "dime"]]) {
+    s.bell.length = 0; const cash = s.money, was = sc.reports.length; assert.equal(w.expedition(iv, sp), ""); const cost = cash - s.money; assert.ok(cost > 0);
+    s.closed = 0; for (let k = 0; k < 6; k++) { w.advance(60 * 5); s.money = Math.max(s.money, 1e6); } assert.equal(sc.trips.length, 0); assert.equal(sc.reports.length, was + 1, "one trip"); assert.equal(s.bell.filter(n => /^Drone 1 is back from the Permian/.test(n.text)).length, 1);
+  }
+  s.sandbox = true; const had = sc.reports.length; w.expedition("Permian", "dime"); assert.equal(sc.reports.length, had + 1, "one at a time in sandbox mode too");
+});
+
+test("with Autopilot a trip can be told to repeat, until there's nothing left, the money runs out or it's told to stop", () => {
+  const { w, sc } = drones(), s = w.state, half = () => w.advance(DAY_MIN / 2 + 1); w.expedition("Permian"); const id = sc.trips[0].id;
+  assert.equal(w.repeatTrip(id, true), "Needs Autopilot."); sc.trips[0].again = true; half(); assert.equal(sc.trips.length, 0, "not without it, in an older save either");
+  sc.done = ["autopilot"]; w.expedition("Permian"); half(); assert.equal(sc.trips.length, 0, "off until it's switched on");
+  w.expedition("Permian"); assert.equal(w.repeatTrip(sc.trips[0].id, true), ""); half(); assert.equal(sc.trips.length, 1, "straight back"); assert.equal(w.repeatTrip(sc.trips[0].id, false), ""); half(); assert.equal(sc.trips.length, 0, "told to stop"); assert.equal(w.repeatTrip(1, true), "No such trip.");
+  w.expedition("Permian"); w.repeatTrip(sc.trips[0].id, true); s.money = 0; half(); assert.equal(sc.trips.length, 0); assert.ok(s.bell.some(n => n.text === "Drone 1 stopped repeating. Not enough money."));
+  s.money = 1e6; for (const sp of speciesIn(INTERVALS.Permian)) sc.genome[sp] = 100; sc.genome.dime = 95; w.expedition("Permian"); w.repeatTrip(sc.trips[0].id, true); for (let k = 0; k < 30 && sc.trips.length; k++) half();
+  assert.equal(sc.genome.dime, 100); assert.ok(s.bell.some(n => n.text === "Drone 1 stopped repeating. Fully recovered."));
+});
+
+test("Signature Lock goes after an animal whose DNA is in hand, from its own time, until its genome is complete", () => {
+  const { w, sc, fly } = drones(); sc.done = ["scouting1", "scouting2", "scouting3"];
+  assert.equal(knownAs(w.state, "dime"), 2, "named by scouting"); assert.ok(!sc.found.dime, "but not discovered");
+  assert.equal(w.expedition("Permian", "dime"), "Needs Signature Lock."); sc.done = [...sc.done, "quality1", "lock1"];
+  assert.equal(w.expedition("Permian", "dime"), "No DNA to go by."); sc.genome.dime = 10; sc.found.dime = true; assert.equal(w.expedition("Jurassic", "dime"), "Not from this time."); assert.equal(w.expedition("Permian", "x"), "Not from this time.");
+  let hits = 0, all = 0; for (let k = 0; k < 120; k++) { sc.genome = { dime: 10 }; for (const g of fly("Permian", "dime").got) { all += g.n; if (g.sp === "dime") hits += g.n; } } assert.ok(hits / all > 0.55 && hits / all < 0.8, hits / all);
+  sc.done = [...sc.done, "lock2"]; sc.genome = { dime: 10 }; for (let k = 0; k < 10 && sc.genome.dime < 85; k++) { const r = fly("Permian", "dime"); assert.ok(r.got.every(g => g.sp === "dime")); }
+  sc.genome.dime = 95; let r; do r = fly("Permian", "dime"); while (r.failed); assert.ok(r.got.length > 1 && r.got[0].to === 100, "what's left goes to the others"); assert.equal(w.expedition("Permian", "dime"), "Genome complete.");
+});
+
+test("drone technologies work on the whole fleet at once, and the fiftieth genome is far less work than the fifth", () => {
+  const { w, sc } = drones(), s = w.state, iv = INTERVALS.Permian, per = () => samplesOf(s) * qualityOf(s) / tripDays(s, iv), first = per(), days = tripDays(s, iv);
+  sc.done = ["capacity1", "capacity2", "capacity3", "fasttrips", "speed2", "speed3", "quality1", "quality2", "quality3"];
+  assert.ok(samplesOf(s) === 6 && qualityOf(s) === 22 && Math.abs(tripDays(s, iv) - days / 2) < 1e-9); assert.ok(per() > first * 5, `${per() / first} times as fast`);
+});
+
+test("time travel to cloning: a complete genome, a geneticist, a crate, one animal", () => {
+  const { w, sc } = drones(), s = w.state; sc.found.dime = true; sc.genome.dime = 90; s.prestige.best = 0;
+  assert.equal(w.buyAnimal("dime", 0), "Clone it at the Genetics Lab."); assert.equal(w.clone("dime"), "No Genetics Lab."); assert.equal(w.place("genetics", 12, 5), "");
+  assert.equal(sc.crew.length, 1, "the lab comes with a geneticist"); assert.equal(w.clone("dime"), "Genome incomplete."); sc.genome.dime = 100;
+  assert.equal(w.clone("dime"), "Needs 1 star."); s.prestige.best = 1; const cash = s.money; assert.equal(w.clone("dime"), ""); assert.equal(cash - s.money, SPECIES.dime.price);
+  assert.equal(w.clone("dime"), "No free incubator."); assert.equal(w.fireCrew("geneticist"), "Every incubator is busy."); w.advance(DAY_MIN * 3);
+  const mine = s.animals.filter(x => x.sp === "dime"); assert.ok(mine.length === 1 && mine[0].crated, "the clone waits in a crate"); assert.ok(s.bell.some(n => /clone is ready/.test(n.text)));
+});
+
+test("discovering an animal brings back a sample of its sea", () => {
+  const { w, sc, fly } = drones(); sc.done = ["cal:Cambrian"]; for (let k = 0; k < 40 && !sc.waters.slime; k++) fly("Cambrian");
+  assert.ok(sc.waters.slime && speciesIn(INTERVALS.Cambrian).some(sp => sc.found[sp])); assert.ok(w.state.bell.some(n => /water sample/.test(n.text)));
+});
+
+test("a save from the research tracks keeps everything it had opened", () => {
+  const { w } = buildPark(), s = w.state, old = JSON.parse(serialize(s)); old.version = 10; w.place("timetravel", 5, 5);
+  old.science = { done: ["stone", "glass", "dronemk2", "fasttrips", "tough", "incub1"], tracks: { exhibits: { step: 2, t: 5 } }, crew: [{ id: 900, role: "researcher", track: "exhibits" }, { id: 901, role: "geneticist", track: "" }], drones: 2,
+    seen: { texasred: true, burgess: true }, found: { dime: true }, genome: { dime: 64, trex: 100 }, trips: [{ id: 902, kind: "dig", site: "hellcreek", sp: "trex", slot: 0, start: 0, end: 1e9, again: true }], clones: [], reports: [{ id: 1 }] };
+  const back = new World(deserialize(JSON.stringify(old))), sc = back.state.science;
+  assert.equal(sc.genome.dime, 64); assert.equal(sc.genome.trex, 100); assert.ok(sc.found.dime && sc.found.trex); assert.deepEqual(sc.kept.sort(), ["glass", "stone"]);
+  assert.deepEqual([...sc.done].sort(), ["capacity1", "fasttrips", "incub1", "tough"]); for (const p of [...START_PERIODS, "Cambrian", "Cretaceous"]) assert.ok(periodOpen(back.state, p), p); assert.ok(!periodOpen(back.state, "Triassic"));
+  assert.ok(sc.waters.slime); assert.deepEqual(sc.crew.map(c => c.role), ["geneticist"]); assert.equal(sc.trips[0].iv, "Cretaceous"); assert.equal(sc.reports.length, 0); assert.ok(!("tracks" in sc) && !("seen" in sc));
+  back.advance(DAY_MIN); assert.equal(deserialize(serialize(back.state)).science.drones, 2);
 });
 
 test("the labs bill wages and upkeep every night", () => {
   const w = newPark(5);
-  w.place("research", 5, 5); w.hireCrew("researcher");
+  w.place("genetics", 5, 5); w.hireCrew("geneticist");
   w.advance(DAY_MIN);
-  assert.equal(w.state.books.last.wages, 3000 + 250 + 120, "hiring fee, a day of wages, a day of upkeep");
+  assert.equal(w.state.books.last.wages, 3500 + 2 * 150 + BUILDINGS.genetics.upkeep, "hiring fee, a day of wages, a day of upkeep");
 });
 
 test("saves from before the labs keep the fences they built", () => {
   const { w } = buildPark("stone");
   delete w.state.science;
   const w2 = new World(deserialize(serialize(w.state)));
-  assert.ok(w2.state.science.done.includes("stone"));
-  assert.ok(!w2.state.science.done.includes("glass"));
+  assert.ok(w2.state.science.kept.includes("stone"));
+  assert.ok(!w2.state.science.kept.includes("glass"));
 });
 
-test("every species has a site in its own period and all its pictures, at the size its data says", async () => {
+test("every species has a site in its own period and, if it has art, all its pictures, at the size its data says", async () => {
   const { readFileSync } = await import("node:fs");
   for (const [id, sp] of Object.entries(SPECIES)) {
     assert.ok(SITES.some(s => s.fauna.includes(id) && s.period === sp.period), id + " has a site");
+    if (!sp.sprite) { assert.ok(sp.tall > 0 && sp.provisional, id + " can be drawn as a block"); continue; }
     const strips = { stand: 1, walk: sp.sprite.frames };
     for (const k of ["swim", "idle", "lie", "rest", "eat", "attack"]) if (sp.sprite[k]) strips[k] = sp.sprite[k].frames;
     for (const [k, n] of Object.entries(strips)) {
@@ -429,12 +555,12 @@ test("drones and incubators keep their numbers, and every trip leaves a report",
   const w = newPark(5), sc = w.state.science;
   w.state.money = 1e7; w.state.prestige.best = 5;
   w.place("timetravel", 5, 5); w.buyDrone(); w.buyDrone();
-  assert.equal(w.scout("texasred"), ""); assert.equal(w.scout("karoolate"), ""); assert.equal(w.scout("hellcreek"), "");
+  assert.equal(w.expedition("Permian"), ""); assert.equal(w.expedition("Permian"), ""); assert.equal(w.expedition("Jurassic"), "");
   assert.deepEqual(sc.trips.map(t => t.slot), [0, 1, 2]);
   sc.trips[1].end = 0;   // drone 2 lands first
   w.advance(1);
   assert.equal(sc.reports.length, 1); assert.equal(sc.reports[0].slot, 1);
-  assert.equal(w.scout("burgess"), ""); assert.equal(sc.trips.find(t => t.site === "burgess").slot, 1, "the free drone flies it");
+  assert.equal(w.expedition("Quaternary"), ""); assert.equal(sc.trips.find(t => t.iv === "Quaternary").slot, 1, "the free drone flies it");
   assert.equal(w.dismissReport(sc.reports[0].id), ""); assert.equal(sc.reports.length, 0);
   // The slider maps back to the years it came from.
   for (const y of [500e6, 290e6, 66.5e6, 30000, 100]) assert.ok(Math.abs(yearsAt(uAt(y)).years / y - 1) < 1e-6, y + " years ago");
@@ -743,18 +869,11 @@ test("sandbox mode: unlimited money, the bank untouched", () => {
 test("sandbox mode: trips, clones and research are instant, even paused", () => {
   const w = newPark(5), sc = w.state.science;
   w.setSandbox(true);
-  w.place("research", 5, 5); w.hireCrew("researcher");
-  assert.equal(w.assign("exhibits", 1), "");
-  assert.ok(sc.done.includes("stone"), "the step finishes as the researcher starts");
-  for (const st of TRACKS.exhibits.steps) sc.done.includes(st.id) || w.advance(1);
-  assert.ok(TRACKS.exhibits.steps.every(st => sc.done.includes(st.id)), "starred steps finish at 0 stars");
+  assert.equal(w.research("tough"), "", "nothing to pay with, nothing to pay"); assert.equal(sc.points, 0); assert.equal(w.research("stores2"), "Needs Tall Shelves.");
   w.place("timetravel", 12, 5); w.place("genetics", 19, 5); w.hireCrew("geneticist");
-  assert.equal(w.scout("texasred"), "");
-  assert.equal(sc.trips.length, 0, "the drone is back already");
-  assert.ok(sc.seen.texasred);
-  sc.found.dime = true;   // star requirements are off too
-  assert.equal(w.expedition("texasred", "dime"), "");
-  assert.equal(sc.genome.dime, 100);
+  assert.equal(w.expedition("Permian"), ""); assert.equal(sc.trips.length, 0, "the drone is back already"); assert.equal(sc.reports.length, 1, "once");
+  sc.done = [...sc.done, "quality1", "lock1"]; sc.genome.dime = 20; sc.found.dime = true;   // star requirements are off too
+  for (let k = 0; k < 60 && sc.genome.dime < 100; k++) assert.equal(w.expedition("Permian", "dime"), ""); assert.equal(sc.genome.dime, 100);
   assert.equal(w.clone("dime"), "");
   assert.ok(w.state.animals.some(a => a.sp === "dime" && a.crated), "hatched straight into a crate");
 });
@@ -860,7 +979,7 @@ test("a herd of Trilobites lives in a shallow Lime Sea aquarium: eats, plays and
   assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
   assert.equal(w.hire("keeper"), "");
   for (let i = 0; i < 6; i++) w.spawn("tril", e.id);
-  w.state.science.seen.wrensnest = true; assert.equal(w.setSea(e.id, "lime"), "");   // its own site unlocks its favorite sea
+  w.state.science.waters.lime = true; assert.equal(w.setSea(e.id, "lime"), "");   // its own site unlocks its favorite sea
   const acts = new Set();
   for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
   const f = w.state.animals.filter(a => a.sp === "tril");
@@ -1162,7 +1281,7 @@ test("a building is used only from its front; left unturned it faces a path besi
 
 test("turning a building swaps its footprint and refuses where the turn won't fit", () => {
   const w = newPark(7), g = w.state.grid;
-  assert.equal(w.place("research", 10, 10, 1), "");   // 7 x 5, turned to face west: 5 wide, 7 tall
+  assert.equal(w.place("timetravel", 10, 10, 1), "");   // 7 x 5, turned to face west: 5 wide, 7 tall
   const lab = w.state.buildings.at(-1);
   const tiles = [];
   for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === lab.id) tiles.push(i);
@@ -1267,7 +1386,7 @@ test("version 4 saves: a building with no room for its new size is paid back", (
   const s = new World(deserialize(serialize(w.state))).state;
   assert.ok(!s.buildings.some(x => x.id === b.id) && ![...s.grid.bld].includes(b.id));
   assert.equal(s.money, money + BUILDINGS.plush.price);
-  assert.equal(s.bell[0].text, "No room for the bigger Plushie Stand. Refunded.");
+  assert.ok(s.bell.some(n => n.text === "No room for the bigger Plushie Stand. Refunded."));
 });
 
 test("version 2 saves: buildings face a path they already had", () => {
@@ -1289,7 +1408,7 @@ test("version 2 saves: buildings face a path they already had", () => {
 });
 
 test("building turns keep the same anchor through full cycles and reverse turns", () => {
-  for (const type of ["research", "timetravel", "genetics", "burger"]) for (const rot of [0, 1, 2, 3]) for (const dir of [-1, 1]) {
+  for (const type of ["timetravel", "genetics", "burger"]) for (const rot of [0, 1, 2, 3]) for (const dir of [-1, 1]) {
     const w = newPark(7);
     w.setSandbox(true);
     assert.equal(w.place(type, 20, 20, rot), "");
@@ -2093,7 +2212,7 @@ function tank(kind = "deep") {
     w.place("clam", ex - 9, 37), w.place("shed", ex + 2, 42), w.paint("path", line(ex + 1, 41, ex + 1, 44)), w.hire("keeper")]) assert.equal(why, "");
   return { w, e: w.state.exhibits[0], ex, top, derived: w.derived };
 }
-const scoutAll = w => { for (const s of SITES) w.state.science.seen[s.id] = true; };
+const scoutAll = w => { for (const s of SITES) if (s.sea) w.state.science.waters[s.sea] = true; };
 
 test("a tank fouls with nothing to clean it, filters keep it clear, and a mechanic unclogs them", () => {
   const { w, e, ex, top } = tank();
@@ -2136,7 +2255,7 @@ test("a pair of Basilosaurus lives in deep Modern Sea water: eats, plays, and li
 test("a Cameroceras swims backward, turns arms first for its food and toys, and hunts arms first", () => {
   const { w, e, ex, top } = tank(), g = w.state.grid, acts = new Set(), way = { back: 0, on: 0 };
   for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
-  assert.equal(w.place("ball", ex - 14, 34), ""); w.hire("mechanic"); w.state.science.seen.trenton = true; assert.equal(w.setSea(e.id, "lime"), "");
+  assert.equal(w.place("ball", ex - 14, 34), ""); w.hire("mechanic"); w.state.science.waters.lime = true; assert.equal(w.setSea(e.id, "lime"), "");
   w.spawn("came", e.id); w.spawn("came", e.id); let turned = 0;
   for (let m = 0; m < DAY_MIN * 5; m++) {
     const was = w.state.animals.map(a => a.x); w.advance(1);
@@ -2161,7 +2280,7 @@ test("a Cameroceras swims backward, turns arms first for its food and toys, and 
 test("a sea is unlocked by scouting where it's known from, costs money and takes a day to change", () => {
   const { w, e } = tank();
   assert.equal(w.setSea(e.id, "dark"), "No sample yet.");
-  w.state.science.seen.cleveland = true;
+  w.state.science.waters.dark = true;
   assert.ok(seaKnown(w.state, "dark") && !seaKnown(w.state, "chalk"));
   const had = w.state.money; assert.equal(w.setSea(e.id, "dark"), ""); assert.ok(w.state.money < had);
   assert.equal(w.setSea(e.id, "modern"), "Still changing.");
@@ -2575,14 +2694,6 @@ test("Dryosaurus is sold one at a time, from one star", () => {
   const cash = s.money; assert.equal(w.buyAnimal("dryo", e.id), ""); assert.equal(s.animals.length, 1); assert.equal(cash - s.money, 5000); assert.equal(sellPrice(s.animals[0]), 2500);
 });
 
-test("a clone is one animal, the first of its species too, and the Dodo's site comes scouted", () => {
-  const w = newPark(5), s = w.state, sc = s.science; s.money = 1e6; s.prestige.best = 1;
-  w.place("timetravel", 5, 5); w.place("genetics", 14, 5); assert.ok(sc.found.dodo && sc.seen.maresonges); assert.equal(w.expedition("maresonges", "dodo"), "");
-  assert.equal(w.repeatTrip("dodo", false), ""); w.advance(DAY_MIN * 2); assert.equal(sc.trips.length, 0, "told to stop"); sc.genome.dodo = 100;
-  const cash = s.money; assert.equal(w.clone("dodo"), ""); assert.equal(cash - s.money, SPECIES.dodo.price);
-  w.advance(DAY_MIN); assert.equal(s.animals.length, 1); assert.ok(s.animals[0].crated);
-});
-
 test("guests pay more for a park with more stars, and the gate takes the most near what it's worth to them", () => {
   const s = newPark(1).state, best = stars => { s.prestige.stars = stars; let top = 0, most = -1; for (let p = 0; p <= 200; p += 5) { s.ticket = p; const got = p * ticketPull(s); if (got > most) { most = got; top = p; } } return top; };
   let last = 0; for (const n of [1, 2, 3, 4, 5]) { const top = best(n); assert.ok(top > last && Math.abs(top - fairTicket(s)) <= 5, `${n} stars: ${top}`); last = top; }
@@ -2608,11 +2719,11 @@ test("upkeep is charged at midnight, booked, and said once; older saves load wit
   const old = JSON.parse(serialize(s)); delete old.books.today.upkeep; delete old.books.last.upkeep; assert.equal(deserialize(JSON.stringify(old)).books.last.upkeep, 0);
 });
 
-test("a beginner's park pays its way: three species, three labs, a skeleton crew, a shed, a restroom and two shops", () => {
+test("a beginner's park pays its way: three species, two labs, a skeleton crew, a shed, a restroom and two shops", () => {
   const { w, s } = zoo([{ lyst: 3 }, { arth: 1 }, { dryo: 4 }]), put = (type, x, y) => assert.equal(w.place(type, x, y), "", type);
   s.exhibits.forEach((e, k) => { const x = 2 + k * 11; w.setBiome(e.id, ["grassland", "wetland", "temperate"][k]); w.paint("water:shallow", line(x + 7, 2, x + 8, 5)); w.paint("gate", [[x + 4, 9]]); put("feeder", x + 2, 6); put("log", x + 3, 3); });
-  put("research", 2, 30); put("timetravel", 12, 30); put("genetics", 22, 30); put("shed", 32, 30); put("burger", 50, 20); put("restroom", 50, 26); put("bottled", 50, 32);
-  for (const r of ["keeper", "mechanic"]) w.hire(r); w.hireCrew("researcher"); w.setTicket(20);
+  put("timetravel", 12, 30); put("genetics", 22, 30); put("shed", 32, 30); put("burger", 50, 20); put("restroom", 50, 26); put("bottled", 50, 32);
+  for (const r of ["keeper", "mechanic"]) w.hire(r); w.setTicket(20);
   w.advance(DAY_MIN); const cash = s.money; w.advance(DAY_MIN * 3);
   assert.ok(s.money > cash + 3 * 1500, "a day: " + (s.money - cash) / 3);
 });
@@ -2767,7 +2878,7 @@ test("storage research makes every shed hold more", () => {
   const { s, list: [shed] } = storePark(1, [["dipl", 30]]);
   assert.equal(shedRoom(s), 1600);
   s.science.done = ["stores1"]; assert.equal(shedRoom(s), 2400);
-  s.science.done = TRACKS.parkops.steps.map(x => x.id); assert.equal(shedRoom(s), 4000);
+  s.science.done = ["stores1", "stores2", "stores3"]; assert.equal(shedRoom(s), 4000);
   deliver(s, {}); assert.equal(shed.stock.greens, 2720);
 });
 
@@ -2787,4 +2898,20 @@ test("Feed Carts: keepers carry half as much food again", () => {
     return n;
   };
   assert.equal(most(false), FOOD.carry); assert.equal(most(true), FOOD.carry * 1.5);
+});
+
+// ---- the roster ----
+test("the roster in docs/plan.md is exactly the species in the game, and what's still a guess says so", async () => {
+  const { readFileSync } = await import("node:fs"), { ROSTER } = await import("../src/sim/roster.js");
+  const plan = [...readFileSync(new URL("../docs/plan.md", import.meta.url), "utf8").matchAll(/^\d+\. ([^(\n]+?)(?: \(|$)/gm)].map(m => m[1].trim());
+  assert.equal(plan.length, 100); assert.deepEqual(Object.values(SPECIES).map(s => s.name).sort(), plan.sort());
+  const known = new Set(["name", "period", "sprite", "provisional"]);
+  for (const [id, s] of Object.entries(ROSTER)) { assert.ok(Array.isArray(s.provisional), id); for (const k of s.provisional) assert.ok(!known.has(k), `${id} ${k}`); }
+  assert.ok(Object.entries(SPECIES).every(([id, s]) => ROSTER[id] || !s.provisional), "the first thirty are settled");
+});
+
+test("a harmless animal in deep water is fed from the gate", () => {
+  const { w, e } = pen("stel", 16, 9, { feeder: [30, 25] }); assert.equal(w.paint("gate", [[24, 30]]), ""); w.paint("staffpath", line(24, 31, 48, 31)); w.paint("path", line(48, 32, 48, w.state.grid.h - 3));
+  assert.equal(w.place("shed", 50, 42), ""); w.hire("keeper"); w.spawn("stel", e.id); w.advance(360);
+  assert.ok(e.food.greens > 0, "fed: " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
 });

@@ -1,6 +1,7 @@
 // What floats over the map in the page rather than on the canvas: the staff's faces down the left, a thought bubble over any animal
 // with something on its mind or a damaged fence, and the ring of buttons around the animal that's picked. refresh() says what's there, a few times a
 // second; place() moves the bubbles and the ring onto their animals every frame.
+import { STAFF } from "../sim/config.js";
 import { TILE } from "./display.js";
 import { DAY_MIN } from "../sim/config.js";
 import { SPECIES } from "../sim/data.js";
@@ -14,7 +15,7 @@ import { troubles } from "./panels.js";
 import { esc, fmtMoney, ico, face } from "./icons.js";
 
 export const JOB_LABEL = { feed: "Feeding", hang: "Restocking", haul: "Moving", repair: "Fixing", unclog: "Unclogging", scrub: "Scrubbing", catch: "Catching" };
-const IDLE_LABEL = { watch: "Watching", check: "Checking", guests: "Chatting", stroll: "Strolling" };
+const IDLE_LABEL = { watch: "Watching", check: "Checking", guests: "Chatting", stroll: "Strolling", study: "Studying" };
 export const jobOf = (state, s) => state.jobs.find(j => j.id === s.job && j.by === s.id);
 // Jobs nobody can do as things stand.
 export const stuck = state => state.jobs.filter(j => j.why && !j.by);
@@ -57,7 +58,7 @@ export class Overlay {
   faces(state) {
     const bad = new Set(stuck(state).map(j => j.role));   // a ! on whoever has work they can't get to
     const btn = (who, label, data, n = "") => `<button ${data}><span class="face ${who.role}">${face(who)}</span>${n ? `<em>${n}</em>` : ""}<span class="wood">${label}</span></button>`;
-    if (state.staff.length > MOST_FACES || this.ui.small) return ["keeper", "mechanic", "guard"].map(role => {
+    if (state.staff.length > MOST_FACES || this.ui.small) return Object.keys(STAFF.hire).map(role => {
       const all = state.staff.filter(s => s.role === role), busy = all.filter(s => jobOf(state, s)).length;
       return all.length ? btn(all[0], busy ? `${busy} busy` : "Free", "", bad.has(role) ? "!" : all.length) : "";
     }).join("");

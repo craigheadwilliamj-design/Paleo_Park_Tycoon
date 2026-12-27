@@ -13,6 +13,7 @@ import { bodyBox, personBox } from "./renderer.js";
 import { spotOf } from "../sim/seats.js";
 import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
+import { researchHtml, pointsText } from "./research.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
 import { priceOf } from "../sim/shops.js";
 import { isClosed } from "../sim/money.js";
@@ -21,7 +22,7 @@ import { Overlay } from "./overlay.js";
 import { esc, fmtMoney, ico } from "./icons.js";
 export { esc };
 
-const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
+const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel, research: researchHtml };
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || b.stock); };
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
 const $ = id => document.getElementById(id);
@@ -378,9 +379,9 @@ export class UI {
   // The bar is built once; refresh() only updates its numbers, so buttons never get replaced mid-click.
   buildHud() {
     const sq = (board, icon, label) => `<button class="sq" data-board="${board}" aria-label="${label}" title="${label}">${ico(icon, 36)}</button>`;
-    $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><button class="plate" data-board="prestige" title="Prestige">${ico("star", 36)}<b id="h-stars"></b></button><button class="plate" data-board="guests" title="Guests">${ico("guest", 36)}<b id="h-guests"></b></button></div>
+    $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><button class="plate" data-board="prestige" title="Prestige">${ico("star", 36)}<b id="h-stars"></b></button><button class="plate" data-board="guests" title="Guests">${ico("guest", 36)}<b id="h-guests"></b></button><button class="plate" data-board="research" title="Research">${ico("flask", 36)}<b id="h-points"></b></button></div>
       <div class="plate mid"><span id="h-sky"></span><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${SPEEDS.map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
-      <div class="right">${sq("labs", "flask", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
+      <div class="right">${sq("labs", "dna", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
     $("hud").onclick = e => {
       const t = e.target.closest("button"); if (!t) return;
       if (t.dataset.speed) this.speed = Number(t.dataset.speed);
@@ -393,7 +394,7 @@ export class UI {
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").classList.toggle("debt", s.money < 0 && !s.sandbox); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
-    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
+    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-points", pointsText(s)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
     const air = weatherAt(s), sky = air.kind || (isDay(s) ? "sun" : "moon"); $("h-sky").title = air.season; if ($("h-sky").dataset.is !== sky) { $("h-sky").dataset.is = sky; $("h-sky").innerHTML = ico(sky, 36, "sun"); }
     if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
     const at = s.bell.indexOf(this.seen.note), fresh = at < 0 ? s.bell.length : at;
@@ -441,7 +442,7 @@ export class UI {
     if (this.holdPanel || this.pressing) { labLive(this, side); return; }   // the slider is being dragged, or a button pressed
     const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), bld = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
     const who = this.person && s.staff.find(m => m.id === this.person), gst = this.guest && s.guests.find(m => m.id === this.guest);
-    const isLab = !!(bld && BUILDINGS[bld.type].lab), full = !this.board && isLab && !isClosed(s);
+    const isLab = !!(bld && BUILDINGS[bld.type].lab), full = !isClosed(s) && (this.board ? this.board === "research" : isLab);
     const html = isClosed(s) ? closedPanel(this) : this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
       : who ? personPage(this, who) : gst ? guestPage(this, gst) : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
     side.className = full ? "full" : this.board; $("stage").classList.toggle("sided", !!html); $("stage").classList.toggle("lab", full);
@@ -449,11 +450,11 @@ export class UI {
     if (full) labLive(this, side);
   }
 
-  // Swap a board's HTML and keep where it, and anything marked data-keep, was scrolled to. A trail opens at its current step.
+  // Swap a board's HTML and keep where it, and anything marked data-keep, was scrolled to. A tree opens at the first technology that can be had.
   fill(side, html) {
-    const top = side.scrollTop, across = {}; for (const x of side.querySelectorAll("[data-keep]")) across[x.dataset.keep] = x.scrollLeft;
+    const top = side.scrollTop, across = {}; for (const x of side.querySelectorAll("[data-keep]")) across[x.dataset.keep] = [x.scrollLeft, x.scrollTop];
     this.lastPanel = html; side.innerHTML = html; side.scrollTop = top;
-    for (const x of side.querySelectorAll("[data-keep]")) { const now = x.querySelector(".now"); x.scrollLeft = across[x.dataset.keep] ?? (now ? now.offsetLeft - 60 : 0); }
+    for (const x of side.querySelectorAll("[data-keep]")) { const now = x.querySelector(".now"); [x.scrollLeft, x.scrollTop] = across[x.dataset.keep] || [now ? now.offsetLeft - 60 : 0, 0]; }
   }
 
   // A button on a board, or on the ring around an animal.
@@ -486,6 +487,7 @@ export class UI {
       else if (d.kindPrice) { const x = w.state.buildings.find(x => x.type === d.kindPrice); if (x) this.say(w.setKindPrice(x.type, priceOf(w.state, x) + Number(d.by))); }
       else if (d.sync) w.syncPrices(d.sync, b.getAttribute("aria-pressed") !== "true", Number(d.from));
       else if (d.moneyDay) this.moneyDay = d.moneyDay;
+      else if (d.open) { this.openBoard(d.open); return; }
       else if (d.lab) { this.clearPick(); this.selectedBld = Number(d.lab); }
       else if (d.place) { this.closePanel(); this.menu.open("build"); this.menu.showTab("build", 3); this.setTool("place:" + d.place); return; }
       else if (d.power !== undefined) w.setPower(!w.state.power.on);
@@ -498,7 +500,7 @@ export class UI {
       this.redraw();
     };
     // A lab covers the map, so reaching for the dock closes it.
-    $("build").addEventListener("click", ev => { if (this.selectedBld && ev.target.closest("[data-cat], [data-tool]")) this.closePanel(); }, true);
+    $("build").addEventListener("click", ev => { if ((this.selectedBld || this.board === "research") && ev.target.closest("[data-cat], [data-tool]")) this.closePanel(); }, true);
   }
   redraw() { this.lastPanel = null; this.refresh(); if (this.pressing) setTimeout(() => this.refresh(), 0); }   // a real press holds rebuilds: go again once it clears
   animalAct(d) {

@@ -1,1 +1,1 @@
-{ "type": "module", "private": true, "scripts": { "test": "node --test tests/sim.test.js && node tests/smoke.js" } }
+{ "type": "module", "private": true, "scripts": { "test": "node --test tests/sim.test.js tests/roster/life-1.test.js tests/roster/life-2.test.js tests/roster/life-3.test.js tests/roster/life-4.test.js && node tests/smoke.js" } }

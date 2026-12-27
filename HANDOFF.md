@@ -11,14 +11,29 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | Piece | State |
 |---|---|
 | 30 animals, all animations | ✅ done, all in the look that matches the plants |
+| The other 70 of the roster | ✅ playable as labelled blocks, on `main` and in the preview; art to come |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
+## The full roster (on `main` and in the preview)
+- The user asked for all 100 species to be playable whatever their art, so research, time travel, expedition odds and the economy can be tested against all the content. How it works: `docs/architecture.md` "Species without art".
+- ❓ Every number of the 70 new ones is a first guess, listed in each one's `provisional`; 57 keep v1's price, stars, appeal and group. None has been balanced: v1's are low beside what the user set for v2 (Smilodon $18,000 became $30,000, Velociraptor $15,000 became $20,000).
+- Watch the preview's limit of 512 files: at 7 pictures an animal, 70 more won't fit as they are.
+
+## Research and time travel (on `main` and in the preview; the user is playing it, and more research work is to come)
+- The user's own design, their "Research, Time Travel & Full Roster Overhaul", replacing research tracks and picking sites off a map. How it works: `docs/systems.md` section 7; the code: `docs/architecture.md`.
+- **Waiting for the user:** every number, and the open decisions, in `docs/balance.md`: starting periods, whether species keep their stars (now asked for at cloning), the Research Lab's fate, failed trips, sea samples, scientists. Don't settle these without them.
+- From the user playing it: no drone automation from the start; it's an expensive upgrade instead (Autopilot, 800 points, ❓ Claude's number), off until switched on for a trip, and the three starters' genomes start whole.
+- Most shops moved into the research tree at the user's ask ("to start": expect more buildings to follow): Burger Stand, Soda Cart and Plushie Stand are open, the other 16 cost 20 to 90 points each (❓ which three, the order and the costs are Claude's). Then the Fossil Dig (80) and seven enrichment items (35 to 90, under Habitats); the log, forage box and ball stay open (❓ same). Save versions 12 and 13 keep the kinds a park has built.
+- Measured with `tools/balance/progress.mjs`; not played by hand. Clone prices and stars weren't in that measurement.
+- Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
+- The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.
+
 ## Food storage (merged and in the preview)
 - The user approved: one shared space a shed (1,600), part deliveries when money is short, more to the sheds keepers use, unused food back to the nearest shed. Bugs are cut as a food (nothing ate them). How it works: `docs/architecture.md`, the sheds.
-- The user asked for storage upgrades in the Research Lab, in the Park Ops track (they turned down a track of their own): Tall Shelves (2nd), Walk-In Cooler (5th, 2 stars) and Deep Freeze (7th, 3 stars), 50% more room each. Feed Carts (4th; keepers carry 50% more food a trip, looks unchanged) was added on the user's yes. ❓ Names, sizes, order and star gates are Claude's guesses.
+- Storage upgrades (Tall Shelves, Walk-In Cooler, Deep Freeze: 50% more room each) and Feed Carts (keepers carry 50% more) are technologies under Park Operations. ❓ Names, sizes and costs are Claude's guesses.
 
 ## Prestige and the easier opening (merged and in the preview)
 - Stars are now zoo prestige (`src/sim/prestige.js`), apart from guest satisfaction. The user set the five parts and the design; they asked for a start at 0, 1 star for one animal, an easier pipeline to new animals, and picked Dryosaurus as the beginner showpiece.
@@ -190,5 +205,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-26, on `claude/affectionate-volta-3l18e2`: `tests/sim.test.js` 125/125, `tests/smoke.js` ok (4 days, about 176 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-27, on `main`: `tests/sim.test.js` 200/200, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

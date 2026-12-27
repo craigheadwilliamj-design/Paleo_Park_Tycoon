@@ -12,6 +12,7 @@ import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
 import { treat, hadGo, playTick } from "./play.js";
+import { effect } from "./science.js";
 import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
@@ -521,7 +522,7 @@ export function animalTick(state, derived, bus, dt) {
       const rate = (100 / (ANIMAL.fullDays[k] * DAY_MIN)) * ((s.drain && s.drain[k]) || 1);
       a.need[k] = Math.min(100, a.need[k] + rate * dt);
     }
-    playTick(a, dt);
+    playTick(a, dt, 1 + effect(state, "fresh"));
     if (huntTick(state, derived, a, dt)) continue;
     if (a.act === "rest" && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt, wayOn(s))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
@@ -585,7 +586,7 @@ export function updateWellbeing(state, derived, bus) {
     // Disease from crowding takes some sooner than others (by id, 0.5 to 1.5), so a full pen thins out instead of dying at once.
     const frail = 0.5 + ((a.id * 0.618) % 1);
     if (starving || sick || cramped || w.hurt || a.stress >= H.stressFrom) a.health -= w.hurt + starving * H.starve + sick * H.boredSick + cramped * frail * H.cramped + (a.stress >= H.stressFrom ? H.stressed : 0);
-    else if (a.stress < H.stressFrom / 2) a.health += H.heal;
+    else if (a.stress < H.stressFrom / 2) a.health += H.heal * (1 + effect(state, "heal"));
     a.health = Math.max(0, Math.min(100, a.health));
     if (a.health < H.weak && !a.weak) { a.weak = true; bus.emit("notify", { text: `${called(a)} is sickly.`, urgent: true }); }
     else if (a.health >= H.weak + 10) a.weak = false;

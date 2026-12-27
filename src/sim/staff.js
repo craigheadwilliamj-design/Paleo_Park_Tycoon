@@ -1,8 +1,8 @@
 // The job board and the staff who work it. Systems post jobs; staff of the matching role claim the best one
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
-// goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. Who they are is people.js.
+// goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. A scientist has no jobs: they go from pen to pen and study. Who they are is people.js.
 import { takeOut, putBack } from "./stores.js";
-import { effect } from "./science.js";
+import { effect, bestStudy, scientistStudies } from "./science.js";
 import { SPEED, FOOD, COND, STAFF, PLAY, WATER, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
 import { BIOMES, SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
@@ -107,7 +107,7 @@ function goals(state, derived, stage, job) {
       return t.chutes.flatMap(c => neighbours(g, c).filter(j => derived.exOf[j] !== job.ex && walkable(g, j, "staff")));
     const to = state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))), afloat = to.find(b => g.water[idx(g, b.x, b.y)]);
     const beside = to.filter(b => !g.water[idx(g, b.x, b.y)]).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
-    if (afloat && BIOMES[state.exhibits.find(e => e.id === job.ex)?.biome]?.sea) return [...beside, ...t.gates];   // nobody wades into a tank: from the gate
+    if ((afloat || to.length && !beside.length) && BIOMES[state.exhibits.find(e => e.id === job.ex)?.biome]?.sea) return [...beside, ...t.gates];   // nobody wades into a tank, or swims to a feeder with deep water all round it: from the gate
     if (afloat) {   // out in the water: tossed in from the nearest bank, or the gate
       const bank = [...t.tiles, ...t.gates].filter(j => walkable(g, j, "staff")), off = j => Math.hypot(j % g.w - afloat.x, Math.floor(j / g.w) - afloat.y), near = Math.min(...bank.map(off));
       return bank.filter(j => off(j) < near + 2);
@@ -201,7 +201,7 @@ const lovesJob = (state, s, job) => !!s.loves && animalsOf(state, job).some(a =>
 // How long this one takes over something that takes most people min minutes.
 function takes(state, s, job, min) {
   const danger = animalsOf(state, job).some(a => SPECIES[a.sp].danger >= DANGEROUS);
-  return min * workTime(s) * (danger ? trait(s, "danger") : 1) * (lovesJob(state, s, job) ? STAFF.loveWork : 1);
+  return min * (job.role === "mechanic" ? 1 - effect(state, "fixCut") : 1) * workTime(s) * (danger ? trait(s, "danger") : 1) * (lovesJob(state, s, job) ? STAFF.loveWork : 1);
 }
 const soothe = (list, n) => { for (const a of list) a.stress = Math.max(0, a.stress - n); };
 // A job well done: off the board, onto their record.
@@ -230,13 +230,23 @@ function idle(state, derived, s) {
     const e = pick(hr, mine.length && rand(hr) < 0.75 ? mine : full); spots = ok(alongside(state, derived, derived.ex.get(e.id)?.fences || [])); mind = { do: "watch", ex: e.id };
   } else if (s.role === "mechanic" && state.exhibits.length) {
     const e = pick(hr, state.exhibits); spots = ok(alongside(state, derived, derived.ex.get(e.id)?.fences || [])); mind = { do: "check", ex: e.id };
+  } else if (s.role === "scientist" && full.length) {   // wherever there's most to learn, more or less
+    const e = full.map(e => [e, bestStudy(state, animalsIn(state, e.id)).worth * (0.6 + rand(hr) * 0.8)]).sort((a, b) => b[1] - a[1]).map(x => x[0]).find(e => (spots = ok(alongside(state, derived, derived.ex.get(e.id)?.fences || []))).length);
+    if (e) mind = { do: "study", ex: e.id };
   } else if (s.role === "guard" && state.guests.length) {
     const i = tileOf(g, pick(hr, state.guests)); spots = ok([i, ...neighbours(g, i)]); mind = { do: "guests" };
   }
   if (!spots.length) { mind = { do: "stroll" }; for (let i = 0; i < dist.length; i++) if (dist[i] > 1 && dist[i] < 14 && (g.struct[i] === S_PATH || g.struct[i] === S_STAFF) && !taken.has(i)) spots.push(i); }
-  s.t = range(hr, ...STAFF.idleMin); s.mind = mind;
+  s.t = mind.do === "study" ? range(hr, ...STAFF.studyMin) * workTime(s) * (1 - effect(state, "studyCut")) : range(hr, ...STAFF.idleMin); s.mind = mind;
   const p = spots.length ? route(g, tileOf(g, s), [pick(hr, spots)], "staff", staffAllow(state, derived, s)) : null;
   s.path = p || [];
+}
+// A scientist has watched a pen for long enough: what they learned, if there was anything there to see.
+function studied(state, derived, bus, s) {
+  const g = state.grid, fences = derived.ex.get(s.mind.ex)?.fences || [];
+  if (!neighbours(g, tileOf(g, s)).some(i => fences.includes(i)) || !scientistStudies(state, animalsIn(state, s.mind.ex))) return;
+  const had = stars(s); s.done.study = (s.done.study || 0) + 1; s.xp += STAFF.xp.study * trait(s, "learn");
+  if (stars(s) > had) bus.emit("notify", { text: `${s.name} earned a star: ${stars(s)} of 5.` });
 }
 // Standing at a spot: turn to what they came to see, and be good company.
 function lookOn(state, derived, s, dt) {
@@ -351,6 +361,7 @@ export function reroute(state, derived, s) {
   if (job) startStage(state, derived, s, job);
 }
 
+const speedOf = (state, s) => SPEED.staff * walkSpeed(s) * (1 + effect(state, "staffWalk"));
 export function staffTick(state, derived, bus, dt) {
   const g = state.grid;
   for (const j of state.jobs) if (j.wait > 0) j.wait -= dt;
@@ -361,12 +372,14 @@ export function staffTick(state, derived, bus, dt) {
     if (!job) {   // free, on the way somewhere or standing about: keep an eye on the board
       if (s.job) { s.job = 0; s.stage = ""; s.path = []; s.t = 0; setDown(state, derived, s); }
       if ((s.think -= dt) <= 0) { s.think = STAFF.thinkMin; if (claim(state, derived, s)) continue; }
-      if (!walk(g, s, SPEED.staff * walkSpeed(s), dt)) continue;
+      if (!walk(g, s, speedOf(state, s), dt)) continue;
       lookOn(state, derived, s, dt);
-      if ((s.t -= dt) <= 0) idle(state, derived, s);
+      if ((s.t -= dt) > 0) continue;
+      if (s.mind && s.mind.do === "study") studied(state, derived, bus, s);
+      idle(state, derived, s);
       continue;
     }
-    const done = walk(g, s, SPEED.staff * walkSpeed(s), dt);
+    const done = walk(g, s, speedOf(state, s), dt);
     if (s.carry && s.carry.crate) { const a = state.animals.find(a => a.id === s.carry.crate); if (a) { a.x = s.x; a.y = s.y; } }
     if (!done || (s.t -= dt) > 0) continue;
     arrive(state, derived, bus, s, job);
