@@ -243,7 +243,7 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.8 },
                     box: { east: [15, 33, 238, 86], west: [18, 33, 241, 86] } } },
 };
-export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
+export const FOOD_TYPES = ["greens", "meat", "fish"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
 
 // Buildings. w and h in tiles (sized against people, who are 28 px tall: a stand's eaves sit just over a head), facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
@@ -273,8 +273,8 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 export const BUILDINGS = {
   entrance: { name: "Entrance", sprite: "art/buildings/entrance.png", spriteBack: "art/buildings/entrance.png", spriteSide: "art/buildings/entrance.png",   w: 5, h: 2, price: 0, fixed: true, color: "#c9a16a" },
   shed:     { name: "Food Shed", lit: true, sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
-  feeder:   { name: "Feeder", sprite: "art/buildings/feeder.png", spriteBack: "art/buildings/feeder.png", spriteSide: "art/buildings/feeder.png", frames: 9, high: 18, w: 1, h: 1, price: 300, inside: true, anySide: true, feeds: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
-  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 9, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: true, water: "sea", menu: "exhibits", tip: "Stands on the bottom of a sea exhibit. Keepers fill it.", color: "#f2bb8f" },
+  feeder:   { name: "Feeder", sprite: "art/buildings/feeder.png", spriteBack: "art/buildings/feeder.png", spriteSide: "art/buildings/feeder.png", frames: 7, high: 18, w: 1, h: 1, price: 300, inside: true, anySide: true, feeds: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
+  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 7, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: true, water: "sea", menu: "exhibits", tip: "Stands on the bottom of a sea exhibit. Keepers fill it.", color: "#f2bb8f" },
   filter:   { name: "Water Filter", sprite: "art/buildings/filter.png", still: true, w: 2, h: 2, price: 800, upkeep: 20, anySide: true, cleans: 30, against: "tank", menu: "exhibits", tip: "Cleans a tank. Goes outside, against its wall. Mechanics unclog it.", color: "#8fa3ad" },
   log:      { name: "Enrichment Log", sprite: "art/buildings/log.png", spriteBack: "art/buildings/log.png", spriteSide: "art/buildings/log-side.png", w: 2, h: 1, price: 200, inside: true, anySide: true, enrich: 1, menu: "enrich", tip: "Goes inside an exhibit. Animals play with it when they're bored.", color: "#7a5a3a" },
   forage:   { name: "Forage Box", sprite: "art/buildings/forage.png", still: true, clip: "eat", crumbs: ["#4a2a1c", "#6b3d26", "#6b3d26", "#d8731c", "#cf4224", "#f0ad36"], w: 5, h: 1, price: 150, inside: true, anySide: true, enrich: 1, fits: { size: [1, 3] }, menu: "enrich", tip: "Soil and leaves with snacks buried in them. For animals up to medium size.", color: "#8a6238" },
@@ -462,6 +462,11 @@ export const TRACKS = {
     { id: "incub1", name: "Faster Incubators", effect: { cloneTime: 0.25 } },
     { id: "tough", name: "Hardwearing Fences", effect: { wearCut: 0.25 } },
     { id: "incub2", name: "Faster Incubators II", effect: { cloneTime: 0.25 }, stars: 2.5 },
+  ] },
+  stores: { name: "Food Storage", steps: [
+    { id: "stores1", name: "Tall Shelves", effect: { shedRoom: 0.5 } },
+    { id: "stores2", name: "Walk-In Cooler", effect: { shedRoom: 0.5 }, stars: 2 },
+    { id: "stores3", name: "Deep Freeze", effect: { shedRoom: 0.5 }, stars: 3 },
   ] },
 };
 
