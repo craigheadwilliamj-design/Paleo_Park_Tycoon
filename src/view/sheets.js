@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "20a7366278a763ac011a142e051bdc41bcc5b6a658abf48d93f584ff070037dc";
+export const MADE_FROM = "4bd300680f7d61be0daa0e64cc9bf2e9a9e8b01d3328fd766313967695a1f080";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -187,6 +187,7 @@ export const CUTS = {
   "art/plants/coral.png": ["nature", 66, 399, 32, 29],
   "art/plants/creosote.png": ["nature", 0, 399, 32, 30],
   "art/plants/cycad.png": ["nature", 222, 399, 32, 26],
+  "art/plants/dwarfbirch.png": ["nature", 302, 399, 34, 24],
   "art/plants/dwarfwillow.png": ["nature", 154, 399, 68, 28],
   "art/plants/elephantear.png": ["nature", 564, 319, 42, 46],
   "art/plants/ginkgo.png": ["nature", 608, 203, 100, 91],
@@ -197,8 +198,8 @@ export const CUTS = {
   "art/plants/kapok.png": ["nature", 104, 0, 180, 200],
   "art/plants/kelp-young.png": ["nature", 98, 399, 28, 29],
   "art/plants/kelp.png": ["nature", 476, 319, 24, 48],
-  "art/plants/lilypads-1.png": ["nature", 302, 399, 29, 24],
-  "art/plants/lilypads-2.png": ["nature", 373, 399, 29, 20],
+  "art/plants/lilypads-1.png": ["nature", 336, 399, 29, 24],
+  "art/plants/lilypads-2.png": ["nature", 407, 399, 29, 20],
   "art/plants/magnolia.png": ["nature", 90, 319, 76, 79],
   "art/plants/monstera.png": ["nature", 832, 319, 40, 36],
   "art/plants/oak.png": ["nature", 240, 203, 122, 106],
@@ -210,7 +211,7 @@ export const CUTS = {
   "art/plants/sea-lilies.png": ["nature", 606, 319, 28, 46],
   "art/plants/sequoia.png": ["nature", 0, 0, 104, 203],
   "art/plants/treefern.png": ["nature", 916, 203, 84, 82],
-  "art/plants/welwitschia.png": ["nature", 331, 399, 42, 21],
+  "art/plants/welwitschia.png": ["nature", 365, 399, 42, 21],
   "art/plants/williamsonia.png": ["nature", 166, 319, 114, 78],
   "art/rocks/arch.png": ["nature", 120, 203, 120, 108],
   "art/rocks/basalt.png": ["nature", 398, 319, 78, 63],
