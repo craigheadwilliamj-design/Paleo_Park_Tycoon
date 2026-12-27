@@ -1,11 +1,13 @@
 // Guests: arrive at the entrance, pay, walk the paths to exhibits they haven't seen, watch, eat, and leave.
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
-import { SPEED, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN } from "./config.js";
+import { SPEED, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
+import { benches, freeSeats, benchOf } from "./seats.js";
 import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted, hasUmbrella, eating } from "./shops.js";
 import { route } from "./paths.js";
 import { tileOf } from "./movers.js";
+import { neighbours } from "./grid.js";
 import { crowdMap, amble, goWatch, goTo, goStroll, fidget } from "./crowd.js";
 import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
@@ -72,7 +74,8 @@ function decide(state, derived, party) {
   for (const m of party) m.spot = null;
   const open = isOpen(state);
   if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "wet", "gift"])) return;
-  const lead = party[0];
+  const lead = party[0], P = GUESTS.perch;
+  if (open && (lead.tired || 0) > P.tired && benches(state, lead, 1, P.near).length && rand(lead) < P.odds && rest(state, party, Object.values(BUILDINGS).find(d => d.seats).stay, P.tired, P.near)) return;   // a free seat close by: why not
   if (open && state.clock < Math.max(...party.map(m => m.until))) {
     const options = state.exhibits.filter(e => party.every(m => !m.seen.includes(e.id)) && derived.ex.get(e.id)?.viewing.length && exhibitDraw(state, e.id) > 0)
       .map(e => { const here = animalsIn(state, e.id); return [e, party.reduce((n, m) => n + funOf(m.id, here), 0) * (0.6 + rand(state) * 0.8)]; }).sort((a, b) => b[1] - a[1]);
@@ -107,6 +110,12 @@ function errand(state, derived, party, kinds, home = false) {
       if (b) { visit(state, derived, party, buyers, b); return true; }
       if (!GRUMBLES[serves]) continue;   // nobody expects to find one
       if (why === "later" || serves === "gift" && !home) continue;
+    } else if (def.seats) {
+      if (rest(state, party, def.stay)) return true;
+      if (stands.some(b => pathsBeside(state, b).length)) {   // all taken: walk on, till their feet give out
+        for (const m of party) if ((m.tired || 0) > 95) grumble(state, m, serves);
+        continue;
+      }
     } else {
       const fronts = stands.flatMap(b => pathsBeside(state, b));
       if (fronts.length && together(party, m => { const buys = wanting(m, serves) > (GUESTS.also[serves] ?? 70); return { plan: "use", use: serves, shop: 0, buys, look: null, t: buys ? def.stay ?? 4 : 0 }; }, (m, by) => goTo(state, m, fronts, by)) === "ok") return true;
@@ -114,8 +123,18 @@ function errand(state, derived, party, kinds, home = false) {
     for (const m of party) if (wanting(m, serves, home) > 70) {
       grumble(state, m, serves, there);
       if (serves === "gift") m.gift = false;   // no stand to reach: stop wanting one
-      if (serves === "litter") { m.litter = 0; state.litter = (state.litter || 0) + 1; }   // no bin to reach: it goes on the path
+      if (serves === "litter") { m.litter = 0; state.litter = (state.litter || 0) + 1; state.trash = [...state.trash, { x: m.x + 0.35 * (m.face || 1), y: m.y + 0.12, k: m.id % 3 }].slice(-150); }   // no bin to reach: it goes on the path
     }
+  }
+  return false;
+}
+// Off to a bench: the most tired get the seats, the rest of the party stands by. True if there was one to go to.
+function rest(state, party, stay, over = GUESTS.also.tired, near = Infinity) {
+  const tired = party.filter(m => (m.tired || 0) > over).sort((a, b) => b.tired - a.tired || a.id - b.id);
+  for (const b of benches(state, party[0], tired.length, near).slice(0, 4)) {
+    const fronts = pathsBeside(state, b), free = freeSeats(state, b), aside = fronts.flatMap(i => neighbours(state.grid, i)).filter(i => !fronts.includes(i) && state.grid.struct[i] === S_PATH), got = new Map(tired.slice(0, free.length).map((m, k) => [m, free[k]]));
+    const plan = m => ({ plan: "use", use: "tired", shop: 0, buys: got.has(m), look: null, t: got.has(m) ? stay : 0, sit: got.has(m) ? { b: b.id, k: got.get(m), at: 0 } : null });
+    if (together(party, plan, (m, by) => goTo(state, m, got.has(m) || !aside.length ? fronts : aside, by)) === "ok") return true;   // out of the way of whoever's sitting
   }
   return false;
 }
@@ -181,14 +200,20 @@ function doing(state, derived, crowd, m, dt) {
   if (!amble(state, crowd, m, SPEED.guest, dt)) return false;
   if (!m.plan) return false;   // the ground changed under them: think again next time round
   if (m.plan === "watch") fidget(state, derived, m, animalsIn(state, m.at), dt);
+  if (m.sit && m.plan === "use") {
+    const b = benchOf(state, m);
+    if (!b || !pathsBeside(state, b).includes(tileOf(state.grid, m))) { m.sit = null; m.t = 0; return true; }   // it's gone, or moved off: no rest
+    m.sit.at = m.sit.at || now;
+  }
   if ((m.t -= dt) > 0) return false;
   if (m.plan === "watch") {
     if (!m.stayed && animalsIn(state, m.at).some(a => a.lively > 0)) { m.stayed = true; m.t = CROWD.linger; return false; }   // too good to walk away from yet
     looked(state, m);
   } else if (m.plan === "use" && m.buys) {   // a bench or a bin
     m[m.use] = 0; settled(m, m.use);
-    const at = tileOf(state.grid, m), b = state.buildings.find(b => BUILDINGS[b.type].serves === m.use && pathsBeside(state, b).includes(at));
+    const at = tileOf(state.grid, m), b = m.sit ? benchOf(state, m) : state.buildings.find(b => BUILDINGS[b.type].serves === m.use && pathsBeside(state, b).includes(at));
     if (b) b.uses.today++;
+    m.sit = null;
   }
   return true;
 }

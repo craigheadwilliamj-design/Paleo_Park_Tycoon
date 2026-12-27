@@ -27,6 +27,8 @@ export function findRegions(g) {
 // last belonged to, so a pen opened for a moment (a wall being replaced) keeps its exhibit when it closes again:
 // until then the exhibit waits in state.openPens.
 export function rebuildExhibits(state, derived) {
+  derived.paved = new Map();   // tile -> the path that runs on under a building (its `under`)
+  for (const b of state.buildings) for (const [i, kind] of Object.entries(b.under || {})) derived.paved.set(+i, kind);
   derived.gaps = new Map(); derived.roofs = new Map();   // tile -> the biggest size that fits through there, and tile -> the shelter over it
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type]; if (!def.gap) continue;

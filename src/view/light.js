@@ -37,7 +37,7 @@ export function lampsOf(world) {
   return m.lamps;
 }
 function findLamps({ state, derived }) {
-  const g = state.grid, path = (x, y) => g.struct[y * g.w + x] === S_PATH, taken = new Set();
+  const g = state.grid, path = (x, y) => g.struct[y * g.w + x] === S_PATH || derived.paved.has(y * g.w + x), taken = new Set();
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type], [w, h] = bldSize(def, b.rot);
     if (!def.anySide && !def.plant) for (const i of frontTiles(g, b.x, b.y, def, b.rot)) taken.add(i);

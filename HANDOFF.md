@@ -54,6 +54,7 @@ The user: "the *park* building aspect is the weakest part of the game right now"
 - **Walking and watching: approved from the GIF ("WAY more natural looking"), merged and in the preview.** How it works: `docs/architecture.md` "Guests" (`crowd.js`). Income is unchanged; guests stay about 83 minutes, was 64. ❓ Not tried on a real phone.
 - **Families and groups: approved from the GIF, merged and in the preview.** 20 kid looks drawn by `people.py`, no PixelLab. A "With" row on a guest's page opens the others. How it works: `docs/architecture.md` "Guests" (`parties.js`). Income is about the same. ❓ How often each kind of party comes (`GUESTS.parties`) is a guess, and kids pay full price.
 - **Lines and prices: approved from the GIF, merged and in the preview.** How it works: `docs/architecture.md` "Guests" (`shops.js`). Snack and Gift Stands serve 3 at a time, restrooms 4. ❓ The numbers (`SHOPS`, `lanes`, `stay`) are guesses: in test parks $9 popcorn earned about the same per visitor as $6, and $12 less.
+- **Benches and bins, and placing them and carts on paths (`onPath`): approved from the GIFs, merged and in the preview.** Redrawn like the stands (`rest.py`), guests sit down (two to a bench), litter shows on the path. ❓ Nobody was ever tired enough to use benches, so they now sit when passing one: `GUESTS.perch` is a guess.
 - **Little moments: approved from the GIF, merged and in the preview.** Pointing, photos with a flash, cheering, food in the hand, dropped ice creams and tears (`view/moments.js`, `guests-pose.png`). ❓ How often each happens is a guess (`OFTEN`, `GUESTS.oops`).
 - **Souvenirs and umbrellas: approved from the GIF ("Fantastic work"), merged and in the preview.** Plushie Stand (was the Gift Stand, save version 8), Hat Stand, Balloon Cart, Umbrella Cart; guests carry what they buy. The user said umbrellas had no handles: they do now, with a raised arm (`view/carry.js`). A new animal may name its plushie shape with `plush` in SPECIES. ❓ Numbers are guesses; not tried on a phone.
 - **Concession stands: approved from the GIF, merged and in the preview.** Six, from the user's picture (they approved the look, toppers and awnings); the Snack Stand became the Burger Stand (save version 7) and its art is gone. Two vendors each. ❓ Numbers are guesses; not tried on a phone.
@@ -157,7 +158,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 ## After the beta
 - Plant tags, browsing, hiding and the Cover meter; more plants (about 15 in the plan) and species (`docs/plan.md` roster).
 - Staff morale and break rooms, museum and rides, custodians, power plants.
-- Offered, not answered: small crates on the cart too, an animated drone, a sitting pose for benches.
+- Offered, not answered: small crates on the cart too, an animated drone.
 
 ## Branches
 - PR #45 (`claude/awesome-gates-n27lta`, ground art and moving water) is merged into `main` and in the preview. `claude/lucid-dijkstra-v3c23f` is merged into `main`.

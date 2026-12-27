@@ -237,7 +237,7 @@ export class UI {
   // The member of staff under the pointer. They're small beside most animals, so they win a tap that lands on both.
   staffAt(ev, list = this.world.state.staff) {
     const [x, y] = this.mapAt(ev), pad = ev.pointerType === "touch" ? 6 : 3;
-    return list.filter(m => { const [l, t, r, b] = personBox(m); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
+    return list.filter(m => { const [l, t, r, b] = personBox(m, this.world.state); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
   }
   guestAt(ev) { return this.staffAt(ev, this.world.state.guests); }
   tileAt(ev) {

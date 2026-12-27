@@ -78,7 +78,7 @@ function paint(m, world) {
   clutter(ctx, world, 0, 0, Math.max(canvas.width, canvas.height));
   // Paths go on last: their kerbs lie a little outside their tiles.
   for (const [struct, row, flat] of PATH_ROW) for (let y = -1; y < g.h; y++) for (let x = -1; x < g.w; x++) {
-    const n = [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)].reduce((n, j) => n * 2 + (g.struct[j] === struct ? 1 : 0), 0);
+    const n = [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)].reduce((n, j) => n * 2 + ((world.derived.paved.get(j) || g.struct[j]) === struct ? 1 : 0), 0);
     if (n && terrain.ready) ctx.drawImage(terrain, n * TILE, row * TILE, TILE, TILE, x * TILE + HALF, y * TILE + HALF, TILE, TILE);
     else if (n & 8 && x >= 0 && y >= 0) { ctx.fillStyle = flat; ctx.fillRect(x * TILE, y * TILE, TILE, TILE); }
   }

@@ -161,6 +161,7 @@ export const GUESTS = {
   eats: 16, oops: 0.012, sob: 5, melts: 90,   // minutes they carry what they're eating, the chance a minute a walking kid drops an ice cream, and how long the tears and the mess last
   brolly: 0.4, soak: 45, dryOff: 60,   // share who brought an umbrella, minutes of pouring rain to get soaked without one, and to dry off again
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
+  perch: { tired: 9, near: 9, odds: 0.5 },   // someone who's walked a bit takes a free seat this many tiles off, this often when they next decide where to go
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out
   taste: [1.25, 0.85],   // fun from an animal that's their thing, and from any other
   lively: 1.4,           // times the draw and the fun of an animal that has just been playing

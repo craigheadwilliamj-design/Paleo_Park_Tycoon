@@ -102,7 +102,7 @@ export class Overlay {
     const { cam, canvas } = this.ui, k = cam.zoom / (window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
     const at = (x, y) => [(x - cam.x) * k, (y - cam.y) * k];
     for (const [m, b] of this.bubbles) {
-      const w = this.ui.world.state.grid.w, [l, t, r] = m.sp ? bodyBox(m) : m.id ? personBox(m) : [m % w * TILE, Math.floor(m / w) * TILE - 14, m % w * TILE + TILE], [x, y] = at((l + r) / 2 + (m.sp ? (m.face > 0 ? 0.2 : -0.35) * (r - l) : 0), t), on = x > -60 && x < W + 10 && y > 0 && y < H + 60;
+      const w = this.ui.world.state.grid.w, [l, t, r] = m.sp ? bodyBox(m) : m.id ? personBox(m, this.ui.world.state) : [m % w * TILE, Math.floor(m / w) * TILE - 14, m % w * TILE + TILE], [x, y] = at((l + r) / 2 + (m.sp ? (m.face > 0 ? 0.2 : -0.35) * (r - l) : 0), t), on = x > -60 && x < W + 10 && y > 0 && y < H + 60;
       b.style.display = on ? "" : "none";
       if (on) b.style.transform = `translate(${Math.round(x)}px,${Math.round(y - (m.id && !m.sp ? 38 : 50))}px)`;
     }

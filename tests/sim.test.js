@@ -9,6 +9,7 @@ import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
+import { freeSeats, seatOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { SHOPS, GUESTS, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
@@ -2366,4 +2367,44 @@ test("little moments: kids drop ice creams and cry, the mess melts, and a food's
     w.advance(GUESTS.sob + 1); assert.ok(kid.sob < now(), "over it"); assert.equal(eating(s, big) || "", now() - s.day * 720 - minuteAt(12) < GUESTS.eats ? "icecream" : "");
     w.advance(GUESTS.melts); assert.equal(s.spills.length, 0);
   } finally { GUESTS.oops = oops; forceWeather(null); }
+});
+
+test("a bench seats two at a time, and rubbish with no bin stays on the path till morning", () => {
+  const { w, ex } = buildPark(), s = w.state;
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+  const guest = id => ({ id, seed: id, party: 1, x: ex + 1.5, y: 57.5 + id * 0.2, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 20, hunger: 0, thirst: 0, bladder: 0, tired: 70 + id * 5, litter: 0, wet: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, own: {} });
+  assert.equal(w.place("bench", ex + 2, 50, 1), ""); const b = s.buildings.find(b => b.type === "bench");
+  s.clock = minuteAt(12); s.guests = [1, 2, 3].map(guest); const all = s.guests; w.advance(0.1);
+  assert.deepEqual(freeSeats(s, b), [], "held from the moment they set off");
+  assert.deepEqual(all.filter(m => m.sit).map(m => m.id), [2, 3], "the most tired get the seats");
+  assert.equal(seatOf(s, all[2]), null, "still walking");
+  let most = 0, sat = null; for (let k = 0; k < 400 && all.some(m => m.tired > 60); k++) { w.advance(0.25); most = Math.max(most, all.filter(m => seatOf(s, m)).length); sat = sat || seatOf(s, all[2]); }
+  assert.equal(most, 2); assert.deepEqual(sat.look, [-1, 0]); assert.equal(b.uses.today, 3, "the third sat down after them");
+  // A bench that's pulled out from under someone is no rest.
+  s.guests = [guest(5)]; const m = s.guests[0]; for (let k = 0; k < 200 && !seatOf(s, m); k++) w.advance(0.25);
+  assert.ok(seatOf(s, m)); assert.equal(w.bulldoze([[b.x, b.y]]), ""); w.advance(0.5); assert.equal(seatOf(s, m), null); assert.ok(m.tired > 60);
+  m.tired = 0; m.litter = 80; m.plan = ""; m.path = []; w.advance(1); assert.equal(s.trash.length, 1); assert.equal(s.litter, 1);
+  assert.equal(deserialize(serialize(s)).trash.length, 1); w.advance(720); assert.ok(s.trash.length <= s.litter);
+});
+
+test("bins, benches and carts stand on a path, which is there again when they go", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid;
+  const wide = []; for (let y = 50; y < 54; y++) for (let x = ex - 6; x <= ex + 6; x++) wide.push([x, y]);
+  assert.equal(w.paint("path", wide), "");
+  const at = (x, y) => y * g.w + x, bld = type => s.buildings.filter(b => b.type === type).at(-1);
+  const m = { id: 1, seed: 1, x: ex + 4.5, y: 51.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 20, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, own: {} };
+  s.guests = [m];
+  assert.equal(w.place("soda", ex + 4, 51, 0), "", "whoever stood there steps aside"); assert.equal(g.struct[at(Math.floor(m.x), Math.floor(m.y))], 1);
+  assert.equal(w.place("bench", ex, 51, 0), ""); assert.equal(w.place("bin", ex - 3, 51, 0), "");
+  assert.equal(w.frontProblem("bench", ex, 51, 0), ""); assert.equal(w.buildingProblem(bld("bench")), "");
+  assert.equal(w.placeProblem("burger", ex - 6, 50), "Something is in the way.", "not the big stands"); assert.equal(w.placeProblem("bench", ex, 51, 0), "Something is in the way.");
+  assert.equal(w.derived.paved.size, 7); assert.equal(new World(deserialize(serialize(s))).derived.paved.size, 7);
+  // Moved a tile over its own feet, turned, and taken away.
+  const b = bld("bench"); assert.equal(w.moveBuilding(b.id, ex + 1, 51), ""); assert.equal(g.struct[at(ex, 51)], 1); assert.equal(g.struct[at(ex + 2, 51)], 3);
+  assert.equal(w.moveBuilding(b.id, ex + 1, 47), "", "off the path"); assert.equal(b.under, undefined); assert.equal(g.struct[at(ex + 1, 51)], 1); assert.equal(g.struct[at(ex + 2, 51)], 1);
+  assert.equal(w.bulldoze([[ex - 3, 51]]), ""); assert.equal(g.struct[at(ex - 3, 51)], 1, "one tap leaves the path");
+  assert.equal(w.bulldoze([[ex + 4, 51], [ex + 5, 51]]), ""); assert.deepEqual([g.struct[at(ex + 4, 51)], g.struct[at(ex + 4, 52)]], [0, 1], "a box takes what's in it");
+  // Never across the only way through.
+  assert.equal(w.paint("path", [[ex + 7, 50], [ex + 8, 50], [ex + 9, 50], [ex + 10, 50]]), "");
+  assert.equal(w.place("bin", ex + 8, 50, 0), "Blocks the path."); assert.equal(w.place("bin", ex + 10, 50, 0), "", "the end of one is fine");
 });
