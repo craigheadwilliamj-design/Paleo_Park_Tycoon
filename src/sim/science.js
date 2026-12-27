@@ -76,6 +76,8 @@ export function sizeOf(sp) {
   const [a, b] = SCIENCE.sizeLen, l = SPECIES[sp].len;
   return Math.max(0, Math.min(1, Math.log(l / a) / Math.log(b / a)));
 }
+// The research points a species is worth: its own `research` (data.js), or by its appeal. Provisional: there are no research points in the game yet.
+export const researchValue = sp => SPECIES[sp].research ?? Math.max(1, Math.round(SPECIES[sp].appeal * SCIENCE.points));
 // In sandbox mode (state.sandbox) trips, clones and research steps finish at once.
 const tripDays = (state, p) => state.sandbox ? 0 : p.days * (1 - effect(state, "tripTime"));
 export const siteTripDays = (state, site) => tripDays(state, period(site.period));

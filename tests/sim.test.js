@@ -402,10 +402,11 @@ test("saves from before the labs keep the fences they built", () => {
   assert.ok(!w2.state.science.done.includes("glass"));
 });
 
-test("every species has a site in its own period and all its pictures, at the size its data says", async () => {
+test("every species has a site in its own period and, if it has art, all its pictures, at the size its data says", async () => {
   const { readFileSync } = await import("node:fs");
   for (const [id, sp] of Object.entries(SPECIES)) {
     assert.ok(SITES.some(s => s.fauna.includes(id) && s.period === sp.period), id + " has a site");
+    if (!sp.sprite) { assert.ok(sp.tall > 0 && sp.provisional, id + " can be drawn as a block"); continue; }
     const strips = { stand: 1, walk: sp.sprite.frames };
     for (const k of ["swim", "idle", "lie", "rest", "eat", "attack"]) if (sp.sprite[k]) strips[k] = sp.sprite[k].frames;
     for (const [k, n] of Object.entries(strips)) {
@@ -2787,4 +2788,20 @@ test("Feed Carts: keepers carry half as much food again", () => {
     return n;
   };
   assert.equal(most(false), FOOD.carry); assert.equal(most(true), FOOD.carry * 1.5);
+});
+
+// ---- the roster ----
+test("the roster in docs/plan.md is exactly the species in the game, and what's still a guess says so", async () => {
+  const { readFileSync } = await import("node:fs"), { ROSTER } = await import("../src/sim/roster.js");
+  const plan = [...readFileSync(new URL("../docs/plan.md", import.meta.url), "utf8").matchAll(/^\d+\. ([^(\n]+?)(?: \(|$)/gm)].map(m => m[1].trim());
+  assert.equal(plan.length, 100); assert.deepEqual(Object.values(SPECIES).map(s => s.name).sort(), plan.sort());
+  const known = new Set(["name", "period", "sprite", "provisional"]);
+  for (const [id, s] of Object.entries(ROSTER)) { assert.ok(Array.isArray(s.provisional), id); for (const k of s.provisional) assert.ok(!known.has(k), `${id} ${k}`); }
+  assert.ok(Object.entries(SPECIES).every(([id, s]) => ROSTER[id] || !s.provisional), "the first thirty are settled");
+});
+
+test("a harmless animal in deep water is fed from the gate", () => {
+  const { w, e } = pen("stel", 16, 9, { feeder: [30, 25] }); assert.equal(w.paint("gate", [[24, 30]]), ""); w.paint("staffpath", line(24, 31, 48, 31)); w.paint("path", line(48, 32, 48, w.state.grid.h - 3));
+  assert.equal(w.place("shed", 50, 42), ""); w.hire("keeper"); w.spawn("stel", e.id); w.advance(360);
+  assert.ok(e.food.greens > 0, "fed: " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
 });

@@ -1,6 +1,6 @@
 // The cloud two animals vanish into when they fight or a hunt ends (sim/hunts.js), and the pile a dead one leaves.
 import { SCRAP } from "../sim/config.js";
-import { SPECIES } from "../sim/data.js";
+import { spriteOf } from "./placeholder.js";
 import { TILE } from "./display.js";
 import { pileStage } from "../sim/hunts.js";
 
@@ -21,7 +21,7 @@ const N = 28;
 let sheet = null;
 const roll = (n, k) => { const s = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 function disc(q, x, y, r) { for (let v = -Math.floor(r); v <= r; v++) { const h = Math.round(Math.sqrt(r * r - v * v)); q.fillRect(Math.round(x) - h, Math.round(y) + v, 2 * h, 1); } }
-const drawn = m => { const s = SPECIES[m.sp].sprite, b = s && s.box[m.face > 0 ? "east" : "west"], k = s && s.scale || 1; return b ? [(b[0] - s.anchor[0]) * k, (b[2] - s.anchor[0]) * k, (b[3] - b[1]) * k] : [-15, 15, 14]; };
+const drawn = m => { const s = spriteOf(m.sp), b = s.box[m.face > 0 ? "east" : "west"], k = s.scale || 1; return [(b[0] - s.anchor[0]) * k, (b[2] - s.anchor[0]) * k, (b[3] - b[1]) * k]; };
 // The cloud covers both of them where they stand: its middle (px from c.x), and half its width and height.
 function measure(c, pair) {
   const all = pair.filter(Boolean).map(m => { const [l, r, h] = drawn(m), x = (m.x - c.x) * TILE; return [x + l, x + r, h]; });

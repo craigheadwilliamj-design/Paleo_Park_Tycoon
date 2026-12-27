@@ -1,4 +1,5 @@
 // Game content. Species, fences, biomes and buildings are plain data: systems read these, never special-case an id.
+import { ROSTER } from "./roster.js";
 
 // Fence types. tier: security against an animal's danger (electric is the only 6).
 // wear: multiplier on WEAR.perDay. holds: what water the wall keeps (land fences keep fresh water painted inside).
@@ -61,7 +62,8 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
-// None: a placeholder block.
+// None: a labelled placeholder block (view/placeholder.js), `body` long and `tall` times that high.
+// provisional: which of its values are still first guesses (roster.js). Those without it are settled.
 // hunts (optional): species it hunts besides anything a size class smaller, which every meat and fish eater does (hunts.js).
 // weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
 // scenery (optional): what it does with the scenery in its pen, of "hide", "nose" and "thread" (scenery.js): pieces say what they're for with `use`.
@@ -242,6 +244,7 @@ export const SPECIES = {
                     idle: { frames: 16, s: 4.4 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 5.0 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.8 },
                     box: { east: [15, 33, 238, 86], west: [18, 33, 241, 86] } } },
+  ...ROSTER,
 };
 export const FOOD_TYPES = ["greens", "meat", "fish"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -412,34 +415,79 @@ export const TIMELINE_MAP_SIZE = [260, 130];
 // known: already scouted when the Time Travel Lab goes up.
 // at: its marker's pixel on each map it shows on (placed by plate reconstruction in v1's tools/timeline/placesites.py).
 export const SITES = [
-  { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom"], sea: "slime" },
+  { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom", "opab", "hall"], sea: "slime" },
   { id: "anzaldo",   name: "Anzaldo Formation", where: "Sacabamba, Cochabamba, Bolivia", period: "Ordovician", from: 467e6, to: 460e6, at: { ordovician: [32, 86] }, fauna: ["saca"], sea: "lime" },
   { id: "trenton",   name: "Trenton Limestone", where: "Middleville, New York", period: "Ordovician", from: 454e6, to: 450e6, at: { ordovician: [94, 83] }, fauna: ["came"], sea: "lime" },
   { id: "wrensnest", name: "Wren's Nest", where: "Dudley, England", period: "Silurian", from: 430e6, to: 427e6, at: { silurian: [117, 88] }, fauna: ["tril"], sea: "lime" },
+  { id: "kokomo", name: "Kokomo Limestone", where: "Indiana, USA", period: "Silurian", from: 425e6, to: 422e6, at: { silurian: [94, 86] }, fauna: ["csom"] },
+  { id: "willwerath", name: "Willwerath", where: "Rhineland-Palatinate, Germany", period: "Devonian", from: 409e6, to: 403e6, at: { devonian: [134, 83] }, fauna: ["jaek"] },
   { id: "fram",      name: "Fram Formation", where: "Ellesmere Island, Canada", period: "Devonian", from: 378e6, to: 372e6, at: { devonian: [117, 65] }, fauna: ["tikt"] },
+  { id: "britta", name: "Britta Dal Formation", where: "East Greenland", period: "Devonian", from: 367e6, to: 360e6, at: { devonian: [127, 71] }, fauna: ["icht"] },
   { id: "cleveland", name: "Cleveland Shale", where: "Cleveland, Ohio, USA", period: "Devonian", from: 362e6, to: 359e6, at: { devonian: [110, 94] }, fauna: ["dunk"], sea: "dark" },
+  { id: "burdiehouse", name: "Burdiehouse Limestone", where: "Edinburgh, Scotland", period: "Carboniferous", from: 340e6, to: 337e6, at: { carboniferous: [129, 61] }, fauna: ["rhiz"] },
+  { id: "beargulch", name: "Bear Gulch Limestone", where: "Montana, USA", period: "Carboniferous", from: 324e6, to: 318e6, at: { carboniferous: [105, 58] }, fauna: ["stet"] },
   { id: "joggins",   name: "Joggins Fossil Cliffs", where: "Nova Scotia, Canada", period: "Carboniferous", from: 315e6, to: 312e6, at: { carboniferous: [126, 70] }, fauna: ["arth"] },
   { id: "elcobre",   name: "El Cobre Canyon", where: "New Mexico, USA", period: "Carboniferous", from: 306e6, to: 299e6, at: { carboniferous: [103, 63] }, fauna: ["eryo"] },
+  { id: "pennredbeds", name: "Late Pennsylvanian Red Beds", where: "Texas and New Mexico, USA", period: "Carboniferous", from: 304e6, to: 299.5e6, at: { carboniferous: [103, 67] }, fauna: ["dcau"] },
+  { id: "cutler", name: "Cutler Formation", where: "New Mexico, USA", period: "Permian", from: 298e6, to: 293e6, at: { permian: [104, 54] }, fauna: ["plhy"] },
   { id: "texasred",  name: "Texas Red Beds", where: "Texas, USA", period: "Permian", from: 290e6, to: 275e6, at: { permian: [106, 61] }, fauna: ["dime"] },
+  { id: "pedrafogo", name: "Pedra de Fogo Formation", where: "Maranhão, Brazil", period: "Permian", from: 280e6, to: 273.5e6, at: { permian: [121, 87] }, fauna: ["prio"] },
+  { id: "phosphoria", name: "Phosphoria Formation", where: "Southeastern Idaho, USA", period: "Permian", from: 279e6, to: 272e6, at: { permian: [106, 47] }, fauna: ["heli"] },
   { id: "hennessey", name: "Hennessey Formation", where: "Oklahoma, USA", period: "Permian", from: 276e6, to: 272e6, at: { permian: [114, 60] }, fauna: ["coty"] },
+  { id: "ocher", name: "Ocher", where: "Perm Krai, Russia", period: "Permian", from: 268e6, to: 265e6, at: { permian: [161, 37] }, fauna: ["este"] },
+  { id: "karootapino", name: "Karoo, Tapinocephalus Zone", where: "Western Cape, South Africa", period: "Permian", from: 265e6, to: 260e6, at: { permian: [109, 113] }, fauna: ["mosc"] },
   { id: "karoolate", name: "Karoo, Daptocephalus Zone", where: "Eastern Cape, South Africa", period: "Permian", from: 256e6, to: 252.2e6, at: { permian: [116, 114] }, fauna: ["lyst"] },
-  { id: "sokolki",   name: "Sokolki", where: "Arkhangelsk, Russia", period: "Permian", from: 255e6, to: 252.3e6, at: { permian: [149, 36] }, fauna: ["inos"] },
+  { id: "sokolki",   name: "Sokolki", where: "Arkhangelsk, Russia", period: "Permian", from: 255e6, to: 252.3e6, at: { permian: [149, 36] }, fauna: ["inos", "scut"] },
+  { id: "burgersdorp", name: "Burgersdorp Formation", where: "Eastern Cape, South Africa", period: "Triassic", from: 247.5e6, to: 247e6, at: { triassic: [128, 108] }, fauna: ["eryt"] },
+  { id: "sangiorgio", name: "Monte San Giorgio", where: "Ticino, Switzerland", period: "Triassic", from: 243e6, to: 239e6, at: { triassic: [139, 42] }, fauna: ["tany"] },
+  { id: "muschelkalk", name: "Upper Muschelkalk", where: "Franconia, Germany", period: "Triassic", from: 242e6, to: 238e6, at: { triassic: [129, 37] }, fauna: ["noth"] },
+  { id: "luning", name: "Luning Formation", where: "Nevada, USA", period: "Triassic", from: 229e6, to: 225e6, at: { triassic: [90, 47] }, fauna: ["shon"] },
+  { id: "chinle", name: "Chinle Formation", where: "Arizona, USA", period: "Triassic", from: 225e6, to: 208e6, at: { triassic: [89, 55] }, fauna: ["post", "desm"] },
   { id: "trossingen", name: "Trossingen Formation", where: "Trossingen, Germany", period: "Triassic", from: 211e6, to: 204e6, at: { triassic: [136, 37] }, fauna: ["plat"] },
   { id: "ghostranch", name: "Ghost Ranch", where: "New Mexico, USA", period: "Triassic", from: 208e6, to: 205e6, at: { triassic: [104, 41] }, fauna: ["coel"] },
-  { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl", "dryo"] },
+  { id: "dorset", name: "Dorset Coast", where: "Lyme Regis, England", period: "Jurassic", from: 199e6, to: 190e6, at: { "jurassic-early": [133, 32] }, fauna: ["scel", "ichy"] },
+  { id: "kayenta", name: "Kayenta Formation", where: "Arizona, USA", period: "Jurassic", from: 196e6, to: 183e6, at: { "jurassic-early": [92, 46] }, fauna: ["dilo"] },
+  { id: "kimmeridge", name: "Kimmeridge Clay", where: "Dorset, England", period: "Jurassic", from: 157e6, to: 152e6, at: { "jurassic-late": [134, 28] }, fauna: ["liop"] },
+  { id: "tendaguru", name: "Tendaguru", where: "Lindi, Tanzania", period: "Jurassic", from: 155e6, to: 150e6, at: { "jurassic-late": [141, 91] }, fauna: ["kent"] },
+  { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl", "dryo", "allo", "steg", "cera", "orni", "apat"] },
+  { id: "solnhofen", name: "Solnhofen Limestone", where: "Bavaria, Germany", period: "Jurassic", from: 151e6, to: 150e6, at: { "jurassic-late": [141, 29] }, fauna: ["comp"] },
+  { id: "cedarmtn", name: "Cedar Mountain Formation", where: "Utah, USA", period: "Cretaceous", from: 135e6, to: 125e6, at: { "cretaceous-early": [90, 30] }, fauna: ["utah"] },
+  { id: "wealden", name: "Wealden Group", where: "Isle of Wight, England", period: "Cretaceous", from: 130e6, to: 125e6, at: { "cretaceous-early": [131, 29] }, fauna: ["hyps"] },
+  { id: "amarga", name: "La Amarga Formation", where: "Neuquén, Argentina", period: "Cretaceous", from: 130e6, to: 125e6, at: { "cretaceous-early": [107, 98] }, fauna: ["amar"] },
   { id: "bernissart", name: "Bernissart", where: "Hainaut, Belgium", period: "Cretaceous", from: 126e6, to: 122e6, at: { "cretaceous-early": [136, 29] }, fauna: ["igua"] },
+  { id: "yixian", name: "Yixian Formation", where: "Liaoning, China", period: "Cretaceous", from: 125e6, to: 120e6, at: { "cretaceous-early": [202, 27] }, fauna: ["psit"] },
   { id: "kemkem",    name: "Kem Kem Beds", where: "Errachidia, Morocco", period: "Cretaceous", from: 100e6, to: 94e6, at: { "cretaceous-late": [126, 47] }, fauna: ["spin", "carc"] },
-  { id: "dinopark",  name: "Dinosaur Park Formation", where: "Alberta, Canada", period: "Cretaceous", from: 76.5e6, to: 74.4e6, at: { "cretaceous-late": [90, 16] }, fauna: ["styr"] },
-  { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo"] },
-  { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
+  { id: "huincul", name: "Huincul Formation", where: "Neuquén, Argentina", period: "Cretaceous", from: 97e6, to: 93e6, at: { "cretaceous-late": [96, 99] }, fauna: ["argt"] },
+  { id: "niobrara", name: "Niobrara Chalk", where: "Kansas, USA", period: "Cretaceous", from: 87e6, to: 82e6, at: { "cretaceous-late": [91, 27] }, fauna: ["xiph"] },
+  { id: "pierre", name: "Pierre Shale", where: "Wallace County, Kansas, USA", period: "Cretaceous", from: 80.5e6, to: 79.5e6, at: { "cretaceous-late": [84, 25] }, fauna: ["elsm"] },
+  { id: "dinopark",  name: "Dinosaur Park Formation", where: "Alberta, Canada", period: "Cretaceous", from: 76.5e6, to: 74.4e6, at: { "cretaceous-late": [90, 16] }, fauna: ["styr", "para"] },
+  { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo", "prot", "ovir"] },
+  { id: "lacolonia", name: "La Colonia Formation", where: "Chubut, Argentina", period: "Cretaceous", from: 72e6, to: 69e6, at: { "cretaceous-late": [98, 103] }, fauna: ["cnot"] },
+  { id: "nemegt", name: "Nemegt Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 70e6, to: 68e6, at: { "cretaceous-late": [183, 31] }, fauna: ["gall", "ther", "dche"] },
+  { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex", "tric", "anky", "pach"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"], sea: "chalk" },
+  { id: "kuldana", name: "Kuldana Formation", where: "Kohat, Pakistan", period: "Paleogene", from: 50e6, to: 47e6, at: { paleogene: [177, 54] }, fauna: ["ambu"] },
+  { id: "messel", name: "Messel Pit", where: "Hesse, Germany", period: "Paleogene", from: 48e6, to: 47e6, at: { paleogene: [133, 25] }, fauna: ["gast"] },
+  { id: "irdinmanha", name: "Irdin Manha Formation", where: "Inner Mongolia, China", period: "Paleogene", from: 45e6, to: 40e6, at: { paleogene: [190, 26] }, fauna: ["andr"] },
+  { id: "chadron", name: "Chadron Formation", where: "South Dakota, USA", period: "Paleogene", from: 37e6, to: 34e6, at: { paleogene: [80, 24] }, fauna: ["bron"] },
   { id: "jackson",   name: "Jackson Group", where: "Alabama, USA", period: "Paleogene", from: 35e6, to: 34e6, at: { paleogene: [80, 36] }, fauna: ["basi"] },
+  { id: "whiteriver", name: "White River Badlands", where: "South Dakota, USA", period: "Paleogene", from: 33.9e6, to: 30e6, at: { paleogene: [84, 27] }, fauna: ["hyae"] },
+  { id: "bugti", name: "Dera Bugti", where: "Balochistan, Pakistan", period: "Paleogene", from: 28e6, to: 23.1e6, at: { paleogene: [175, 61] }, fauna: ["pcer"] },
+  { id: "agate", name: "Agate Fossil Beds", where: "Nebraska, USA", period: "Neogene", from: 22e6, to: 15e6, at: { neogene: [70, 28] }, fauna: ["daeo", "aepy", "amph"] },
+  { id: "patagonia", name: "Collón Curá Formation", where: "Patagonia, Argentina", period: "Neogene", from: 18e6, to: 14e6, at: { neogene: [92, 104] }, fauna: ["kele"] },
+  { id: "tunggur", name: "Tunggur Formation", where: "Inner Mongolia, China", period: "Neogene", from: 13e6, to: 11e6, at: { neogene: [196, 28] }, fauna: ["chal"] },
   { id: "gatun",     name: "Gatun Formation", where: "Colón, Panama", period: "Neogene", from: 10.5e6, to: 9.5e6, at: { neogene: [73, 57] }, fauna: ["otod"] },
+  { id: "urumaco", name: "Urumaco Formation", where: "Falcón, Venezuela", period: "Neogene", from: 9e6, to: 6e6, at: { neogene: [81, 55] }, fauna: ["puru"] },
+  { id: "guangxi", name: "Guangxi Caves", where: "Guangxi, China", period: "Quaternary", from: 2e6, to: 0.3e6, at: { pleistocene: [204, 43] }, fauna: ["gpit"] },
   { id: "riverbluff", name: "Riverbluff Cave", where: "Springfield, Missouri, USA", period: "Quaternary", from: 830000, to: 50000, at: { pleistocene: [71, 33] }, fauna: ["arct"] },
-  { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
-  { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega"] },
+  { id: "steppe", name: "Mammoth Steppe", where: "Northern Eurasia", period: "Quaternary", from: 0.3e6, to: 12000, at: { pleistocene: [160, 18] }, fauna: ["elas", "mglo"] },
+  { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil", "dire", "mast"] },
+  { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega", "macr", "doed"] },
   { id: "berelyokh", name: "Berelyokh Mammoth Graveyard", where: "Yakutia, Russia", period: "Quaternary", from: 15000, to: 12000, at: { pleistocene: [182, 9] }, fauna: ["mamm"] },
   { id: "maresonges", name: "Mare aux Songes", where: "Mauritius", period: "Quaternary", from: 4300, to: 4100, at: { holocene: [170, 83] }, fauna: ["dodo"], known: true },
+  { id: "funkisland", name: "Funk Island", where: "Newfoundland, Canada", period: "Quaternary", from: 500, to: 225, at: { holocene: [100, 22] }, fauna: ["gauk"] },
+  { id: "commander", name: "Commander Islands", where: "Bering Sea", period: "Quaternary", from: 283, to: 256, at: { holocene: [214, 18] }, fauna: ["stel"] },
+  { id: "tasmania", name: "Tasmania", where: "Australia", period: "Quaternary", from: 220, to: 90, at: { holocene: [217, 101] }, fauna: ["thyl"] },
 ];
 
 // Research tracks: each a straight line of steps. A step's effects add up once it's done (fences name their step in `tech`).

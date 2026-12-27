@@ -21,6 +21,7 @@ import { freeSeats } from "../sim/seats.js";
 import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
 import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
+import { spriteOf } from "./placeholder.js";
 import { jobOf, stuck } from "./overlay.js";
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -127,7 +128,7 @@ export function animalPage(ui, a) {
   const why = job && (job.why || (!job.by && !s.staff.some(x => x.role === "keeper") ? "No keeper." : ""));
   const where = a.carried ? "Being carried" : a.crated ? `In a crate${e ? ", " + e.name : ""}` : a.escaped ? "Escaped" : e ? e.name : "Nowhere";
   // One scale for both, so the keeper really is as big beside it as on the map: 34 px of person.
-  const box = sp.sprite.box.east, k = sp.sprite.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
+  const look = spriteOf(a.sp), box = look.box.east, k = look.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
   const t = troubles(a), stale = Object.keys(a.stale).filter(k => tiredOf(a, k));
   return (naming(ui, a, "Animal name") || title(a.name, pencil(a)))
     + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person(s.staff.find(m => m.loves === a.sp) || s.staff.find(m => m.role === "keeper") || { role: "keeper", look: 0 }, z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`

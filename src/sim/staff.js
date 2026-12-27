@@ -107,7 +107,7 @@ function goals(state, derived, stage, job) {
       return t.chutes.flatMap(c => neighbours(g, c).filter(j => derived.exOf[j] !== job.ex && walkable(g, j, "staff")));
     const to = state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))), afloat = to.find(b => g.water[idx(g, b.x, b.y)]);
     const beside = to.filter(b => !g.water[idx(g, b.x, b.y)]).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
-    if (afloat && BIOMES[state.exhibits.find(e => e.id === job.ex)?.biome]?.sea) return [...beside, ...t.gates];   // nobody wades into a tank: from the gate
+    if ((afloat || to.length && !beside.length) && BIOMES[state.exhibits.find(e => e.id === job.ex)?.biome]?.sea) return [...beside, ...t.gates];   // nobody wades into a tank, or swims to a feeder with deep water all round it: from the gate
     if (afloat) {   // out in the water: tossed in from the nearest bank, or the gate
       const bank = [...t.tiles, ...t.gates].filter(j => walkable(g, j, "staff")), off = j => Math.hypot(j % g.w - afloat.x, Math.floor(j / g.w) - afloat.y), near = Math.min(...bank.map(off));
       return bank.filter(j => off(j) < near + 2);

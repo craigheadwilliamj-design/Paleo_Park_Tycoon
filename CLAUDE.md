@@ -12,7 +12,7 @@ Shared rules for every assistant are in `AGENTS.md` (including the start/end-of-
 - `src/sim/`: the game itself. Plain data and functions, **no DOM**, runs in node. `world.js` owns the state, the commands and the tick.
 - `src/view/`: drawing (`renderer.js`), the display size curve (`display.js`), the interface (`ui.js`, `menu.js`, `panels.js`, `overlay.js`, `labs.js`). Reads the sim; changes it only through world commands.
 - `src/main.js`: boot, frame loop, autosave.
-- `tests/sim.test.js` (node, no browser) and `tests/smoke.js` (headless Chromium on index.html).
+- `tests/sim.test.js` and `tests/roster/` (node, no browser: every species from scouting to living in a pen) and `tests/smoke.js` (headless Chromium on index.html).
 
 ## Rules
 - The sim never touches the DOM, and the view never writes to `state`: every change is a `World` command that returns `""` or a short reason it was refused.
@@ -26,7 +26,7 @@ Shared rules for every assistant are in `AGENTS.md` (including the start/end-of-
 - Every animation goes to the user as a GIF (`tools/sprites/gifs.py`, sent with SendUserFile) and waits for their yes before it is committed, pushed or published.
 
 ## Test
-`npm test` (or `node --test tests/sim.test.js` and `node tests/smoke.js`). `node tests/smoke.js --shot out.png` saves a screenshot. Run both after any change.
+`npm test` (or `node --test tests/sim.test.js tests/roster/*.test.js` and `node tests/smoke.js`). `node tests/smoke.js --shot out.png` saves a screenshot. Run both after any change.
 
 ## Publish
 Preview artifact: https://claude.ai/artifact/VXqpuMkhig187z6FshjGn3 (separate from v1's). Publish with `file_path: index.html`, that `url`, and `files` listing each changed `src/...` file at its own path. `index.html` has no doctype or head (the publish adds them). The viewer has no `alert`/`confirm`/`prompt`, so confirmations live in the page.

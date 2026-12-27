@@ -287,6 +287,7 @@ export const SCIENCE = {
   costMul: [0.35, 1.3],  // expedition price multiplier on the period's trip, smallest to largest
   scoutFind: [0.35, 0.65],   // chance a scouting trip spots each animal not yet seen there (big ones are easier); it always spots at least one
   cloneDays: [0.5, 2],   // days a clone takes, smallest to largest
+  points: 1,             // research points a species is worth for each point of its appeal. Provisional, and nothing spends or earns them yet
 };
 
 export const STAFF = {

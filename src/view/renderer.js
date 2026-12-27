@@ -2,6 +2,7 @@
 // Approved sprites replace placeholders as artwork becomes available.
 import { isOpen } from "../sim/day.js";
 import { TILE, displayPx, personPx, staffRow, guestLook, KID_SHORT } from "./display.js";
+import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS } from "../sim/config.js";
@@ -57,7 +58,7 @@ export function draw(ctx, world, cam, ui) {
   const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Map(seaPens(world).map(p => [p.id, p]));
-  const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE && !!SPECIES[a.sp].sprite;
+  const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE;
   // The water stops a little short of a beach: what stands on the bottom right beside one is drawn that much further in, tiles.
   const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
   const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea") && seas.has(derived.exOf[b.y * g.w + b.x]);
@@ -198,7 +199,7 @@ export function draw(ctx, world, cam, ui) {
   for (const b of state.buildings) { const def = BUILDINGS[b.type]; if (def.bubbles && b.id !== movingId) drawBubbles(ctx, b.id, sx(b.x + def.w / 2), sy(b.y + def.h) - def.bubbles.up * z, z, animT, [...toys.values()].includes(b)); }
   // Bits flying out of what they're rooting in, from the spot in it nearest each one's nose.
   for (const [a, b] of toys) {
-    const def = BUILDINGS[b.type], sp = SPECIES[a.sp].sprite; if (!def.crumbs || !sp) continue;
+    const def = BUILDINGS[b.type], sp = spriteOf(a.sp); if (!def.crumbs) continue;
     const [bw, bh] = bldSize(def, b.rot), [l, , r] = sp.box[(a.face || 1) > 0 ? "east" : "west"], nose = a.x + (((a.face || 1) > 0 ? r : l) - sp.anchor[0]) * (sp.scale || 1) / TILE;
     const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : 0.7;
     drawCrumbs(ctx, def.smashed && !(b.left > 0) ? def.bursts : def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(b.y + bh) - up * z, z, animT);
@@ -206,6 +207,9 @@ export function draw(ctx, world, cam, ui) {
 
   drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
   drawLight(ctx, world, cam, animT, ticking, glow && glow.canvas);   // before the marks, so they stay bright at night
+
+  // The names of those with no art yet, over everything so water and walls don't hide them.
+  for (const a of state.animals) if (isPlaceholder(a.sp) && !a.crated && !a.carried && a.act !== "scrap") { const b = bodyBox(a); drawLabel(ctx, a.sp, Math.round(((b[0] + b[2]) / 2 - cam.x) * z), Math.round((b[1] - cam.y) * z), z); }
 
   // Tool preview and hover.
   if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
@@ -509,6 +513,7 @@ export function flipFrames(im, w) {
   return c;
 }
 function rawImg(path) {   // null until it's loaded
+  const block = placeholderImg(path); if (block !== undefined) return block;
   const west = WEST.exec(path);
   if (west) {
     if (!flipped.has(path)) { const im = rawImg(path.replace("-west.", "-east.")); if (!im) return null; flipped.set(path, flipFrames(im, wide[west[1]])); }
@@ -582,7 +587,7 @@ function swimFrame(sp, w) {
 // The part of the map an animal's picture covers, in map pixels: [left, top, right, bottom]. For taps.
 export function bodyBox(a) { const [x, y] = driftOf(a), b = simBox(a); return [b[0] + x, b[1] + y, b[2] + x, b[3] + y]; }   // a swimmer in a sea pen drifts about
 function simBox(a) {
-  const sp = SPECIES[a.sp].sprite, k = sp.scale || 1, b = sp.box[(a.face || 1) > 0 ? "east" : "west"], x = a.x * TILE - sp.anchor[0] * k, y = a.y * TILE - sp.anchor[1] * k;
+  const sp = spriteOf(a.sp), k = sp.scale || 1, b = sp.box[(a.face || 1) > 0 ? "east" : "west"], x = a.x * TILE - sp.anchor[0] * k, y = a.y * TILE - sp.anchor[1] * k;
   return [x + b[0] * k, y + b[1] * k, x + b[2] * k, y + b[3] * k];
 }
 
@@ -613,33 +618,31 @@ function glide(a, sp, z) {
   return [Math.round(s.x) * z, Math.round(s.y) * z];
 }
 function shadeAnimal(q, a, fx, fy, z, wet) {
-  const s = SPECIES[a.sp], sp = s.sprite, len = displayPx(s.len), pose = sp && poseOf(a, sp, wet);
-  if (!pose || !pose.im) { castBox(q, fx, fy, len, len * 0.42, z); return; }
+  const sp = spriteOf(a.sp), len = displayPx(SPECIES[a.sp].len), pose = poseOf(a, sp, wet);
+  if (!pose.im) { castBox(q, fx, fy, len, len * 0.42, z); return; }
   const [w, h] = frameSize(sp); fx += glide(a, sp, z)[0];
   castAnimal(q, { key: pose.path + pose.sf, im: pose.im, sx: pose.sf * w, w, h, anchor: sp.anchor, scale: sp.scale || 1 }, fx, fy, z);
 }
 function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
-  const s = SPECIES[a.sp], sp = s.sprite;
-  if (sp) {
-    const { im, facing, sf } = poseOf(a, sp, wet);
-    if (im) {
-      // scale: the sprite drawn smaller than its pixels (a drawing too big for the size curve). Crisp from zoom 2;
-      // at zoom 1 its pixels are under a screen pixel, so that one draw is smoothed instead of dropping every other one.
-      const at = toys.get(a), [gx, gy] = glide(a, sp, z); fx += gx; fy += gy;
-      const k = z * (sp.scale || 1);
-      const [FW, FH] = frameSize(sp), x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
-      if (k < 1) ctx.imageSmoothingEnabled = true;
-      const rock = at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
-      if (!rock) ctx.drawImage(im, sf * FW, 0, FW, FH, x, y, FW * k, FH * k);
-      else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < FH; n++) {   // rubbing: its body rocks over its planted feet, in bands
-        const top = n * deep, tall = Math.min(deep, FH - top), up = Math.max(0, Math.min(1, (sp.anchor[1] - top - deep) / (sp.anchor[1] - b1)));
-        ctx.drawImage(im, sf * FW, top, FW, tall, x + Math.round(rock * up) * z, y + top * k, FW * k, tall * k);
-      }
-      ctx.imageSmoothingEnabled = false;
-      if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1;
-        ctx.strokeRect(x + b0 * k - 2, y + b1 * k - 2, (b2 - b0) * k + 4, (b3 - b1) * k + 4); }
-      return;
+  const s = SPECIES[a.sp], sp = spriteOf(a.sp);
+  const { im, facing, sf } = poseOf(a, sp, wet);
+  if (im) {
+    // scale: the sprite drawn smaller than its pixels (a drawing too big for the size curve). Crisp from zoom 2;
+    // at zoom 1 its pixels are under a screen pixel, so that one draw is smoothed instead of dropping every other one.
+    const at = toys.get(a), [gx, gy] = glide(a, sp, z); fx += gx; fy += gy;
+    const k = z * (sp.scale || 1);
+    const [FW, FH] = frameSize(sp), x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
+    if (k < 1) ctx.imageSmoothingEnabled = true;
+    const rock = at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
+    if (!rock) ctx.drawImage(im, sf * FW, 0, FW, FH, x, y, FW * k, FH * k);
+    else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < FH; n++) {   // rubbing: its body rocks over its planted feet, in bands
+      const top = n * deep, tall = Math.min(deep, FH - top), up = Math.max(0, Math.min(1, (sp.anchor[1] - top - deep) / (sp.anchor[1] - b1)));
+      ctx.drawImage(im, sf * FW, top, FW, tall, x + Math.round(rock * up) * z, y + top * k, FW * k, tall * k);
     }
+    ctx.imageSmoothingEnabled = false;
+    if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1;
+      ctx.strokeRect(x + b0 * k - 2, y + b1 * k - 2, (b2 - b0) * k + 4, (b3 - b1) * k + 4); }
+    return;
   }
   drawBlock(ctx, a, s, fx, fy, z, sel);
 }
@@ -648,7 +651,7 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 function drawScrap(ctx, state, c, fx, fy, z, wet) {
   const pair = [c.a, c.b].map(id => state.animals.find(a => a.id === id));
   if (closed(c)) for (const p of glimpses(c, pair, animT)) {
-    const sp = SPECIES[p.m.sp].sprite; if (!sp) continue;
+    const sp = spriteOf(p.m.sp);
     const { tip, cut, mid } = reach(c, pair, p), k = sp.scale || 1, east = p.face > 0, b = sp.box[east ? "east" : "west"], end = endOf(sp, east, p.head); if (end === null) continue;
     const x = tip - ((p.side > 0 ? b[2] : b[0]) - sp.anchor[0]) * k, y = mid - (end.mid - sp.anchor[1]) * k, tall = Math.ceil(end.half * k + 3) * z, at = fy + Math.round(mid) * z;   // its feet, so its tip and its height land there
     const line = fx + Math.round(cut) * z, m = { ...p.m, face: p.face, path: [], fx: 0, fy: 0, act: "scrap" };
@@ -680,7 +683,7 @@ function endOf(sp, east, head) {
   ends.set(key, { mid: (top + low) / 2, half: (low - top) / 2 }); return ends.get(key);
 }
 
-// Placeholder animal (no sprite yet, or still loading): a stepped side-on block body with a head,
+// An animal whose picture is still loading: a stepped side-on block body with a head,
 // sized by the display curve, facing its way.
 function drawBlock(ctx, a, s, fx, fy, z, sel) {
   const len = displayPx(s.len) * z, h = Math.max(3 * z, Math.round(len * 0.42)), dir = a.face || 1;

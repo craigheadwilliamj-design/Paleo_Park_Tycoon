@@ -11,10 +11,18 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | Piece | State |
 |---|---|
 | 30 animals, all animations | ✅ done, all in the look that matches the plants |
+| The other 70 of the roster | ✅ playable as labelled blocks, on `claude/bold-albattani-6yqwbl`, not merged; art to come |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
+
+## The full roster (on `claude/bold-albattani-6yqwbl`, not merged or in the preview)
+- The user asked for all 100 species to be playable whatever their art, so research, time travel, expedition odds and the economy can be tested against all the content. How it works: `docs/architecture.md` "Species without art".
+- ❓ Every number of the 70 new ones is a first guess, listed in each one's `provisional`; 57 keep v1's price, stars, appeal and group. None has been balanced: v1's are low beside what the user set for v2 (Smilodon $18,000 became $30,000, Velociraptor $15,000 became $20,000).
+- Their spec names Research Points as an existing system. There isn't one (it was cut from v2.0). Only a worth per species is there (`researchValue`), unused, waiting for the user's design.
+- 45 sites were added (73 in all). Research and how sites are found are being rethought with the user: they find the Research Lab "painfully boring" and picking sites off a map strange, want drones to be what makes finding sites interesting, and turned down clue leads, surprise crates, flying a drone live, and (cooling on it) a hidden map uncovered by drones. They have ideas of their own to come. Plants will move into the Time Travel Lab later, not now.
+- Watch the preview's limit of 512 files: at 7 pictures an animal, 70 more won't fit as they are.
 
 ## Food storage (merged and in the preview)
 - The user approved: one shared space a shed (1,600), part deliveries when money is short, more to the sheds keepers use, unused food back to the nearest shed. Bugs are cut as a food (nothing ate them). How it works: `docs/architecture.md`, the sheds.
@@ -190,5 +198,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
 ## Tests
-- ✅ 2026-12-26, on `claude/affectionate-volta-3l18e2`: `tests/sim.test.js` 125/125, `tests/smoke.js` ok (4 days, about 176 guests, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-27, on `claude/bold-albattani-6yqwbl`: `tests/sim.test.js` 184/184, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.
