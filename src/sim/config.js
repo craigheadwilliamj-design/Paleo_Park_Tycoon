@@ -7,7 +7,7 @@ export const MAP_W = 96, MAP_H = 64;     // tiles
 export const DAY_MIN = 720;              // park minutes a day, midnight to midnight (day.js turns them into clock hours)
 export const HOURS = { open: [9, 21], day: [6, 20] };   // clock hours: when guests can be here, and when day animals are up
 export const STEP_MIN = 0.25;            // one sim step, in park minutes
-export const START_MONEY = 60000;
+export const START_MONEY = 50000;
 export const DEBT = { days: 3 };   // nights in a row in debt the bank puts up with; the next one closes the park
 
 // Tile layers (grid.js). Values of the struct layer:
