@@ -41,6 +41,10 @@ export function deserialize(text) {
 // Older saves get their missing fields here. Add a step for each new SAVE_VERSION.
 export function migrate(s) {
   if (!s.version || s.version > SAVE_VERSION) throw new Error("Unknown save version.");
+  if (s.version < 7) {   // v6 -> v7: the Snack Stand became the Burger Stand, at a burger's price
+    for (const b of s.buildings || []) if (b.type === "snack") { b.type = "burger"; delete b.price; }
+    if (s.prices) delete s.prices.snack;
+  }
   s.power = s.power || { on: true };
   s.testing = s.testing || {};
   s.bell = s.bell || [];
@@ -130,7 +134,7 @@ function growLogs(s) {
 
 // v4 -> v5: buildings grew to fit the people. Each goes to the nearest spot its new size fits, facing the same way and
 // still with a usable front; one with no room anywhere is paid back in full.
-const OLD_SIZE = { entrance: [3, 2], shed: [2, 2], research: [4, 3], timetravel: [4, 3], genetics: [4, 3], snack: [2, 2], restroom: [2, 2], gift: [2, 2] };
+const OLD_SIZE = { entrance: [3, 2], shed: [2, 2], research: [4, 3], timetravel: [4, 3], genetics: [4, 3], burger: [2, 2], restroom: [2, 2], gift: [2, 2] };
 const oldDef = type => (OLD_SIZE[type] ? { ...BUILDINGS[type], w: OLD_SIZE[type][0], h: OLD_SIZE[type][1] } : BUILDINGS[type]);
 function growBuildings(s) {
   const g = s.grid, derived = {}, lost = [];

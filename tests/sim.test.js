@@ -8,7 +8,7 @@ import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth } from "../src/sim/weather.js";
-import { priceOf, mostFor, fancy, passing } from "../src/sim/shops.js";
+import { priceOf, mostFor, fancy, passing, pairs } from "../src/sim/shops.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
@@ -622,16 +622,16 @@ test("a stand counts its guests, and says when they can't get to it", () => {
   w.setBiome(e.id, "desert");
   for (let k = 0; k < 4; k++) w.spawn("lyst", e.id);
   w.hire("keeper");
-  const spot = [ex + 1, ex - 4].flatMap(x => [44, 48, 52].map(y => [x, y])).find(([x, y]) => !w.placeProblem("snack", x, y) && !w.frontProblem("snack", x, y));
-  assert.ok(spot, "room by the path"); assert.equal(w.place("snack", ...spot), "");
+  const spot = [ex + 1, ex - 4].flatMap(x => [44, 48, 52].map(y => [x, y])).find(([x, y]) => !w.placeProblem("burger", x, y) && !w.frontProblem("burger", x, y));
+  assert.ok(spot, "room by the path"); assert.equal(w.place("burger", ...spot), "");
   const b = w.state.buildings.at(-1);
   assert.equal(w.buildingProblem(b), "");
   const days = w.state.day + 1;
   while (w.state.day <= days) { for (const gst of w.state.guests) if (!gst.fed) { gst.fed = true; gst.hunger = 90; } w.advance(20); }   // everyone arrives hungry
-  assert.ok(b.uses.last > 0, "guests bought snacks"); assert.equal(b.uses.last * 4, w.state.books.last.shops, "its count matches the books");
+  assert.ok(b.uses.last > 0, "guests bought snacks"); assert.equal(b.uses.last * 8, w.state.books.last.shops, "its count matches the books");
   const old = JSON.parse(serialize(w.state)), sb = (old.state || old).buildings.find(x => x.id === b.id); delete sb.uses;
   assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.buildings.find(x => x.id === b.id).uses, { today: 0, last: 0 });
-  const front = frontTiles(g, b.x, b.y, BUILDINGS.snack, b.rot), ent = w.state.buildings.find(x => x.type === "entrance");
+  const front = frontTiles(g, b.x, b.y, BUILDINGS.burger, b.rot), ent = w.state.buildings.find(x => x.type === "entrance");
   w.bulldoze([[ent.x + 2, ent.y - 1]].concat([[ent.x + 2, ent.y - 2]]));
   assert.equal(w.buildingProblem(b), "No path from the entrance.");
   w.bulldoze(front.map(i => [i % g.w, (i / g.w) | 0]));
@@ -1101,12 +1101,12 @@ test("a destination changed during a haul leaves the animal crated and reports w
 test("a building is used only from its front; left unturned it faces a path beside it", () => {
   const w = newPark(7), g = w.state.grid, ex = Math.floor(g.w / 2);
   assert.equal(w.paint("path", line(ex, 30, ex, g.h - 3)), "");
-  assert.equal(w.place("snack", ex - 4, 40), "");   // the path runs down its east side
+  assert.equal(w.place("burger", ex - 4, 40), "");   // the path runs down its east side
   const snack = w.state.buildings.at(-1);
   assert.equal(snack.rot, 3, "faces east, onto the path");
   assert.deepEqual(pathsBeside(w.state, snack), [40, 41, 42, 43].map(y => idx(g, ex, y)));
-  assert.equal(w.frontProblem("snack", ex - 4, 40, 3), "");
-  assert.equal(w.frontProblem("snack", ex - 4, 40, 0), "No path at the front.");
+  assert.equal(w.frontProblem("burger", ex - 4, 40, 3), "");
+  assert.equal(w.frontProblem("burger", ex - 4, 40, 0), "No path at the front.");
   // Turned away from the path, guests can't buy from it.
   assert.equal(w.rotateBuilding(snack.id), "");
   assert.equal(snack.rot, 0);
@@ -1184,8 +1184,8 @@ test("staff paths: staff walk them, guests never do, and they aren't viewing spo
   assert.equal(g.struct[i], 0);
   // A snack stand facing only a staff path is no use to guests.
   assert.equal(w.paint("staffpath", line(ex - 8, 50, ex - 3, 50)), "");
-  assert.equal(w.place("snack", ex - 8, 46, 0), "");
-  assert.equal(w.frontProblem("snack", ex - 8, 46, 0), "No path at the front.");
+  assert.equal(w.place("burger", ex - 8, 46, 0), "");
+  assert.equal(w.frontProblem("burger", ex - 8, 46, 0), "No path at the front.");
   assert.deepEqual(pathsBeside(w.state, w.state.buildings.at(-1)), []);
 });
 
@@ -1203,7 +1203,7 @@ test("version 4 saves: buildings grow into the nearest free spot, still facing t
   w.bulldoze([[shed0.x, shed0.y]]);
   for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === ent.id && (i % g.w < ex - 1 || i % g.w > ex + 1)) { g.bld[i] = 0; g.struct[i] = 0; }
   ent.x = ex - 1;   // the old three-tile entrance
-  const snack = oldPlace(w, "snack", ex - 2, 44, 2, 2, 3), shed = oldPlace(w, "shed", ex + 2, 42, 2, 2), gift = oldPlace(w, "gift", ex - 10, 41, 2, 2, 2);
+  const snack = oldPlace(w, "burger", ex - 2, 44, 2, 2, 3), shed = oldPlace(w, "shed", ex + 2, 42, 2, 2), gift = oldPlace(w, "gift", ex - 10, 41, 2, 2, 2);
   const lab = oldPlace(w, "research", 5, 5, 4, 3);
   w.setBiome(e.id, "desert"); w.buyAnimal("lyst", e.id); w.hire("keeper"); w.hire("mechanic");
   const path = [...g.struct].filter(s => s === S_PATH).length, money = w.state.money;
@@ -1239,13 +1239,13 @@ test("version 4 saves: a building with no room for its new size is paid back", (
 test("version 2 saves: buildings face a path they already had", () => {
   const w = newPark(7), g = w.state.grid, ex = Math.floor(g.w / 2);
   w.paint("path", line(ex, 30, ex, g.h - 3));
-  oldPlace(w, "snack", ex + 1, 40, 2, 2); oldPlace(w, "restroom", ex - 2, 44, 2, 2); oldPlace(w, "shed", 10, 10, 2, 2);
+  oldPlace(w, "burger", ex + 1, 40, 2, 2); oldPlace(w, "restroom", ex - 2, 44, 2, 2); oldPlace(w, "shed", 10, 10, 2, 2);
   w.state.version = 2;
   for (const b of w.state.buildings) delete b.rot;
   const w2 = new World(deserialize(serialize(w.state)));
   assert.equal(w2.state.version, SAVE_VERSION);
   const rot = t => w2.state.buildings.find(b => b.type === t).rot;
-  assert.equal(rot("snack"), 1, "path on its west");
+  assert.equal(rot("burger"), 1, "path on its west");
   assert.equal(rot("restroom"), 3, "path on its east");
   assert.equal(rot("shed"), 0, "open ground all round: south");
   assert.equal(rot("entrance"), 2, "the entrance faces its path, north");
@@ -1253,7 +1253,7 @@ test("version 2 saves: buildings face a path they already had", () => {
 });
 
 test("building turns keep the same anchor through full cycles and reverse turns", () => {
-  for (const type of ["research", "timetravel", "genetics", "snack"]) for (const rot of [0, 1, 2, 3]) for (const dir of [-1, 1]) {
+  for (const type of ["research", "timetravel", "genetics", "burger"]) for (const rot of [0, 1, 2, 3]) for (const dir of [-1, 1]) {
     const w = newPark(7);
     w.setSandbox(true);
     assert.equal(w.place(type, 20, 20, rot), "");
@@ -2185,8 +2185,8 @@ test("a guest up against a corner finds the way round it", () => {
 
 test("a stand serves a few at a time, the rest line up on the path, and some give up", () => {
   const { w, e, ex } = buildPark(), s = w.state, g = s.grid;
-  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), ""); assert.equal(w.place("snack", ex - 4, 46), "");
-  const b = s.buildings.at(-1), lanes = BUILDINGS.snack.lanes; s.clock = minuteAt(12);
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), ""); assert.equal(w.place("burger", ex - 4, 46), "");
+  const b = s.buildings.at(-1), lanes = BUILDINGS.burger.lanes; s.clock = minuteAt(12);
   const hungry = k => ({ id: 8000 + k, seed: k * 77, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 });
   s.guests = Array.from({ length: 14 }, (_, k) => hungry(k));
   let longest = 0, served = 0;
@@ -2196,10 +2196,10 @@ test("a stand serves a few at a time, the rest line up on the path, and some giv
     const at = s.guests.filter(m => m.stage === "line" && m.plan === "use" && !m.going); for (const m of at) assert.ok(walkable(g, idx(g, Math.floor(m.x), Math.floor(m.y)), "guest"));
     if (k === 20) assert.ok(new Set(at.map(m => m.x.toFixed(1) + "," + m.y.toFixed(1))).size >= at.length - 1, "each in a place of their own");
   }
-  assert.ok(longest >= 4, "a line formed: " + longest); assert.equal(b.uses.today, 14, "and everyone was served"); assert.equal(b.till.today, 14 * 4);
+  assert.ok(longest >= 4, "a line formed: " + longest); assert.equal(b.uses.today, 14, "and everyone was served"); assert.equal(b.till.today, 14 * 8);
   // A slow stand: they run out of patience, say so and leave the line.
-  const stay = BUILDINGS.snack.stay; BUILDINGS.snack.stay = 15;
-  try { s.guests = Array.from({ length: 14 }, (_, k) => hungry(100 + k)); w.advance(60); } finally { BUILDINGS.snack.stay = stay; }
+  const stay = BUILDINGS.burger.stay; BUILDINGS.burger.stay = 15;
+  try { s.guests = Array.from({ length: 14 }, (_, k) => hungry(100 + k)); w.advance(60); } finally { BUILDINGS.burger.stay = stay; }
   assert.ok(b.lost.line > 0 && s.opinion.today.grumbles.line > 0, "long lines are noticed");
   const back = new World(deserialize(serialize(s))); back.advance(30);
 });
@@ -2207,22 +2207,22 @@ test("a stand serves a few at a time, the rest line up on the path, and some giv
 test("a shop has its own price, or every shop of its kind shares one", () => {
   const { w, ex } = buildPark(), s = w.state;
   assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
-  assert.equal(w.place("snack", ex - 4, 46), ""); assert.equal(w.place("snack", ex - 4, 52), "");
-  const [a, b] = s.buildings.filter(x => x.type === "snack");
+  assert.equal(w.place("burger", ex - 4, 46), ""); assert.equal(w.place("burger", ex - 4, 52), "");
+  const [a, b] = s.buildings.filter(x => x.type === "burger");
   assert.equal(w.setPrice(a.id, 9), ""); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [9, 9], "synced to start with");
-  w.syncPrices("snack", false); w.setPrice(b.id, 4); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [9, 4]);
-  assert.equal(w.setKindPrice("snack", 7), "Prices differ.");
-  w.syncPrices("snack", true, b.id); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [4, 4], "all take this one's");
+  w.syncPrices("burger", false); w.setPrice(b.id, 4); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [9, 4]);
+  assert.equal(w.setKindPrice("burger", 7), "Prices differ.");
+  w.syncPrices("burger", true, b.id); assert.deepEqual([priceOf(s, a), priceOf(s, b)], [4, 4], "all take this one's");
   w.setPrice(a.id, 999); assert.equal(priceOf(s, a), 50); w.setPrice(a.id, -5); assert.equal(priceOf(s, b), 0);
   assert.equal(w.setPrice(s.buildings.find(x => x.type === "shed").id, 5), "Nothing to sell.");
   // Everyone pays the usual price, nobody pays the earth, and in between it depends who's asking and how hungry they are.
-  const most = (id, hunger) => mostFor(s, { id, hunger }, BUILDINGS.snack), ids = Array.from({ length: 200 }, (_, k) => k + 1);
-  assert.ok(ids.every(id => most(id, 50) >= 6 && most(id, 100) < 20 && most(id, 100) >= most(id, 60)));
-  const pay = ids.filter(id => most(id, 85) >= 9).length; assert.ok(pay > 80 && pay < 190, "some do at half as much again: " + pay);
-  w.setKindPrice("snack", 50); s.clock = minuteAt(12);
+  const most = (id, hunger) => mostFor(s, { id, hunger }, BUILDINGS.burger), ids = Array.from({ length: 200 }, (_, k) => k + 1);
+  assert.ok(ids.every(id => most(id, 50) >= 12 && most(id, 100) < 40 && most(id, 100) >= most(id, 60)));
+  const pay = ids.filter(id => most(id, 85) >= 18).length; assert.ok(pay > 80 && pay < 190, "some do at half as much again: " + pay);
+  w.setKindPrice("burger", 50); s.clock = minuteAt(12);
   s.guests = [{ id: 9001, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 90, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
   w.advance(12); assert.ok(a.lost.price + b.lost.price > 0 && s.opinion.today.grumbles.costly === 1, "too much: they walk off and say so");
-  assert.equal(deserialize(serialize(s)).prices.snack.price, 50);
+  assert.equal(deserialize(serialize(s)).prices.burger.price, 50);
 });
 
 test("carts sell by the weather and to kids, and drinks take care of thirst", () => {
@@ -2259,4 +2259,31 @@ test("popcorn makes them thirsty, and shops facing each other both tempt whoever
   s.guests = [{ id: 1, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 80, thirst: 20, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
   const m = s.guests[0], b = s.buildings.find(b => b.type === "popcorn"); for (let k = 0; k < 60 && !b.uses.today; k++) w.advance(0.5);
   assert.equal(b.uses.today, 1); assert.ok(m.thirst >= 45 && m.hunger < 60 && m.hunger > 40, "a snack, not a meal");
+});
+
+test("the stands: what sets each apart, and the Snack Stand is now the Burger Stand", () => {
+  const { w, ex } = buildPark(), s = w.state, D = BUILDINGS;
+  forceWeather({ kind: "", amount: 0 });
+  try {
+    assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+    const guest = (id, more) => ({ id, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, ...more });
+    // Coffee: mornings and cold days, and never for kids.
+    s.day = 6; s.clock = minuteAt(9); const dawn = fancy(s, {}, D.coffee); s.clock = minuteAt(15); const noon = fancy(s, {}, D.coffee); s.day = 14; const cold = fancy(s, {}, D.coffee);
+    assert.ok(dawn > noon && cold > noon, `${dawn} ${noon} ${cold}`); assert.equal(fancy(s, { kid: 1 }, D.coffee), 0);
+    // Smoothies: only some want to spend that much.
+    s.day = 6; const some = Array.from({ length: 200 }, (_, k) => fancy(s, { id: k + 1 }, D.smoothie) > 0).filter(Boolean).length; assert.ok(some > 60 && some < 160, "" + some);
+    // Fries do better near a burger.
+    s.clock = minuteAt(13); assert.equal(w.place("fries", ex - 4, 46), ""); const fries = s.buildings.at(-1); assert.equal(pairs(s, fries), false);
+    assert.equal(w.place("burger", ex - 4, 51), ""); assert.equal(pairs(s, fries), true);
+    w.bulldoze([[fries.x, fries.y]]); const burger = s.buildings.at(-1); w.bulldoze([[burger.x, burger.y]]);
+    // One pizza: whoever they came with has some too.
+    assert.equal(w.place("pizza", ex - 4, 46), ""); const b = s.buildings.at(-1);
+    s.guests = [guest(1, { hunger: 90, party: 1 }), guest(2, { hunger: 45, party: 1 })]; const [m, x] = s.guests;
+    for (let k = 0; k < 60 && !b.uses.today; k++) w.advance(0.5);
+    assert.ok(b.uses.today >= 1 && m.hunger < 30 && x.hunger < 25, `${m.hunger} ${x.hunger}`);
+  } finally { forceWeather(null); }
+  // An older park's Snack Stand sells burgers now, at a burger's price.
+  const v = new World(deserialize(serialize(s))).state, b = v.buildings.find(x => x.type === "pizza"); b.type = "snack"; b.price = 3; v.prices.snack = { sync: false, price: 3 }; v.version = 6;
+  const back = new World(deserialize(serialize(v))), c = back.state.buildings.find(x => x.id === b.id);
+  assert.equal(c.type, "burger"); assert.equal(priceOf(back.state, c), 12); assert.equal(back.state.version, SAVE_VERSION); back.advance(5);
 });

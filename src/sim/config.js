@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
@@ -207,6 +207,8 @@ export const SHOPS = {
   impulse: 0.3, impulseWait: 4, peckish: 30, treat: 10,   // walking by: the chance they stop, the longest wait they'd put up with, and the hunger or thirst it takes (less for a treat)
   had: 40,               // after buying something, how long before they'd stop on impulse again
   fillWorth: 0.25, fancyWorth: 10, again: 25,   // picking a shop, in tiles of walking: each point of need it leaves, not fancying what it sells, and having just had it
+  near: 12, nearWorth: 1.6,   // how close a shop has to be to one it goes with, and how much better it sells there
+  early: [9, 11],        // the hours of the morning's coffee: full until the first, gone by the second
   off: 0.4, desperate: 85,   // fancying something less than this they won't have it, unless the need is over this
 };
 

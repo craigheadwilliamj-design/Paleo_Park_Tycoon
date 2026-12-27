@@ -98,7 +98,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Museum:** an attraction, one building with no modules. Its appeal grows with the events (Cambrian Explosion, Great Dying, K-Pg Impact...) recorded by Time Travel Lab expeditions to their sites.
 - **Thoughts:** short lines for the guest panel ("This T. rex is amazing.", "Too expensive.").
 
-### The shops (list picked by the user; the carts are built, the stands aren't)
+### The shops (list picked by the user; food and drinks are built, souvenirs aren't)
 Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stands and carts is the user's yes. Prices and what sets each apart were shown to the user but are starting guesses.
 
 | Concession stand (4x4) | Usual price | What sets it apart |
@@ -108,7 +108,7 @@ Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stand
 | Tacos | $9 | A good meal, quick line |
 | Fries | $5 | Sells best by burgers and hot dogs; makes them thirsty |
 | Smoothies | $8 | Thirst and a little hunger; only the freer spenders |
-| Coffee | $5 | Mornings and cold days; adults only; perks up the tired |
+| Coffee | $5 | Mornings and cold days; adults only (kids never); perks up the tired |
 
 | Food cart (2x2) | Usual price | What sets it apart |
 |---|---|---|
@@ -125,8 +125,8 @@ Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stand
 - Stands serve 3 at once, cost more and have more upkeep; carts serve 1 and are cheap.
 - Guests get thirsty, quicker when it's hot and after popcorn or a hot dog.
 - Look, by the user's word: a modern zoo with a rustic cabin feel, "Bass Pro Shops style". Not bone, rope and tree-trunk wheels.
-- Art: one stand design and one cart design (the cart is the user's picture), each shop with its own awning color and a big topper, readable without its sign.
-- Suggested, not picked: the Snack Stand becomes the Burger Stand in older saves.
+- Art: one stand design and one cart design (both the user's pictures), each shop with its own awning color and a big topper, readable without its sign.
+- The Snack Stand is now the Burger Stand, in older saves too (the user's yes).
 - **Souvenirs are not picked yet.** Suggested: plushies and hats as stands, balloons and umbrellas as carts, a fossil dig later.
 
 ## 7. Getting animals and plants

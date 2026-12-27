@@ -38,7 +38,7 @@ const result = await page.evaluate(() => {
     w.paint("fence:stone", ring(ex - 18, 28, ex - 6, 39)), w.paint("gate", [[ex - 12, 39]]), w.paint("chute", [[ex - 9, 39]]),
     w.paint("water:shallow", line(ex - 16, 30, ex - 14, 32)),
     w.paint("fence:palisade", ring(ex + 4, 28, ex + 16, 39)), w.paint("gate", [[ex + 10, 39]]),
-    w.place("shed", ex + 2, 42), w.paint("path", line(ex + 1, 41, ex + 1, 44)), w.place("snack", ex - 4, 41),
+    w.place("shed", ex + 2, 42), w.paint("path", line(ex + 1, 41, ex + 1, 44)), w.place("burger", ex - 4, 41),
   ];
   const [a, b] = w.state.exhibits;
   why.push(w.setBiome(a.id, "desert"), w.setBiome(b.id, "grassland"), w.place("feeder", ex - 10, 35), w.place("feeder", ex + 10, 35),
@@ -102,7 +102,7 @@ if (!fern.got || fern.got.type !== "fern" || !fern.turned || !fern.same || fern.
 const moved = await page.evaluate(() => {
   const { world: w, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const at = (x, y) => ({ clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true });
-  const snack = w.state.buildings.find(b => b.type === "snack"), x0 = snack.x;
+  const snack = w.state.buildings.find(b => b.type === "burger"), x0 = snack.x;
   document.querySelector('[data-tool="move"]').click();
   c.dispatchEvent(new PointerEvent("pointerdown", at(snack.x, snack.y + 1))); c.dispatchEvent(new PointerEvent("pointermove", at(snack.x - 2, snack.y + 1)));
   c.dispatchEvent(new PointerEvent("pointerup", at(snack.x - 2, snack.y + 1)));
@@ -112,7 +112,7 @@ const moved = await page.evaluate(() => {
 if (moved !== -2) fails.push("move tool moved the stand by " + moved);
 // Tapping a stand opens its panel over the map, not full size; every build menu picture loads.
 const stand = await page.evaluate(async () => {
-  const { ui, world: w, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, s = w.state.buildings.find(b => b.type === "snack");
+  const { ui, world: w, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, s = w.state.buildings.find(b => b.type === "burger");
   const at = { clientX: r.left + ((s.x + 1.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((s.y + 1.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true };
   ui.setTool("select"); c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at)); ui.refresh();
   const side = document.getElementById("side"), out = { text: side.innerText, full: side.classList.contains("full") };
@@ -121,13 +121,13 @@ const stand = await page.evaluate(async () => {
   out.pictures = hrefs.length; out.missing = (await Promise.all(hrefs.map(async h => (await fetch(h)).ok ? "" : h))).filter(Boolean);
   return out;
 });
-if (!/Snack Stand/.test(stand.text) || !/Guests today/.test(stand.text) || stand.full || stand.missing.length || stand.pictures < 20) fails.push("stand panel / menu pictures: " + JSON.stringify(stand));
+if (!/Burger Stand/.test(stand.text) || !/Guests today/.test(stand.text) || stand.full || stand.missing.length || stand.pictures < 20) fails.push("stand panel / menu pictures: " + JSON.stringify(stand));
 // Turning: with Move a tap turns a building where it stands; placing, R and the Turn button turn the ghost. Then the Staff Path tool paints.
 const turned = await page.evaluate(() => {
   const { world: w, ui, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const at = (x, y) => ({ clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true });
   const key = (k, shiftKey = false) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, shiftKey }));
-  const out = {}, snack = w.state.buildings.find(b => b.type === "snack"), rot0 = snack.rot;
+  const out = {}, snack = w.state.buildings.find(b => b.type === "burger"), rot0 = snack.rot;
   document.querySelector('[data-tool="move"]').click();
   const tap = () => { c.dispatchEvent(new PointerEvent("pointerdown", at(snack.x, snack.y))); c.dispatchEvent(new PointerEvent("pointerup", at(snack.x, snack.y))); };
   tap(); out.tapTurned = snack.rot === ((rot0 + 1) & 3);
@@ -348,7 +348,7 @@ const buildingArt = await page.evaluate(async () => {
   const { newPark } = await import("./src/sim/world.js");
   const { BUILDINGS } = await import("./src/sim/data.js");
   const w = newPark(7); w.setSandbox(true);
-  const types = ["restroom", "snack", "gift", "bench", "bin"];
+  const types = ["restroom", "burger", "gift", "bench", "bin"];
   for (let row = 0; row < types.length; row++) for (let rot = 0; rot < 4; rot++) w.place(types[row], 10 + rot * 5, 10 + row * 4, rot);
   const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 512;
   const ctx = canvas.getContext("2d"), original = ctx.drawImage, cam = { x: 0, y: 0, zoom: 2 };

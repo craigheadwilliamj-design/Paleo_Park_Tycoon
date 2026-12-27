@@ -687,17 +687,19 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
   for (const lx of [0.15, 0.7]) ctx.fillRect(x + len * lx, y + h * 0.8, Math.max(z, len * 0.1), h * 0.2);  // legs
   if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(x - 2, y - 2, len + 4, h + 4); }
 }
-// Whoever minds a food cart, behind its counter: they bob while they serve and look about when nobody's there. Drawn before the cart,
+// Whoever minds a food cart (one) or a stand (two), behind the counter: they bob while they serve and look about when nobody's there. Drawn before the cart,
 // whose picture has a hole there. From behind there's a wall. art/people/vendors.png: a row a face, side (east) and front.
 function drawVendor(ctx, b, px, py, z, t) {
-  const im = spriteImg("art/people/vendors.png"), rot = b.rot || 0, [w, h] = bldSize(BUILDINGS[b.type], rot); if (!im || rot === 2) return;
-  const busy = !!(b.desks && b.desks[0]), q = (t + b.id * 1.7) % 9, glance = busy || q < 5 || q > 6.2 && q < 7.5 ? 0 : q < 6.2 ? 1 : -1;
-  const dir = rot === 0 ? glance : (rot === 3 ? 1 : -1) * (glance < 0 ? 0 : 1), bob = busy && Math.floor(t * 2.5) % 2 ? 1 : 0;   // side on they face their customers, and now and then you
-  const look = b.id * 7 % (im.naturalHeight / PERSON.h), lean = rot === 1 ? -3 : rot === 3 ? 3 : 0;
-  ctx.save(); ctx.translate(px + Math.floor(w * TILE / 2 + lean) * z, py + (h * TILE - PERSON.h + bob - (rot ? 3 : 0)) * z);
-  if (dir < 0) ctx.scale(-1, 1);
-  ctx.drawImage(im, dir ? 0 : PERSON.w, look * PERSON.h, PERSON.w, 21, -PERSON.w / 2 * z, 0, PERSON.w * z, 21 * z);
-  ctx.restore();
+  const def = BUILDINGS[b.type], im = spriteImg("art/people/vendors.png"), rot = b.rot || 0, [w, h] = bldSize(def, rot), n = def.vendor; if (!im || rot === 2) return;
+  for (let k = 0; k < n; k++) {
+    const T = t + k * 3.1, busy = !!(b.desks && b.desks[k]), q = (T + b.id * 1.7) % 9, glance = busy || q < 5 || q > 6.2 && q < 7.5 ? 0 : q < 6.2 ? 1 : -1;
+    const dir = rot === 0 ? glance : (rot === 3 ? 1 : -1) * (glance < 0 ? 0 : 1), bob = busy && Math.floor(T * 2.5) % 2 ? 1 : 0;
+    const look = (b.id * 7 + k * 3) % (im.naturalHeight / PERSON.h), out = n > 1 ? (rot ? 12 - k * 9 : 0) : 3, lean = rot === 1 ? -out : rot === 3 ? out : n > 1 ? k * 20 - 10 : 0;
+    ctx.save(); ctx.translate(px + Math.floor(w * TILE / 2 + lean) * z, py + (h * TILE - PERSON.h + bob + (n > 1 ? 3 : rot ? -3 : 0)) * z);
+    if (dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(im, dir ? 0 : PERSON.w, look * PERSON.h, PERSON.w, 21, -PERSON.w / 2 * z, 0, PERSON.w * z, 21 * z);
+    ctx.restore();
+  }
 }
 // People: art/people/guests.png and staff.png (tools/sprites/people.py), one row a look and 27 columns: side (east; west
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
