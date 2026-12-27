@@ -10,7 +10,7 @@ import { partyOf } from "../src/sim/parties.js";
 import { warmth } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
-import { idx, walkable, frontTiles } from "../src/sim/grid.js";
+import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { FOOD, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
@@ -2809,6 +2809,23 @@ test("version 9 saves: the entrance widens where it stands, round what's beside 
   const s2 = new World(deserialize(serialize(s))).state, e2 = s2.buildings.find(b => b.type === "entrance");
   assert.equal(e2.x, ex - 3); assert.equal([...s2.grid.bld].filter(id => id === e2.id).length, 13); assert.equal(s2.grid.struct[idx(g, ex - 3, y)], S_PATH, "the path beside it stays");
   s2.version = 9; assert.equal(new World(deserialize(serialize(s2))).state.buildings.find(b => b.type === "entrance").x, ex - 3, "only once");
+});
+
+test("version 13 saves: the smaller rocks shrink where they stand and free the ground round them", () => {
+  const { w } = buildPark(), s = w.state, g = s.grid, was = { boulder: [5, 2], mossyboulder: [5, 2], snowyboulder: [5, 2], baskingrock: [4, 2], fossilrock: [3, 1] }; w.setSandbox(true);
+  let y = 4; for (const type of Object.keys(was)) { assert.equal(w.place(type, 6, y, y & 1), ""); y += 3; }
+  const rocks = s.buildings.filter(b => was[b.type]);
+  for (const b of rocks) for (let v = 0; v < was[b.type][1]; v++) for (let u = 0; u < was[b.type][0]; u++) { const i = idx(g, b.x + u, b.y + v); g.struct[i] = S_BUILDING; g.bld[i] = b.id; }   // as they used to stand
+  assert.equal(w.paint("path", [[5, 4], [11, 4]]), ""); s.version = 13;
+  const back = new World(deserialize(serialize(s))), t = back.state;
+  for (const b of rocks) {
+    const n = t.buildings.find(x => x.id === b.id), def = BUILDINGS[b.type], on = [...t.grid.bld.keys()].filter(i => t.grid.bld[i] === b.id);
+    assert.deepEqual(on, bldTiles(t.grid, n.x, n.y, def, n.rot), b.type); assert.ok(on.every(i => t.grid.struct[i] === S_BUILDING));
+    assert.equal(n.y + def.h, b.y + was[b.type][1], "its foot stays"); assert.ok(n.x >= b.x && n.x + def.w <= b.x + was[b.type][0]);
+  }
+  assert.equal([...t.grid.struct].filter(v => v === S_BUILDING).length, [...t.grid.bld].filter(Boolean).length); assert.equal(t.grid.struct[idx(g, 5, 4)], S_PATH);
+  assert.equal(back.place("cycad", 6, 4), "", "the ground it left is free");
+  t.version = SAVE_VERSION; const again = new World(deserialize(serialize(t))).state; assert.deepEqual(again.buildings.map(b => [b.x, b.y]), t.buildings.map(b => [b.x, b.y]), "only once");
 });
 
 test("kids dig up a fossil at the dig while the rest of the family looks on", () => {

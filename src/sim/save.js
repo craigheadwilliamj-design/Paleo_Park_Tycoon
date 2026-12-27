@@ -141,11 +141,24 @@ export function migrate(s) {
     for (const b of s.buildings || []) { const t = BUILD_TECH[b.type]; if (t && !s.science.done.includes(t)) s.science.done.push(t); }
     s.bell.unshift({ text: `${s.version < 12 ? "Most shops, the" : "The"} Fossil Dig and the fancier enrichment are researched now. The kinds you've built stay open.`, day: s.day, clock: s.clock });
   }
+  if (s.version < 14) shrinkRocks(s);
   s.version = SAVE_VERSION;
   return s;
 }
 
 // v9 -> v10: the entrance is seven tiles wide, not five. It takes the tile each side of it where that's free.
+// v13 -> v14: five of the rocks are smaller. Each stays on the front row it stood on, in the middle, and the rest of its ground is free.
+// from: how far in from its old corner its new one is.
+const SHRUNK = { boulder: { was: [5, 2], from: [1, 1] }, mossyboulder: { was: [5, 2], from: [1, 1] }, snowyboulder: { was: [5, 2], from: [1, 1] }, baskingrock: { was: [4, 2], from: [0, 1] }, fossilrock: { was: [3, 1], from: [0, 0] } };
+function shrinkRocks(s) {
+  const g = s.grid;
+  for (const b of s.buildings || []) {
+    const old = SHRUNK[b.type]; if (!old) continue;
+    for (const i of bldTiles(g, b.x, b.y, { w: old.was[0], h: old.was[1], plant: true })) if (g.bld[i] === b.id) { g.struct[i] = 0; g.bld[i] = 0; }
+    b.x += old.from[0]; b.y += old.from[1];
+    for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
+  }
+}
 function widenGate(s) {
   const g = s.grid, derived = {}, b = s.buildings.find(b => b.type === "entrance"); if (!b) return;
   const xs = [...g.bld].flatMap((id, i) => id === b.id ? [i % g.w] : []); if (!xs.length || Math.max(...xs) - Math.min(...xs) > 4) return;
