@@ -10,5 +10,5 @@ export function buildPrice(state, type) {
 }
 // Out of business: the bank shut it (World.checkDebt). Sandbox money keeps a closed park open.
 export const isClosed = state => !!state.closed && !state.sandbox;
-export const afford = (state, n) => !!state.sandbox || state.money >= n;
+export const afford = (state, n) => n <= 0 || !!state.sandbox || state.money >= n;   // what's free is free in debt too
 export function charge(state, n) { if (!state.sandbox) state.money -= n; }

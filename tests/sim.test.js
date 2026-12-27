@@ -2604,9 +2604,9 @@ test("upkeep is charged at midnight, booked, and said once; older saves load wit
 });
 
 test("the first of each essential building is free, and never a way to make money", () => {
-  const w = newPark(4), s = w.state; w.paint("path", line(20, 40, 60, 40)); s.money = 0;
+  const w = newPark(4), s = w.state; w.paint("path", line(20, 40, 60, 40)); s.money = -200;
   for (const [type, x] of [["shed", 20], ["burger", 26], ["bottled", 32], ["restroom", 38]]) assert.equal(w.place(type, x, type === "bottled" ? 41 : 36), "", type);
-  assert.equal(s.money, 0); assert.equal(scienceBill(s), 0, "nothing to run them either");
+  assert.equal(s.money, -200, "even in debt"); assert.equal(scienceBill(s), 0, "nothing to run them either"); s.money = 0;
   assert.equal(w.placeProblem("taco", 44, 36), "Not enough money.", "a second food stand isn't"); assert.equal(w.placeProblem("bench", 50, 36), "Not enough money.");
   assert.equal(w.bulldozePlan([[27, 37]]).refund, 0); w.bulldoze([[27, 37]]); assert.equal(s.money, 0); assert.equal(w.place("taco", 26, 36), "", "the last one can always be replaced");
   s.money = 5000; assert.equal(w.place("burger", 44, 36), ""); assert.equal(s.money, 3500); assert.ok(w.bulldozePlan([[45, 37]]).refund > 0);
