@@ -218,6 +218,11 @@ export const SPECIES = {
           sprite: { name: "eryops", frame: [208, 96], frames: 16, anchor: [104, 85], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.4 }, attack: { frames: 11, s: 1.6 },
                     box: { east: [32, 36, 176, 86], west: [32, 36, 176, 86] } } },
+  otod: { name: "Megalodon", size: 5, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Neogene", stars: 4.5, len: 16, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["fishice", "ball"], food: 50, appeal: 24, price: 78000, moves: "swim", sea: true, seas: ["modern"], scenery: ["nose"], cruise: true, color: "#3b424e",
+          sprite: { name: "megalodon", frame: [240, 128], frames: 16, anchor: [120, 112], cycle: 1.8,   // box: without the lunge
+                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.6 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [20, 18, 216, 110], west: [24, 18, 220, 110] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -399,6 +404,7 @@ export const SITES = [
   { id: "djadochta", name: "Djadochta Formation", where: "Ömnögovi, Mongolia", period: "Cretaceous", from: 75e6, to: 71e6, at: { "cretaceous-late": [186, 30] }, fauna: ["velo"] },
   { id: "hellcreek", name: "Hell Creek Formation", where: "Montana, USA", period: "Cretaceous", from: 67e6, to: 66.1e6, at: { "cretaceous-late": [92, 19] }, fauna: ["trex"] },
   { id: "maastricht", name: "Maastricht Formation", where: "Limburg, Netherlands", period: "Cretaceous", from: 68e6, to: 66.1e6, at: { "cretaceous-late": [135, 28] }, fauna: ["mosa"], sea: "chalk" },
+  { id: "gatun",     name: "Gatun Formation", where: "Colón, Panama", period: "Neogene", from: 10.5e6, to: 9.5e6, at: { neogene: [73, 57] }, fauna: ["otod"] },
   { id: "riverbluff", name: "Riverbluff Cave", where: "Springfield, Missouri, USA", period: "Quaternary", from: 830000, to: 50000, at: { pleistocene: [71, 33] }, fauna: ["arct"] },
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil"] },
   { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega"] },

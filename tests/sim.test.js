@@ -2075,6 +2075,16 @@ test("a tank fouls with nothing to clean it, filters keep it clear, and a mechan
   f.clog = 80; w.advance(DAY_MIN); assert.ok(f.clog < 50, "unclogged");
 });
 
+test("a pair of Megalodon lives in deep Modern Sea water: fed from the gate, never lying down, healthy and home", () => {
+  const { w, e, ex, top } = tank(), g = w.state.grid, acts = new Set();
+  for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
+  assert.equal(w.place("ball", ex - 14, 34), ""); assert.equal(w.place("jet", ex - 9, 30), ""); w.hire("mechanic");
+  w.spawn("otod", e.id); w.spawn("otod", e.id); assert.equal(homeRank(e, "otod"), 0);
+  for (let m = 0; m < DAY_MIN * 5; m += 5) { w.advance(5); for (const a of w.state.animals) acts.add(a.act); }
+  assert.ok(acts.has("eat") && acts.has("play") && acts.has("hover") && !acts.has("rest"), [...acts].join());
+  assert.ok(w.state.animals.length === 2 && w.state.animals.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_DEEP), JSON.stringify(w.state.animals.map(a => [a.health, a.need])));
+});
+
 test("a sea is unlocked by scouting where it's known from, costs money and takes a day to change", () => {
   const { w, e } = tank();
   assert.equal(w.setSea(e.id, "dark"), "No sample yet.");
@@ -2085,7 +2095,7 @@ test("a sea is unlocked by scouting where it's known from, costs money and takes
   assert.equal(homeRank(e, "dunk"), -1, "not home until it's done");
   w.advance(DAY_MIN + 15); assert.equal(homeRank(e, "dunk"), 0); assert.equal(homeRank(e, "mosa"), 1);
   const back = deserialize(serialize(w.state)).exhibits[0]; assert.deepEqual(back.water, e.water);
-  for (const [id, s] of Object.entries(SPECIES)) if (s.sea) assert.ok(s.seas.length === 2 && s.seas.every(k => SITES.some(x => x.sea === k)), id);
+  for (const [id, s] of Object.entries(SPECIES)) if (s.sea) assert.ok((s.seas.length === 2 || s.seas[0] === "modern") && s.seas.every(k => k === "modern" || SITES.some(x => x.sea === k)), id);
 });
 
 test("an oxygen crash hurts fish, not a Mosasaurus, and Bubble Jets keep the air in", () => {
