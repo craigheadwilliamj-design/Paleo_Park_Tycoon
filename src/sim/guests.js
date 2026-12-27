@@ -13,7 +13,7 @@ import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
 import { comfort } from "./prestige.js";
-import { funOf, watched, grumble, settled, wentHome } from "./opinions.js";
+import { fairTicket, funOf, watched, grumble, settled, wentHome } from "./opinions.js";
 import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
@@ -31,14 +31,17 @@ export function exhibitDraw(state, exId) {
 export const parkDraw = (state, derived) =>
   state.exhibits.reduce((d, e) => d + (derived.ex.get(e.id)?.viewing.length ? exhibitDraw(state, e.id) : 0), 0);
 
+// How the ticket price moves the crowd: 1 at what the park is worth to them, a little more for a bargain, none at GUESTS.dear times it. The gate takes
+// the most at the fair price.
+export const ticketPull = state => Math.max(0, Math.min(GUESTS.bargain, (GUESTS.dear - state.ticket / fairTicket(state)) / (GUESTS.dear - 1)));
+
 function arrivals(state, derived, dt) {
   const ent = state.buildings.find(b => b.type === "entrance");
   if (!ent) return;
   const draw = parkDraw(state, derived);
   if (!draw) return;   // nothing to see, nobody comes
-  const price = Math.max(0.2, 1.4 - state.ticket / (GUESTS.ticket * 2.5));
   const [none, each] = GUESTS.fame, P = GUESTS.pull;
-  const rate = GUESTS.baseRate * (none + each * state.prestige.stars) * (P.least + P.most * draw / (draw + P.half)) * price;
+  const rate = GUESTS.baseRate * (none + each * state.prestige.stars) * (P.least + P.most * draw / (draw + P.half)) * ticketPull(state);
   state.arrivalAcc = (state.arrivalAcc || 0) + rate * gateRush(state.clock) * dt;
   for (;;) {
     const party = state.nextParty = state.nextParty || newParty(state);   // they wait outside until they're all there

@@ -150,12 +150,14 @@ export const SPEED = { guest: 1.6, staff: 2.2, animal: 0.3 };
 export const GUESTS = {
   rush: [[9, 3.4], [10, 3.9], [12, 3.5], [15, 2.2], [19, 0]],   // how busy the gates are by clock hour, times the average: it has to average 1 over the day
   wrapUp: 30,            // park minutes before closing by which a guest means to head home
-  baseRate: 0.25,        // arrivals a park minute, averaged over the day, times fame, pull and the ticket below
+  baseRate: 0.25,        // arrivals a park minute, averaged over the day, times fame, pull and what the ticket does below
   fame: [0.45, 0.22],    // times that for a park with no stars, and more for each star
   pull: { least: 0.15, most: 3.4, half: 68 },   // times that for what there is to see: it climbs to least + most, half of it at this much draw
   comfort: { watch: 1.25, path: 0.25, lane: 3 },   // guests who fit in comfort at each place to watch from, on a path tile and at each counter
   off: { need: 0.75, line: 0.5, crowd: 0.5, crush: 1.5 },   // stars lost for each thing they went without, a line they gave up on, a full park, and the most a packed one costs
-  ticket: 25,            // default ticket price
+  ticket: 20,            // default ticket price
+  fair: [10, 8],         // what guests think a ticket is worth in a park with no stars, and more for each star
+  dear: 2, bargain: 1.2, // times that price at which nobody comes any more, and the most a cheap ticket adds to the crowd (1: at the fair price)
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot
   parties: [[2, [0]], [4, [0, 0]], [1.5, [0, 0, 0]], [1, [0, 0, 0, 0]], [1, [0, 1]], [1, [0, 2]], [1.5, [0, 0, 1]], [1.5, [0, 0, 2]], [2, [0, 0, 1, 2]], [0.7, [0, 0, 1, 1, 2]]],   // who comes together, and how often: 0 a grown up, 1 a big kid, 2 a little one

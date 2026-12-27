@@ -11,9 +11,9 @@ import { condition, worstFence } from "../sim/exhibits.js";
 import { tiredOf, canPlay } from "../sim/play.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
-import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
+import { fairTicket, visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
 import { satisfaction, nextStars } from "../sim/prestige.js";
-import { parkDraw } from "../sim/guests.js";
+import { parkDraw, ticketPull } from "../sim/guests.js";
 import { sells, fancy, priceOf, kindPrice } from "../sim/shops.js";
 import { freeSeats } from "../sim/seats.js";
 import { partyOf } from "../sim/parties.js";
@@ -274,8 +274,9 @@ export function moneyPanel(ui) {
     const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
     return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
   };
+  const pull = ticketPull(s), flags = (parkDraw(s, ui.world.derived) ? "" : flag("Nothing to see.")) + (pull <= 0 ? flag("Nobody will pay that.") : pull < 0.7 ? flag("Pricey tickets.") : "");
   const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");
-  return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>${parkDraw(s, ui.world.derived) ? "" : `<div class="flags">${flag("Nothing to see.")}</div>`}
+  return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div><div class="in">${row("Worth to guests", fmtMoney(fairTicket(s)))}</div>${flags ? `<div class="flags">${flags}</div>` : ""}
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
     <div class="in">${a}<hr>${c}</div><div class="profit${got < spent ? " loss" : ""}"><span>${got < spent ? "Loss" : "Profit"}</span><b>${ico("coin", 36)}${fmtMoney(Math.abs(got - spent))}</b></div>${priceList(s)}`;
 }

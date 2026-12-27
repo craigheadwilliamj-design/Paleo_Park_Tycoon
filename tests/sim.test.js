@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { newPark, World, sellPrice } from "../src/sim/world.js";
 import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
-import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
+import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
@@ -21,7 +21,7 @@ import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
-import { guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
+import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
 import { trackStep, stepMinutes, tripOdds, siteById, hasStars, cloneHerd } from "../src/sim/science.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
@@ -2574,4 +2574,11 @@ test("the first clones of a species are a herd for the price of one, and the Dod
   assert.equal(cloneHerd(s, "dodo"), 3); let cash = s.money; assert.equal(w.clone("dodo"), ""); assert.equal(cash - s.money, 5000);
   w.advance(DAY_MIN); assert.equal(s.animals.length, 3); assert.ok(s.animals.every(a => a.crated)); assert.ok(s.animals.reduce((n, a) => n + sellPrice(a), 0) <= 2502);
   assert.equal(cloneHerd(s, "dodo"), 1);
+});
+
+test("guests pay more for a park with more stars, and the gate takes the most near what it's worth to them", () => {
+  const s = newPark(1).state, best = stars => { s.prestige.stars = stars; let top = 0, most = -1; for (let p = 0; p <= 200; p += 5) { s.ticket = p; const got = p * ticketPull(s); if (got > most) { most = got; top = p; } } return top; };
+  let last = 0; for (const n of [1, 2, 3, 4, 5]) { const top = best(n); assert.ok(top > last && Math.abs(top - fairTicket(s)) <= 5, `${n} stars: ${top}`); last = top; }
+  s.ticket = 200; assert.equal(ticketPull(s), 0, "nobody pays that, even at five stars");
+  s.ticket = 40; const five = ticketPull(s); s.prestige.stars = 1; assert.ok(ticketPull(s) < five, "losing stars loses them");
 });
