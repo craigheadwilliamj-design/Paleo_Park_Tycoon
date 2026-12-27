@@ -149,7 +149,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 62. Gallimimus
 63. Pachycephalosaurus
 64. Iguanodon (built early, at the user's request)
-65. Trilobite
+65. Trilobite (Silurian, the user's choice; built early, at the user's request)
 66. Velociraptor (built early, at the user's request)
 67. Triceratops
 68. Ambulocetus

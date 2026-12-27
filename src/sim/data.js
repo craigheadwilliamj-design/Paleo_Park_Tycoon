@@ -47,6 +47,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // biomes: preferred first; the rest are acceptable. water: share of the pen it wants as water, and which kind.
 // space: tiles per animal. group: [min, max]. food: units a day of foodType. appeal: guest draw.
 // moves: "land", "swim" or "both". sea: lives in sea water (needs a sea exhibit). cruise: keeps swimming while it wanders instead of stopping at each spot.
+// seabed (optional): it crawls on the bottom of its tank instead of swimming up in the water (view/sea.js).
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
 // stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs.
@@ -223,6 +224,12 @@ export const SPECIES = {
           sprite: { name: "megalodon", frame: [240, 128], frames: 16, anchor: [120, 112], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [20, 18, 216, 110], west: [24, 18, 220, 110] } } },
+  tril: { name: "Trilobite", plush: "bug", legs: "many", herd: true, size: 1, active: "day", period: "Silurian", stars: 1, len: 0.06, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 2500, moves: "swim", sea: true, seabed: true, seas: ["lime", "slime"], scenery: ["hide", "nose"], color: "#d8703a",
+          sprite: { name: "trilobite", frame: [144, 64], frames: 16, anchor: [72, 56], scale: 0.25, cycle: 0.6,   // box: standing, with the feelers
+                    idle: { frames: 16, s: 4.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 3.0 },
+                    attack: { frames: 16, s: 1.6 },
+                    box: { east: [23, 28, 121, 57], west: [23, 28, 121, 57] } } },
 };
 export const FOOD_TYPES = ["greens", "meat", "fish", "bugs"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
@@ -392,6 +399,7 @@ export const TIMELINE_MAP_SIZE = [260, 130];
 export const SITES = [
   { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom"], sea: "slime" },
   { id: "anzaldo",   name: "Anzaldo Formation", where: "Sacabamba, Cochabamba, Bolivia", period: "Ordovician", from: 467e6, to: 460e6, at: { ordovician: [32, 86] }, fauna: ["saca"], sea: "lime" },
+  { id: "wrensnest", name: "Wren's Nest", where: "Dudley, England", period: "Silurian", from: 430e6, to: 427e6, at: { silurian: [117, 88] }, fauna: ["tril"], sea: "lime" },
   { id: "fram",      name: "Fram Formation", where: "Ellesmere Island, Canada", period: "Devonian", from: 378e6, to: 372e6, at: { devonian: [117, 65] }, fauna: ["tikt"] },
   { id: "cleveland", name: "Cleveland Shale", where: "Cleveland, Ohio, USA", period: "Devonian", from: 362e6, to: 359e6, at: { devonian: [110, 94] }, fauna: ["dunk"], sea: "dark" },
   { id: "joggins",   name: "Joggins Fossil Cliffs", where: "Nova Scotia, Canada", period: "Carboniferous", from: 315e6, to: 312e6, at: { carboniferous: [126, 70] }, fauna: ["arth"] },

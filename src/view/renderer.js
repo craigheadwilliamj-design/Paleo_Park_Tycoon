@@ -597,7 +597,7 @@ function frameSize(sp) { return Array.isArray(sp.frame) ? sp.frame : [sp.frame, 
 // At something to glide at (data glide: a bubble jet, a floating block) it goes in till its nose is there and out again, bobbing; away from it, what's left of that fades. In screen pixels.
 const glides = new WeakMap();
 function glide(a, sp, z) {
-  const b = toys.get(a), at = b && swims.has(a) && BUILDINGS[b.type].glide; let s = glides.get(a);
+  const b = toys.get(a), at = b && swims.has(a) && !SPECIES[a.sp].seabed && BUILDINGS[b.type].glide; let s = glides.get(a);
   if (!s) { if (!at) return [0, 0]; glides.set(a, s = { x: 0, y: 0, t: animT, from: animT }); }
   const dt = Math.min(0.25, animT - s.t); s.t = animT;
   if (at && !s.on) s.from = animT;

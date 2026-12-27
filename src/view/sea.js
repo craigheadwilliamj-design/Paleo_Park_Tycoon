@@ -5,7 +5,7 @@ import { TILE } from "./display.js";
 import { drawWater } from "./ground.js";
 import { hash } from "../sim/decor.js";
 import { S_FENCE, W_NONE, W_DEEP, DAY_MIN, WATER } from "../sim/config.js";
-import { BIOMES, FENCES, SEAS } from "../sim/data.js";
+import { BIOMES, FENCES, SEAS, SPECIES } from "../sim/data.js";
 import { blooming } from "../sim/water.js";
 import { fenceId } from "../sim/grid.js";
 
@@ -155,13 +155,13 @@ export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, sha
       o.globalCompositeOperation = "source-atop"; o.globalAlpha = (p.deep ? 0.6 : 0.42) * k; o.fillStyle = css; o.fillRect(0, 0, n, n); o.globalAlpha = 1; o.globalCompositeOperation = "source-over";
       q.drawImage(one, 0, 0, n, n, sx(x * TILE) - (n >> 1), sy(y * TILE) - (n >> 1), n, n);
     });
-    const here = swimmers(p.id).map(({ a, box: raw }) => {   // up and down in the water, slowly, each in its own time; never out through the surface at the back
-      const tall = raw[3] - raw[1], rise = 0.5 + 0.5 * Math.sin(t * 0.35 + a.id * 2.4), slide = slideOf(p, a, raw, t);
+    const here = swimmers(p.id).map(({ a, box: raw }) => {   // up and down in the water, slowly, each in its own time (a crawler stays on the bottom, its shadow right under it); never out through the surface at the back
+      const tall = raw[3] - raw[1], bed = !!SPECIES[a.sp].seabed, rise = bed ? 0 : 0.5 + 0.5 * Math.sin(t * 0.35 + a.id * 2.4), slide = slideOf(p, a, raw, t);
       const float = Math.min((p.deep ? 9 : 4) * rise, raw[1] - (topAt(p, a.x * TILE, a.y * TILE) + 2)), [near, foot] = byGlass(p, a.x * TILE, a.y * TILE), lift = Math.round(float + (raw[3] - foot + float * 0.3 - float) * near);   // at the front it swims past the window
       drifts.set(a, { x: slide, y: -lift, t }); now.add(a);
-      return { a, x: a.x * TILE + slide, box: [raw[0] + slide, raw[1], raw[2] + slide, raw[3]], tall, rise, lift, floor: near ? foot + 3 : 1e9 };
+      return { a, x: a.x * TILE + slide, box: [raw[0] + slide, raw[1], raw[2] + slide, raw[3]], tall, bed, rise, lift, floor: near ? foot + 3 : 1e9 };
     }).sort((m, n) => m.a.y - n.a.y);
-    for (const s of here) { q.globalAlpha = 0.3 - 0.1 * s.rise; shade(q, s.a, sx(s.x), sy(Math.min(s.floor, s.a.y * TILE + (p.deep ? 7 : 3) + Math.max(0, -s.lift)))); }
+    for (const s of here) { q.globalAlpha = 0.3 - 0.1 * s.rise; shade(q, s.a, sx(s.x), sy(Math.min(s.floor, s.a.y * TILE + (s.bed ? 0 : p.deep ? 7 : 3) + Math.max(0, -s.lift)))); }
     q.globalAlpha = 1;
     const grown = plants(p.id).sort((m, n) => m.y - n.y); let next = 0;
     const grow = to => { for (; next < grown.length && grown[next].y + 0.8 < to; next++) drawWeed(q, p, grown[next], sx, sy, z, t); };
@@ -171,15 +171,15 @@ export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, sha
       const o = one.getContext("2d"); o.clearRect(0, 0, w, h); o.imageSmoothingEnabled = false;
       const X = sx(s.x), Y = sy(s.a.y * TILE), left = X - Math.round((s.x - s.box[0] + pad) * z), top = Y - Math.round((s.a.y * TILE - s.box[1] + pad) * z);
       body(o, s.a, X - left, Y - top);
-      // Water between it and us: bluer the deeper it is, and more towards its belly.
-      const thick = (p.deep ? 0.44 : 0.3) - (p.deep ? 0.14 : 0.08) * s.rise, grad = o.createLinearGradient(0, pad * z, 0, h - pad * z);
-      grad.addColorStop(0, css.replace(")", `,${thick})`).replace("rgb", "rgba")); grad.addColorStop(1, css.replace(")", `,${thick + 0.26})`).replace("rgb", "rgba"));
+      // Water between it and us: bluer the deeper it is, and more towards its belly. On the bottom, about what the plants there get, so its colors still show.
+      const thick = s.bed ? (p.deep ? 0.3 : 0.16) : (p.deep ? 0.44 : 0.3) - (p.deep ? 0.14 : 0.08) * s.rise, grad = o.createLinearGradient(0, pad * z, 0, h - pad * z);
+      grad.addColorStop(0, css.replace(")", `,${thick})`).replace("rgb", "rgba")); grad.addColorStop(1, css.replace(")", `,${thick + (s.bed ? 0.12 : 0.26)})`).replace("rgb", "rgba"));
       o.globalCompositeOperation = "source-atop"; o.fillStyle = grad; o.fillRect(0, 0, w, h); o.globalCompositeOperation = "source-over";
-      // The moving surface bends it: rows slide a pixel either way.
+      // The moving surface bends a swimmer: rows slide a pixel either way.
       const row = Math.max(1, Math.round(2 * z)), up = s.lift * z;
-      for (let v = 0; v < h; v += row) { const n = Math.min(row, h - v), bend = Math.round(Math.sin((v + top + cam.y * z) / z * 0.33 + t * 1.9) * 0.8) * z; q.drawImage(one, 0, v, w, n, left + bend, Math.round(top - up) + v, w, n); }
+      for (let v = 0; v < h; v += row) { const n = Math.min(row, h - v), bend = Math.round(Math.sin((v + top + cam.y * z) / z * 0.33 + t * 1.9) * (s.bed ? 0 : 0.8)) * z; q.drawImage(one, 0, v, w, n, left + bend, Math.round(top - up) + v, w, n); }
       if (selected === s.a) { q.strokeStyle = "#ffffff"; q.lineWidth = 1; q.strokeRect(sx(s.box[0]) - 2, sy(s.box[1] - s.lift) - 2, (s.box[2] - s.box[0]) * z + 4, s.tall * z + 4); }
-      breath(q, s, sx, sy, z, t);
+      if (!s.bed) breath(q, s, sx, sy, z, t);
     }
     grow(1e9);
     // The light falls on the floor and on their backs alike.
