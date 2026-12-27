@@ -1,0 +1,61 @@
+"""Turns a big picture of a plant drawn in chunky fake pixels (transparent background) into real game pixels.
+
+    python3 tools/sprites/shrink_art.py big.png art/plants/kapok.png 200 [from to extra]
+
+200 is the height it comes out at. from, to, extra: stretch the rows from..to of the cropped big picture by
+that many rows first, for a longer trunk (the Kapok: 560 800 168). Costs nothing: no PixelLab. Run sheets.py after.
+Each game pixel is the main colour of its cell, out of 28 from the solid inside, so nothing blurs and the
+fringe round the edge gives no colours. The foot ends up in the middle of the picture.
+"""
+import sys
+from collections import deque
+import numpy as np
+from PIL import Image
+SRC,OUT,HIGH=sys.argv[1],sys.argv[2],int(sys.argv[3])
+src=Image.open(SRC).convert("RGBA")
+r=np.asarray(src)
+A=r[...,3]>=128;ys,xs=np.where(A)
+r=r[ys.min():ys.max()+1,xs.min():xs.max()+1];A=r[...,3]>=128
+# palette from the solid inside, so the fringe gives no colours
+rgb=r[...,:3].copy();solid=A.copy()
+for _ in range(6):
+    solid[1:-1,1:-1]&=solid[:-2,1:-1]&solid[2:,1:-1]&solid[1:-1,:-2]&solid[1:-1,2:]
+px=rgb[solid][::7];im=Image.fromarray(px[:len(px)//200*200].reshape(-1,200,3)).quantize(28,Image.Quantize.MEDIANCUT,kmeans=3)
+pal=np.array(im.getpalette()[:28*3]).reshape(-1,3).astype(int)
+lab=np.empty(A.shape,int)
+for y in range(len(rgb)): lab[y]=((rgb[y][:,None].astype(int)-pal[None])**2*np.array([2,4,3])).sum(2).argmin(1)
+def make(H):
+    W=round(r.shape[1]*H/r.shape[0]);W+=W%2;o=np.zeros((H,W,4),np.uint8)
+    Y=np.linspace(0,r.shape[0],H+1);X=np.linspace(0,r.shape[1],W+1)
+    for j in range(H):
+        for i in range(W):
+            y0,y1,x0,x1=int(Y[j]),int(Y[j+1]),int(X[i]),int(X[i+1]);a=A[y0:y1,x0:x1]
+            if a.mean()<.5:continue
+            my,mx=(y1-y0)//5,(x1-x0)//5;l=lab[y0+my:y1-my,x0+mx:x1-mx][a[my:y1-y0-my,mx:x1-x0-mx]]
+            if not len(l):l=lab[y0:y1,x0:x1][a]
+            o[j,i]=(*pal[np.bincount(l).argmax()],255)
+    on=o[...,3]>0;seen=np.zeros_like(on)      # drop specks
+    for j,i in zip(*np.where(on)):
+        if seen[j,i]:continue
+        q=deque([(j,i)]);seen[j,i]=1;c=[]
+        while q:
+            y,x=q.popleft();c.append((y,x))
+            for dy in(-1,0,1):
+                for dx in(-1,0,1):
+                    v,u=y+dy,x+dx
+                    if 0<=v<H and 0<=u<W and on[v,u] and not seen[v,u]:seen[v,u]=1;q.append((v,u))
+        if len(c)<12:
+            for y,x in c:o[y,x]=0
+    on=o[...,3]>0;p=np.pad(on,1);edge=on&~(p[:-2,1:-1]&p[2:,1:-1]&p[1:-1,:-2]&p[1:-1,2:])
+    q=np.pad(on&~edge,1);thick=np.zeros_like(on)
+    for dy in(0,1,2):
+        for dx in(0,1,2): thick|=q[dy:dy+H,dx:dx+W]
+    edge&=thick
+    lum=o[...,:3].astype(int)@[2,5,1]//8;o[edge&(lum<140)]=(14,16,14,255)
+    return Image.fromarray(o)
+if len(sys.argv)>4:
+    y0,y1,more=map(int,sys.argv[4:7]);idx=np.r_[0:y0,np.linspace(y0,y1,y1-y0+more).astype(int),y1:r.shape[0]]
+    r=r[idx];A=A[idx];lab=lab[idx]
+t=make(HIGH);t=t.crop(t.getbbox());f=np.where(np.asarray(t)[-15:,:,3].any(0))[0];d=int(t.width-(f.min()+f.max()+1))
+o=Image.new("RGBA",(t.width+abs(d)+(t.width+abs(d))%2,t.height));o.paste(t,(max(d,0),0));o.save(OUT)
+print(OUT,o.size,"foot",f.max()-f.min()+1,"px wide,",len(t.getcolors())-1,"colours")
