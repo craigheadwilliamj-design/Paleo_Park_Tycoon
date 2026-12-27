@@ -94,7 +94,7 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
   anom: { name: "Anomalocaris", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
+          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca", "tril"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
           sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [40, 22, 184, 70], west: [39, 22, 183, 70] } } },
