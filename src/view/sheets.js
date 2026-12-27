@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "d50988cd3d3994c9551b00616e5efde7e0561d52544e8a73b72179ac6390c382";
+export const MADE_FROM = "20a7366278a763ac011a142e051bdc41bcc5b6a658abf48d93f584ff070037dc";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -186,7 +186,8 @@ export const CUTS = {
   "art/plants/coconut.png": ["nature", 504, 0, 104, 132],
   "art/plants/coral.png": ["nature", 66, 399, 32, 29],
   "art/plants/creosote.png": ["nature", 0, 399, 32, 30],
-  "art/plants/cycad.png": ["nature", 154, 399, 32, 26],
+  "art/plants/cycad.png": ["nature", 222, 399, 32, 26],
+  "art/plants/dwarfwillow.png": ["nature", 154, 399, 68, 28],
   "art/plants/elephantear.png": ["nature", 564, 319, 42, 46],
   "art/plants/ginkgo.png": ["nature", 608, 203, 100, 91],
   "art/plants/glossopteris.png": ["nature", 834, 203, 82, 84],
@@ -196,8 +197,8 @@ export const CUTS = {
   "art/plants/kapok.png": ["nature", 104, 0, 180, 200],
   "art/plants/kelp-young.png": ["nature", 98, 399, 28, 29],
   "art/plants/kelp.png": ["nature", 476, 319, 24, 48],
-  "art/plants/lilypads-1.png": ["nature", 234, 399, 29, 24],
-  "art/plants/lilypads-2.png": ["nature", 305, 399, 29, 20],
+  "art/plants/lilypads-1.png": ["nature", 302, 399, 29, 24],
+  "art/plants/lilypads-2.png": ["nature", 373, 399, 29, 20],
   "art/plants/magnolia.png": ["nature", 90, 319, 76, 79],
   "art/plants/monstera.png": ["nature", 832, 319, 40, 36],
   "art/plants/oak.png": ["nature", 240, 203, 122, 106],
@@ -209,11 +210,11 @@ export const CUTS = {
   "art/plants/sea-lilies.png": ["nature", 606, 319, 28, 46],
   "art/plants/sequoia.png": ["nature", 0, 0, 104, 203],
   "art/plants/treefern.png": ["nature", 916, 203, 84, 82],
-  "art/plants/welwitschia.png": ["nature", 263, 399, 42, 21],
+  "art/plants/welwitschia.png": ["nature", 331, 399, 42, 21],
   "art/plants/williamsonia.png": ["nature", 166, 319, 114, 78],
   "art/rocks/arch.png": ["nature", 120, 203, 120, 108],
   "art/rocks/basalt.png": ["nature", 398, 319, 78, 63],
-  "art/rocks/baskingrock.png": ["nature", 186, 399, 48, 25],
+  "art/rocks/baskingrock.png": ["nature", 254, 399, 48, 25],
   "art/rocks/boulder.png": ["nature", 786, 319, 46, 38],
   "art/rocks/fossilrock.png": ["nature", 980, 319, 34, 31],
   "art/rocks/ledge.png": ["nature", 280, 319, 118, 71],

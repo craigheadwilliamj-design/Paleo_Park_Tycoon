@@ -1,11 +1,12 @@
 """Turns a big picture of a plant drawn in chunky fake pixels (transparent background) into real game pixels.
 
-    python3 tools/sprites/shrink_art.py big.png art/plants/kapok.png 200 [from to extra] [--colours 16] [--rare 3]
+    python3 tools/sprites/shrink_art.py big.png art/plants/kapok.png 200 [from to extra] [--colours 16] [--rare 3] [--left 8]
 
 200 is the height it comes out at. from, to, extra: stretch the rows from..to of the cropped big picture by
 that many rows first, for a longer trunk (the Kapok: 560 800 168). Costs nothing: no PixelLab. Run sheets.py after.
 Each game pixel is the main colour of its cell, out of 28 (or --colours: 16 turns smooth shading into flat blocks) from the solid inside, so nothing blurs and the
-fringe round the edge gives no colours. --rare 3 adds 3 more for small patches those miss, such as a flower. The foot ends up in the middle of the picture.
+fringe round the edge gives no colours. --rare 3 adds 3 more for small patches those miss, such as a flower.
+--left 8 is for a plant that leans off its trunk: the trunk goes 8 px left of the middle, on the left tile of two. The foot ends up in the middle of the picture.
 """
 import sys
 from collections import deque
@@ -13,7 +14,8 @@ import numpy as np
 from PIL import Image
 N=28
 if "--colours" in sys.argv: i=sys.argv.index("--colours");N=int(sys.argv[i+1]);del sys.argv[i:i+2]
-RARE=0
+RARE=0;LEFT=0
+if "--left" in sys.argv: i=sys.argv.index("--left");LEFT=int(sys.argv[i+1]);del sys.argv[i:i+2]
 if "--rare" in sys.argv: i=sys.argv.index("--rare");RARE=int(sys.argv[i+1]);del sys.argv[i:i+2]
 SRC,OUT,HIGH=sys.argv[1],sys.argv[2],int(sys.argv[3])
 src=Image.open(SRC).convert("RGBA")
@@ -73,6 +75,6 @@ def foot(on):   # the columns of what stands on the bottom row; something hangin
         p=np.pad(got,1);new=on&(p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:]|got)
         if (new==got).all():return np.where(got.any(0))[0]
         got=new
-t=make(HIGH);t=t.crop(t.getbbox());f=foot(np.asarray(t)[-15:,:,3]>0);d=int(t.width-(f.min()+f.max()+1))
+t=make(HIGH);t=t.crop(t.getbbox());f=foot(np.asarray(t)[-1 if LEFT else -15:,:,3]>0);d=int(t.width-(f.min()+f.max()+1))-2*LEFT
 o=Image.new("RGBA",(t.width+abs(d)+(t.width+abs(d))%2,t.height));o.paste(t,(max(d,0),0));o.save(OUT)
 print(OUT,o.size,"foot",f.max()-f.min()+1,"px wide,",len(t.getcolors())-1,"colours")
