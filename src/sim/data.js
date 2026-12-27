@@ -460,12 +460,10 @@ export const TRACKS = {
   ] },
   parkops: { name: "Park Ops", steps: [
     { id: "incub1", name: "Faster Incubators", effect: { cloneTime: 0.25 } },
-    { id: "tough", name: "Hardwearing Fences", effect: { wearCut: 0.25 } },
-    { id: "incub2", name: "Faster Incubators II", effect: { cloneTime: 0.25 }, stars: 2.5 },
-  ] },
-  stores: { name: "Food Storage", steps: [
     { id: "stores1", name: "Tall Shelves", effect: { shedRoom: 0.5 } },
+    { id: "tough", name: "Hardwearing Fences", effect: { wearCut: 0.25 } },
     { id: "stores2", name: "Walk-In Cooler", effect: { shedRoom: 0.5 }, stars: 2 },
+    { id: "incub2", name: "Faster Incubators II", effect: { cloneTime: 0.25 }, stars: 2.5 },
     { id: "stores3", name: "Deep Freeze", effect: { shedRoom: 0.5 }, stars: 3 },
   ] },
 };

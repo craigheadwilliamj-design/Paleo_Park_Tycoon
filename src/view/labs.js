@@ -34,7 +34,7 @@ const EFFECT = {
   wearCut: ["fence", v => `Fences wear ${Math.round(v * 100)}% slower.`],
   shedRoom: ["crate", v => `Food sheds hold ${Math.round(v * 100)}% more.`],
 };
-const TRACK_ICON = { exhibits: "fence", timetravel: "drone", parkops: "hammer", stores: "crate" };
+const TRACK_ICON = { exhibits: "fence", timetravel: "drone", parkops: "hammer" };
 const fenceOf = step => Object.values(FENCES).find(f => f.tech === step.id);
 const effectOf = step => Object.entries(step.effect || {}).filter(([k]) => EFFECT[k]);
 const stepPic = step => { const f = fenceOf(step); return f ? fencePic(f) : ico((effectOf(step).map(([k]) => EFFECT[k][0])[0]) || "flask", 60); };

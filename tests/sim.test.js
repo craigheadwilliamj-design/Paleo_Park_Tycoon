@@ -2715,11 +2715,11 @@ test("unused food goes back to the nearest shed with room", () => {
   assert.deepEqual([a.stock.meat, b.stock.meat], [30, 50]);
 });
 
-test("Food Storage research makes every shed hold more", () => {
+test("storage research makes every shed hold more", () => {
   const { s, list: [shed] } = storePark(1, [["dipl", 30]]);
   assert.equal(shedRoom(s), 1600);
   s.science.done = ["stores1"]; assert.equal(shedRoom(s), 2400);
-  s.science.done = TRACKS.stores.steps.map(x => x.id); assert.equal(shedRoom(s), 4000);
+  s.science.done = TRACKS.parkops.steps.map(x => x.id); assert.equal(shedRoom(s), 4000);
   deliver(s, {}); assert.equal(shed.stock.greens, 2720);
 });
 
