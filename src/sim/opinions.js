@@ -1,6 +1,6 @@
 // What guests think: who each one is, how they liked what they saw, what they went without, and the stars and words that come of it.
 // The park keeps the day's tally and the latest reviews in state.opinion.
-import { GUESTS, DAY_MIN } from "./config.js";
+import { GUESTS, PROTEST, DAY_MIN } from "./config.js";
 import { SPECIES, NAMES, TASTES, GRUMBLES, SAYS, BUILDINGS } from "./data.js";
 import { quirk } from "./quirks.js";
 
@@ -63,8 +63,9 @@ export const fairTicket = state => GUESTS.fair[0] + GUESTS.fair[1] * state.prest
 const worth = (state, gst) => gst.fun / Math.max(10, state.ticket * 0.8);
 export function visitStars(state, gst) {
   if (gst.panic) return 0.5;
+  if (gst.protested) return Math.min(PROTEST.stars, 1 + worth(state, gst));
   const O = GUESTS.off, bugged = k => gst.miss.some(x => x.split(" ")[0] === k), off = k => (gst[k] || 0) > 80 || bugged(k) ? O.need : 0, kill = gst.miss.includes("kill") ? GUESTS.kill.stars : 0;
-  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5) - ["hunger", "thirst", "bladder", "tired", "litter"].reduce((n, k) => n + off(k), 0) - (bugged("line") ? O.line : 0)
+  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5) - ["hunger", "thirst", "bladder", "tired", "litter"].reduce((n, k) => n + off(k), 0) - (bugged("line") ? O.line : 0) - (bugged("protest") ? O.protest : 0)
     - (gst.crush > 1 ? Math.min(O.crush, O.crowd + gst.crush - 1) : 0) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax));
 }
 export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "upset";

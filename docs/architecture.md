@@ -92,6 +92,15 @@ Charged at midnight with the wages, and in `books` as its own line: `UPKEEP.exhi
 ## Going broke (money.js, `World.checkDebt`)
 Wages and upkeep can take the bank below $0. `state.debt` counts the nights in a row that end there, and past `DEBT.days` of them the bank closes the park (`state.closed`): time stops and the only panel is Park closed (a new park, or go on with sandbox money). A night out of debt starts the count over.
 
+## Protests and fines (protests.js)
+What neglect costs, `PROTEST` and `FINES` in config.
+- **Misery:** hunger or thirst over `ANIMAL.misery.from`, and poor health, cap how happy an animal can be (`updateWellbeing`), so nothing makes up for starving.
+- **Protest:** `protestHour` looks at the worst off kind in each pen. Under `under` for `after` hours starts `e.protest` ({ since, about }) if the pen has a path along it; over `over` for `calm` hours, or an empty pen, ends it. `e.bad` and `e.well` count the hours.
+- **Protesters** are guests. Once a party has looked at a pen (`gst.outrage`), `outraged` has them stay (`plan: "protest"`, `gst.protested`), up to a number that grows each day, or be put off by those already there (a "protest" grumble, and some go straight home). They hold a spot at the fence, shuffle along it (`picket`, crowd.js), need nothing, go home at closing and rate the park badly. New ones join the next day.
+- **At the gate:** `wordOfMouth` cuts arrivals by the share of pens with a protest.
+- **Fines:** `fineEscape` (once a pen a day, by danger) and `fineDeath` (a share of the price; not for kills by another animal), booked as `books.fines`.
+- The signs are drawn in `carry.js` (`signOf`): half say what's wrong, from `protest.about`.
+
 ## Getting animals (world.js, science.js)
 `starter` species are bought, one at a time, once the park has their stars (Dryosaurus needs 1). The rest are cloned, also one at a time. A drone looking for genome goes back by itself (`trip.again`, `repeatTrip`). A site marked `known` is already scouted when the Time Travel Lab goes up, and the Genetics Lab comes with a geneticist.
 

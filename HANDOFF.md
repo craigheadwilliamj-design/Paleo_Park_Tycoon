@@ -19,7 +19,9 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 ## Prestige and the easier opening (branch `claude/charming-sagan-tlwp57`, in the preview, not merged)
 - Stars are now zoo prestige (`src/sim/prestige.js`), apart from guest satisfaction. The user set the five parts and the design; they asked for a start at 0, 1 star for one animal, an easier pipeline to new animals, and picked Dryosaurus as the beginner showpiece.
 - Test parks over 3 to 4 days, one seed: one animal, 1 star and about $680 a day; 2 pens at a $15 ticket, 1 star, guests 4.8, about $3,100 a day; 8 species in 5 pens, 2.5; 25 species in 19 pens, 5 (score 97); 19 pens neglected, falling from 3.5 to 3.
-- Tickets: what guests will pay climbs with the stars ($10 plus $8 a star). Upkeep grows with exhibits and visitors and phases in from 1.5 stars. Offered and not decided: quicker consequences for neglect (a park with no keepers still profits for days).
+- Tickets: what guests will pay climbs with the stars ($10 plus $8 a star). Upkeep grows with exhibits and visitors and phases in from 1.5 stars. 
+- Neglect (approved by the user from the GIF): protests and fines, `src/sim/protests.js`. Offered and not decided: start with about $40,000 plus an optional loan of up to $20,000.
+- Food sheds hold 400 of each food and fill once a night, so a big park needs several. Showing that on the shed's panel was offered; the user said not yet, to keep the interface uncluttered.
 - Parks can fail now: 3 days of debt and the bank closes them. Nothing is free (the user ruled that out). Balance daily costs against the user's beginner park: three labs, three species, a shed, a restroom and a shop or two. It clears about $3,300 a day.
 - ❓ Balance hasn't been played by hand. Not checked: how a phone copes with a five star park (about 815 guests at once, 650 before).
 - Prices changed: Time Travel Lab $8,000, Genetics Lab $4,000 with a geneticist, upkeep and wages down, Dryosaurus $5,000 each (the user's price; they turned down herds, for buying and for cloning).

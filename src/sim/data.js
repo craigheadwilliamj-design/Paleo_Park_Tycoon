@@ -556,6 +556,7 @@ export const GRUMBLES = {
   litter: { text: "No bins.", far: "Can't reach a bin.", icon: "meh", say: ["I carried a wrapper all day.", "Not a bin in sight."] },
   gift: { text: "No souvenirs.", far: "Can't reach the souvenirs.", icon: "bag", say: ["I wanted a souvenir.", "Nothing to take home for the kids."] },
   sad: { text: "Unhappy animals.", icon: "meh", say: ["Those poor animals.", "The animals looked miserable."] },
+  protest: { text: "Protesters.", icon: "sad", say: ["I came to see animals, not a protest.", "They had signs. They had a point.", "Had to explain a picket line to a six year old."] },
   kill: { text: "Saw a kill.", icon: "sad", say: ["It ATE him. In front of my kids!", "I came for the cute ones. I left in tears.", "Why would you put those two together?!", "We don't talk about what we saw."] },
   few: { text: "Not much to see.", icon: "meh", say: ["Is that all of it?", "I'd seen it all in no time."] },
   price: { text: "Pricey tickets.", icon: "ticket", say: ["They want how much for this?", "Not worth the ticket."] },

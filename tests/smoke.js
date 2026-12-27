@@ -443,7 +443,7 @@ const crowd = await page.evaluate(() => {
   document.getElementById("h-stars").closest("button").click(); out.prestige = ["Score", "Welfare", "Guests' own rating", "For ", "Species"].every(t => side.textContent.includes(t)) && side.querySelectorAll(".part").length === 5;
   document.getElementById("h-guests").closest("button").click(); out.board = /Loved/.test(side.textContent) && /Yesterday/.test(side.textContent);
   ui.closePanel(); ui.openGuest(m.id); s.guests = s.guests.filter(x => x !== m); ui.refresh(); out.goneHome = side.innerHTML === "";
-  const x = s.guests[0]; cam.x = x.x * 16 - 300; cam.y = x.y * 16 - 200; ui.refresh(); out.bubbles = document.querySelectorAll("#bubbles .sm").length; ui.speed = speed; return out;
+  const x = s.guests.find(q => q.plan !== "protest") || s.guests[0]; if (x.plan === "protest") x.plan = ""; x.kill = { how: "gasp", by: "dime", until: 1e9 }; cam.x = x.x * 16 - 300; cam.y = x.y * 16 - 200; ui.refresh(); out.bubbles = document.querySelectorAll("#bubbles .sm").length; x.kill = null; ui.speed = speed; return out;
 });
 if (!crowd.page || !crowd.sees || !crowd.prestige || !crowd.board || !crowd.goneHome || !crowd.bubbles) fails.push("guests: " + JSON.stringify(crowd));
 

@@ -13,6 +13,7 @@ import { findRegions } from "./exhibits.js";
 import { newWater, fillWith, filterPen, waterTick } from "./water.js";
 import { newPrestige, prestigeHour, prestigeNight, prestigeUp, rate } from "./prestige.js";
 import { upkeepOf } from "./upkeep.js";
+import { protestHour, fineEscape, fineDeath } from "./protests.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
@@ -28,7 +29,7 @@ import { leavePile, pilesTick, scrapsTick } from "./hunts.js";
 import { Bus } from "./events.js";
 import { afford, charge, isClosed } from "./money.js";
 
-const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, upkeep: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
+const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, upkeep: 0, fines: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
 
 export function newState(seed = 12345) {
   return {
@@ -47,6 +48,7 @@ export class World {
     this.bus.on("breakFence", ({ tile }) => { clearTile(this.state.grid, tile); this.changed(); });
     this.bus.on("caught", ({ animal }) => this.caught(animal));
     this.bus.on("rolled", ({ id }) => this.roll(id));
+    this.bus.on("escaped", ({ animal }) => { const n = fineEscape(this.state, this.state.animals.find(a => a.id === animal)); if (n) this.note(`Fined $${n.toLocaleString("en-US")} for the escape.`, true); });
     this.bus.on("animalDied", ({ animal, by }) => this.died(animal, by));
     this.changed();
     freeCrates(this.state);
@@ -480,7 +482,7 @@ export class World {
     s.jobs = s.jobs.filter(j => j.animal !== id);
     s.books.today.deaths = (s.books.today.deaths || 0) + 1;
     const killer = by && s.animals.find(b => b.id === by);
-    this.note(killer ? `${called(killer)} killed ${called(a)}.` : `${called(a)} has died.`, true);
+    this.note(killer ? `${called(killer)} killed ${called(a)}.` : `${called(a)} has died. Fined $${fineDeath(s, a).toLocaleString("en-US")}.`, true);
     if (killer && a.ex) sawKill(s, a.ex, killer.sp, a.sp);
     leavePile(s, a);
     gone(s, this.bus, a);
@@ -611,6 +613,7 @@ export class World {
     rebuildExhibits(this.state, this.derived);   // fences wear and get tested, so security is rechecked each hour
     socialHour(this.state, this.bus);
     updateWellbeing(this.state, this.derived, this.bus);
+    protestHour(this.state, this.derived, this.bus);
     this.checkFences();
     prestigeHour(this.state, this.derived, this.bus);
   }

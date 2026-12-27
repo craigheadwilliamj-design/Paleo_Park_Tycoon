@@ -66,6 +66,7 @@ export function exhibitPanel(ui, e) {
   if (!t) return "";
   const crates = s.animals.filter(a => a.crated && !a.carried && a.ex === e.id), a = here.includes(ui.selected) ? ui.selected : here[0];
   const wrong = [];
+  if (e.protest) wrong.push("Protesters.");
   if (e.biome === "none") wrong.push("No biome.");
   if (!t.gates.length) wrong.push("No keeper gate.");
   if (here.length && !t.feeders.length) wrong.push("No feeder.");
@@ -211,6 +212,7 @@ function upTo(s, m) {
   const ex = s.exhibits.find(e => e.id === m.at), at = m.plan === "use" && (BUILDINGS[(s.buildings.find(b => b.id === m.shop) || {}).type] || Object.values(BUILDINGS).find(b => b.serves === m.use)), going = m.path && m.path.length;
   if (m.panic) return "Running";
   if (m.plan === "leave") return "Heading home";
+  if (m.plan === "protest" && ex) return `Protesting at ${ex.name}`;
   if (m.plan === "watch" && ex) return `${going ? "Off to" : "Watching"} ${ex.name}`;
   return at ? `${going ? "Off to" : "At"} the ${at.name}` : "Looking around";
 }
@@ -270,7 +272,7 @@ function priceList(s) {
 export function moneyPanel(ui) {
   const s = ui.world.state, last = ui.moneyDay === "last" && s.books.last, b = last || s.books.today;
   const lines = [["ticket", "Tickets", b.tickets, 1], ["bag", "Shops", b.shops, 1], ["crate", "Sold", b.sold],
-    ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["fence", "Upkeep", last ? b.upkeep : upkeepOf(s), 1], ["leaf", "Food", b.food, 1]];
+    ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["fence", "Upkeep", last ? b.upkeep : upkeepOf(s), 1], ["alert", "Fines", b.fines], ["leaf", "Food", b.food, 1]];
   const side = (name, list, cls) => {
     const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
     return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];

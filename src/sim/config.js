@@ -46,6 +46,7 @@ export const ANIMAL = {
   maulFrom: 80,          // enrichment need from which a big animal attacks the fence
   sell: 0.5,             // share of what an animal cost that selling it pays
   stress: { needs: 1.5, weights: { hunger: 1, thirst: 1, enrich: 0.5 }, habitat: 0.8, cramped: 0.8, loose: 0.6, ease: 0.3 },   // weights toward the stress target (boredom counts half), and the share of the way it moves an hour
+  misery: { from: 60, least: 20, health: 25 },   // hunger or thirst from which it caps how happy an animal can be, that cap at 100, and how far over its health it can be
   health: { starveFrom: 90, starve: 1.5, boredSick: 0.5, cramped: 0.5, crampedMax: 4, stressed: 0.5, stressFrom: 70, heal: 2, weak: 30 },   // hunger or thirst over starveFrom costs health, ramping up to starve points an hour at 100 (boredSick for boredom, small animals only; cramped: disease at half its minimum room, up to crampedMax times that in a fuller pen); stressed: lost an hour under high stress; heal: gained an hour when all is well
 };
 
@@ -155,7 +156,7 @@ export const GUESTS = {
   fame: [0.45, 0.22],    // times that for a park with no stars, and more for each star
   pull: { least: 0.15, most: 3.4, half: 68 },   // times that for what there is to see: it climbs to least + most, half of it at this much draw
   comfort: { watch: 1.25, path: 0.25, lane: 3 },   // guests who fit in comfort at each place to watch from, on a path tile and at each counter
-  off: { need: 0.75, line: 0.5, crowd: 0.5, crush: 1.5 },   // stars lost for each thing they went without, a line they gave up on, a full park, and the most a packed one costs
+  off: { need: 0.75, protest: 0.75, line: 0.5, crowd: 0.5, crush: 1.5 },   // stars lost for each thing they went without, a line they gave up on, a full park, and the most a packed one costs
   ticket: 20,            // default ticket price
   fair: [10, 8],         // what guests think a ticket is worth in a park with no stars, and more for each star
   dear: 2, bargain: 1.2, // times that price at which nobody comes any more, and the most a cheap ticket adds to the crowd (1: at the fair price)
@@ -207,6 +208,18 @@ export const UPKEEP = {
   most: [{ under: 1.5, share: 0 }, { under: 2, share: 0.1 }, { under: 2.5, share: 0.2 }, { under: 3, share: 0.35 }],   // the most it takes of a day's income in a park with fewer stars than this
 };
 
+// Protests at pens whose animals are in a bad way, and fines (protests.js). An hour is 60 park minutes, 12 a day.
+export const PROTEST = {
+  under: 45, over: 55,   // happiness (or health, if lower) of the worst off kind in a pen: under this is a bad way, over the other is all right again
+  after: 2, calm: 3,     // hours in a row of the one before a protest starts, and of the other before it's over
+  want: 85,              // hunger or thirst that ends up on the signs
+  size: [4, 3, 12], share: 0.5,   // protesters at a pen on the first day, how many more each day after, and the most; and the most for each tile of path along its fence
+  joins: 0.6, leaves: 0.3,   // chance that a party who saw the pen joins in, and that one who didn't goes straight home
+  keeps: 0.3,            // share of the crowd at the gate that still comes with a protest at every pen
+  stars: 1.5,            // the most stars a protester gives
+};
+export const FINES = { escape: 500, death: 0.5, deathMost: 5000 };   // for each step of danger of what got out, the share of its price when one dies, and the most that is
+
 // How guests walk and stand (crowd.js). Distances in tiles.
 export const CROWD = {
   pace: 0.4,             // spread of walking speeds: this share of the usual between the slowest and the quickest
@@ -220,6 +233,7 @@ export const CROWD = {
   turn: 0.6,             // how slowly they turn, 0 to 1
   tile: 2,               // watchers a tile holds before the next one looks elsewhere
   far: 0.15, packed: 3, behind: 2.5, whim: 6,   // picking a place to watch from: what a tile's walk, each person on it, the second row and pure whim weigh
+  picket: [2, 6],        // minutes between a protester's steps
   fidget: [1.5, 5],      // park minutes between turning after another animal
   shuffle: 0.35,         // share of those times they also shuffle along
   stroll: [4, 14],       // how far off they go for a while when a pen is packed

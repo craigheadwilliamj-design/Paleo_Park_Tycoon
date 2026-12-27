@@ -19,7 +19,7 @@ import { underRoof, seasonOn } from "../sim/weather.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
 import { momentOf, tossOf } from "./moments.js";
 import { spotOf } from "../sim/seats.js";
-import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld, drawSpill, drawLitter, drawFlash, drawTears } from "./carry.js";
+import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld, drawSpill, drawLitter, drawFlash, drawTears, signOf } from "./carry.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, brollyUp, snowOn, SNOWS_ON } from "./weather.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
@@ -717,6 +717,7 @@ const steps = new WeakMap();
 const POSES = ["point", "photo", "cheer", "cry"];   // the order in guests-pose.png
 // What a guest has on and in their hand: the umbrella while it's wet, else a balloon, else a plushie.
 function carried(state, m, sky) {
+  if (m.plan === "protest") { const e = state.exhibits.find(e => e.id === m.at); return { does: null, balloon: null, up: signOf(Math.floor(hash(m.id, 41) * 64), e && e.protest ? e.protest.about : "sad"), hat: -1 }; }
   const own = m.own || {}, pick = (k, n) => Math.floor(hash(m.id, k) * n);
   const up = hasUmbrella(m) && brollyUp(m.id, sky) ? { kind: "umbrella", k: own.umbrella ? UMBRELLAS.length - 1 : pick(9, UMBRELLAS.length - 1) } : eating(state, m) ? { kind: "food", k: m.had.type } : own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : own.plush ? { kind: "plush", k: own.plush } : null;
   const does = momentOf(state, m, !up ? 2 : up.kind === "plush" ? 1 : 0);
@@ -741,11 +742,12 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir, has, animT = 0) {
   if (does && does.flash && view !== 2) drawFlash(ctx, view, m.kid || 0, z);
   if (does && does.pose === "cry" && view !== 2) drawTears(ctx, m.kid || 0, z, animT);
   if (has && has.balloon) drawHeld(ctx, has.balloon, view, f, m.kid || 0, z, Math.sin(animT * 1.3 + m.id));
-  if (has && has.up) drawHeld(ctx, has.up, view, f, m.kid || 0, z, Math.sin(animT * 1.3 + m.id));
+  if (has && has.up) drawHeld(ctx, has.up, view, f, m.kid || 0, z, Math.sin(animT * (has.up.kind === "sign" ? 3 : 1.3) + m.id));
   ctx.restore();
 }
 // Which way a guest who has stopped looks: at the exhibit it watches, or the building it uses; otherwise wherever it last walked.
 function watchDir(state, derived, gst) {
+  if (gst.plan === "protest" && !gst.going) return gst.look;
   if (gst.going || (gst.path && gst.path.length) || !["watch", "use", "wait"].includes(gst.plan)) return null;
   if (gst.look) return gst.look;
   const g = state.grid, x = Math.floor(gst.x), y = Math.floor(gst.y);

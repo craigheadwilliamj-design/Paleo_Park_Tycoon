@@ -119,6 +119,17 @@ export function fidget(state, derived, gst, animals, dt) {
   if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && (taken(state, gst).get(next.i) || 0) < CROWD.tile) { const look = gst.look; stand(state, gst, next); gst.look = look; }
 }
 
+// Protesters walk up and down a little, always facing whoever is coming.
+export function picket(state, derived, gst, dt) {
+  if ((gst.fidget = (gst.fidget ?? range(gst, ...CROWD.picket)) - dt) > 0) return;
+  gst.fidget = range(gst, ...CROWD.picket);
+  const g = state.grid, t = derived.ex.get(gst.at), here = t && standsOf(g, t, gst.at, derived.exOf).find(s => s.i === tileOf(g, gst));
+  if (!here) return;
+  const step = here.look[1] ? 1 : g.w, side = rand(gst) < 0.5 ? step : -step, next = t.stands.find(s => s.i === here.i + side && s.row === here.row) || t.stands.find(s => s.i === here.i - side && s.row === here.row);
+  if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && (taken(state, gst).get(next.i) || 0) < CROWD.tile) stand(state, gst, next);
+  gst.look = here.look.map(n => -n);
+}
+
 const paceOf = (gst, now) => (gst.hurry ?? 1) * (gst.kid ? 1 + CROWD.skip * Math.sin(now * 2.3 + gst.id) : 1) * (1 + ((((gst.party || gst.id) * 37) % 21) / 20 - 0.5) * CROWD.pace) * (gst.panic ? CROWD.run : 1 - CROWD.weary * Math.max(0, (gst.tired - 50) / 50));
 
 // Move a guest along their path to their spot. Returns true once they're there. gst.path is still a list of tiles.

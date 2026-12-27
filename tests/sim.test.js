@@ -26,6 +26,7 @@ import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming
 import { trackStep, stepMinutes, tripOdds, siteById, hasStars, scienceBill } from "../src/sim/science.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
+import { picketing, wordOfMouth } from "../src/sim/protests.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
 
 // Every research step done, so tests can build any fence.
@@ -1577,7 +1578,7 @@ test("animals are numbered by species as they arrive, take a name, and keep who 
   assert.equal(w.rename(a.id, " "), "No name.");
   const back = deserialize(serialize(s)), old = JSON.parse(serialize(s));
   assert.deepEqual(back.animals.map(x => [x.name, x.traits]), s.animals.map(x => [x.name, x.traits]));
-  w.died(a.id); assert.ok(s.bell.some(n => n.text === "Biscuit the Lystrosaurus has died."));
+  w.died(a.id); assert.ok(s.bell.some(n => n.text === "Biscuit the Lystrosaurus has died. Fined $1,750."));
   // A park from before names.
   delete old.named; delete old.bonds; for (const x of old.animals) { delete x.name; delete x.traits; delete x.pen; delete x.missing; }
   const was = deserialize(JSON.stringify(old));
@@ -2618,4 +2619,43 @@ test("a park that stays in debt is closed by the bank, and one that gets out isn
   const { day, clock } = s; w.advance(DAY_MIN); assert.deepEqual([s.day, s.clock], [day, clock], "time has stopped");
   const back = new World(deserialize(serialize(s))); assert.ok(isClosed(back.state)); back.setSandbox(true); back.advance(DAY_MIN); assert.equal(back.state.day, day + 1, "sandbox money keeps it going");
   const old = JSON.parse(serialize(newPark(1).state)); delete old.debt; delete old.closed; const o = deserialize(JSON.stringify(old)); assert.deepEqual([o.debt, o.closed], [0, 0]);
+});
+
+test("starving makes an animal miserable, however nice its pen is", () => {
+  const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "grassland");
+  const a = w.spawn("lyst", e.id), happy = hunger => { a.need = { hunger, thirst: 10, enrich: 10 }; a.stress = 0; a.health = 100; w.hourly(); return a.happy; };
+  const fed = happy(20); assert.equal(happy(60), Math.min(happy(60), 100)); assert.ok(fed > 60); assert.ok(happy(80) <= 60); assert.ok(happy(99) <= 25);
+  a.need.hunger = 10; a.health = 20; w.hourly(); assert.ok(a.happy <= 50, "a sick one isn't having a good time either");
+});
+
+test("guests protest at a pen of starving animals, fewer come, and it's over once they're fed", () => {
+  const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "grassland");
+  const herd = [1, 2, 3].map(() => w.spawn("lyst", e.id)), hunger = n => { for (const a of herd) { a.need.hunger = n; a.health = 100; } };
+  s.clock = minuteAt(10); for (let k = 0; k < 16; k++) { hunger(20); w.advance(15); }
+  assert.ok(!e.protest && s.guests.length, "nobody minds a pen that's looked after"); assert.equal(wordOfMouth(s), 1);
+  s.clock = minuteAt(10); let most = 0; for (let k = 0; k < 24; k++) { hunger(98); w.advance(15); most = Math.max(most, picketing(s, e.id).length); }
+  assert.ok(e.protest && e.protest.about === "hunger"); assert.equal(s.bell.filter(n => /^Protest at/.test(n.text)).length, 1, "said once");
+  assert.ok(most >= 1 && most <= 5, `${most} protesters`); assert.ok(wordOfMouth(s) <= 0.31);
+  assert.ok(s.opinion.today.grumbles.sad > 0 && rate(s, w.derived).wrong.some(x => /^Protest at/.test(x.text)));
+  const back = new World(deserialize(serialize(s))); assert.deepEqual(back.state.exhibits[0].protest, e.protest); assert.equal(picketing(back.state, e.id).length, picketing(s, e.id).length);
+  s.clock = minuteAt(10); for (let k = 0; k < 20; k++) { hunger(20); w.advance(15); }
+  assert.equal(e.protest, null); assert.equal(picketing(s, e.id).length, 0, "they pack up"); assert.ok(s.bell.some(n => /is over/.test(n.text))); assert.equal(wordOfMouth(s), 1);
+});
+
+test("a protest ends when the pen is emptied, everyone's gone after closing, and one bad pen costs a big park less", () => {
+  const { w, e } = buildPark(), s = w.state, a = w.spawn("dryo", e.id);
+  s.clock = minuteAt(9); for (let k = 0; k < 20; k++) { a.need.hunger = 98; a.health = 100; w.advance(15); }
+  assert.ok(picketing(s, e.id).length); s.clock = minuteAt(21); w.advance(30); assert.equal(picketing(s, e.id).length, 0); assert.ok(e.protest, "back tomorrow");
+  const one = wordOfMouth(s), fake = { ...s, exhibits: [e, ...[1, 2, 3].map(k => ({ id: -k }))], animals: [a, ...[1, 2, 3].map(k => ({ ...a, ex: -k }))] }; assert.ok(wordOfMouth(fake) > one && wordOfMouth(fake) < 1);
+  assert.equal(w.sellAnimal(a.id), ""); w.hourly(); assert.equal(e.protest, null);
+});
+
+test("an escape is fined once a pen a day, by how dangerous it was, and a death by what the animal cost", () => {
+  const { w, e, ex } = buildPark(), s = w.state; for (let k = 0; k < 3; k++) w.spawn("lyst", e.id);
+  for (const a of s.animals) { a.x = ex - 12.5; a.y = 36.5; a.path = []; }
+  const cash = s.money; w.bulldoze(line(ex - 18, 39, ex - 6, 39)); assert.ok(s.animals.filter(a => a.escaped).length === 3);
+  assert.equal(s.books.today.fines, 500); assert.ok(cash - s.money >= 500 - 1000);
+  w.died(s.animals[0].id); assert.equal(s.books.today.fines, 500 + 1750);
+  w.died(s.animals[0].id, s.animals[1].id); assert.equal(s.books.today.fines, 2250, "a kill isn't neglect");
+  const old = JSON.parse(serialize(s)); delete old.books.today.fines; assert.equal(deserialize(JSON.stringify(old)).books.today.fines, 0);
 });

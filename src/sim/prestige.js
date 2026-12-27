@@ -88,6 +88,7 @@ export function rate(state, derived) {
   const wrong = [];
   for (const g of herd) if (g.well < P.unhappy) wrong.push({ cost: 5 * (1 - g.well / 100), icon: "sad", text: `${g.ex ? "Unhappy" : "Loose"} ${SPECIES[g.sp].name}.` });
   for (const [k, n] of Object.entries(d.grumbles)) if (d.visits && n / d.visits >= P.common) { const info = grumbleInfo(k); wrong.push({ cost: 4 * clamp(n / d.visits), icon: info.icon, text: info.text }); }
+  for (const e of lived) if (e.protest) wrong.push({ cost: 6, icon: "alert", text: `Protest at ${e.name}.` });
   if (view < 1 && lived.length) wrong.push({ cost: 4, icon: "path", text: "Animals guests can't see." });
   if (lived.length && staffed < P.common * 5) wrong.push({ cost: 3, icon: "hammer", text: "Jobs left waiting." });
   if (lived.length && green.share < 0.5) wrong.push({ cost: 1.5, icon: "leaf", text: "Bare paths." }); else if (lived.length && green.variety < 0.6) wrong.push({ cost: 1, icon: "leaf", text: "The same few plants." });
