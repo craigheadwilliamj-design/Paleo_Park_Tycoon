@@ -18,7 +18,7 @@ import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass
 import { underRoof, seasonOn } from "../sim/weather.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
 import { momentOf, tossOf } from "./moments.js";
-import { seatOf } from "../sim/seats.js";
+import { spotOf } from "../sim/seats.js";
 import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld, drawSpill, drawLitter, drawFlash, drawTears } from "./carry.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, brollyUp, snowOn, SNOWS_ON } from "./weather.js";
 
@@ -76,7 +76,7 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p) && !(p.sit && seatOf(state, p))) { castPerson(q, ...at(p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p) && !((p.sit || p.stage === "desk") && spotOf(state, p))) { castPerson(q, ...at(p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
@@ -147,7 +147,7 @@ export function draw(ctx, world, cam, ui) {
     // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].roof).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
-    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => { const seat = seatOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.y }; }),
+    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.y }; }).filter(p => !(p.seat && p.seat.gone)),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
   const put = (ctx, { k, m, ty, art, c, b, own, front, r, seat }) => {
     if (k === "w") { drawPiece(ctx, r, cam); return; }
@@ -710,7 +710,7 @@ function drawVendor(ctx, b, px, py, z, t) {
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
 const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 };
 // A member of staff on the map, in map pixels, for taps and the marks around whoever's picked.
-export const personBox = (m, state) => { const at = state && seatOf(state, m) || m; return [at.x * TILE - 8, at.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], at.x * TILE + 8, at.y * TILE + 1]; };
+export const personBox = (m, state) => { const at = state && spotOf(state, m) || m; return [at.x * TILE - 8, at.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], at.x * TILE + 8, at.y * TILE + 1]; };
 const SINK = [3, 3, 3];   // how much lower they are sitting than standing
 const KID_STEP = [1, 0.6, 0.45];   // a kid's stride against a grown up's
 const steps = new WeakMap();

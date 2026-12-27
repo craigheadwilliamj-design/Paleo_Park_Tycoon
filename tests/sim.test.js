@@ -9,7 +9,7 @@ import { pathsBeside, exhibitDraw } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
-import { freeSeats, seatOf } from "../src/sim/seats.js";
+import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { SHOPS, GUESTS, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
@@ -2380,4 +2380,16 @@ test("bins, benches and carts stand on a path, which is there again when they go
   // Never across the only way through.
   assert.equal(w.paint("path", [[ex + 7, 50], [ex + 8, 50], [ex + 9, 50], [ex + 10, 50]]), "");
   assert.equal(w.place("bin", ex + 8, 50, 0), "Blocks the path."); assert.equal(w.place("bin", ex + 10, 50, 0), "", "the end of one is fine");
+});
+
+test("guests go in at the restroom's door and come out again", () => {
+  const { w, ex } = buildPark(), s = w.state; assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+  for (const b of s.buildings.filter(b => b.type === "restroom")) w.bulldoze([[b.x, b.y]]);
+  for (const [x, rot] of [[ex + 2, 1], [ex - 4, 3]]) {
+    assert.equal(w.place("restroom", x, 50, rot), ""); s.clock = minuteAt(12);
+    const m = { id: 1, seed: 1, x: ex + 1.5, y: 57.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 20, hunger: 0, thirst: 0, bladder: 90, tired: 0, litter: 0, wet: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, own: {} };
+    s.guests = [m]; let inside = 0, door = 0; for (let k = 0; k < 400 && m.bladder > 50; k++) { w.advance(0.1); const at = spotOf(s, m); if (at) at.gone ? inside++ : door++; }
+    assert.ok(inside > 10 && door > 5, `${rot}: ${inside} ${door}`); assert.equal(spotOf(s, m), null, "out again");
+    w.bulldoze([[x, 50]]);
+  }
 });

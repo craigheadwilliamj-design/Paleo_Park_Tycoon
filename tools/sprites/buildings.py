@@ -167,59 +167,6 @@ def counter(a, kind):
     for x in range(11, 53): a.put(x, 58, CREAM[3]); a.put(x, 59, CREAM[1])
 
 
-def stand(kind, name):
-    kb, ks = (lift(Image.open(os.path.join(DIR, "buildings", n + ".png")).convert("RGBA")) for n in ("kiosk-back", "kiosk-side")); R = RISE
-    wall = PAINT[kind]
-    def shell(im, y0=40):
-        a = Art(im.copy()); a.planks(11, y0 + R, 53, 56 + R, wall); footing(a, 11, 53, 57 + R, 61 + R); return a
-    f, b, s = shell(kb), shell(kb), shell(ks, 39)
-    if kind == "restroom":
-        for x0, who in ((14, "m"), (37, "w")):      # two plank doors with a figure on each
-            f.box(x0 - 1, 40 + R, x0 + 13, 66 + R, CREAM[2]); f.planks(x0 + 1, 42 + R, x0 + 11, 65 + R, [hx("#3a241a"), hx("#50342a"), hx("#664436"), hx("#785244")], w=4, shade=0)
-            for y in range(42 + R, 66 + R): f.put(x0, y, OL); f.put(x0 + 12, y, OL)
-            for x in range(x0, x0 + 13): f.put(x, 41 + R, OL)
-            f.rows(["..CC..", "..CC..", "......", "cCCCCc", "C.CC.C", "C.CC.C", "..CC..", ".C..C.", ".C..C."] if who == "m" else ["..CC..", "..CC..", "......", ".cCCc.", "C.CC.C", "C.CC.C", ".CCCC.", "CCCCCC", ".C..C."], x0 + 3, 45 + R, {"C": CREAM[3], "c": CREAM[1]})
-            f.put(x0 + 10, 57 + R, BRONZE[3]); f.put(x0 + 10, 58 + R, BRONZE[2])
-        f.box(30, 45 + R, 34, 51 + R, hx("#f0cc58")); f.put(32, 44 + R, OL); f.put(31, 46 + R, CREAM[3]); f.put(32, 52 + R, OL)      # a lantern between them
-        board(f, "RESTROOMS", 26 + R)
-        for x0 in (15, 37):
-            b.box(x0, 43 + R, x0 + 12, 49 + R, CREAM[2]); b.box(x0 + 2, 45 + R, x0 + 10, 47 + R, hx("#b4d0d4"), None)
-            for x in range(x0 + 2, x0 + 7): b.put(x, 45 + R, hx("#dcecec"))
-        s.box(15, 42 + R, 29, 48 + R, CREAM[2]); s.box(17, 44 + R, 27, 46 + R, hx("#b4d0d4"), None)
-        s.box(36, 53 + R, 48, 57 + R, STONE[3]); s.box(39, 57 + R, 45, 64 + R, STONE[2])      # a stone drinking fountain
-        for x in range(38, 47): s.put(x, 54 + R, hx("#7cc4d8"))
-        s.rows(["wW.", "W.w", "..w", "..w"], 41, 50 + R, {"w": hx("#a8dce8"), "W": hx("#e4f6f8")})
-    else:
-        c = Art(f.im); c.p = f.p; t = Image.new("RGBA", f.im.size); a = Art(t); counter(a, kind)
-        f.im.alpha_composite(t.crop((0, 0, 64, 68)), (0, R)); f.p = f.im.load()
-        awning(f, kind, 12, 51, 40 + R)
-        board(f, {"snack": "SNACKS", "gift": "GIFTS"}[kind], 26 + R)
-        for q in (f, b): figure(q, kind)
-        figure(s, kind, 14)      # the front end of the ridge
-        if kind == "snack":
-            for q, x, d in ((f, 50, 0), (b, 10, 0), (s, 44, -8)):      # the kitchen flue
-                q.box(x, 3 + R + d, x + 4, 14 + R + d, IRON); q.box(x - 1, 1 + R + d, x + 5, 4 + R + d, hx("#5a5a64"))
-                for y in range(5 + R + d, 14 + R + d): q.put(x + 1, y, hx("#6c6c78"))
-            b.box(24, 43 + R, 40, 50 + R, IRON)
-            for x in range(25, 40):
-                for y in (45, 47, 49): b.put(x, y + R, (18, 18, 22))
-            crate(b, 14, 55 + R, 10, 9); crate(b, 25, 57 + R, 8, 7)
-            s.box(16, 42 + R, 34, 56 + R, WOOD[1]); s.box(17, 43 + R, 33, 55 + R, hx("#2c3a34"), None)      # a chalk menu
-            s.rows(["CCCC...ccccc", "............", "RRRRR...ccc.", "............", "YYYY...cccc.", "............", "CCCCCC..ccc.", "............", "GGGG...cccc."], 19, 45 + R, {"C": CREAM[3], "c": CREAM[1], "R": GKEY["R"], "Y": GKEY["Y"], "G": GKEY["G"]})
-            s.box(40, 51 + R, 49, 64 + R, WOOD[2])      # a barrel
-            for y in range(52 + R, 64 + R): s.put(41, y, WOOD[3]); s.put(48, y, WOOD[1]); s.put(44, y, WOOD[1])
-            for x in range(40, 50):
-                for y in (54, 61): s.put(x, y + R, IRON)
-        else:
-            for q, x0, x1 in ((b, 19, 45), (s, 16, 48)):      # a display window
-                q.box(x0, 42 + R, x1, 55 + R, CREAM[2]); q.box(x0 + 2, 44 + R, x1 - 2, 53 + R, hx("#2a2032"))
-                x = x0 + 5
-                for g in (GOODS["gift"][0], GOODS["gift"][1]) + ((GOODS["gift"][2],) if q is s else ()): q.rows(g, x, 53 + R - len(g), GKEY); x += len(g[0]) + 2
-                for k in range(3): q.put(x0 + 3 + k, 47 + R - k, hx("#9ab4c8"))
-    for suffix, q in (("", f), ("-back", b), ("-side", s)): q.im.save(os.path.join(DIR, "buildings", name + suffix + ".png"))
-
-
-# ---------- exhibit props and animal crates ----------
 FEED = {"greens": ([".....l..l...", "..l.lL.Ll...", ".lLllLlLgLl.", ".gLlLgLllLgl", "lLgLlLlgLlLg", "lgLlLlgLlLll"], {"l": hx("#5f9a44"), "L": hx("#8cc460"), "g": hx("#3d6e34")}),
         "meat": (["......ww....", "...rrrwrr...", "..rRRrrRPr..", ".rRPRrRPRRrw", "rRRRrrrRRrww", "rrRrrRRrrRrr"], {"r": hx("#8e2f2c"), "R": hx("#c4504a"), "P": hx("#e8968a"), "w": hx("#fff0d8")}),
         "fish": ([".s....s.....", ".ssS..ss.s..", "..sSWsSSss..", ".sSSoSSWSSs.", "sSWSSsSSoWSs", "ssSSssSWSssS"], {"s": hx("#4a6f8a"), "S": hx("#7fa8c0"), "W": hx("#d4e6ea"), "o": hx("#1c2830")}),
@@ -344,23 +291,6 @@ def cart():
     sheet.save(os.path.join(DIR, "buildings", "cart.png"))
 
 
-def bins():
-    """A plank barrel on a stone foot under a shingled lid; the back and sides have no slot. 16 x 23."""
-    for name, front in (("bin", True), ("bin-plain", False)):
-        a = Art(Image.new("RGBA", (16, 23)))
-        a.planks(2, 8, 13, 19, PLANK, w=3, shade=1)
-        for y in range(8, 20): a.put(1, y, OL); a.put(14, y, OL)
-        for y in (10, 17):
-            for x in range(2, 14): a.put(x, y, IRON)
-        a.box(1, 19, 14, 22, STONE[3])
-        for x in range(2, 14): a.put(x, 21, STONE[1])
-        for y in range(1, 8):
-            h = round(3 + 4.6 * (y - 1) / 6)
-            for x in range(-h, h): a.put(8 + x, y, ROOF[0] if x in (-h, h - 1) or y in (1, 7) else ROOF[4 if y == 2 else 3 if x < 0 else 2])
-        if front: a.box(3, 11, 12, 15, CREAM[2]); a.box(4, 12, 11, 14, DARK)
-        a.im.save(os.path.join(DIR, "buildings", name + ".png"))
-
-
 FONT_W = lambda c: len(FONT[c][0])
 FONT = {"S": [".###", "#...", "#...", ".##.", "...#", "...#", "###."], "N": ["#..#", "##.#", "##.#", "#.##", "#.##", "#..#", "#..#"], "C": [".###", "#...", "#...", "#...", "#...", "#...", ".###"],
         "G": [".###", "#...", "#...", "#.##", "#..#", "#..#", ".###"], "I": ["#", "#", "#", "#", "#", "#", "#"], "F": ["####", "#...", "#...", "###.", "#...", "#...", "#..."], "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
@@ -448,5 +378,5 @@ def entrance():
 
 
 if __name__ == "__main__":
-    shed(); entrance(); bins(); feeders(); logs(); crates(); cart()
-    # the snack and gift stands made way for stands.py
+    shed(); entrance(); feeders(); logs(); crates(); cart()
+    # the stands are stands.py, the restroom restroom.py, benches and bins rest.py
