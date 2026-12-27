@@ -20,11 +20,12 @@ const reach = (h, past = SUN.past) => (h <= SUN.tall ? h : SUN.tall + (h - SUN.t
 // the light throws it. deep: the most a disc's half width counts towards its depth, so a long animal isn't as deep as it's long.
 // Returns { c, x, y }: a canvas, and where its corner goes from the picture's corner.
 let pad = null;
-function pixels(im, [sx, sy, sw, sh], w, h, flip) {
+// src: the part of the picture to read, then where it goes in the w x h, if not all over it.
+function pixels(im, [sx, sy, sw, sh, dx = 0, dy = 0, dw, dh], w, h, flip) {
   pad = pad || document.createElement("canvas"); pad.width = w; pad.height = h;   // sizing it clears it
   const q = pad.getContext("2d", { willReadFrequently: true });
   if (flip) { q.translate(w, 0); q.scale(-1, 1); }
-  q.drawImage(im, sx, sy, sw, sh, 0, 0, w, h);
+  q.drawImage(im, sx, sy, sw, sh, dx, dy, dw ?? w, dh ?? h);
   return q.getImageData(0, 0, w, h).data;
 }
 function runsOf(data, w, h) {
@@ -201,10 +202,10 @@ function inked(path, im) {
 }
 
 // ---- what moves ----
-// An animal's: from the very frame it shows. frame: { key, im, sx, w, h, anchor, scale, flip }, its feet at fx, fy.
-export function castAnimal(q, { key, im, sx, w, h, anchor, scale }, fx, fy, z) {
-  const W = Math.round(w * scale), H = Math.round(h * scale), ax = Math.round(anchor[0] * scale), foot = Math.round(anchor[1] * scale);
-  lay(q, castOf(key, im, [sx, 0, w, h], W, H, foot, 13, false), fx - ax * z, fy - foot * z, z);
+// An animal's: from the very frame it shows. frame: { key, im, src, off, w, h (its whole frame), anchor, scale }, its feet at fx, fy.
+export function castAnimal(q, { key, im, src, off, w, h, anchor, scale }, fx, fy, z) {
+  const W = Math.round(w * scale), H = Math.round(h * scale), ax = Math.round(anchor[0] * scale), foot = Math.round(anchor[1] * scale), kx = W / w, ky = H / h;
+  lay(q, castOf(key, im, [...src, off[0] * kx, off[1] * ky, src[2] * kx, src[3] * ky], W, H, foot, 13, false), fx - ax * z, fy - foot * z, z);
 }
 const PERSON = [[-5, -2, 10], [-6, -1, 14], [-6, 0, 18], [-5, 1, 20], [-2, 2, 18], [4, 3, 11]];   // [x, y, width] a row
 export function castPerson(q, fx, fy, z, kid = 0) { q.fillStyle = INK; for (const [x, y, w] of PERSON) q.fillRect(fx + x * z, fy + y * z, Math.round(w * (kid ? 0.75 : 1)) * z, z); }

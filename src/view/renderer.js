@@ -13,6 +13,7 @@ import { tileOf } from "../sim/movers.js";
 import { filterWall } from "../sim/water.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
+import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
@@ -505,21 +506,16 @@ const swims = new Set();   // those of them in water
 const toys = new Map();   // this frame's animals at an item that shows on them (clip, rubs, bubbles), and the item
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
-// An animal facing west is its east picture mirrored, frame by frame (strips.py draws only the east one).
-const WEST = /^art\/animals\/(.+)-(\w+)-west\.png$/, flipped = new Map();
-const wide = Object.fromEntries(Object.values(SPECIES).filter(s => s.sprite).map(s => [s.sprite.name, frameSize(s.sprite)[0]]));
-export function flipFrames(im, w) {
-  const c = document.createElement("canvas"), W = c.width = c.naturalWidth = im.naturalWidth, h = c.height = c.naturalHeight = im.naturalHeight, q = c.getContext("2d");
-  q.scale(-1, 1); for (let x = 0; x < W; x += w) q.drawImage(im, x, 0, w, h, -x - w, 0, w, h);
-  return c;
-}
+// An animal facing west is its east picture mirrored (art.js).
+const WEST = /^art\/animals\/(.+)-west\.png$/, flipped = new Map();
 function rawImg(path) {   // null until it's loaded
   const block = placeholderImg(path); if (block !== undefined) return block;
   const west = WEST.exec(path);
   if (west) {
-    if (!flipped.has(path)) { const im = rawImg(path.replace("-west.", "-east.")); if (!im) return null; flipped.set(path, flipFrames(im, wide[west[1]])); }
+    if (!flipped.has(path)) { const im = rawImg(path.replace("-west.", "-east.")); if (!im) return null; flipped.set(path, flipFrames(im, im.naturalWidth)); }
     return flipped.get(path);
   }
+  const own = cut(path); if (own !== undefined) return own;
   let im = spriteImgs.get(path);
   if (!im) { im = new Image(); im.src = path; spriteImgs.set(path, im); }
   return im.complete && im.naturalWidth ? im : null;
@@ -592,13 +588,13 @@ function simBox(a) {
   return [x + b[0] * k, y + b[1] * k, x + b[2] * k, y + b[3] * k];
 }
 
-// What an animal shows now: its picture, which frame of it, and the way it faces. im is null until it's loaded.
+// What an animal shows now: { im, src, off } as in art.js (its standing picture while its own sheet loads), a key for that very frame, and the way it faces. im is null until there's something to show.
 function poseOf(a, sp, wet) {
   const moving = a.path && a.path.length > 0, w = walkState(a, sp), facing = facingOf(a, sp, w), f = walkFrame(a, sp, w);
   const [strip, frame] = !moving ? stillFrame(a, sp, w) : wet && sp.swim ? ["swim", swimFrame(sp, w)] : ["walk", f];
   w.fresh = false;
-  const path = [strip, "stand"].map(s => `art/animals/${sp.name}-${s}-${facing}.png`).find(p => rawImg(p)), im = path ? rawImg(path) : null, [w0] = frameSize(sp);
-  return { im, path, facing, sf: im && im.naturalWidth > w0 ? frame : 0 };
+  const [W, H] = frameSize(sp), clip = strip !== "stand" && clipFrame(sp.name, strip, frame, facing === "west", W), path = `art/animals/${sp.name}-${clip ? strip : "stand"}-${facing}.png`;
+  return { ...clip || { im: rawImg(path), src: [0, 0, W, H], off: [0, 0] }, key: path + (clip ? frame : 0), facing };
 }
 function frameSize(sp) { return Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame]; }
 // At something to glide at (data glide: a bubble jet, a floating block) it goes in till its nose is there and out again, bobbing; away from it, what's left of that fades. In screen pixels.
@@ -622,23 +618,23 @@ function shadeAnimal(q, a, fx, fy, z, wet) {
   const sp = spriteOf(a.sp), len = displayPx(SPECIES[a.sp].len), pose = poseOf(a, sp, wet);
   if (!pose.im) { castBox(q, fx, fy, len, len * 0.42, z); return; }
   const [w, h] = frameSize(sp); fx += glide(a, sp, z)[0];
-  castAnimal(q, { key: pose.path + pose.sf, im: pose.im, sx: pose.sf * w, w, h, anchor: sp.anchor, scale: sp.scale || 1 }, fx, fy, z);
+  castAnimal(q, { key: pose.key, im: pose.im, src: pose.src, off: pose.off, w, h, anchor: sp.anchor, scale: sp.scale || 1 }, fx, fy, z);
 }
 function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
   const s = SPECIES[a.sp], sp = spriteOf(a.sp);
-  const { im, facing, sf } = poseOf(a, sp, wet);
+  const { im, facing, src: [u, v, w, h], off: [ox, oy] } = poseOf(a, sp, wet);
   if (im) {
     // scale: the sprite drawn smaller than its pixels (a drawing too big for the size curve). Crisp from zoom 2;
     // at zoom 1 its pixels are under a screen pixel, so that one draw is smoothed instead of dropping every other one.
     const at = toys.get(a), [gx, gy] = glide(a, sp, z); fx += gx; fy += gy;
     const k = z * (sp.scale || 1);
-    const [FW, FH] = frameSize(sp), x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
+    const x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
     if (k < 1) ctx.imageSmoothingEnabled = true;
     const rock = at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
-    if (!rock) ctx.drawImage(im, sf * FW, 0, FW, FH, x, y, FW * k, FH * k);
-    else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < FH; n++) {   // rubbing: its body rocks over its planted feet, in bands
-      const top = n * deep, tall = Math.min(deep, FH - top), up = Math.max(0, Math.min(1, (sp.anchor[1] - top - deep) / (sp.anchor[1] - b1)));
-      ctx.drawImage(im, sf * FW, top, FW, tall, x + Math.round(rock * up) * z, y + top * k, FW * k, tall * k);
+    if (!rock) ctx.drawImage(im, u, v, w, h, x + ox * k, y + oy * k, w * k, h * k);
+    else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < oy + h; n++) {   // rubbing: its body rocks over its planted feet, in bands
+      const top = Math.max(oy, n * deep), tall = Math.min((n + 1) * deep, oy + h) - top, up = Math.max(0, Math.min(1, (sp.anchor[1] - n * deep - deep) / (sp.anchor[1] - b1)));
+      if (tall > 0) ctx.drawImage(im, u, v + top - oy, w, tall, x + ox * k + Math.round(rock * up) * z, y + top * k, w * k, tall * k);
     }
     ctx.imageSmoothingEnabled = false;
     if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1;
