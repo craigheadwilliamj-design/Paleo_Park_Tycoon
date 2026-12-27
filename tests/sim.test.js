@@ -24,6 +24,7 @@ import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
 import { trackStep, stepMinutes, tripOdds, siteById, hasStars, cloneHerd } from "../src/sim/science.js";
+import { upkeepOf } from "../src/sim/upkeep.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
 
 // Every research step done, so tests can build any fence.
@@ -2581,4 +2582,22 @@ test("guests pay more for a park with more stars, and the gate takes the most ne
   let last = 0; for (const n of [1, 2, 3, 4, 5]) { const top = best(n); assert.ok(top > last && Math.abs(top - fairTicket(s)) <= 5, `${n} stars: ${top}`); last = top; }
   s.ticket = 200; assert.equal(ticketPull(s), 0, "nobody pays that, even at five stars");
   s.ticket = 40; const five = ticketPull(s); s.prestige.stars = 1; assert.ok(ticketPull(s) < five, "losing stars loses them");
+});
+
+test("upkeep grows with the park, and never strangles a young one", () => {
+  const day = (visitors, ticket) => ({ visitors, tickets: visitors * ticket, shops: 0 });
+  const small = zoo([{ lyst: 3 }, { arth: 2 }]).s, big = zoo(Array.from({ length: 12 }, () => ({ lyst: 2 }))).s;
+  for (const s of [small, big]) s.prestige.stars = 5;
+  assert.equal(upkeepOf(small, day(100, 18)), 0, "two pens and a few guests cost nothing extra");
+  assert.ok(upkeepOf(big, day(400, 50)) > upkeepOf(small, day(400, 50)) && upkeepOf(big, day(800, 50)) > upkeepOf(big, day(400, 50)));
+  let last = -1; for (const n of [1, 1.5, 2, 2.5]) { big.prestige.stars = n; const u = upkeepOf(big, day(400, 25)); assert.ok(u > last && u <= 3500, `${n} stars: ${u}`); last = u; }
+  big.prestige.stars = 1; assert.equal(upkeepOf(big, day(400, 25)), 0); big.prestige.stars = 2; big.prestige.best = 5; assert.ok(upkeepOf(big, day(400, 25)) <= 2000, "a park that fell gets a break");
+  big.money = 300; assert.equal(upkeepOf(big, day(400, 25)), 300); big.money = -50; assert.equal(upkeepOf(big, day(400, 25)), 0, "never into debt");
+});
+
+test("upkeep is charged at midnight, booked, and said once; older saves load with none", () => {
+  const { w, s } = zoo([{ lyst: 3 }, { arth: 2 }, { dime: 2 }, { dodo: 3 }]); s.prestige.stars = 5; s.clock = DAY_MIN - 1; Object.assign(s.books.today, { visitors: 500, tickets: 20000 });
+  const due = upkeepOf(s), cash = s.money; assert.ok(due > 0); w.advance(1);
+  const b = s.books.last; assert.ok(b.upkeep >= due); assert.ok(cash - s.money >= b.upkeep); assert.equal(s.bell.filter(n => /need upkeep/.test(n.text)).length, 1);
+  const old = JSON.parse(serialize(s)); delete old.books.today.upkeep; delete old.books.last.upkeep; assert.equal(deserialize(JSON.stringify(old)).books.last.upkeep, 0);
 });

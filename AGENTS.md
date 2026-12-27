@@ -54,6 +54,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing
   science.js          research tracks, drones/scouting/expeditions, cloning, reports
   prestige.js         the park's score and stars, and how many guests it holds in comfort
+  upkeep.js           what the park costs to run a day
   money.js            afford()/charge() (sandbox-aware)
   events.js           the Bus
   rng.js              seeded RNG (mulberry32 on state.seed)

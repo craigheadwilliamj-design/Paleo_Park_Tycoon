@@ -66,7 +66,7 @@ export function migrate(s) {
     delete s.rating;
     s.bell.unshift({ text: "Stars now rate the whole park, not just guests' visits. Nothing you've unlocked is lost.", day: s.day, clock: s.clock, urgent: true });
   }
-  for (const b of [s.books.today, s.books.last]) if (b) { b.sold = b.sold || 0; b.science = b.science || 0; }
+  for (const b of [s.books.today, s.books.last]) if (b) { b.upkeep = b.upkeep || 0; b.sold = b.sold || 0; b.science = b.science || 0; }
   if (!s.science) {   // saves from before the labs keep the fences they already built
     s.science = newScience();
     for (const k of new Set(s.grid.fence)) { const f = k && FENCES[FENCE_IDS[k - 1]]; if (f && f.tech) s.science.done.push(f.tech); }

@@ -86,6 +86,9 @@ The park's stars. Apart from guest satisfaction, which is one of its five parts;
 - **Comfort:** `comfort()` is how many guests fit nicely (places to watch from, path tiles, counters, seats). Nothing stops more from coming; past it they grumble and lose stars.
 - Saves from before v9: `rating` becomes `best`, yesterday's visits seed the average, and the park is rated as it loads.
 
+## Upkeep (upkeep.js)
+Charged at midnight with the wages, and in `books` as its own line: `UPKEEP.exhibit` for each exhibit with animals and `UPKEEP.visitor` for each visitor, past the first few of each. `UPKEEP.most` caps it at a share of the day's income while the park has few stars (nothing under 1.5), and such a park is never charged more than it has. It goes by the stars now, not the best, so a park that falls gets the cap back.
+
 ## Getting animals (world.js, science.js)
 `starter` species are bought one at a time; a `pack` (Dryosaurus) is bought as a herd once the park has its stars. The first clones of a species are its minimum herd for the price of one (`cloneHerd`, `science.cloned`). `a.paid` is what an animal cost, and selling pays a share of that. A drone looking for genome goes back by itself (`trip.again`, `repeatTrip`). A site marked `known` is already scouted when the Time Travel Lab goes up, and the Genetics Lab comes with a geneticist.
 

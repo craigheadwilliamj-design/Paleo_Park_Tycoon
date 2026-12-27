@@ -14,6 +14,7 @@ import { wages } from "../sim/staff.js";
 import { fairTicket, visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
 import { satisfaction, nextStars } from "../sim/prestige.js";
 import { parkDraw, ticketPull } from "../sim/guests.js";
+import { upkeepOf } from "../sim/upkeep.js";
 import { sells, fancy, priceOf, kindPrice } from "../sim/shops.js";
 import { freeSeats } from "../sim/seats.js";
 import { partyOf } from "../sim/parties.js";
@@ -269,7 +270,7 @@ function priceList(s) {
 export function moneyPanel(ui) {
   const s = ui.world.state, last = ui.moneyDay === "last" && s.books.last, b = last || s.books.today;
   const lines = [["ticket", "Tickets", b.tickets, 1], ["bag", "Shops", b.shops, 1], ["crate", "Sold", b.sold],
-    ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["leaf", "Food", b.food, 1]];
+    ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["fence", "Upkeep", last ? b.upkeep : upkeepOf(s), 1], ["leaf", "Food", b.food, 1]];
   const side = (name, list, cls) => {
     const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
     return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];

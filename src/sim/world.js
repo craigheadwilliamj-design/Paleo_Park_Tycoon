@@ -12,6 +12,7 @@ import { flood } from "./paths.js";
 import { findRegions } from "./exhibits.js";
 import { newWater, fillWith, filterPen, waterTick } from "./water.js";
 import { newPrestige, prestigeHour, prestigeNight, prestigeUp, rate } from "./prestige.js";
+import { upkeepOf } from "./upkeep.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
@@ -27,7 +28,7 @@ import { leavePile, pilesTick, scrapsTick } from "./hunts.js";
 import { Bus } from "./events.js";
 import { afford, charge } from "./money.js";
 
-const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
+const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, upkeep: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
 
 export function newState(seed = 12345) {
   return {
@@ -631,6 +632,8 @@ export class World {
   night() {
     const s = this.state, g = s.grid, b = s.books.today;
     const pay = wages(s) + scienceBill(s); charge(s, pay); b.wages += pay;
+    b.upkeep = upkeepOf(s); charge(s, b.upkeep);
+    if (b.upkeep && !s.upkept) { s.upkept = true; this.note(`The park is big enough to need upkeep: $${b.upkeep.toLocaleString("en-US")} today.`); }
     // Food for what was eaten or what the animals here need, whichever is more: ordering by meals alone starves a park that ran short.
     const needs = {}; for (const a of s.animals) if (a.ex && !a.crated) { const { foodType: t, food } = SPECIES[a.sp]; needs[t] = (needs[t] || 0) + food; }
     for (const shed of s.buildings.filter(x => x.type === "shed")) {

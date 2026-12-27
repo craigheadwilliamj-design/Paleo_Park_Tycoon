@@ -199,6 +199,13 @@ export const PRESTIGE = {
   unhappy: 50, common: 0.15,   // what the board calls unhappy, and the share of guests who have to grumble before it's listed
 };
 
+// Running costs (upkeep.js), a day.
+export const UPKEEP = {
+  exhibit: 600, freeExhibits: 2,    // for each exhibit with animals in it, past the first two
+  visitor: 18, freeVisitors: 150,   // for each visitor, past the first of the day
+  most: [{ under: 1.5, share: 0 }, { under: 2, share: 0.1 }, { under: 2.5, share: 0.2 }, { under: 3, share: 0.35 }],   // the most it takes of a day's income in a park with fewer stars than this
+};
+
 // How guests walk and stand (crowd.js). Distances in tiles.
 export const CROWD = {
   pace: 0.4,             // spread of walking speeds: this share of the usual between the slowest and the quickest
