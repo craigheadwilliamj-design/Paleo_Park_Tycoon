@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 8;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
@@ -154,6 +154,12 @@ export const GUESTS = {
   ticket: 25,            // default ticket price
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot
+  parties: [[2, [0]], [4, [0, 0]], [1.5, [0, 0, 0]], [1, [0, 0, 0, 0]], [1, [0, 1]], [1, [0, 2]], [1.5, [0, 0, 1]], [1.5, [0, 0, 2]], [2, [0, 0, 1, 2]], [0.7, [0, 0, 1, 1, 2]]],   // who comes together, and how often: 0 a grown up, 1 a big kid, 2 a little one
+  also: { hunger: 50, thirst: 40, bladder: 50, tired: 50, litter: 70, wet: 25 },   // need over which someone uses a stand their party has come to anyway
+  thirst: 260, thirstHeat: [0.6, 1.5],   // park minutes to go from fine to parched, and how much faster that goes when it's freezing and when it's hot
+  kidBladder: 1.4,       // times as fast a kid needs the restroom
+  eats: 16, oops: 0.012, sob: 5, melts: 90,   // minutes they carry what they're eating, the chance a minute a walking kid drops an ice cream, and how long the tears and the mess last
+  brolly: 0.4, soak: 45, dryOff: 60,   // share who brought an umbrella, minutes of pouring rain to get soaked without one, and to dry off again
   giftChance: 0.6,       // share of guests who mean to buy a souvenir
   tiredMin: 420,         // park minutes for a guest to go from fresh to worn out
   taste: [1.25, 0.85],   // fun from an animal that's their thing, and from any other
@@ -164,6 +170,48 @@ export const GUESTS = {
   poorValue: 0.6,        // fun against the ticket's cost under which the visit wasn't worth it
   reviewEvery: 15,       // park minutes between the reviews the park keeps
   litterMax: 40,         // litter on the paths in a day that costs every leaving guest half a star
+};
+
+// How guests walk and stand (crowd.js). Distances in tiles.
+export const CROWD = {
+  pace: 0.4,             // spread of walking speeds: this share of the usual between the slowest and the quickest
+  weary: 0.3,            // share of their speed a worn out guest loses
+  run: 1.6,              // times the speed of one running from a loose animal
+  wander: 0.35,          // how far out of the way their own idea of a nice line takes them
+  push: 1.5,             // what each person standing on a tile adds to walking through it, in tiles
+  lane: 0.7,             // how much of a tile's width they spread over
+  ahead: 2.2,            // how far ahead they look when cutting a corner
+  room: 0.7,             // how close others get before they step round
+  turn: 0.6,             // how slowly they turn, 0 to 1
+  tile: 2,               // watchers a tile holds before the next one looks elsewhere
+  far: 0.15, packed: 3, behind: 2.5, whim: 6,   // picking a place to watch from: what a tile's walk, each person on it, the second row and pure whim weigh
+  fidget: [1.5, 5],      // park minutes between turning after another animal
+  shuffle: 0.35,         // share of those times they also shuffle along
+  stroll: [4, 14],       // how far off they go for a while when a pen is packed
+  tries: 3,              // times they find a pen packed before they squeeze in anyway
+  hurry: [0.5, 1.4], gather: 0.18,   // the slowest and quickest someone goes to keep with their party, and how much each tile apart matters
+  beside: 1.6,           // picking a spot by the rest of the party: what each tile away from them weighs
+  skip: 0.3,             // how much kids speed up and slow down
+  linger: 3,             // minutes longer they watch when an animal has just been playing
+};
+
+// Shops, their prices and their lines (shops.js). Times in park minutes, distances in tiles.
+export const SHOPS = {
+  most: 50,              // the highest price there is
+  free: [1.05, 2.1],     // times the usual price the tightest and the freest spender will pay
+  lovedPays: 1.5, lovedFor: 45,   // times more for a souvenir this soon after an animal they loved
+  loveWalk: 25,          // how far they'd go out of their way for one
+  line: 14, gap: 0.62,   // places in a line, and how far apart
+  apart: 1.1, hang: 7,   // how far one shop's line keeps from another's, and how far off those waiting for someone will go
+  patience: [12, 26],    // how long they'll wait
+  shun: 60,              // how long they stay away from a shop that was too pricey or too busy
+  waitWorth: 2.5, priceWorth: 12,   // picking a shop: a minute's wait, and a price twice the usual, in tiles of walking
+  impulse: 0.3, impulseWait: 4, peckish: 30, treat: 10,   // walking by: the chance they stop, the longest wait they'd put up with, and the hunger or thirst it takes (less for a treat)
+  had: 40,               // after buying something, how long before they'd stop on impulse again
+  fillWorth: 0.25, fancyWorth: 10, again: 25,   // picking a shop, in tiles of walking: each point of need it leaves, not fancying what it sells, and having just had it
+  near: 12, nearWorth: 1.6,   // how close a shop has to be to one it goes with, and how much better it sells there
+  early: [9, 11],        // the hours of the morning's coffee: full until the first, gone by the second
+  off: 0.4, desperate: 85,   // fancying something less than this they won't have it, unless the need is over this
 };
 
 export const FOOD = {

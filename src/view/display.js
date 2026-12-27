@@ -12,5 +12,6 @@ const STAFF_ART = ["keeper", "keeperFull", "keeperPush", "mechanic", "guard"], F
 export const STAFF_SHEET = [648, STAFF_ART.length * FACES * 36];
 export const staffRow = (role, look = 0, pose = "") => Math.max(STAFF_ART.indexOf(role + pose), STAFF_ART.indexOf(role)) * FACES + look;
 // The row of art/people/guests.png a guest wears.
-export const GUEST_LOOKS = 40;
-export const guestLook = id => id * 7 % GUEST_LOOKS;
+// kid: 1 a big one, 2 a little one, and how much shorter than a grown up each is, px.
+export const GUEST_LOOKS = 40, KID_LOOKS = 10, GUEST_ROWS = GUEST_LOOKS + 2 * KID_LOOKS, KID_SHORT = [0, 5, 9];
+export const guestLook = (id, kid = 0) => kid ? GUEST_LOOKS + (kid - 1) * KID_LOOKS + id * 7 % KID_LOOKS : id * 7 % GUEST_LOOKS;

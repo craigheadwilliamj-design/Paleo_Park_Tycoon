@@ -2,7 +2,7 @@
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
-import { ANIMAL, FOOD, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
+import { ANIMAL, FOOD, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
@@ -13,6 +13,8 @@ import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
 import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
 import { parkDraw } from "../sim/guests.js";
+import { sells, fancy, priceOf, kindPrice } from "../sim/shops.js";
+import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
 import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
 import { jobOf, stuck } from "./overlay.js";
@@ -146,15 +148,20 @@ function filterPanel(ui, b, def) {
 }
 
 // A guest building's trade, or the food shed's stock.
+const priceRow = (label, data, price) => `<div class="row price">${label}<button ${data} data-by="-1" aria-label="Lower"${price <= 0 ? " disabled" : ""}>${ico("minus")}</button><b>${fmtMoney(price)}</b><button ${data} data-by="1" aria-label="Raise"${price >= SHOPS.most ? " disabled" : ""}>${ico("plus")}</button></div>`;
 export function buildingPanel(ui, b) {
   if (BUILDINGS[b.type].cleans) return filterPanel(ui, b, BUILDINGS[b.type]);
-  const def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), net = (def.sale || 0) - (def.cost || 0);
+  const s = ui.world.state, def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), shop = sells(def), k = shop && kindPrice(s, b.type), many = s.buildings.filter(x => x.type === b.type).length;
+  const price = shop ? `<div class="in">${priceRow(`<span>Price</span>`, `data-price="${b.id}"`, priceOf(s, b))}
+    <div class="row"><span>Same price at all${many > 1 ? " " + many : ""}</span><button data-sync="${b.type}" data-from="${b.id}" aria-pressed="${k.sync}">${k.sync ? "On" : "Off"}</button></div>${row("Costs you", fmtMoney(def.cost) + " each")}</div>` : "";
+  const slow = shop && !def.rain && def.warm && fancy(s, {}, def) < 0.6 ? def.warm > 0 ? "Too cold for it." : "Too warm for it." : "";
+  const lost = b.lost || { price: 0, line: 0 };
   const body = b.stock
     ? Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / FOOD.shedCap)}</div>`).join("")
-    : (def.sale ? row("Price", fmtMoney(def.sale)) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
-      + (def.sale ? row("Profit today", fmtMoney(net * b.uses.today)) + row("Profit yesterday", fmtMoney(net * b.uses.last)) : "");
-  return title(def.name) + `<div class="scene shopfront"><img src="${def.sprite}" alt=""><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
-    + (why ? `<div class="flags">${flag(why)}</div>` : "") + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
+    : (def.lanes ? row("In line now", b.line.length) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+      + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
+  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${def.card || def.sprite}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
+    + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
 const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", catch: "paw" };
@@ -198,7 +205,7 @@ export function personPage(ui, m) {
 
 // What a guest is up to, in a few words.
 function upTo(s, m) {
-  const ex = s.exhibits.find(e => e.id === m.at), at = m.plan === "use" && Object.values(BUILDINGS).find(b => b.serves === m.use), going = m.path && m.path.length;
+  const ex = s.exhibits.find(e => e.id === m.at), at = m.plan === "use" && (BUILDINGS[(s.buildings.find(b => b.id === m.shop) || {}).type] || Object.values(BUILDINGS).find(b => b.serves === m.use)), going = m.path && m.path.length;
   if (m.panic) return "Running";
   if (m.plan === "leave") return "Heading home";
   if (m.plan === "watch" && ex) return `${going ? "Off to" : "Watching"} ${ex.name}`;
@@ -212,11 +219,12 @@ export function guestPage(ui, m) {
   const cards = m.saw.map(x => `<button class="card" data-see="${x.ex}" aria-label="${esc(SPECIES[x.sp].name)}">${animalPic(x.sp, 80, 44)}${ico(x.how, 24, "mood")}</button>`).join("") + left.map(e => `<button class="card unseen" data-see="${e.id}" aria-label="Not seen yet: ${esc(e.name)}">?</button>`).join("");
   const full = n => 1 - (n || 0) / 100;
   return title(guestName(m.id))
-    + `<div class="portrait small guest">${scene(ex ? ex.biome : "none", `<div class="stand">${guestPic(m.id)}${best ? animalPic(best.sp, 190, 104, 3) : ""}</div>`)}<span class="stamp${bad ? " bad" : ""}">${stamp}</span></div>`
+    + `<div class="portrait small guest">${scene(ex ? ex.biome : "none", `<div class="stand">${guestPic(m)}${best ? animalPic(best.sp, 190, 104, 3) : ""}</div>`)}<span class="stamp${bad ? " bad" : ""}">${stamp}</span></div>`
     + `<div class="in say">"${esc(words(review(s, m)))}"</div>` + (m.miss.length ? `<div class="flags">${m.miss.map(k => flag(grumbleInfo(k).text)).join("")}</div>` : "")
+    + (partyOf(s, m).length ? `<div class="in with"><span>With</span>${partyOf(s, m).map(x => `<button class="face" data-guest="${x.id}" aria-label="${esc(guestName(x.id))}">${guestMug(x)}</button>`).join("")}</div>` : "")
     + (cards ? `<div class="tiles">${cards}</div>` : "")
-    + `<div class="in">${m.saw.length ? `<div class="row"><span>Visit so far</span>${starRow(Math.round(stars), 24)}</div>` : ""}${need("Fun", "heart", m.fun / Math.max(10, s.ticket * 1.28))}${need("Food", "meat", full(m.hunger))}${need("Restroom", "toilet", full(m.bladder))}${need("Rest", "seat", full(m.tired))}</div>`
-    + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}</div>`
+    + `<div class="in">${m.saw.length ? `<div class="row"><span>Visit so far</span>${starRow(Math.round(stars), 24)}</div>` : ""}${need("Fun", "heart", m.fun / Math.max(10, s.ticket * 1.28))}${need("Food", "meat", full(m.hunger))}${need("Drink", "drop", full(m.thirst))}${need("Restroom", "toilet", full(m.bladder))}${need("Rest", "seat", full(m.tired))}</div>`
+    + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}${m.own ? row("Bought", Object.entries(m.own).map(([k, v]) => k === "plush" ? SPECIES[v].name + " plushie" : k).join(", ")) : ""}</div>`
     + `<footer class="one"><button data-goto="${m.id}">Go to</button></footer>`;
 }
 // What guests think: the rating, how those here and those gone home feel, the best loved animals, the grumbles and the latest reviews.
@@ -231,12 +239,21 @@ export function guestsPanel(ui) {
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${o.last ? "" : " disabled"}>Yesterday</button></div>
     <div class="moods">${[["happy", "happy", "Happy"], ["meh", "fine", "So-so"], ["sad", "upset", "Upset"]].map(([i, k, l]) => `<div role="img" aria-label="${l}: ${n[k]}">${ico(i, 36)}${n[k]}</div>`).join("")}</div>`
     + (loved ? `<div class="in"><h3>Loved</h3>${loved}</div>` : "") + (bugs ? `<div class="in"><h3>Grumbles</h3>${bugs}</div>` : "")
-    + (o.reviews.slice(0, 4).map(r => `<div class="in rev"><span class="mug">${guestMug(r.id)}</span><span class="bio"><span class="row"><b>${esc(guestName(r.id))}</b>${starRow(Math.round(r.stars))}</span>"${esc(words(r))}"</span></div>`).join("") || `<div class="in none">Nobody has been yet</div>`);
+    + (o.reviews.slice(0, 4).map(r => `<div class="in rev"><span class="mug">${guestMug(r)}</span><span class="bio"><span class="row"><b>${esc(guestName(r.id))}</b>${starRow(Math.round(r.stars))}</span>"${esc(words(r))}"</span></div>`).join("") || `<div class="in none">Nobody has been yet</div>`);
 }
 
+// Every kind of shop in the park and its price; a kind that isn't synced shows the range.
+function priceList(s) {
+  const rows = Object.entries(BUILDINGS).filter(([, d]) => sells(d)).map(([type, d]) => {
+    const all = s.buildings.filter(b => b.type === type).map(b => priceOf(s, b)); if (!all.length) return "";
+    const lo = Math.min(...all), hi = Math.max(...all), label = `<img src="${d.card || d.sprite}" alt=""><span>${esc(d.name)}</span>`;
+    return kindPrice(s, type).sync ? priceRow(label, `data-kind-price="${type}"`, all[0]) : `<div class="row price">${label}<b>${lo === hi ? fmtMoney(lo) : `${fmtMoney(lo)} to ${fmtMoney(hi)}`}</b></div>`;
+  }).join("");
+  return rows ? `<div class="in"><h3>Prices</h3>${rows}</div>` : "";
+}
 export function moneyPanel(ui) {
   const s = ui.world.state, last = ui.moneyDay === "last" && s.books.last, b = last || s.books.today;
-  const lines = [["ticket", "Tickets", b.tickets, 1], ["meat", "Stands", b.shops, 1], ["crate", "Sold", b.sold],
+  const lines = [["ticket", "Tickets", b.tickets, 1], ["bag", "Shops", b.shops, 1], ["crate", "Sold", b.sold],
     ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["leaf", "Food", b.food, 1]];
   const side = (name, list, cls) => {
     const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
@@ -245,7 +262,7 @@ export function moneyPanel(ui) {
   const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");
   return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div>${parkDraw(s, ui.world.derived) ? "" : `<div class="flags">${flag("Nothing to see.")}</div>`}
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
-    <div class="in">${a}<hr>${c}</div><div class="profit${got < spent ? " loss" : ""}"><span>${got < spent ? "Loss" : "Profit"}</span><b>${ico("coin", 36)}${fmtMoney(Math.abs(got - spent))}</b></div>`;
+    <div class="in">${a}<hr>${c}</div><div class="profit${got < spent ? " loss" : ""}"><span>${got < spent ? "Loss" : "Profit"}</span><b>${ico("coin", 36)}${fmtMoney(Math.abs(got - spent))}</b></div>${priceList(s)}`;
 }
 
 export function messagesPanel(ui) {

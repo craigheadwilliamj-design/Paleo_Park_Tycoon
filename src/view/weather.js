@@ -188,15 +188,5 @@ export function snowOn(path, im, cover) {
 }
 
 // ---- umbrellas ----
-const UMBRELLAS = [["#d9553f", "#a33a2c"], ["#f2c14e", "#c98a2b"], ["#5bb5d6", "#3585ab"], ["#7cb75a", "#4c8540"], ["#3f4a5e", "#2a3242"], ["#e88fb0", "#b8597f"]];
-const CANOPY = [[5, 5], [3, 9], [1, 13], [0, 15], [0, 15]];   // [from the left, width] a row
-// Over a guest whose feet are at fx, fy, unless this one doesn't mind getting wet.
-export function drawUmbrella(ctx, id, fx, fy, z, { kind, amount }) {
-  if (!wetSky(kind) || amount < 0.15 + hash(id, 71) * 0.25 || hash(id, 5) > 0.8) return;
-  const [top, low] = UMBRELLAS[Math.floor(hash(id, 9) * UMBRELLAS.length)], x = fx - Math.round(7.5 * z), y = fy - 35 * z, box = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x + a * z, y + b * z, w * z, h * z); };
-  box(7, -2, 1, 1, "#2a1d16");
-  CANOPY.forEach(([a, w], r) => { box(a - 1, r - (r < 3 ? 1 : 0), w + 2, 1, "#2a1d16"); });
-  CANOPY.forEach(([a, w], r) => { box(a, r, w, 1, r > 2 ? low : top); });
-  for (const [a, w] of [[0, 1], [4, 1], [7, 1], [10, 1], [14, 1]]) box(a, 5, w, 1, "#2a1d16");
-  box(4, 1, 2, 1, "#ffffff80"); box(7, 2, 1, 3, low);
-}
+// Whether this guest has put theirs up: some don't mind a drizzle.
+export const brollyUp = (id, { kind, amount }) => wetSky(kind) && amount >= 0.15 + hash(id, 71) * 0.25;

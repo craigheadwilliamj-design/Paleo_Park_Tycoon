@@ -1,7 +1,7 @@
 """Guests and staff, drawn by rule: art/people/guests.png and art/people/staff.png.
 
 A sheet has one row a person and 27 columns of 24 x 36 px: side (facing east; the game mirrors it for west), front and
-back, each a standing frame and then 8 walking frames. Feet stand on row 34, the middle of the cell. In the side view a
+back, each a standing frame and then 8 walking frames. guests.png holds 40 adults, 10 big kids and 10 little ones. Feet stand on row 34, the middle of the cell. In the side view a
 foot on the ground moves back 10 px in half a cycle, so a cycle covers 20 px (1.25 tiles). Every person is the same body
 put together from parts (legs, arms, head, hair or hat, bag, what they carry), so a change here changes everybody.
 staff.png rows: ten faces for each of keeper, keeper with a feed pail, keeper with both arms out pushing a cart, mechanic, guard (display.js staffRow).
@@ -79,13 +79,13 @@ class Cell:
         for (x, y), ch in px.items(): self.put(x, y, ch)
 
 
-def side_leg(phase, far, bob, still=False):
+def side_leg(phase, far, bob, still=False, stride=STRIDE):
     """One leg seen from the side, as pixels: hip at row 24, foot on row 34 while it carries the weight."""
     hip = (11, TOP + 17 + bob)
     if still: fx, lift, knee = 0, 0, 0
-    elif phase < .5: fx, lift, knee = STRIDE - 4 * STRIDE * phase, 0, .4
+    elif phase < .5: fx, lift, knee = stride - 4 * stride * phase, 0, .4
     else:
-        t = (phase - .5) * 2; fx, lift, knee = -STRIDE + 2 * STRIDE * t, 2.6 * math.sin(math.pi * min(1, t * 1.15)), 2.4 * math.sin(math.pi * t)
+        t = (phase - .5) * 2; fx, lift, knee = -stride + 2 * stride * t, 2.6 * math.sin(math.pi * min(1, t * 1.15)), 2.4 * math.sin(math.pi * t)
     foot = TOP + 26 - round(lift); px = {}; n = foot - hip[1]
     for k in range(n):
         t = k / max(1, n - 1); x = round(hip[0] + fx * t + knee * math.sin(math.pi * t))
@@ -110,22 +110,59 @@ def push_arm(far, bob):      # held out level to a cart's handle, 14 px off the 
     return {(11 + k, TOP + 11 + bob + min(2 - bob, (k + 1) // 3) + i - (1 if far else 0)): ("S" if far else "s") if k > 5 else "T" if i or far else "t" for k in range(8) for i in range(2)}
 
 
+# One arm bent up, the fist beside the shoulder at rows 17 and 18 (carry.js FIST): for umbrellas, balloons and plushies.
+HOLD_S = {(10, 18): "T", (11, 18): "T", (10, 19): "T", (11, 19): "T", (12, 20): "T", (11, 20): "T", (13, 20): "s", (12, 21): "T", (13, 21): "s", (14, 20): "s", (14, 19): "s", (15, 19): "s", (15, 18): "s", (16, 18): "s", (15, 17): "s", (16, 17): "s"}
+HOLD_F = {(16, 17): "T", (16, 18): "T", (16, 19): "T", (16, 20): "T", (17, 20): "s", (17, 19): "s", (18, 19): "s", (18, 18): "s", (17, 18): "s", (17, 17): "s", (18, 17): "s"}
+
+
+# Poses for standing still (guests-pose.png: side, front, back of each): the arms, drawn after the head. In the front and back views the
+# right half is given; both: the left arm does the same, else it hangs.
+ARM = lambda pts: {(x, y): ch for x, y, ch in pts}
+UPPER = [(16, 17, "T"), (16, 18, "T")]
+POSES = {
+    "point": dict(side=[(10, 17, "T"), (11, 17, "T"), (12, 17, "T"), (13, 17, "T"), (14, 17, "T"), (12, 16, "t"), (13, 16, "t"), (14, 16, "t"), (15, 16, "s"), (16, 16, "s"), (17, 15, "s"), (18, 15, "s"), (15, 17, "s"), (16, 15, "s")],
+                  front=UPPER + [(17, 17, "T"), (18, 17, "T"), (17, 16, "t"), (18, 16, "t"), (19, 16, "s"), (20, 16, "s"), (20, 15, "s"), (21, 15, "s"), (19, 17, "s")]),
+    "photo": dict(side=[(11, 17, "T"), (12, 17, "T"), (12, 16, "T"), (13, 16, "T"), (13, 15, "T"), (14, 15, "s"), (14, 14, "s"), (15, 14, "s")],
+                  front=UPPER + [(17, 16, "T"), (17, 15, "T"), (17, 14, "s"), (16, 14, "s"), (16, 13, "s")], both=True),
+    "cheer": dict(side=[(11, 17, "T"), (12, 17, "T"), (13, 17, "T"), (13, 16, "T"), (14, 16, "T"), (14, 15, "T"), (15, 15, "T"), (15, 14, "T"), (16, 13, "s"), (16, 12, "s"), (17, 12, "s"), (17, 11, "s"), (17, 10, "s"), (16, 14, "s")],
+                  front=[(16, 17, "T"), (17, 17, "T"), (17, 16, "T"), (18, 15, "T"), (18, 14, "T"), (18, 16, "T"), (19, 13, "s"), (19, 12, "s"), (18, 13, "s"), (19, 11, "s"), (18, 12, "s")], both=True),
+    "cry": dict(side=[(11, 17, "T"), (12, 17, "T"), (12, 16, "T"), (13, 15, "s"), (13, 14, "s"), (13, 13, "s"), (14, 13, "s"), (14, 14, "s"), (13, 12, "s"), (14, 12, "s")],
+                front=UPPER + [(16, 16, "T"), (16, 15, "T"), (15, 14, "s"), (15, 13, "s"), (14, 13, "s"), (15, 12, "s"), (14, 12, "s")], both=True),
+}
+CAMERA = ["..ooo..", "ooommoo", "ommoomo", "omomwoo", "ommoomo", "ooooooo"]
+
+
+def posed(view, look, name):
+    k = POSES[name]; c = Cell(look["pal"]); body = person(view, 0, {**look, "extra": look["extra"] + ["armless"]}); c.im = body; c.p = body.load()
+    if view == "side": c.part(ARM(k["side"]))
+    else:
+        right = ARM(k["front"]); left = {(23 - x, y): ch for (x, y), ch in right.items()}
+        hang = {(7, TOP + 10 + i): "s" if i >= 5 else "t" for i in range(7)}
+        if view == "back" and name in ("photo", "cry"):      # hands out of sight in front of the face: just the elbows
+            right = {q: "T" for q in right if q[1] >= 15}; left = {q: "T" for q in left if q[1] >= 15}
+        c.part(right); c.part(left if k.get("both") else hang)
+    if name == "photo" and view != "back": c.rows(CAMERA if view == "front" else ["oooo.", "ommmo", "ommmw", "ommmo", "oooo."], 8 if view == "front" else 15, 10)
+    return c.im
+
+
 def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     pal, extra = look["pal"], look["extra"]; c = Cell(pal); X = 5
     walking = frame > 0; ph = (frame - 1) / 8
     s = lambda rows: shade(rows)
     if view == "side":
         bob = -1 if walking and (frame - 1) % 4 in (1, 2) else 0
-        swing = -3.4 * math.cos(2 * math.pi * ph) if walking else 0
+        swing = -3.4 * math.cos(2 * math.pi * ph) * look.get("stride", STRIDE) / STRIDE if walking else 0; st = look.get("stride", STRIDE)
         push = "push" in extra
         if push: c.part(push_arm(True, bob))
         elif walking: c.part(side_arm(-swing, True, bob))
         if "bag" in extra: c.rows(s(BAG_S), X - 2, TOP + 10 + bob)
-        c.part(side_leg((ph + .5) % 1, True, bob, not walking)); c.part(side_leg(ph, False, bob, not walking))
+        c.part(side_leg((ph + .5) % 1, True, bob, not walking, st)); c.part(side_leg(ph, False, bob, not walking, st))
         c.rows(s(BODY_S), X, TOP + 9 + bob); c.rows(s(HEAD_S), X, TOP + bob)
         for name, rows, y in (("long", LONG_S, 7), ("curly", CURLY_S, 0), ("cap", CAP_S, 0), ("hat", HAT, -2)):
             if name in extra: c.rows(s(rows), X, TOP + y + bob)
         if push: c.part(push_arm(False, bob)); return c.im
+        if "armless" in extra: return c.im
+        if "hold" in extra: c.part({(x, y + bob): ch for (x, y), ch in HOLD_S.items()}); return c.im
         arm = side_arm(swing, False, bob); hand = max(arm, key=lambda q: (q[1], q[0]))
         body = {(x, y) for y in range(TOP + 10 + bob, TOP + 17 + bob) for x in range(X + 4, X + 9)}
         for (x, y) in arm:      # outlined only where it leaves the body, a dark edge along its front inside it
@@ -150,10 +187,13 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     c.rows(["...oppPppPpo..."[:14]], X, TOP + 17 + bob)
     c.rows(["...opppppPPo.."[:14]], X, TOP + 17 + bob)
     for x, d in ((X + 2, r - l), (X + 11, l - r)):      # arms, 1 px and an outline
+        if "armless" in extra: continue
+        if "hold" in extra and (x > 12) == (view == "front"): continue
         d = -1 if "push" in extra else max(-1, min(1, d)); n = 7 - (d < 0) + (d > 0)
         c.part({(x, TOP + 10 + bob + k): "s" if k >= n - 2 else "t" if x < 12 else "T" for k in range(n)})
     c.rows(s(BODY_F), X, TOP + 9 + bob)
     back = view == "back"
+    if "hold" in extra: c.part({(x if not back else 23 - x, y + bob): ch for (x, y), ch in HOLD_F.items()})
     if "badge" in extra and not back: c.rows(["yy", "yY"], X + 8, TOP + 11 + bob)
     if "bag" in extra: c.rows(s(BAG_B if back else BAG_F), X, TOP + 9 + bob)
     c.rows(s(HEAD_B if back else HEAD_F), X, TOP + bob)
@@ -208,14 +248,62 @@ def crew(job, *carry):
 STAFF = crew("keeper") + crew("keeper", "pail") + crew("keeper", "push") + crew("mechanic", "box") + crew("guard", "badge")
 
 
+# Whoever minds a food cart: cream shirt, green apron and a green cap on most. Not staff: they come with the cart. vendors.png has a
+# row each and two cells, side and front (nobody sees their back).
+VENDORS = [(1, 3, "cap"), (4, 0, "curly"), (0, 6, "long"), (2, 0, "cap"), (5, 0, "long cap"), (3, 1, "short"), (0, 4, "long cap"), (1, 7, "cap"), (3, 2, "long"), (5, 0, "cap")]
+
+
+def vendor(view, look):
+    s, h, wear = look; pal = palette(SKIN[s], HAIR[h], "#efe4cc", "#41402f", hat="#3f6b3c"); pal.update(a=hx("#3f6b3c"), A=hx("#2f522f"))
+    im = person(view, 0, dict(pal=pal, extra=wear.split())); c = Cell(pal); c.im = im; c.p = im.load()
+    if view == "front": c.rows(["a....a", "a....a", "aaaaaA", "aaaaaA", "aaaaaA", "aaaaaA", "aaaaaA"], 9, TOP + 9)
+    else: c.rows([".a.", ".aA", ".aA", ".aA", ".aA", ".aA"], 11, TOP + 10)
+    return im
+
+
+# Children are the same people with rows of the chest, arms and legs left out (rows of the cell, from the top), so
+# the head stays its size. They take shorter steps: 3 px a side for the big ones, 2 for the little ones.
+KID = {1: ([19, 20, 25, 27, 29], 3), 2: ([18, 19, 20, 22, 25, 26, 28, 29, 30], 2)}
+
+
+def shrink(im, size):
+    cut = KID[size][0]; out = Image.new("RGBA", (W, H)); rows = [y for y in range(H) if y not in cut]
+    for k, y in enumerate(rows): out.paste(im.crop((0, y, W, y + 1)), (0, H - len(rows) + k))
+    return out
+
+
+def kids(n=10):      # n big ones, then n little ones
+    R = random.Random(5); out = []
+    for size in (1, 2):
+        for i in range(n):
+            skin = SKIN[(i * 5 + size) % 6]; hair = R.choice([h for h in (HAIR[:4] if (i * 5 + size) % 6 > 1 else HAIR[:7]) if far(h, skin) > 110])
+            extra = [("short", "long", "curly", "short", "long")[(i + size) % 5]]
+            if R.random() < .35: extra = [e for e in extra if e != "curly"] + ["cap"]
+            if size == 1 and R.random() < .4: extra.append("bag")
+            top = TOPS[(i * 7 + size * 3) % 10]
+            out.append(dict(pal=palette(skin, hair, top, R.choice(LEGS), R.choice(("#c8443c", "#e4dcc8", "#3c6ea8")), R.choice([h for h in HATS if far(h, top) > 130]), R.choice([b for b in BAGS if far(b, top) > 130])), extra=extra, kid=size, stride=KID[size][1]))
+    return out
+
+
 def sheet(looks):
     a = Image.new("RGBA", (W * 27, H * len(looks)))
     for y, k in enumerate(looks):
         for v, view in enumerate(("side", "front", "back")):
-            for f in range(9): a.paste(person(view, f, k), ((v * 9 + f) * W, y * H))
+            for f in range(9): a.paste(shrink(person(view, f, k), k["kid"]) if "kid" in k else person(view, f, k), ((v * 9 + f) * W, y * H))
     return a
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    sheet(guests()).save(os.path.join(OUT, "guests.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))
+    v = Image.new("RGBA", (W * 2, H * len(VENDORS)))
+    for y, k in enumerate(VENDORS):
+        for x, view in enumerate(("side", "front")): v.paste(vendor(view, k), (x * W, y * H))
+    v.save(os.path.join(OUT, "vendors.png"))
+    everyone = guests() + kids(); sheet(everyone).save(os.path.join(OUT, "guests.png"))
+    sheet([{**k, "extra": k["extra"] + ["hold"]} for k in everyone]).save(os.path.join(OUT, "guests-hold.png"))
+    a = Image.new("RGBA", (W * 12, H * len(everyone)))
+    for y, k in enumerate(everyone):
+        for n, name in enumerate(POSES):
+            for v, view in enumerate(("side", "front", "back")):
+                im = posed(view, k, name); a.paste(shrink(im, k["kid"]) if "kid" in k else im, ((n * 3 + v) * W, y * H))
+    a.save(os.path.join(OUT, "guests-pose.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))

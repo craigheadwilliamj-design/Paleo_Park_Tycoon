@@ -203,7 +203,7 @@ export function castAnimal(q, { key, im, sx, w, h, anchor, scale }, fx, fy, z) {
   lay(q, castOf(key, im, [sx, 0, w, h], W, H, foot, 13, false), fx - ax * z, fy - foot * z, z);
 }
 const PERSON = [[-5, -2, 10], [-6, -1, 14], [-6, 0, 18], [-5, 1, 20], [-2, 2, 18], [4, 3, 11]];   // [x, y, width] a row
-export function castPerson(q, fx, fy, z) { q.fillStyle = INK; for (const [x, y, w] of PERSON) q.fillRect(fx + x * z, fy + y * z, w * z, z); }
+export function castPerson(q, fx, fy, z, kid = 0) { q.fillStyle = INK; for (const [x, y, w] of PERSON) q.fillRect(fx + x * z, fy + y * z, Math.round(w * (kid ? 0.75 : 1)) * z, z); }
 // A ball: a plain oval. Its picture's corner at x, y.
 export function castBall(q, path, im, x, y, z) { const w = im.naturalWidth, h = im.naturalHeight; lay(q, castOf(path, im, [0, 0, w, h], w, h, h, 44, false), x, y, z); }
 // A crate or cart w px wide and h tall.

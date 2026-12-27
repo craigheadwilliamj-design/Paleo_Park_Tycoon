@@ -9,7 +9,7 @@ export const newOpinion = () => ({ today: emptyDay(), last: null, reviews: [] })
 export function opinionNight(state) { const o = state.opinion; o.last = o.today; o.today = emptyDay(); }
 
 // A guest's name and taste follow from their id, so nothing about who they are is saved or drawn from the park's luck.
-const mix = (id, k) => { let h = Math.imul(id + k * 7919, 2654435761); h = Math.imul(h ^ (h >>> 15), 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+export const mix = (id, k) => { let h = Math.imul(id + k * 7919, 2654435761); h = Math.imul(h ^ (h >>> 15), 2246822519); return (h ^ (h >>> 13)) >>> 0; };
 const from = (list, id, k) => list[mix(id, k) % list.length];
 export const guestName = id => from(NAMES, id, 1);
 export const tasteOf = id => from(Object.keys(TASTES), id, 2);
@@ -29,6 +29,7 @@ export function watched(state, gst, exId, animals) {
   const how = mood < GUESTS.sadUnder ? "meh" : suits(gst.id, sp) || fun >= GUESTS.wow ? "heart" : "happy";
   gst.saw.push({ ex: exId, sp, how });
   const day = state.opinion.today;
+  if (how === "heart") gst.loved = state.day * DAY_MIN + state.clock;
   if (how === "heart") day.loved[sp] = (day.loved[sp] || 0) + 1;
   if (how === "meh") grumble(state, gst, "sad");
 }
@@ -61,14 +62,15 @@ const worth = (state, gst) => gst.fun / Math.max(10, state.ticket * 0.8);
 export function visitStars(state, gst) {
   if (gst.panic) return 0.5;
   const off = n => n > 80 ? 0.5 : 0, kill = gst.miss.includes("kill") ? GUESTS.kill.stars : 0;
-  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.bladder) - off(gst.tired) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
+  return Math.max(0.5, Math.min(5, 1 + worth(state, gst) * 2.5 - off(gst.hunger) - off(gst.thirst || 0) - off(gst.bladder) - off(gst.tired) - kill - Math.min(0.5, (state.litter || 0) / GUESTS.litterMax)));
 }
 export const moodOf = stars => stars >= 4 ? "happy" : stars >= 2.5 ? "fine" : "upset";
 const bestSaw = gst => gst.saw.find(x => x.how === "heart" && suits(gst.id, x.sp)) || gst.saw.find(x => x.how === "heart") || gst.saw.find(x => x.how === "happy") || gst.saw[0];
 export const favorite = gst => bestSaw(gst) || null;
 
-// What they'd say: a low score names what went wrong, a good one what they loved. A review keeps { id, stars, about, sp }.
-export function review(state, gst) {
+// What they'd say: a low score names what went wrong, a good one what they loved. A review keeps { id, kid, stars, about, sp }.
+export function review(state, gst) { return { ...told(state, gst), kid: gst.kid || 0 }; }
+function told(state, gst) {
   const stars = visitStars(state, gst), best = bestSaw(gst), bad = gst.panic ? "loose" : gst.miss.includes("sad") ? "sad" : gst.miss[0];
   if (!gst.panic && gst.miss.includes("kill")) return { id: gst.id, stars, about: "kill", sp: best ? best.sp : "" };   // nothing else about the day comes close
   if (!gst.panic && gst.kill && gst.kill.how === "love") return { id: gst.id, stars, about: "hunt", sp: gst.kill.by };

@@ -67,31 +67,31 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // rests (optional): false for a fish or the Anomalocaris, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
 export const SPECIES = {
-  arth: { name: "Arthropleura", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
+  arth: { name: "Arthropleura", plush: "bug", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
           body: [5, 1], group: [1, 6], foodType: "greens", toys: ["forage"], food: 4, appeal: 4, price: 5000, moves: "land", color: "#5a3b2a",
           sprite: { name: "arthropleura", frame: [112, 60], frames: 16, anchor: [56, 54], cycle: 1.0,   // box: without the feelers
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.7 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [10, 37, 97, 55], west: [15, 37, 102, 55] } } },
-  lyst: { name: "Lystrosaurus", herd: true, size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
+  lyst: { name: "Lystrosaurus", plush: "lizard", herd: true, size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
           body: [2, 1], group: [3, 10], foodType: "greens", toys: ["forage"], food: 5, appeal: 3, price: 3500, moves: "land", color: "#b08a5a",
           sprite: { name: "lystrosaurus", frame: [112, 64], frames: 16, anchor: [56, 55], scale: 0.5, cycle: 1.0,   // box: standing
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
                     attack: { frames: 15, s: 1.5 },
                     box: { east: [20, 26, 92, 56], west: [20, 26, 92, 56] } } },
-  dime: { name: "Dimetrodon", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
+  dime: { name: "Dimetrodon", plush: "sail", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
           body: [5, 1], group: [1, 4], foodType: "meat", toys: ["carcass", "shank"], food: 12, appeal: 7, price: 9000, moves: "land", color: "#b4552a",
           sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 2.0,   // box: without the lunge
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 14, s: 2.8 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 17, 109, 62], west: [19, 17, 109, 62] } } },
-  coty: { name: "Cotylorhynchus", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4.5, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
+  coty: { name: "Cotylorhynchus", plush: "lizard", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4.5, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
           body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "fruitice"], food: 24, appeal: 8, price: 13000, moves: "land", color: "#2a2f45",
           sprite: { name: "cotylorhynchus", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 1.9,   // box: without the lunge and the snot bubble
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
-  anom: { name: "Anomalocaris", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+  anom: { name: "Anomalocaris", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
           sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
@@ -111,7 +111,7 @@ export const SPECIES = {
           sprite: { name: "tiktaalik", frame: [192, 80], frames: 16, anchor: [96, 57], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 14, s: 2.4 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 30, 172, 57], west: [19, 30, 172, 57] } } },
-  trex: { name: "Tyrannosaurus rex", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12, danger: 5, biomes: ["temperate", "grassland"], water: 0.05,
+  trex: { name: "Tyrannosaurus rex", plush: "biter", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12, danger: 5, biomes: ["temperate", "grassland"], water: 0.05,
           body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 60, appeal: 25, price: 80000, moves: "land", color: "#6a5a3a",
           sprite: { name: "tyrannosaurus", frame: [240, 120], frames: 16, anchor: [120, 108], cycle: 4.8,   // box: without the lunge and the tail whip, so taps and the outline stay on it
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 12, min: 7 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.0 },
@@ -123,91 +123,91 @@ export const SPECIES = {
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [21, 19, 202, 75], west: [22, 19, 203, 75] } } },
-  mamm: { name: "Woolly Mammoth", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3.5, len: 5.5, danger: 3, biomes: ["tundra", "grassland"], water: 0.05, weather: { snow: -1 },
+  mamm: { name: "Woolly Mammoth", plush: "tusks", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3.5, len: 5.5, danger: 3, biomes: ["tundra", "grassland"], water: 0.05, weather: { snow: -1 },
           body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 36, appeal: 16, price: 40000, moves: "land", color: "#b8472a",
           sprite: { name: "mammoth", frame: [192, 104], frames: 16, anchor: [96, 92], cycle: 2.5,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [36, 27, 156, 93], west: [36, 27, 156, 93] } } },
-  dodo: { name: "Dodo", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 1, danger: 1, biomes: ["tropical", "temperate"], water: 0.05,
+  dodo: { name: "Dodo", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 1, danger: 1, biomes: ["tropical", "temperate"], water: 0.05,
           body: [2, 1], group: [3, 8], foodType: "greens", toys: ["forage"], food: 3, appeal: 4, price: 5000, moves: "land", color: "#5a6b8c",
           sprite: { name: "dodo", frame: [112, 72], frames: 16, anchor: [56, 62], scale: 0.5, cycle: 0.95,   // box: standing
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 14, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 12, s: 1.2 },
                     box: { east: [24, 12, 88, 63], west: [24, 12, 88, 63] } } },
-  smil: { name: "Smilodon", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
+  smil: { name: "Smilodon", plush: "furry", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [3, 1], group: [2, 5], foodType: "meat", toys: ["ball", "carcass", "shank"], food: 10, appeal: 13, price: 30000, moves: "land", color: "#ec8e2a",
           sprite: { name: "smilodon", frame: [160, 88], frames: 16, anchor: [80, 79], scale: 0.5, cycle: 1.9,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.4 },
                     box: { east: [26, 24, 132, 80], west: [28, 24, 134, 80] } } },
-  spin: { name: "Spinosaurus", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical"], water: 0.5,
+  spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical"], water: 0.5,
           body: [11, 2], group: [1, 2], foodType: "fish", toys: ["jet", "scratcher"], food: 45, appeal: 24, price: 75000, moves: "both", color: "#5f5e33",
           sprite: { name: "spinosaurus", frame: [256, 112], frames: 16, anchor: [128, 100], cycle: 4.6, swim: { frames: 16, cycle: 5 },   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 10, min: 7 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [26, 35, 226, 101], west: [30, 35, 230, 101] } } },
-  plat: { name: "Plateosaurus", herd: true, size: 4, active: "day", period: "Triassic", stars: 2, len: 8, danger: 2, biomes: ["temperate", "desert"], water: 0.05,
+  plat: { name: "Plateosaurus", plush: "neck", herd: true, size: 4, active: "day", period: "Triassic", stars: 2, len: 8, danger: 2, biomes: ["temperate", "desert"], water: 0.05,
           body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 24, appeal: 11, price: 22000, moves: "land", color: "#6a2f5c",
           sprite: { name: "plateosaurus", frame: [192, 104], frames: 16, anchor: [96, 93], cycle: 3.3,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [24, 25, 168, 94], west: [24, 25, 168, 94] } } },
-  dipl: { name: "Diplodocus", herd: true, size: 5, active: "day", period: "Jurassic", stars: 4, len: 26, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
+  dipl: { name: "Diplodocus", plush: "neck", herd: true, size: 5, active: "day", period: "Jurassic", stars: 4, len: 26, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [19, 2], group: [3, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 60, appeal: 24, price: 65000, moves: "land", color: "#48525c",
           sprite: { name: "diplodocus", frame: [384, 112], frames: 16, anchor: [192, 101], cycle: 3.2,   // box: standing
                     idle: { frames: 16, s: 4.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.8 }, eat: { frames: 16, s: 3.4 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [22, 35, 362, 102], west: [22, 35, 362, 102] } } },
-  coel: { name: "Coelophysis", herd: true, size: 2, active: "day", period: "Triassic", stars: 1, len: 3, danger: 2, biomes: ["desert", "temperate"], water: 0.05,
+  coel: { name: "Coelophysis", plush: "biter", herd: true, size: 2, active: "day", period: "Triassic", stars: 1, len: 3, danger: 2, biomes: ["desert", "temperate"], water: 0.05,
           body: [4, 1], group: [4, 10], foodType: "meat", toys: ["shank", "forage"], food: 6, appeal: 6, price: 9000, moves: "land", color: "#b4481f",
           sprite: { name: "coelophysis", frame: [208, 104], frames: 16, anchor: [104, 94], scale: 0.5, cycle: 1.8,   // box: standing
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.2 },
                     attack: { frames: 14, s: 1.1 },
                     box: { east: [28, 45, 180, 95], west: [28, 45, 180, 95] } } },
-  styr: { name: "Styracosaurus", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 3, len: 5.5, danger: 4, biomes: ["temperate", "grassland"], water: 0.05,
+  styr: { name: "Styracosaurus", plush: "horns", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 3, len: 5.5, danger: 4, biomes: ["temperate", "grassland"], water: 0.05,
           body: [7, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "melon"], food: 24, appeal: 14, price: 32000, moves: "land", color: "#7a6143",
           sprite: { name: "styracosaurus", frame: [176, 104], frames: 16, anchor: [88, 93], cycle: 3.0,   // box: standing
                     idle: { frames: 13, s: 3.2 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.8 },
                     attack: { frames: 13, s: 1.2 },
                     box: { east: [24, 23, 152, 94], west: [24, 23, 152, 94] } } },
-  inos: { name: "Inostrancevia", size: 3, active: "day", period: "Permian", stars: 2, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
+  inos: { name: "Inostrancevia", plush: "lizard", size: 3, active: "day", period: "Permian", stars: 2, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
           body: [5, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 14, appeal: 10, price: 18000, moves: "land", color: "#8f8f91",
           sprite: { name: "inostrancevia", frame: [232, 120], frames: 16, anchor: [116, 109], scale: 0.5, cycle: 2.0,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 10, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 13, s: 2.4 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [28, 36, 204, 110], west: [28, 36, 204, 110] } } },
-  carc: { name: "Carcharodontosaurus", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12.5, danger: 5, biomes: ["desert", "grassland"], water: 0.05,
+  carc: { name: "Carcharodontosaurus", plush: "biter", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12.5, danger: 5, biomes: ["desert", "grassland"], water: 0.05,
           body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "scratcher"], food: 55, appeal: 23, price: 72000, moves: "land", color: "#5d636d",
           sprite: { name: "carcharodontosaurus", frame: [248, 112], frames: 16, anchor: [124, 100], cycle: 4.7,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 7 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 14, s: 2.6 },
                     attack: { frames: 12, s: 1.4 },
                     box: { east: [28, 38, 216, 101], west: [32, 38, 220, 101] } } },
-  dryo: { name: "Dryosaurus", herd: true, size: 2, active: "day", period: "Jurassic", stars: 1, len: 3, danger: 2, biomes: ["temperate", "grassland"], water: 0.05,
+  dryo: { name: "Dryosaurus", plush: "biter", herd: true, size: 2, active: "day", period: "Jurassic", stars: 1, len: 3, danger: 2, biomes: ["temperate", "grassland"], water: 0.05,
           body: [4, 1], group: [4, 12], foodType: "greens", toys: ["forage", "fruitice"], food: 6, appeal: 5, price: 8000, moves: "land", color: "#3c5440",
           sprite: { name: "dryosaurus", frame: [216, 104], frames: 16, anchor: [108, 93], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [28, 44, 188, 94], west: [28, 44, 188, 94] } } },
-  velo: { name: "Velociraptor", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 2.5, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
+  velo: { name: "Velociraptor", plush: "biter", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 2.5, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
           body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], hunts: ["dryo"], food: 5, appeal: 12, price: 20000, moves: "land", color: "#48639b",
           sprite: { name: "velociraptor", frame: [192, 112], frames: 16, anchor: [96, 100], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.3 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [36, 44, 156, 101], west: [36, 44, 156, 101] } } },
-  igua: { name: "Iguanodon", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 2.5, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
+  igua: { name: "Iguanodon", plush: "biter", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 2.5, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
           body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 26, appeal: 13, price: 28000, moves: "land", color: "#2c5a4a",
           sprite: { name: "iguanodon", frame: [216, 152], frames: 16, anchor: [108, 140], cycle: 4.6,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.7 },
                     box: { east: [28, 63, 188, 141], west: [28, 63, 188, 141] } } },
-  mega: { name: "Megatherium", size: 4, active: "day", period: "Quaternary", stars: 3, len: 6, danger: 3, biomes: ["grassland", "temperate"], water: 0.05,
+  mega: { name: "Megatherium", plush: "furry", size: 4, active: "day", period: "Quaternary", stars: 3, len: 6, danger: 3, biomes: ["grassland", "temperate"], water: 0.05,
           body: [7, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 32, appeal: 15, price: 36000, moves: "land", color: "#8f4f3d",
           sprite: { name: "megatherium", frame: [208, 136], frames: 16, anchor: [104, 126], cycle: 3,   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.6 }, eat: { frames: 16, s: 3 },
                     attack: { frames: 16, s: 1.8 },
                     box: { east: [44, 47, 164, 127], west: [44, 47, 164, 127] } } },
-  arct: { name: "Arctodus", size: 3, active: "day", period: "Quaternary", stars: 3, len: 3, danger: 4, biomes: ["grassland", "boreal"], water: 0.05,
+  arct: { name: "Arctodus", plush: "furry", size: 3, active: "day", period: "Quaternary", stars: 3, len: 3, danger: 4, biomes: ["grassland", "boreal"], water: 0.05,
           body: [4, 1], group: [1, 2], foodType: "meat", toys: ["scratcher", "carcass", "shank"], food: 16, appeal: 14, price: 32000, moves: "land", color: "#8a5e4b",
           sprite: { name: "arctodus", frame: [200, 144], frames: 16, anchor: [100, 135], scale: 0.5, cycle: 2.2,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.8 },
@@ -247,7 +247,10 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // rubs: whoever plays with it rocks against it. tall: it fades while something is behind it, like a tree.
 // still: it only has one side to show, so turning it does nothing.
 // hangs: food hung on it, its type and how much: only those who eat that use it, and keepers bring more (bite: share of a day's food in a go, left out, PLAY.bite; whole: the first go takes it all; melts: it dwindles by the season). show: times as long that guests enjoy whoever had a go. rolls: it ends up somewhere else after a go (plain: its picture without its marks, which turn as it goes). water: "on" goes only on water, "any" on water or land, "sea" only in a sea exhibit's water, where it stands on the bottom; left out, land.
-// serves: the guest need it answers; stay: minutes a guest spends there (default 4). tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night. lit: its lights are on after dark.
+// vendor: how many mind it while the park's open (looks only). share: how much hunger it takes off each of those they came with. goes: sells better near these.
+// hand: what they walk off with, and its color (view/carry.js). drops: how easily a kid lets go of it.
+// keep: what they carry or wear from then on (m.own, view/carry.js), one each. rain: only sells while it's coming down.
+// posh: only guests this free with their money (SHOPS.free) want one. early: how much more they fancy it in the morning. card: its picture on menus. short: its name on a build card, if the whole one won't fit. serves: the guest need it answers; stay: minutes a guest spends there (default 4); lanes: how many it serves at once, the rest wait in line (shops.js); sale: its usual price; cost: what each one costs the park; fills: how much of the need it takes off (all of it if left out); gives: what else it does to them; warm: how much more it sells in the heat (below 0, in the cold), kids, adults: times as keen they are on it; treat: they buy it on impulse, and this many times as often. natural: drawn at its picture's own size, over the edges of its footprint. tip: its tooltip there. unique: one a park. lab: which lab it is (science.js). upkeep: paid every night. lit: its lights are on after dark.
 export const BUILDINGS = {
   entrance: { name: "Entrance", sprite: "art/buildings/entrance.png", spriteBack: "art/buildings/entrance.png", spriteSide: "art/buildings/entrance.png",   w: 5, h: 2, price: 0, fixed: true, color: "#c9a16a" },
   shed:     { name: "Food Shed", lit: true, sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
@@ -276,11 +279,34 @@ export const BUILDINGS = {
   research: { name: "Research Lab", lit: true, w: 7, h: 5, price: 9000, upkeep: 120, unique: true, sprite: "art/buildings/research.png", spriteBack: "art/buildings/research-back.png", spriteSide: "art/buildings/research-side.png", lab: "research", ask: true, menu: "science", tip: "Researchers work down the research tracks here.", color: "#5a4a8c" },
   timetravel: { name: "Time Travel Lab", lit: true, w: 7, h: 5, price: 15000, upkeep: 200, unique: true, sprite: "art/buildings/timetravel.png", spriteBack: "art/buildings/timetravel-back.png", spriteSide: "art/buildings/timetravel-side.png", lab: "timetravel", ask: true, menu: "science", tip: "Drones scout fossil sites and bring back genomes. Comes with one drone.", color: "#2f7a7e" },
   genetics: { name: "Genetics Lab", lit: true, w: 7, h: 5, price: 6000, upkeep: 160, unique: true, sprite: "art/buildings/genetics.png", spriteBack: "art/buildings/genetics-back.png", spriteSide: "art/buildings/genetics-side.png", lab: "genetics", ask: true, menu: "science", tip: "Geneticists clone animals with a complete genome.", color: "#8e3a46" },
-  snack:    { name: "Snack Stand", lit: true, sprite: "art/buildings/snack.png", spriteBack: "art/buildings/snack-back.png", spriteSide: "art/buildings/snack-side.png", w: 4, h: 4, price: 1500, serves: "hunger", sale: 6, cost: 2, menu: "guest", tip: "Feeds hungry guests. Put it beside a path.", color: "#bd714c" },
-  restroom: { name: "Restroom", lit: true, sprite: "art/buildings/restroom.png", spriteBack: "art/buildings/restroom-back.png", spriteSide: "art/buildings/restroom-side.png",   w: 4, h: 4, price: 1200, serves: "bladder", sale: 0, cost: 1, upkeep: 15, menu: "guest", tip: "Guests relieve themselves here. Put it beside a path.", color: "#6f8fa8" },
+  // The concession stands (tools/sprites/stands.py), three guests at a time.
+  ...Object.fromEntries([
+    ["burger", "Burger Stand", { hand: ["burger"], price: 1500, serves: "hunger", sale: 12, cost: 4, stay: 2.4, gives: { thirst: 15 }, tip: "A big meal, but a slower line. Put it beside a path." }],
+    ["pizza", "Pizza Stand", { hand: ["slice"], price: 1600, serves: "hunger", fills: 80, share: 40, sale: 10, cost: 3, stay: 2, gives: { thirst: 10 }, tip: "Whoever they came with gets a slice too. Put it beside a path." }],
+    ["taco", "Taco Stand", { hand: ["taco"], price: 1500, serves: "hunger", fills: 85, sale: 9, cost: 3, stay: 1.2, gives: { thirst: 10 }, tip: "A good meal and a quick line. Put it beside a path." }],
+    ["fries", "Fry Stand", { hand: ["fries"], price: 1100, serves: "hunger", fills: 40, sale: 5, cost: 1, stay: 1.2, gives: { thirst: 25 }, treat: 1.2, goes: ["burger", "hotdog"], tip: "Sells best near burgers and hot dogs. Makes guests thirsty. Put it beside a path." }],
+    ["smoothie", "Smoothie Stand", { hand: ["cup", "#f0689c"], price: 1400, serves: "thirst", fills: 80, sale: 8, cost: 3, stay: 1.75, gives: { hunger: -25 }, warm: 0.5, posh: 1.5, tip: "Takes the edge off hunger too. Only the bigger spenders want one. Put it beside a path." }],
+    ["coffee", "Coffee Stand", { hand: ["mug", "#7a4a2c"], price: 1200, serves: "thirst", fills: 50, sale: 5, cost: 1, stay: 1.5, gives: { tired: -40 }, warm: -0.5, early: 0.8, kids: 0, treat: 1.2, tip: "For grown-ups, on mornings and cold days. Perks up the tired. Put it beside a path." }],
+    ["plush", "Plushie Stand", { price: 2000, serves: "gift", keep: "plush", sale: 18, cost: 6, stay: 1.75, kids: 1.5, tip: "Guests take home the animal they liked best. Put it near a favorite, beside a path." }],
+    ["hats", "Hat Stand", { price: 1700, serves: "gift", keep: "hat", sale: 14, cost: 4, stay: 1.75, warm: 0.6, kids: 1.2, tip: "Guests wear them round the park. Sells on warm days. Put it beside a path." }],
+  ].map(([id, name, d]) => [id, { name, lit: true, natural: true, vendor: 2, w: 4, h: 4, sprite: `art/buildings/stand-${id}.png`, card: `art/buildings/stand-${id}-card.png`, spriteBack: `art/buildings/stand-${id}-back.png`, spriteSide: `art/buildings/stand-${id}-side.png`, lanes: 3, upkeep: 30, menu: "shop", color: "#c96b27", ...d }])),
+  restroom: { name: "Restroom", lit: true, sprite: "art/buildings/restroom.png", spriteBack: "art/buildings/restroom-back.png", spriteSide: "art/buildings/restroom-side.png",   w: 4, h: 4, price: 1200, serves: "bladder", lanes: 4, stay: 4, sale: 0, cost: 1, upkeep: 15, menu: "guest", tip: "Guests relieve themselves here. Put it beside a path.", color: "#6f8fa8" },
   bench:    { name: "Bench", sprite: "art/buildings/bench.png", spriteBack: "art/buildings/bench-back.png", spriteSide: "art/buildings/bench-side.png", sideFill: true, w: 2, h: 1, price: 150, serves: "tired", stay: 14, sale: 0, cost: 0, menu: "guest", tip: "Tired guests sit here. Put it beside a path.", color: "#9a7448" },
   bin:      { name: "Trash Bin", sprite: "art/buildings/bin.png", spriteBack: "art/buildings/bin-plain.png", spriteSide: "art/buildings/bin-plain.png",  w: 1, h: 1, price: 80, serves: "litter", stay: 1, sale: 0, cost: 0, menu: "guest", tip: "Guests bin their rubbish. Without one it ends up on the path. Put it beside a path.", color: "#5f6b66" },
-  gift:     { name: "Gift Stand", lit: true, sprite: "art/buildings/gift.png", spriteBack: "art/buildings/gift-back.png", spriteSide: "art/buildings/gift-side.png", w: 4, h: 4, price: 2000, serves: "gift", sale: 14, cost: 4, menu: "guest", tip: "Guests who've seen something buy a souvenir. Put it beside a path.", color: "#85516f" },
+  // The food carts (tools/sprites/carts.py), one guest at a time.
+  ...Object.fromEntries([
+    ["hotdog", "Hot Dog Cart", "hotdog", { hand: ["hotdog"], price: 700, serves: "hunger", fills: 60, sale: 7, cost: 3, gives: { thirst: 15 }, tip: "A quick bite. Put it beside a path." }],
+    ["popcorn", "Popcorn Cart", "popcorn", { hand: ["popcorn"], price: 600, serves: "hunger", fills: 30, sale: 6, cost: 2, gives: { thirst: 30 }, treat: 1.5, tip: "Guests grab it on the way past. Makes them thirsty. Put it beside a path." }],
+    ["candy", "Cotton Candy Cart", "candy", { hand: ["floss"], drops: 0.5, price: 600, serves: "hunger", fills: 15, short: "Cotton Candy", sale: 5, cost: 1, kids: 2.5, adults: 0.6, treat: 1.5, tip: "Kids love it. Hardly fills anyone up. Put it beside a path." }],
+    ["icecream", "Ice Cream Cart", "icecream", { hand: ["cone"], drops: 1, price: 650, serves: "hunger", fills: 30, sale: 6, cost: 2, warm: 0.9, kids: 1.4, treat: 1.3, tip: "Sells on warm days. Put it beside a path." }],
+    ["soda", "Soda Cart", "soda", { hand: ["cup", "#3f7fc4"], price: 600, serves: "thirst", fills: 80, sale: 4, cost: 1, warm: 0.2, tip: "An everyday drink. Put it beside a path." }],
+    ["bottled", "Water Cart", "water", { hand: ["bottle"], price: 450, serves: "thirst", fills: 100, sale: 2, cost: 1, warm: 0.3, tip: "Cheap, and anyone will have one. Put it beside a path." }],
+    ["lemonade", "Lemonade Cart", "lemonade", { hand: ["cup", "#f8d440"], price: 600, serves: "thirst", fills: 80, sale: 5, cost: 2, warm: 0.8, tip: "Sells on warm days. Put it beside a path." }],
+    ["slush", "Slushie Cart", "slush", { hand: ["cup", "#9c74e0"], price: 650, serves: "thirst", fills: 70, sale: 6, cost: 2, warm: 1, kids: 1.4, treat: 1.3, tip: "Sells on hot days. Kids love it. Put it beside a path." }],
+    ["cocoa", "Hot Cocoa Cart", "cocoa", { hand: ["mug", "#d8402f"], price: 600, serves: "thirst", fills: 70, sale: 5, cost: 2, warm: -1, kids: 1.2, treat: 1.3, tip: "Sells when it's cold. Put it beside a path." }],
+    ["balloons", "Balloon Cart", "balloon", { price: 600, serves: "whim", keep: "balloon", sale: 6, cost: 1, kids: 1.2, adults: 0.1, tip: "Kids want one the moment they see it. Put it beside a path." }],
+    ["umbrellas", "Umbrella Cart", "umbrella", { price: 650, serves: "wet", keep: "umbrella", rain: true, sale: 10, cost: 3, stay: 0.6, tip: "Nobody needs one until it rains. Then everybody does. Put it beside a path." }],
+  ].map(([id, name, art, d]) => [id, { name, lit: true, natural: true, vendor: 1, w: 2, h: 2, sprite: `art/buildings/cart-${art}.png`, card: `art/buildings/cart-${art}-card.png`, spriteBack: `art/buildings/cart-${art}-back.png`, spriteSide: `art/buildings/cart-${art}-side.png`, lanes: 1, stay: 0.9, upkeep: 10, menu: "shop", color: "#c96b27", ...d }])),
   horsetail: { name: "Horsetails", sprite: "art/plants/horsetail.png", plant: true, w: 2, h: 1, price: 60, anywhere: true, anySide: true, menu: "plants", tip: "A thick clump, taller than a person.", color: "#4f8f3a" },
   cycad:     { name: "Cycad", sprite: "art/plants/cycad.png", plant: true, w: 1, h: 1, price: 90, anywhere: true, anySide: true, menu: "plants", tip: "Squat, with stiff fronds and an orange cone.", color: "#3f7f45" },
   treefern:  { name: "Tree Fern", sprite: "art/plants/treefern.png", plant: true, w: 1, h: 1, price: 150, anywhere: true, anySide: true, menu: "plants", tip: "A shaggy trunk under a wide green crown.", color: "#4a9a3a" },
@@ -500,15 +526,18 @@ export const TASTES = {
 };
 // What can bug a guest. The first five are the needs buildings serve; far: there is one, out of reach. say: what they say of it.
 export const GRUMBLES = {
-  hunger: { text: "No snack stand.", far: "Can't reach the snacks.", icon: "meat", say: ["I'm starving and there's no food.", "Bring your own lunch."] },
+  hunger: { text: "Nothing to eat.", far: "Can't reach the food.", icon: "meat", say: ["I'm starving and there's no food.", "Bring your own lunch."] },
+  thirst: { text: "Nothing to drink.", far: "Can't reach a drink.", icon: "drop", say: ["I'd have paid anything for a drink.", "Not one drink in the whole park."] },
   bladder: { text: "No restroom.", far: "Can't reach a restroom.", icon: "toilet", say: ["Where are the restrooms?!", "Great animals. No restroom."] },
   tired: { text: "Nowhere to sit.", far: "Can't reach a bench.", icon: "seat", say: ["My feet are killing me.", "Not a bench in sight."] },
   litter: { text: "No bins.", far: "Can't reach a bin.", icon: "meh", say: ["I carried a wrapper all day.", "Not a bin in sight."] },
-  gift: { text: "No gift stand.", far: "Can't reach the gifts.", icon: "bag", say: ["I wanted a souvenir.", "Nothing to take home for the kids."] },
+  gift: { text: "No souvenirs.", far: "Can't reach the souvenirs.", icon: "bag", say: ["I wanted a souvenir.", "Nothing to take home for the kids."] },
   sad: { text: "Unhappy animals.", icon: "meh", say: ["Those poor animals.", "The animals looked miserable."] },
   kill: { text: "Saw a kill.", icon: "sad", say: ["It ATE him. In front of my kids!", "I came for the cute ones. I left in tears.", "Why would you put those two together?!", "We don't talk about what we saw."] },
   few: { text: "Not much to see.", icon: "meh", say: ["Is that all of it?", "I'd seen it all in no time."] },
   price: { text: "Pricey tickets.", icon: "ticket", say: ["They want how much for this?", "Not worth the ticket."] },
+  costly: { text: "Pricey shops.", icon: "coin", say: ["For THAT much? I'll starve.", "Everything costs a fortune in there."] },
+  line: { text: "Long lines.", icon: "guest", say: ["I spent the whole day in line.", "That line never moved."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
 // Everything else they say. {a}: the animal they liked best.

@@ -1,9 +1,10 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
-import { TILE, displayPx, personPx, staffRow, guestLook } from "./display.js";
+import { isOpen } from "../sim/day.js";
+import { TILE, displayPx, personPx, staffRow, guestLook, KID_SHORT } from "./display.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
-import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD } from "../sim/config.js";
+import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
@@ -15,7 +16,10 @@ import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { underRoof, seasonOn } from "../sim/weather.js";
-import { weatherAt, drawAir, drawSplashes, drawSnow, drawUmbrella, snowOn, SNOWS_ON } from "./weather.js";
+import { hasUmbrella, eating } from "../sim/shops.js";
+import { momentOf } from "./moments.js";
+import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld, drawSpill, drawFlash, drawTears } from "./carry.js";
+import { weatherAt, drawAir, drawSplashes, drawSnow, brollyUp, snowOn, SNOWS_ON } from "./weather.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
 const shades = new Map();
@@ -43,6 +47,7 @@ export function draw(ctx, world, cam, ui) {
   ctx.drawImage(groundCanvas(world), x0 * TILE, y0 * TILE, (x1 - x0) * TILE, (y1 - y0) * TILE, sx(x0), sy(y0), (x1 - x0) * T, (y1 - y0) * T);
   drawWater(ctx, world, animT, { x: cam.x, y: cam.y, w: W / z, h: H / z }, X => Math.round((X - cam.x) * z), Y => Math.round((Y - cam.y) * z), z);
   drawSnow(ctx, world, cam, sky.cover);
+  for (const p of state.spills) drawSpill(ctx, p.kind, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z, Math.min(1, (state.day * DAY_MIN + state.clock - p.at) / GUESTS.melts));
   drawSplashes(ctx, world, cam, sky, animT);
 
   toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
@@ -69,7 +74,7 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p)) { castPerson(q, ...at(p), z); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p)) { castPerson(q, ...at(p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
@@ -153,7 +158,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
     if (k === "b" && BUILDINGS[m.type].cleans) { drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m)); return; }
-    if (k === "b") { if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
+    if (k === "b") { if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
@@ -167,7 +172,7 @@ export function draw(ctx, world, cam, ui) {
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
     else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
-    else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id), watchDir(state, derived, m)); drawUmbrella(ctx, m.id, fx, fy, z, sky); }
+    else { drawPerson(ctx, m, fx, fy, z, "guests", guestLook(m.id, m.kid), watchDir(state, derived, m), carried(state, m, sky), animT); }
   };
   // After dark the tanks are lit from inside. What of that light can be seen is kept on a sheet of its own (glow): each piece of water adds its share, and whatever stands in front takes its shape out again.
   const glow = lit > 0 && water.length ? glowSheet(ctx) : null;
@@ -218,7 +223,7 @@ export function draw(ctx, world, cam, ui) {
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
-    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * w * TILE / im.naturalWidth - h * TILE) * z : 0;
+    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * (def.natural ? 1 : w * TILE / im.naturalWidth) - h * TILE) * z : 0;
     brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
   }
   const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && state.guests.find(m => m.id === ui.guest);
@@ -440,6 +445,11 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (im && def.frames) {
     const sw = im.naturalWidth / def.frames, height = Math.round(w * im.naturalHeight / sw);
     ctx.drawImage(im, frame * sw, 0, sw, im.naturalHeight, px, py + h - height, w, height); return;
+  }
+  if (im && def.natural) {   // at its picture's own size: the eaves stand out past the footprint
+    const W = im.naturalWidth * z, H = im.naturalHeight * z, x = px + Math.floor((bw * TILE - im.naturalWidth) / 2) * z, y = py + h - H;
+    if (rot === 3) { ctx.save(); ctx.translate(x + W, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, W, H); ctx.restore(); } else ctx.drawImage(im, x, y, W, H);
+    return;
   }
   if (im) {
     if (def.sideFill && rot & 1) {   // a long side view (the bench): scaled to the footprint's length, centred across it
@@ -681,33 +691,65 @@ function drawBlock(ctx, a, s, fx, fy, z, sel) {
   for (const lx of [0.15, 0.7]) ctx.fillRect(x + len * lx, y + h * 0.8, Math.max(z, len * 0.1), h * 0.2);  // legs
   if (a.escaped || sel) { ctx.strokeStyle = a.escaped ? "#ff3a2a" : "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(x - 2, y - 2, len + 4, h + 4); }
 }
+// Whoever minds a food cart (one) or a stand (two), behind the counter: they bob while they serve and look about when nobody's there. Drawn before the cart,
+// whose picture has a hole there. From behind there's a wall. art/people/vendors.png: a row a face, side (east) and front.
+function drawVendor(ctx, b, px, py, z, t) {
+  const def = BUILDINGS[b.type], im = spriteImg("art/people/vendors.png"), rot = b.rot || 0, [w, h] = bldSize(def, rot), n = def.vendor; if (!im || rot === 2) return;
+  for (let k = 0; k < n; k++) {
+    const T = t + k * 3.1, busy = !!(b.desks && b.desks[k]), q = (T + b.id * 1.7) % 9, glance = busy || q < 5 || q > 6.2 && q < 7.5 ? 0 : q < 6.2 ? 1 : -1;
+    const dir = rot === 0 ? glance : (rot === 3 ? 1 : -1) * (glance < 0 ? 0 : 1), bob = busy && Math.floor(T * 2.5) % 2 ? 1 : 0;
+    const look = (b.id * 7 + k * 3) % (im.naturalHeight / PERSON.h), out = n > 1 ? (rot ? 12 - k * 9 : 0) : 3, lean = rot === 1 ? -out : rot === 3 ? out : n > 1 ? k * 20 - 10 : 0;
+    ctx.save(); ctx.translate(px + Math.floor(w * TILE / 2 + lean) * z, py + (h * TILE - PERSON.h + bob + (n > 1 ? 3 : rot ? -3 : 0)) * z);
+    if (dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(im, dir ? 0 : PERSON.w, look * PERSON.h, PERSON.w, 21, -PERSON.w / 2 * z, 0, PERSON.w * z, 21 * z);
+    ctx.restore();
+  }
+}
 // People: art/people/guests.png and staff.png (tools/sprites/people.py), one row a look and 27 columns: side (east; west
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
 const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 };
 // A member of staff on the map, in map pixels, for taps and the marks around whoever's picked.
-export const personBox = m => [m.x * TILE - 8, m.y * TILE - PERSON.foot, m.x * TILE + 8, m.y * TILE + 1];
+export const personBox = m => [m.x * TILE - 8, m.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], m.x * TILE + 8, m.y * TILE + 1];
+const KID_STEP = [1, 0.6, 0.45];   // a kid's stride against a grown up's
 const steps = new WeakMap();
-function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir) {
+const POSES = ["point", "photo", "cheer", "cry"];   // the order in guests-pose.png
+// What a guest has on and in their hand: the umbrella while it's wet, else a balloon, else a plushie.
+function carried(state, m, sky) {
+  const own = m.own || {}, pick = (k, n) => Math.floor(hash(m.id, k) * n);
+  const up = hasUmbrella(m) && brollyUp(m.id, sky) ? { kind: "umbrella", k: own.umbrella ? UMBRELLAS.length - 1 : pick(9, UMBRELLAS.length - 1) } : eating(state, m) ? { kind: "food", k: m.had.type } : own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : own.plush ? { kind: "plush", k: own.plush } : null;
+  const does = momentOf(state, m, !up ? 2 : up.kind === "plush" ? 1 : 0);
+  return { does, balloon: up && up.kind === "food" && own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : null, up: does && does.pose && does.pose !== "point" ? null : up, hat: own.hat ? pick(23, HATS.length - (m.kid ? 1 : 0)) : -1 };
+}
+function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir, has, animT = 0) {
   let w = steps.get(m);
   if (!w) steps.set(m, w = { x: m.x, y: m.y, d: 0 });
   w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
-  const moving = m.path && m.path.length > 0, [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
-  const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / PERSON.cycle) * PERSON.frames) % PERSON.frames : 0;
-  const im = spriteImg(`art/people/${sheet}.png`);
+  const moving = m.going ?? (m.path && m.path.length > 0), [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
+  const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / (PERSON.cycle * KID_STEP[m.kid || 0])) * PERSON.frames) % PERSON.frames : 0;
+  const does = has && has.does, pose = does && does.pose ? POSES.indexOf(does.pose) : -1, hop = does && does.hop ? Math.round(Math.abs(Math.sin(animT * 7 + m.id)) * 4) : 0, posed = pose >= 0 && spriteImg("art/people/guests-pose.png");
+  const im = posed || has && has.up && spriteImg(`art/people/${sheet}-hold.png`) || spriteImg(`art/people/${sheet}.png`);
   if (!im) return;
   ctx.save(); ctx.translate(fx, fy);
-  if (dx < 0) ctx.scale(-1, 1);
-  ctx.drawImage(im, (view * 9 + f) * PERSON.w, row * PERSON.h, PERSON.w, PERSON.h, -PERSON.w / 2 * z, -PERSON.foot * z, PERSON.w * z, PERSON.h * z);
+  if (view ? does && does.pose === "point" && does.left : dx < 0) ctx.scale(-1, 1);
+  if (hop) ctx.translate(0, -hop * z);
+  if (does && does.flash && view === 2) drawFlash(ctx, view, m.kid || 0, z);   // lights up around their head
+  ctx.drawImage(im, (posed ? pose * 3 + view : view * 9 + f) * PERSON.w, row * PERSON.h, PERSON.w, PERSON.h, -PERSON.w / 2 * z, -PERSON.foot * z, PERSON.w * z, PERSON.h * z);
+  if (has && has.hat >= 0) drawHat(ctx, has.hat, view, f, m.kid || 0, z);
+  if (does && does.flash && view !== 2) drawFlash(ctx, view, m.kid || 0, z);
+  if (does && does.pose === "cry" && view !== 2) drawTears(ctx, m.kid || 0, z, animT);
+  if (has && has.balloon) drawHeld(ctx, has.balloon, view, f, m.kid || 0, z, Math.sin(animT * 1.3 + m.id));
+  if (has && has.up) drawHeld(ctx, has.up, view, f, m.kid || 0, z, Math.sin(animT * 1.3 + m.id));
   ctx.restore();
 }
 // Which way a guest who has stopped looks: at the exhibit it watches, or the building it uses; otherwise wherever it last walked.
 function watchDir(state, derived, gst) {
-  if ((gst.path && gst.path.length) || (gst.plan !== "watch" && gst.plan !== "use")) return null;
+  if (gst.going || (gst.path && gst.path.length) || !["watch", "use", "wait"].includes(gst.plan)) return null;
+  if (gst.look) return gst.look;
   const g = state.grid, x = Math.floor(gst.x), y = Math.floor(gst.y);
   const hit = ([dx, dy]) => {
     const X = x + dx, Y = y + dy;
     if (X < 0 || Y < 0 || X >= g.w || Y >= g.h) return false;
-    return gst.plan === "use" ? g.struct[Y * g.w + X] === S_BUILDING : isWall(g, X, Y) && derived.exOf[(Y + dy) * g.w + X + dx] === gst.at;
+    return gst.plan !== "watch" ? g.struct[Y * g.w + X] === S_BUILDING : isWall(g, X, Y) && derived.exOf[(Y + dy) * g.w + X + dx] === gst.at;
   };
   return [[0, -1], [1, 0], [-1, 0], [0, 1]].find(hit) || null;
 }

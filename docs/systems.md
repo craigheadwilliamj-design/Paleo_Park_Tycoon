@@ -85,18 +85,50 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 
 ## 6. Guests
 - **Opening hours:** 9 AM to 9 PM. The gates are busiest late morning, the park fullest in the early afternoon, and it's empty at night. Staff work around the clock; animals keep their own active hours.
-- **Arrivals:** guests come in at the entrance, in small groups. How many depends on rating, ticket price and the roster's appeal.
+- **Arrivals:** guests come in at the entrance, alone or in families, couples and groups of friends up to five, who stay together. How many depends on rating, ticket price and the roster's appeal.
 - **Needs:** hunger, thirst, bladder, energy, fun. Money in pocket.
 - **Wants:** a short list of species they came to see, weighted by appeal (the headline animals).
 - **Behavior is the same utility picker:** a pressing need sends them to the nearest service. Otherwise they head to the most appealing viewing spot they haven't used yet, and they leave when they're tired, broke or done.
 - **Watching:** a guest at a viewing spot gains fun from the exhibit as a whole: its animals' appeal and how happy they are. Where the animals stand doesn't matter.
-- **Money:** ticket at the gate, spending at shops. Shops just work: always stocked, with a cost per sale. No restocking. Litter becomes custodian jobs.
+- **Money:** ticket at the gate, spending at shops. Each shop sells one thing and the player sets its price, for one shop or synced across all of its kind (on by default; turning it back on takes the price of the shop being viewed). Shops just work: always stocked, with a cost per sale. No restocking. A shop serves a few guests at a time and the rest line up; they buy when they need to, when something they pass tempts them, right after an animal they loved, or on the way out. They walk off if it's too dear for them or the line is too slow. Litter becomes custodian jobs.
 - **Tastes and opinions:** each guest came for a kind of animal (big hunters, giants, little oddballs, gentle, water, crawly) and has more fun with it. Tapping one shows what they've seen, liked and gone without; the Guests board adds it up with reviews from people going home. Seeing one animal kill another splits them: big-hunter fans love it and rave, most gasp and stay to watch, and those who came for gentle animals leave the pen, lose a star and say so.
 - **Rating:** satisfaction on the way out feeds the park rating, and the rating feeds arrivals.
 - **Fear:** an escaped animal nearby makes guests run for the exit and drops the rating.
 - **Attractions:** buildings with a queue, a capacity, a ride time, a ticket price you set, an appeal that feeds guest fun, upkeep, and breakdowns that post mechanic jobs. Flat rides only for v2.0 (fossil dig pit, dino carousel, 4D theater, a drop ride...), unlocked on the Guests research track. Tour rides that pass the pens come later.
 - **Museum:** an attraction, one building with no modules. Its appeal grows with the events (Cambrian Explosion, Great Dying, K-Pg Impact...) recorded by Time Travel Lab expeditions to their sites.
 - **Thoughts:** short lines for the guest panel ("This T. rex is amazing.", "Too expensive.").
+
+### The shops (list picked by the user; all built)
+Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stands and carts is the user's yes. Prices and what sets each apart were shown to the user but are starting guesses.
+
+| Concession stand (4x4) | Usual price | What sets it apart |
+|---|---|---|
+| Burgers | $12 | The big meal, slower line |
+| Pizza | $10 | Feeds the whole party in one stop |
+| Tacos | $9 | A good meal, quick line |
+| Fries | $5 | Sells best by burgers and hot dogs; makes them thirsty |
+| Smoothies | $8 | Thirst and a little hunger; only the freer spenders |
+| Coffee | $5 | Mornings and cold days; adults only (kids never); perks up the tired |
+
+| Food cart (2x2) | Usual price | What sets it apart |
+|---|---|---|
+| Hot Dogs | $7 | Cheap, quick, fits anywhere |
+| Popcorn | $6 | Impulse buy while watching; makes them thirsty |
+| Cotton Candy | $5 | Kids beg for it |
+| Ice Cream | $6 | Hot days |
+| Soda | $4 | Everyday drink, best by food |
+| Water | $2 | Everyone, any weather, next to no profit |
+| Lemonade | $5 | Warm, sunny days |
+| Slushies | $6 | Hot days, kids |
+| Hot Cocoa | $5 | Cold and snow, kids and adults |
+
+- Stands serve 3 at once, cost more and have more upkeep; carts serve 1 and are cheap.
+- Guests get thirsty, quicker when it's hot and after popcorn or a hot dog.
+- Look, by the user's word: a modern zoo with a rustic cabin feel, "Bass Pro Shops style". Not bone, rope and tree-trunk wheels.
+- Art: one stand design and one cart design (both the user's pictures), each shop with its own awning color and a big topper, readable without its sign.
+- The Snack Stand is now the Burger Stand, in older saves too (the user's yes).
+- **Souvenirs** (the user's yes): Plushies (stand, $18, the animal the guest liked best, kids like them more), Hats (stand, $14, warm days), Balloons (cart, $6, an impulse buy for kids), Umbrellas (cart, $10, only while it rains). Guests carry or wear what they bought for the rest of the visit, one of each at most. The Gift Stand is now the Plushie Stand, in older saves too. About 4 in 10 guests bring an umbrella; the rest get wet unless they can buy one, but nobody complains. A fossil dig was suggested for later.
+- **Little moments:** guests point, take photos and throw their arms up at the pens, carry their food and drinks while they last, and now and then a kid drops an ice cream or cotton candy and cries. Just for looks.
 
 ## 7. Getting animals and plants
 The Time Travel Lab and the Genetics Lab work as in v1 (`DISCOVERY_PLAN.md` in the v1 repo (`craigheadwilliamj-design/genesis-game`)), with the changes below. The site data (`tools/timeline/` in v1) carries over; a site shows only when one of its animals is in the roster.
@@ -125,5 +157,4 @@ The Time Travel Lab and the Genetics Lab work as in v1 (`DISCOVERY_PLAN.md` in t
 - Which species count as dangerous (chute only).
 - Terrain height: flat for now, hills or cliffs decided later.
 - Game mode: sandbox only, or star goals or scenarios too?
-- Guests in groups or one by one?
 - How long a day is, and how fast the needs drain.

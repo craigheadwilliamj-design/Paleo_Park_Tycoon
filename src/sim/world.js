@@ -17,6 +17,7 @@ import { meltTick } from "./play.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
+import { sells, kindPrice, setPrice, setSync } from "./shops.js";
 import { pick } from "./rng.js";
 import { called } from "./quirks.js";
 import { socialHour, gone } from "./social.js";
@@ -30,7 +31,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, scraps: [], piles: [],
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [],
   };
 }
 
@@ -54,7 +55,7 @@ export class World {
     const g = this.state.grid;   // clutter goes for good where it can't be any more: built on, dug up, drained
     const fits = i => { const own = placedDecor(g, i); return own ? !decorSpot(g, own.type, i) : !g.struct[i] && !g.water[i]; };
     for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && !fits(i)) g.decor[i] = 0;
-    rebuildExhibits(this.state, this.derived);
+    rebuildExhibits(this.state, this.derived); this.derived.lines = this.derived.passing = null;
     for (const i of this.derived.roofs.keys()) if (!placedDecor(g, i)) g.decor[i] = CLEARED;   // nothing grows on a shelter's floor
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
@@ -307,6 +308,8 @@ export class World {
     const def = BUILDINGS[type], g = this.state.grid;
     const b = { id: this.state.nextId++, type, x, y, rot: this.facing(type, x, y, rot) };
     if (def.serves) b.uses = { today: 0, last: 0 };   // guests served
+    if (def.lanes) Object.assign(b, { line: [], desks: Array(def.lanes).fill(0), till: { today: 0, last: 0 }, lost: { price: 0, line: 0 } });
+    if (sells(def)) b.price = kindPrice(this.state, type).price;
     if (type === "shed") b.stock = Object.fromEntries(FOOD_TYPES.map(t => [t, FOOD.firstDelivery]));
     if (def.hangs) b.left = def.hangs.n;
     if (def.lab === "timetravel" && !this.state.science.drones) this.state.science.drones = 1;   // comes with one drone
@@ -531,6 +534,10 @@ export class World {
     this.state.staff = this.state.staff.filter(s => s.id !== id); this.state.jobs.forEach(j => { if (j.by === id) j.by = 0; });
   }
   setTicket(p) { this.state.ticket = Math.max(0, Math.min(200, Math.round(p))); }
+  // A shop's price: every shop of its kind's while they're synced. setKindPrice does it from the price list.
+  setPrice(id, p) { const b = this.state.buildings.find(b => b.id === id); if (!b || !sells(BUILDINGS[b.type])) return "Nothing to sell."; setPrice(this.state, b, p); return ""; }
+  setKindPrice(type, p) { if (!kindPrice(this.state, type).sync) return "Prices differ."; const b = this.state.buildings.find(b => b.type === type); return b ? this.setPrice(b.id, p) : "Nothing to sell."; }
+  syncPrices(type, on, id = 0) { setSync(this.state, type, on, this.state.buildings.find(b => b.id === id)); return ""; }
   setPower(on) { this.state.power.on = !!on; this.changed(); }
   // Sandbox: unlimited money for testing. The bank stays where it was while it's on.
   setSandbox(on) { this.state.sandbox = !!on; this.note(on ? "Sandbox on: money is unlimited." : "Sandbox off."); return ""; }
@@ -589,7 +596,7 @@ export class World {
       const f = FENCES[Object.keys(FENCES)[g.fence[i] - 1]];
       g.cond[i] = Math.max(0, g.cond[i] - WEAR.perDay * (f ? f.wear : 1) * (1 - effect(s, "wearCut")));
     }
-    for (const x of s.buildings) if (x.uses) x.uses = { today: 0, last: x.uses.today };
+    for (const x of s.buildings) { if (x.uses) x.uses = { today: 0, last: x.uses.today }; if (x.till) { x.till = { today: 0, last: x.till.today }; x.lost = { price: 0, line: 0 }; } }
     s.litter = 0;   // swept up overnight until custodians exist
     s.books.last = b; s.books.today = emptyBooks(); opinionNight(s); s.day++;
     freshFaces(s);

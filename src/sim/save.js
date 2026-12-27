@@ -41,6 +41,14 @@ export function deserialize(text) {
 // Older saves get their missing fields here. Add a step for each new SAVE_VERSION.
 export function migrate(s) {
   if (!s.version || s.version > SAVE_VERSION) throw new Error("Unknown save version.");
+  if (s.version < 7) {   // v6 -> v7: the Snack Stand became the Burger Stand, at a burger's price
+    for (const b of s.buildings || []) if (b.type === "snack") { b.type = "burger"; delete b.price; }
+    if (s.prices) delete s.prices.snack;
+  }
+  if (s.version < 8) {   // v7 -> v8: the Gift Stand became the Plushie Stand
+    for (const b of s.buildings || []) if (b.type === "gift") { b.type = "plush"; delete b.price; }
+    if (s.prices) delete s.prices.gift;
+  }
   s.power = s.power || { on: true };
   s.testing = s.testing || {};
   s.bell = s.bell || [];
@@ -59,12 +67,19 @@ export function migrate(s) {
   for (const list of [s.science.trips, s.science.clones]) list.forEach((x, i) => { if (x.slot === undefined) x.slot = i; });   // drone and incubator numbers
   for (const gst of s.guests || []) {   // guests from before restrooms and gift stands
     if (gst.bladder === undefined) gst.bladder = 0;
+    if (gst.thirst === undefined) gst.thirst = 0;
+    if (gst.wet === undefined) gst.wet = 0;
     if (gst.gift === undefined) gst.gift = false;
     if (gst.tired === undefined) gst.tired = 0;
     if (gst.litter === undefined) gst.litter = 0;
     gst.saw = gst.saw || []; gst.miss = gst.miss || [];
+    if (gst.seed === undefined) { gst.seed = Math.imul(gst.id, 2654435761); gst.path = []; gst.plan = ""; gst.t = 0; }   // from when they walked in single file
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
+  s.prices = s.prices || {};
+  s.spills = s.spills || [];
+  for (const gst of s.guests || []) if (!Array.isArray(gst.passed)) gst.passed = [];
+  for (const gst of s.guests || []) if (gst.plan === "use" && gst.shop === undefined) { gst.plan = ""; gst.path = []; gst.t = 0; }   // from before lines
   s.hr = s.hr || newHr(s.seed);
   s.bonds = s.bonds || {};
   s.scraps = s.scraps || []; s.piles = s.piles || [];
@@ -89,6 +104,7 @@ export function migrate(s) {
     for (const i of bldTiles(s.grid, b.x, b.y, BUILDINGS.bench, b.rot || 0)) if (s.grid.struct[i] === 0 && !s.grid.water[i]) { s.grid.struct[i] = S_BUILDING; s.grid.bld[i] = b.id; }
   }
   for (const b of s.buildings || []) if (BUILDINGS[b.type].serves && !b.uses) b.uses = { today: 0, last: 0 };
+  for (const b of s.buildings || []) if (BUILDINGS[b.type].lanes) Object.assign(b, { line: b.line || [], desks: b.desks || Array(BUILDINGS[b.type].lanes).fill(0), till: b.till || { today: 0, last: 0 }, lost: b.lost || { price: 0, line: 0 } });
   if (s.version < 5) growBuildings(s);
   if (s.version < 6) growLogs(s);
   for (const a of s.animals || []) if (a.crated && !a.x && !a.y) crateBeside(s, a);   // crates used to wait off the map
@@ -124,7 +140,7 @@ function growLogs(s) {
 
 // v4 -> v5: buildings grew to fit the people. Each goes to the nearest spot its new size fits, facing the same way and
 // still with a usable front; one with no room anywhere is paid back in full.
-const OLD_SIZE = { entrance: [3, 2], shed: [2, 2], research: [4, 3], timetravel: [4, 3], genetics: [4, 3], snack: [2, 2], restroom: [2, 2], gift: [2, 2] };
+const OLD_SIZE = { entrance: [3, 2], shed: [2, 2], research: [4, 3], timetravel: [4, 3], genetics: [4, 3], burger: [2, 2], restroom: [2, 2], plush: [2, 2] };
 const oldDef = type => (OLD_SIZE[type] ? { ...BUILDINGS[type], w: OLD_SIZE[type][0], h: OLD_SIZE[type][1] } : BUILDINGS[type]);
 function growBuildings(s) {
   const g = s.grid, derived = {}, lost = [];

@@ -1,22 +1,20 @@
 // Guests: arrive at the entrance, pay, walk the paths to exhibits they haven't seen, watch, eat, and leave.
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
-import { SPEED, GUESTS, HOURS, S_PATH, STAFF } from "./config.js";
-import { SPECIES, BUILDINGS } from "./data.js";
-import { frontTiles } from "./grid.js";
+import { SPEED, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN } from "./config.js";
+import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
+import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted, hasUmbrella, eating } from "./shops.js";
 import { route } from "./paths.js";
-import { walk, tileOf, placeAt } from "./movers.js";
+import { tileOf } from "./movers.js";
+import { crowdMap, amble, goWatch, goTo, goStroll, fidget } from "./crowd.js";
 import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
+import { newParty, parties, keepPace } from "./parties.js";
 import { funOf, watched, grumble, settled, wentHome } from "./opinions.js";
+import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
-// Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
-export function pathsBeside(state, b) {
-  const g = state.grid;
-  return frontTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot).filter(j => g.struct[j] === S_PATH);
-}
-
+export { pathsBeside };
 // Can guests walk from the entrance to this building's front?
 export function guestsReach(state, b) {
   const ent = state.buildings.find(x => x.type === "entrance"), front = pathsBeside(state, b);
@@ -38,74 +36,161 @@ function arrivals(state, derived, dt) {
   const price = Math.max(0.2, 1.4 - state.ticket / (GUESTS.ticket * 2.5));
   const rate = GUESTS.baseRate * (0.3 + state.rating / 4) * Math.min(2.5, 0.15 + draw / 25) * price;
   state.arrivalAcc = (state.arrivalAcc || 0) + rate * gateRush(state.clock) * dt;
-  while (state.arrivalAcc >= 1) {
-    state.arrivalAcc -= 1;
+  for (;;) {
+    const party = state.nextParty = state.nextParty || newParty(state);   // they wait outside until they're all there
+    if (state.arrivalAcc < party.length) return;
+    state.arrivalAcc -= party.length; state.nextParty = null;
     const spots = pathsBeside(state, ent);
     if (!spots.length) return;
-    const gst = { id: state.nextId++, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], plan: "arrive", t: 0, fun: 0, hunger: range(state, 0, 40),
-                  bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], saw: [], miss: [], until: Math.min(state.clock + range(state, ...GUESTS.stay), minuteAt(HOURS.open[1]) - GUESTS.wrapUp), at: 0 };
-    placeAt(state.grid, gst, spots[Math.floor(rand(state) * spots.length)]);
-    state.guests.push(gst);
-    state.money += state.ticket; state.books.today.tickets += state.ticket;
+    const at = spots[Math.floor(rand(state) * spots.length)], until = Math.min(state.clock + range(state, ...GUESTS.stay), minuteAt(HOURS.open[1]) - GUESTS.wrapUp), lead = state.nextId;
+    for (const kid of party) {
+      const id = state.nextId++;
+      const gst = { id, party: party.length > 1 ? lead : 0, kid, seed: Math.imul(id, 2654435761), x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], plan: "arrive", t: 0, fun: 0, hunger: range(state, 0, 40), thirst: 0,
+                    bladder: range(state, 0, 30), tired: 0, litter: 0, gift: rand(state) < GUESTS.giftChance, seen: [], saw: [], miss: [], until, at: 0 };
+      gst.x = at % state.grid.w + range(gst, 0.15, 0.85); gst.y = Math.floor(at / state.grid.w) + range(gst, 0.15, 0.85);
+      gst.thirst = range(gst, 0, 30);
+      state.guests.push(gst);
+      state.money += state.ticket; state.books.today.tickets += state.ticket;
+    }
   }
 }
 
-function decide(state, derived, gst) {
-  const g = state.grid, here = tileOf(g, gst);
-  // A pressing need first, the worst one that has a stand it can reach. A souvenir is a want, not a need: only after seeing something.
-  const open = isOpen(state), wants = !open ? [] : [["hunger", gst.hunger], ["bladder", gst.bladder], ["tired", gst.tired], ["litter", gst.litter], ["gift", gst.gift && gst.fun > 0 ? 71 : 0]].filter(w => w[1] > 70).sort((a, b) => b[1] - a[1]);
-  for (const [serves] of wants) {
-    const stands = state.buildings.filter(b => BUILDINGS[b.type].serves === serves);
-    const p = stands.length && route(g, here, stands.flatMap(b => pathsBeside(state, b)), "guest");
-    if (p) { gst.path = p; gst.plan = "use"; gst.use = serves; gst.t = Object.values(BUILDINGS).find(d => d.serves === serves).stay ?? 4; return; }
-    grumble(state, gst, serves, stands.length > 0);
-    if (serves === "gift") gst.gift = false;   // no stand to reach: stop wanting one
-    if (serves === "litter") { gst.litter = 0; state.litter = (state.litter || 0) + 1; }   // no bin to reach: it goes on the path
+// How much a guest wants what a stand serves. A souvenir is a want, not a need: right after an animal they loved, or on the way home.
+const wanting = (gst, serves, home) => serves === "gift" ? (gst.gift && gst.fun > 0 && (home || gst.saw.length && gst.saw[gst.saw.length - 1].how === "heart") ? 71 : 0) : gst[serves] || 0;
+// Send the whole party: the first one picks, the rest go along. send(m, by): off they go, "ok" (or true) if they can.
+function together(party, plan, send) {
+  const lead = party[0], first = send(lead);
+  if (first !== true && first !== "ok") return first;
+  for (const m of party) {
+    if (m !== lead) { const way = send(m, lead); if (way !== true && way !== "ok") { m.path = []; m.spot = null; } }
+    Object.assign(m, plan(m));
   }
-  if (open && state.clock < gst.until) {
-    const options = state.exhibits.filter(e => !gst.seen.includes(e.id) && derived.ex.get(e.id)?.viewing.length && exhibitDraw(state, e.id) > 0)
-      .map(e => [e, funOf(gst.id, animalsIn(state, e.id)) * (0.6 + rand(state) * 0.8)]).sort((a, b) => b[1] - a[1]);
+  return "ok";
+}
+// What a party does next.
+function decide(state, derived, party) {
+  for (const m of party) m.spot = null;
+  const open = isOpen(state);
+  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "wet", "gift"])) return;
+  const lead = party[0];
+  if (open && state.clock < Math.max(...party.map(m => m.until))) {
+    const options = state.exhibits.filter(e => party.every(m => !m.seen.includes(e.id)) && derived.ex.get(e.id)?.viewing.length && exhibitDraw(state, e.id) > 0)
+      .map(e => { const here = animalsIn(state, e.id); return [e, party.reduce((n, m) => n + funOf(m.id, here), 0) * (0.6 + rand(state) * 0.8)]; }).sort((a, b) => b[1] - a[1]);
+    let packed = false;
     for (const [e] of options) {
-      const p = route(g, here, derived.ex.get(e.id).viewing, "guest");
-      if (p) { gst.path = p; gst.plan = "watch"; gst.at = e.id; gst.t = range(state, ...GUESTS.watchMin); return; }
-      gst.seen.push(e.id);   // can't get there: don't keep trying
+      const t = range(state, ...GUESTS.watchMin);
+      const way = together(party, () => ({ plan: "watch", at: e.id, t, tries: 0, stayed: false }), (m, by) => goWatch(state, derived, m, e.id, by || (lead.tries || 0) >= CROWD.tries, by));
+      if (way === "ok") return;
+      if (way === "full") packed = true; else for (const m of party) m.seen.push(e.id);   // can't get there: don't keep trying
+    }
+    if (packed) {   // no room anywhere they'd like to be: come back in a bit
+      const tries = (lead.tries || 0) + 1;
+      if (goStroll(state, lead)) {
+        const end = [Math.floor(lead.spot[1]) * state.grid.w + Math.floor(lead.spot[0])];
+        for (const m of party) { if (m !== lead) goTo(state, m, end, lead); m.plan = "stroll"; m.t = range(m, 2, 6); }
+        lead.tries = tries;
+      } else for (const m of party) { m.plan = "stroll"; m.t = 2; m.tries = CROWD.tries; }
+      return;
     }
   }
+  if (open && errand(state, derived, party, ["gift"], true)) return;   // something to take home
+  for (const m of party) goHome(state, m, m !== lead && lead);
+}
+// Off to a stand if any of the party needs one: the worst need of anyone's first. True if they're on their way.
+function errand(state, derived, party, kinds, home = false) {
+  const wants = kinds.map(k => [k, Math.max(...party.map(m => wanting(m, k, home)))]).filter(w => w[1] > 70).sort((a, b) => b[1] - a[1]);
+  for (const [serves] of wants) {
+    const stands = state.buildings.filter(b => BUILDINGS[b.type].serves === serves), def = Object.values(BUILDINGS).find(d => d.serves === serves);
+    const there = stands.length > 0;
+    if (def.lanes) {
+      const buyers = party.filter(m => wanting(m, serves, home) > (GUESTS.also[serves] ?? 70)), { b, why } = pickShop(state, party, buyers, serves, serves === "gift" && !home ? SHOPS.loveWalk : Infinity);
+      if (b) { visit(state, derived, party, buyers, b); return true; }
+      if (!GRUMBLES[serves]) continue;   // nobody expects to find one
+      if (why === "later" || serves === "gift" && !home) continue;
+    } else {
+      const fronts = stands.flatMap(b => pathsBeside(state, b));
+      if (fronts.length && together(party, m => { const buys = wanting(m, serves) > (GUESTS.also[serves] ?? 70); return { plan: "use", use: serves, shop: 0, buys, look: null, t: buys ? def.stay ?? 4 : 0 }; }, (m, by) => goTo(state, m, fronts, by)) === "ok") return true;
+    }
+    for (const m of party) if (wanting(m, serves, home) > 70) {
+      grumble(state, m, serves, there);
+      if (serves === "gift") m.gift = false;   // no stand to reach: stop wanting one
+      if (serves === "litter") { m.litter = 0; state.litter = (state.litter || 0) + 1; }   // no bin to reach: it goes on the path
+    }
+  }
+  return false;
+}
+function goHome(state, gst, by) {
   const ent = state.buildings.find(b => b.type === "entrance");
-  const p = ent && route(g, here, pathsBeside(state, ent), "guest");
-  gst.path = p || []; gst.plan = "leave"; gst.t = 0;
+  if (!ent || !goTo(state, gst, pathsBeside(state, ent), by)) { gst.path = []; gst.spot = null; }
+  gst.plan = "leave"; gst.t = 0;
 }
 
 export function guestTick(state, derived, bus, dt) {
   arrivals(state, derived, dt);
-  const g = state.grid, gone = [];
+  const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
+  const rain = pouring(state);
+  if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
+  tidyLines(state);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3);
-  for (const gst of state.guests) {
-    if (!gst.panic && loose.some(a => Math.hypot(a.x - gst.x, a.y - gst.y) < STAFF.panicTiles)) {
-      gst.panic = true; gst.until = 0; gst.t = 0;
-      const ent = state.buildings.find(b => b.type === "entrance");
-      gst.path = (ent && route(g, tileOf(g, gst), pathsBeside(state, ent), "guest")) || []; gst.plan = "leave";
+  for (const party of parties(state)) {
+    if (party.some(m => !m.panic) && loose.some(a => party.some(m => Math.hypot(a.x - m.x, a.y - m.y) < STAFF.panicTiles)))
+      for (const m of party) { m.panic = true; m.until = 0; goHome(state, m); }   // nobody gets left behind
+    for (const m of party) {
+      m.hunger = Math.min(100, m.hunger + dt * 100 / 300);
+      m.thirst = Math.min(100, (m.thirst || 0) + dry);
+      m.bladder = Math.min(100, (m.bladder || 0) + dt * 100 / 360 * (m.kid ? GUESTS.kidBladder : 1));
+      m.wet = rain && !hasUmbrella(m) ? Math.min(100, (m.wet || 0) + dt * rain * 100 / GUESTS.soak) : Math.max(0, (m.wet || 0) - dt * 100 / GUESTS.dryOff);
+      m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin);
     }
-    gst.hunger = Math.min(100, gst.hunger + dt * 100 / 300);
-    gst.bladder = Math.min(100, (gst.bladder || 0) + dt * 100 / 360);
-    gst.tired = Math.min(100, (gst.tired || 0) + dt * 100 / GUESTS.tiredMin);
-    if (!walk(g, gst, SPEED.guest, dt)) continue;
-    if ((gst.t -= dt) > 0) continue;
-    if (gst.plan === "watch") {
-      const here = animalsIn(state, gst.at);
-      gst.fun += funOf(gst.id, here); gst.seen.push(gst.at); watched(state, gst, gst.at, here);
-    } else if (gst.plan === "use") {
-      const def = Object.values(BUILDINGS).find(d => d.serves === gst.use), net = def.sale - def.cost;
-      if (gst.use === "gift") gst.gift = false; else gst[gst.use] = 0;
-      settled(gst, gst.use);
-      state.money += net; state.books.today.shops += net;
-      const at = tileOf(g, gst), b = state.buildings.find(b => BUILDINGS[b.type] === def && pathsBeside(state, b).includes(at));
-      if (b) b.uses.today++;
-      if (gst.use === "hunger") gst.litter = 71;   // a wrapper to get rid of
-    } else if (gst.plan === "leave") { gone.push(gst); continue; }
-    decide(state, derived, gst);
+    // One of them has to think again: so do the rest, once they've counted what they were just looking at.
+    if (party.some(m => !m.plan)) {
+      for (const m of party) if (m.plan === "watch" && !m.path.length && !m.going) looked(state, m);
+      decide(state, derived, party);
+    }
+    glance(state, derived, party);
+    keepPace(party);
+    for (const m of party) if (m.plan !== "wait" && doing(state, derived, crowd, m, dt)) { if (m.plan === "leave") gone.push(m); else m.plan = "wait"; }
+    if (party.every(m => m.plan === "wait")) decide(state, derived, party);
   }
   for (const gst of gone) leave(state, gst);
+}
+
+// Has seen a pen: what they thought of it.
+function looked(state, m) { const here = animalsIn(state, m.at); m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here); }
+// Walking past a shop, some fancy something they hadn't set out for.
+function glance(state, derived, party) {
+  const lead = party[0];
+  if (lead.panic || !lead.path.length || !["watch", "stroll", "leave"].includes(lead.plan) || !isOpen(state)) return;
+  const near = passing(state, derived).get(tileOf(state.grid, lead)) || [], been = lead.passed || [];
+  if (!near.length && been.length) lead.passed = [];
+  for (const b of near) if (!been.includes(b.id)) {   // one look at each, till they're clear of them
+    lead.passed = [...(lead.passed || []), b.id].slice(-6);
+    const buyers = tempted(state, party, b);
+    if (buyers.length) { visit(state, derived, party, buyers, b); return; }
+  }
+}
+// Get on with what they're up to. True once it's done.
+function doing(state, derived, crowd, m, dt) {
+  const now = state.day * DAY_MIN + state.clock, food = m.kid && m.going && !m.panic && BUILDINGS[eating(state, m)];
+  if (m.sob > now && !m.panic) { m.going = false; return false; }   // standing there in tears
+  if (food && food.drops && rand(m) < GUESTS.oops * food.drops * dt) {   // oh no
+    state.spills = [...state.spills, { x: m.x + 0.6 * (m.face || 1), y: m.y + 0.1, kind: m.had.type, at: now }].slice(-40);
+    m.had = null; m.sob = now + GUESTS.sob; m.going = false; return false;
+  }
+  if (m.plan === "use" && m.shop && m.buys) return buying(state, derived, crowd, m, SPEED.guest, dt);
+  if (!amble(state, crowd, m, SPEED.guest, dt)) return false;
+  if (!m.plan) return false;   // the ground changed under them: think again next time round
+  if (m.plan === "watch") fidget(state, derived, m, animalsIn(state, m.at), dt);
+  if ((m.t -= dt) > 0) return false;
+  if (m.plan === "watch") {
+    if (!m.stayed && animalsIn(state, m.at).some(a => a.lively > 0)) { m.stayed = true; m.t = CROWD.linger; return false; }   // too good to walk away from yet
+    looked(state, m);
+  } else if (m.plan === "use" && m.buys) {   // a bench or a bin
+    m[m.use] = 0; settled(m, m.use);
+    const at = tileOf(state.grid, m), b = state.buildings.find(b => BUILDINGS[b.type].serves === m.use && pathsBeside(state, b).includes(at));
+    if (b) b.uses.today++;
+  }
+  return true;
 }
 
 // A guest going home rates the visit (opinions.js).
