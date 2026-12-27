@@ -66,7 +66,7 @@ export class Overlay {
   ringHtml(a) {
     const { state } = this.ui.world, id = `data-id="${a.id}"`;
     const b = (cls, icon, label, data) => `<div class="${cls}"><button class="round" ${data} ${id} aria-label="${label}">${ico(icon, 36)}</button><span class="wood">${label}</span></div>`;
-    if (this.ui.sellAsk === a.id) return `<div class="ask wood">Sell for ${fmtMoney(sellPrice(a.sp))}?</div>${b("w", "coin", "Sell", "data-sell-yes")}${b("e", "plus", "Keep", "data-sell-no")}`;
+    if (this.ui.sellAsk === a.id) return `<div class="ask wood">Sell for ${fmtMoney(sellPrice(a))}?</div>${b("w", "coin", "Sell", "data-sell-yes")}${b("e", "plus", "Keep", "data-sell-no")}`;
     if (a.escaped || a.carried) return b("n", "info", "Info", "data-info");
     const job = state.jobs.some(j => j.kind === "haul" && j.animal === a.id);
     return b("nw", "info", "Info", "data-info") + (job ? b("ne", "move", "Stop", "data-cancel-move") : b("ne", "move", "Move", "data-drop"))

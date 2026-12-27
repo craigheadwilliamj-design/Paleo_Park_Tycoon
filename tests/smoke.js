@@ -266,7 +266,7 @@ for (const [k, ok] of Object.entries(boards)) if (!ok) fails.push("boards: " + k
 const labs = await page.evaluate(async () => {
   const { world: w, ui } = window.__ppt, out = {};
   out.keep = ui.selectedEx;
-  w.state.money += 100000;
+  w.state.money += 100000; w.state.prestige.best = 5;   // nothing waits for stars
   const spots = { research: [4, 10], timetravel: [12, 10], genetics: [20, 10] };
   for (const [type, [x, y]] of Object.entries(spots)) {
     out[type + "Placed"] = w.place(type, x, y);
@@ -282,7 +282,7 @@ const labs = await page.evaluate(async () => {
   out.bay = /Researchers 1/.test(document.querySelector("#side .crew").textContent) && !!document.querySelector('#side .node.going[aria-pressed="true"]');
   document.querySelector('#side [data-crew-ask="researcher"]').click(); out.asks = !!document.querySelector('#side [data-fire="researcher"]'); document.querySelector('#side [data-crew-no]').click();
   document.querySelector('#side [data-step="tough"]').click(); out.about = /Fences wear 25% slower/.test(document.querySelector("#side .about").textContent);
-  out.kept = w.state.science.crew.length === 1;
+  out.kept = w.state.science.crew.filter(c => c.role === "researcher").length === 1;
   ui.click([13, 11], "click"); ui.lastPanel = ""; ui.refresh();
   const { uAt, EPOCHS } = await import("/src/sim/science.js");
   const cis = EPOCHS.find(e => e.name === "Cisuralian"), r = document.querySelector("#side .gt-track").getBoundingClientRect();
@@ -430,7 +430,7 @@ const mark = await page.evaluate(() => {
 });
 if (mark.join() !== "0,1,true,0") fails.push("damaged fence mark: " + mark);
 
-// Tap a guest for their page, tap the stars for what guests think, and thoughts over the crowd.
+// Tap a guest for their page, the stars for the park's prestige, the guest count for what guests think, and thoughts over the crowd.
 const crowd = await page.evaluate(() => {
   const { ui, world: w, cam } = window.__ppt, s = w.state, side = document.getElementById("side"), out = {}, speed = ui.speed; ui.speed = 0; ui.closePanel(); ui.setTool("select");
   w.advance((420 - s.clock + 720) % 720); const m = s.guests.find(x => x.saw.length), c = ui.canvas, r = c.getBoundingClientRect(), k = cam.zoom / (window.devicePixelRatio || 1);
@@ -440,11 +440,12 @@ const crowd = await page.evaluate(() => {
   c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at));
   out.page = ui.guest === m.id && /Visit so far/.test(side.textContent) && side.querySelectorAll("[data-see]").length > 0; out.text = side.textContent.slice(0, 80);
   side.querySelector("[data-see]").click(); out.sees = ui.selectedEx === m.saw[0].ex; [m.x, m.y] = was;
-  document.getElementById("h-stars").closest("button").click(); out.board = /Loved/.test(side.textContent) && /Yesterday/.test(side.textContent);
+  document.getElementById("h-stars").closest("button").click(); out.prestige = ["Score", "Welfare", "Guests' own rating", "For ", "Species"].every(t => side.textContent.includes(t)) && side.querySelectorAll(".part").length === 5;
+  document.getElementById("h-guests").closest("button").click(); out.board = /Loved/.test(side.textContent) && /Yesterday/.test(side.textContent);
   ui.closePanel(); ui.openGuest(m.id); s.guests = s.guests.filter(x => x !== m); ui.refresh(); out.goneHome = side.innerHTML === "";
   const x = s.guests[0]; cam.x = x.x * 16 - 300; cam.y = x.y * 16 - 200; ui.refresh(); out.bubbles = document.querySelectorAll("#bubbles .sm").length; ui.speed = speed; return out;
 });
-if (!crowd.page || !crowd.sees || !crowd.board || !crowd.goneHome || !crowd.bubbles) fails.push("guests: " + JSON.stringify(crowd));
+if (!crowd.page || !crowd.sees || !crowd.prestige || !crowd.board || !crowd.goneHome || !crowd.bubbles) fails.push("guests: " + JSON.stringify(crowd));
 
 // Weather: each kind changes the picture and shows in the bar, snow lies on the ground but not on the paths, and the sim never notices.
 const air = await page.evaluate(async () => {

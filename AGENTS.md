@@ -22,7 +22,7 @@ Shared instructions for any AI coding assistant (or human) working in this repo.
 
 A browser park-builder: a prehistoric zoo spanning the whole Phanerozoic (Cambrian to Quaternary). It's v2, a ground-up restart of v1 (the `craigheadwilliamj-design/genesis-game` repo, still live and playable). v1 is the reference for how something looked or worked; read it, never copy its code wholesale. Only v1's art, tuning numbers and design notes carry over.
 
-**Core loop:** paint tiles (paths, fences, water) → a closed fence becomes an exhibit → set its biome → buy or clone animals → animals' needs post jobs → staff (keepers, mechanics, guards) do them → guests walk the paths, watch exhibits, spend and rate → rating brings more guests, money buys more. Escapes cut across all of it. Science (research tracks, Time Travel Lab expeditions for genome, Genetics Lab cloning) unlocks fences and new species.
+**Core loop:** paint tiles (paths, fences, water) → a closed fence becomes an exhibit → set its biome → buy or clone animals → animals' needs post jobs → staff (keepers, mechanics, guards) do them → guests walk the paths, watch exhibits, spend and rate → prestige brings more guests, money buys more. Escapes cut across all of it. Science (research tracks, Time Travel Lab expeditions for genome, Genetics Lab cloning) unlocks fences and new species.
 
 **Design philosophy** (full list in `docs/plan.md` "Decided"):
 - No busywork. If a system would need automating to be bearable, it's automated from the start. Keep only fun decisions (where, how many, what kind). Food is one hop: sheds, a nightly delivery, keepers fill feeders.
@@ -53,6 +53,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   guests.js           arrivals, needs, stands, viewing, rating, litter, panic
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing
   science.js          research tracks, drones/scouting/expeditions, cloning, reports
+  prestige.js         the park's score and stars, and how many guests it holds in comfort
   money.js            afford()/charge() (sandbox-aware)
   events.js           the Bus
   rng.js              seeded RNG (mulberry32 on state.seed)
@@ -103,8 +104,8 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - **Fences & escapes:** 8 types (hedge, palisade, glass, stone, concrete, electric, aquarium, lagoon), tiers vs danger, daily wear, Worn/Damaged, power for electric, testing → break → escape; swimmers can't escape.
 - **Animals:** 30 species in `SPECIES` (Arthropleura, Lystrosaurus, Dimetrodon, Cotylorhynchus, Anomalocaris, Sacabambaspis, Dunkleosteus, Tiktaalik, T. rex, Mosasaurus, Woolly Mammoth, Dodo, Smilodon, Spinosaurus, Plateosaurus, Diplodocus, Coelophysis, Styracosaurus, Inostrancevia, Carcharodontosaurus, Dryosaurus, Velociraptor, Iguanodon, Megatherium, Arctodus, Eryops, Megalodon, Trilobite, Cameroceras, Basilosaurus); the full 100-species roster is planned in `docs/plan.md`. Needs (hunger, thirst, enrichment), a utility-picker `ACTIONS` table (eat, drink, rest, play, test fence, maul, wander), stress, health, death, happiness. Crates: crate/uncrate/move (keeper haul job)/sell.
 - **Staff:** keepers (feed via gates or chutes, haul crates), mechanics (repair), guards (dart escapees). Each is a person (name, face, traits, favorite animal, stars from experience) picked from three applicants a job, new every morning; tap one for their page. Wages nightly.
-- **Guests & economy:** arrivals by rating, ticket and draw; snack, restroom, bench, bin, gift stand; litter; panic near loose dangerous animals; star rating. Money via ticket and stands, costs via building, wages, nightly food delivery, lab upkeep. Sandbox mode bypasses money.
-- **Science / genome collection:** Research Lab (tracks of steps that unlock fences and effects), Time Travel Lab (timeline of real fossil sites, drones, scouting to discover species, expeditions to collect genome %), Genetics Lab (clone at 100% genome into a crate). Only `starter` species can be bought outright.
+- **Guests & economy:** arrivals by stars, ticket and draw; snack, restroom, bench, bin, gift stand; litter; panic near loose dangerous animals; guest satisfaction, and zoo prestige (the park's stars) apart from it. Money via ticket and stands, costs via building, wages, nightly food delivery, lab upkeep. Sandbox mode bypasses money.
+- **Science / genome collection:** Research Lab (tracks of steps that unlock fences and effects), Time Travel Lab (timeline of real fossil sites, drones, scouting to discover species, expeditions to collect genome %), Genetics Lab (clone at 100% genome into a crate). Only `starter` species and `pack` herds can be bought outright.
 - **Save:** versioned JSON in localStorage, `migrate()` upgrades old saves.
 - **Not built yet:** see the "Not built yet" section of `docs/architecture.md` (plant tags and browsing, power plants, custodians, morale, attractions, weather, ground art...).
 

@@ -12,6 +12,7 @@ import { crowdMap, amble, goWatch, goTo, goStroll, fidget } from "./crowd.js";
 import { animalsIn } from "./animals.js";
 import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
+import { comfort } from "./prestige.js";
 import { funOf, watched, grumble, settled, wentHome } from "./opinions.js";
 import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
@@ -36,7 +37,8 @@ function arrivals(state, derived, dt) {
   const draw = parkDraw(state, derived);
   if (!draw) return;   // nothing to see, nobody comes
   const price = Math.max(0.2, 1.4 - state.ticket / (GUESTS.ticket * 2.5));
-  const rate = GUESTS.baseRate * (0.3 + state.rating / 4) * Math.min(2.5, 0.15 + draw / 25) * price;
+  const [none, each] = GUESTS.fame, P = GUESTS.pull;
+  const rate = GUESTS.baseRate * (none + each * state.prestige.stars) * (P.least + P.most * draw / (draw + P.half)) * price;
   state.arrivalAcc = (state.arrivalAcc || 0) + rate * gateRush(state.clock) * dt;
   for (;;) {
     const party = state.nextParty = state.nextParty || newParty(state);   // they wait outside until they're all there
@@ -86,6 +88,7 @@ function decide(state, derived, party) {
       if (way === "ok") return;
       if (way === "full") packed = true; else for (const m of party) m.seen.push(e.id);   // can't get there: don't keep trying
     }
+    if (packed && (lead.tries || 0) + 1 >= CROWD.tries) for (const m of party) { m.crush = Math.max(m.crush || 0, 1.01); grumble(state, m, "crowd"); }
     if (packed) {   // no room anywhere they'd like to be: come back in a bit
       const tries = (lead.tries || 0) + 1;
       if (goStroll(state, lead)) {
@@ -163,7 +166,7 @@ export function guestTick(state, derived, bus, dt) {
     }
     // One of them has to think again: so do the rest, once they've counted what they were just looking at.
     if (party.some(m => !m.plan)) {
-      for (const m of party) if (m.plan === "watch" && !m.path.length && !m.going) looked(state, m);
+      for (const m of party) if (m.plan === "watch" && !m.path.length && !m.going) looked(state, derived, m);
       decide(state, derived, party);
     }
     glance(state, derived, party);
@@ -175,7 +178,11 @@ export function guestTick(state, derived, bus, dt) {
 }
 
 // Has seen a pen: what they thought of it.
-function looked(state, m) { const here = animalsIn(state, m.at); m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here); }
+function looked(state, derived, m) {
+  const here = animalsIn(state, m.at), crush = state.guests.length / comfort(state, derived);
+  if (crush > 1) { m.crush = Math.max(m.crush || 0, crush); grumble(state, m, "crowd"); }
+  m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here);
+}
 // Walking past a shop, some fancy something they hadn't set out for.
 function glance(state, derived, party) {
   const lead = party[0];
@@ -208,7 +215,7 @@ function doing(state, derived, crowd, m, dt) {
   if ((m.t -= dt) > 0) return false;
   if (m.plan === "watch") {
     if (!m.stayed && animalsIn(state, m.at).some(a => a.lively > 0)) { m.stayed = true; m.t = CROWD.linger; return false; }   // too good to walk away from yet
-    looked(state, m);
+    looked(state, derived, m);
   } else if (m.plan === "use" && m.buys) {   // a bench or a bin
     m[m.use] = 0; settled(m, m.use);
     const at = tileOf(state.grid, m), b = m.sit ? benchOf(state, m) : state.buildings.find(b => BUILDINGS[b.type].serves === m.use && pathsBeside(state, b).includes(at));
@@ -220,8 +227,7 @@ function doing(state, derived, crowd, m, dt) {
 
 // A guest going home rates the visit (opinions.js).
 function leave(state, gst) {
-  const stars = wentHome(state, gst);
-  state.rating = state.rating * 0.97 + stars * 0.03;
+  wentHome(state, gst);
   state.books.today.visitors++;
   state.guests = state.guests.filter(x => x !== gst);
 }

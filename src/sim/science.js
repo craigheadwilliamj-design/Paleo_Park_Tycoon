@@ -6,10 +6,10 @@ import { DAY_MIN, SCIENCE } from "./config.js";
 import { SPECIES, SEAS, SITES, PERIODS, TRACKS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
 import { newAnimal, crateBeside } from "./animals.js";
 import { rand, chance, pick } from "./rng.js";
-import { afford } from "./money.js";
+import { afford, charge } from "./money.js";
 
 export const newScience = () => ({
-  done: [], tracks: {}, crew: [], drones: 0, seen: {}, found: {}, genome: {}, trips: [], clones: [], reports: [],
+  done: [], tracks: {}, crew: [], drones: 0, seen: {}, found: {}, genome: {}, trips: [], clones: [], reports: [], cloned: {},   // cloned: species whose first herd has been ordered
 });
 const REPORTS_KEPT = 12;
 
@@ -41,8 +41,8 @@ export function uAt(years) {
 export const sitesIn = ep => sitesShown().filter(s => s.from > ep.to && s.to < ep.from && s.at && s.at[ep.map]);
 
 // ---- research ----
-// The park has the stars for something (always, in sandbox mode).
-export const hasStars = (state, n) => !!state.sandbox || state.rating + 1e-9 >= (n || 0);
+// The park has, or has ever had, the stars for something (always, in sandbox mode).
+export const hasStars = (state, n) => !!state.sandbox || state.prestige.best + 1e-9 >= (n || 0);
 export const hasTech = (state, id) => !id || state.science.done.includes(id);
 // The sum of an effect over every finished step.
 export function effect(state, key) {
@@ -115,11 +115,18 @@ export function expeditionProblem(state, site, sp) {
   if (!afford(state, expeditionCost(site, sp))) return "Not enough money.";
   return "";
 }
+// A drone looking for genome goes straight back (t.again) until the genome is complete or the money runs short.
+function goAgain(state, t) {
+  const site = siteById(t.site);
+  if (!t.again || expeditionProblem(state, site, t.sp)) return;
+  const cost = expeditionCost(site, t.sp);
+  charge(state, cost); state.books.today.science += cost; sendTrip(state, "dig", site, t.sp);
+}
 // The lowest number (from 0) not in use: which drone flies a trip, which incubator grows a clone.
 export const freeSlot = list => { let i = 0; while (list.some(x => x.slot === i)) i++; return i; };
 export function sendTrip(state, kind, site, sp) {
   const p = period(site.period), start = nowMin(state), trips = state.science.trips;
-  trips.push({ id: state.nextId++, kind, site: site.id, sp: sp || "", slot: freeSlot(trips), start, end: start + tripDays(state, p) * DAY_MIN });
+  trips.push({ id: state.nextId++, kind, again: kind === "dig", site: site.id, sp: sp || "", slot: freeSlot(trips), start, end: start + tripDays(state, p) * DAY_MIN });
 }
 // A trip's report waits in the Time Travel Lab until dismissed: lines are [text, big].
 function report(state, t, lines) {
@@ -156,6 +163,8 @@ function land(state, bus, t) {
 }
 
 // ---- the Genetics Lab ----
+// The first clones of a species are a whole herd of the size it needs, for the price of one.
+export const cloneHerd = (state, sp) => state.science.cloned[sp] ? 1 : SPECIES[sp].group[0];
 export const incubators = state => labBuilt(state, "genetics") ? crewOf(state, "geneticist").length : 0;
 export const cloneMinutes = (state, sp) => state.sandbox ? 0 : lerp(...SCIENCE.cloneDays, sizeOf(sp)) * (1 - effect(state, "cloneTime")) * DAY_MIN;
 export function cloneProblem(state, sp) {
@@ -182,12 +191,15 @@ export function scienceTick(state, bus, dt) {
       bus.emit("notify", { text: `Research done: ${at.step.name}.` });
     }
   }
-  for (const t of sc.trips.filter(t => t.end <= now)) { sc.trips = sc.trips.filter(x => x !== t); land(state, bus, t); }
+  for (let t; (t = sc.trips.find(t => t.end <= now));) {   // in sandbox mode the next trip has landed already
+    sc.trips = sc.trips.filter(x => x !== t); land(state, bus, t);
+    if (t.kind === "dig") goAgain(state, t);
+  }
   for (const c of sc.clones.filter(c => c.end <= now)) {
     sc.clones = sc.clones.filter(x => x !== c);
-    const a = newAnimal(state, c.sp, 0);
-    a.crated = true; crateBeside(state, a); state.animals.push(a);
-    bus.emit("notify", { text: `${a.name} clone is ready in a crate.` });
+    const n = c.n || 1; let a;
+    for (let i = 0; i < n; i++) { a = newAnimal(state, c.sp, 0); a.paid = SPECIES[c.sp].price / n; a.crated = true; crateBeside(state, a); state.animals.push(a); }
+    bus.emit("notify", { text: n > 1 ? `${n} ${SPECIES[c.sp].name} clones are ready in crates.` : `${a.name} clone is ready in a crate.` });
   }
 }
 

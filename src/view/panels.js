@@ -2,7 +2,7 @@
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
-import { ANIMAL, FOOD, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
+import { PRESTIGE, ANIMAL, FOOD, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
@@ -12,6 +12,7 @@ import { tiredOf, canPlay } from "../sim/play.js";
 import { crewOf } from "../sim/science.js";
 import { wages } from "../sim/staff.js";
 import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
+import { satisfaction, nextStars } from "../sim/prestige.js";
 import { parkDraw } from "../sim/guests.js";
 import { sells, fancy, priceOf, kindPrice } from "../sim/shops.js";
 import { freeSeats } from "../sim/seats.js";
@@ -228,7 +229,19 @@ export function guestPage(ui, m) {
     + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}${m.own ? row("Bought", Object.entries(m.own).map(([k, v]) => k === "plush" ? SPECIES[v].name + " plushie" : k).join(", ")) : ""}</div>`
     + `<footer class="one"><button data-goto="${m.id}">Go to</button></footer>`;
 }
-// What guests think: the rating, how those here and those gone home feel, the best loved animals, the grumbles and the latest reviews.
+// How good a park this is: its stars, the score and the five parts of it, what the next half star needs, and what costs it the most.
+const PARTS = { collection: ["Animals", "paw"], welfare: ["Welfare", "heart"], guests: ["Guests", "happy"], infrastructure: ["Services", "toilet"], looks: ["Looks", "leaf"] };
+export function prestigePanel(ui) {
+  const s = ui.world.state, r = ui.world.derived.prestige, p = s.prestige, next = nextStars(s);
+  const part = ([k, [name, icon]]) => { const most = PRESTIGE.weights[k], n = r.parts[k]; return `<div class="bar part">${ico(icon, 28)}<span>${name}</span><i class="fill up"><i style="width:${Math.round(100 * n / most)}%"></i></i><b>${Math.round(n)}/${most}</b></div>`; };
+  const goal = (icon, name, n, want) => `<div class="line goal"><span class="p">${ico(n >= want ? "check" : icon, 28)}</span><span class="t">${name}</span><b>${n} of ${want}</b></div>`;
+  return title("Prestige") + `<div class="big">${starRow(p.stars, 36)}<span>${p.stars.toFixed(1)}</span></div>
+    <div class="in"><div class="row total"><span>Score</span><b>${Math.floor(r.score)} of 100</b></div>${Object.entries(PARTS).map(part).join("")}</div>
+    <div class="in"><div class="row"><span>Guests' own rating</span><b>${r.satisfaction === null ? "None yet" : r.satisfaction.toFixed(1)}</b></div></div>`
+    + (next ? `<div class="in"><h3>For ${next.stars.toFixed(1)} stars</h3>${next.score ? goal("star", "Score", Math.floor(r.score), next.score) : ""}${goal("paw", "Species", r.species, next.species)}${goal("fence", "Exhibits", r.exhibits, next.exhibits)}</div>` : "")
+    + (r.wrong.length ? `<div class="in"><h3>Holding it back</h3>${r.wrong.map(w => `<div class="line"><span class="p">${ico(w.icon, 28)}</span><span class="t">${esc(w.text)}</span></div>`).join("")}</div>` : "");
+}
+// What guests think: their own rating, how those here and those gone home feel, the best loved animals, the grumbles and the latest reviews.
 export function guestsPanel(ui) {
   const s = ui.world.state, o = s.opinion, last = ui.moneyDay === "last" && o.last, d = last || o.today, n = { happy: d.happy, fine: d.fine, upset: d.upset };
   if (!last) for (const m of s.guests) if (m.saw.length) n[moodOf(visitStars(s, m))]++;
@@ -236,7 +249,8 @@ export function guestsPanel(ui) {
   const line = (pic, text, icon, k) => `<div class="line"><span class="p">${pic}</span><span class="t">${esc(text)}</span>${icon ? ico(icon, 24) : ""}<b>${k}</b></div>`;
   const loved = top(d.loved, 4).map(([sp, k]) => line(animalPic(sp, 72, 36), SPECIES[sp].name, "heart", k)).join("");
   const bugs = top(d.grumbles, 4).map(([key, k]) => { const g = grumbleInfo(key); return line(g.art ? `<img src="${g.art}" alt="">` : ico(g.icon, 36), g.text, "", k); }).join("");
-  return title("Guests") + `<div class="big">${starRow(Math.round(s.rating), 36)}<span>${s.rating.toFixed(1)}</span></div>
+  const liked = satisfaction(s);
+  return title("Guests") + `<div class="big">${starRow(liked || 0, 36)}<span>${liked === null ? "" : liked.toFixed(1)}</span></div>
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${o.last ? "" : " disabled"}>Yesterday</button></div>
     <div class="moods">${[["happy", "happy", "Happy"], ["meh", "fine", "So-so"], ["sad", "upset", "Upset"]].map(([i, k, l]) => `<div role="img" aria-label="${l}: ${n[k]}">${ico(i, 36)}${n[k]}</div>`).join("")}</div>`
     + (loved ? `<div class="in"><h3>Loved</h3>${loved}</div>` : "") + (bugs ? `<div class="in"><h3>Grumbles</h3>${bugs}</div>` : "")

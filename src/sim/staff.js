@@ -1,7 +1,7 @@
 // The job board and the staff who work it. Systems post jobs; staff of the matching role claim the best one
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. Who they are is people.js.
-import { SPEED, FOOD, COND, STAFF, PLAY, WATER, S_PATH, S_STAFF } from "./config.js";
+import { SPEED, FOOD, COND, STAFF, PLAY, WATER, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
 import { BIOMES, SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
@@ -14,11 +14,11 @@ import { waterJobs } from "./water.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
 
 // ---- jobs ----
-// A job: {id, key, kind, role, ex?, tile?, type?, animal?, pri, by (staff id or 0), why}. key stops duplicates.
+// A job: {id, key, kind, role, ex?, tile?, type?, animal?, pri, by (staff id or 0), why, at: when it was posted}. key stops duplicates.
 // A haul job moves an animal (live in its pen, or already crated) to tile, in exhibit ex (0: outside, it stays a crate).
 export function postJob(state, job) {
   if (state.jobs.some(j => j.key === job.key)) return;
-  state.jobs.push({ id: state.nextId++, by: 0, why: "", ...job });
+  state.jobs.push({ id: state.nextId++, by: 0, why: "", at: state.day * DAY_MIN + state.clock, ...job });
 }
 // Jobs that take food from a shed to a pen.
 const bringsFood = job => job.kind === "feed" || job.kind === "hang";

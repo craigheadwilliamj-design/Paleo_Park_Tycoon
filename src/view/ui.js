@@ -15,12 +15,12 @@ import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
 import { priceOf } from "../sim/shops.js";
-import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
+import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, prestigePanel, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
 import { Overlay } from "./overlay.js";
 import { esc, fmtMoney, ico } from "./icons.js";
 export { esc };
 
-const BOARDS = { staff: staffPanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
+const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel };
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || b.stock); };
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
 const $ = id => document.getElementById(id);
@@ -377,7 +377,7 @@ export class UI {
   // The bar is built once; refresh() only updates its numbers, so buttons never get replaced mid-click.
   buildHud() {
     const sq = (board, icon, label) => `<button class="sq" data-board="${board}" aria-label="${label}" title="${label}">${ico(icon, 36)}</button>`;
-    $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><button class="plate" data-board="guests" title="Guests">${ico("star", 36)}<b id="h-stars"></b></button><button class="plate" data-board="guests" title="Guests">${ico("guest", 36)}<b id="h-guests"></b></button></div>
+    $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><button class="plate" data-board="prestige" title="Prestige">${ico("star", 36)}<b id="h-stars"></b></button><button class="plate" data-board="guests" title="Guests">${ico("guest", 36)}<b id="h-guests"></b></button></div>
       <div class="plate mid"><span id="h-sky"></span><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${SPEEDS.map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
       <div class="right">${sq("labs", "flask", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
     $("hud").onclick = e => {
@@ -392,7 +392,7 @@ export class UI {
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
-    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.rating.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
+    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
     const air = weatherAt(s), sky = air.kind || (isDay(s) ? "sun" : "moon"); $("h-sky").title = air.season; if ($("h-sky").dataset.is !== sky) { $("h-sky").dataset.is = sky; $("h-sky").innerHTML = ico(sky, 36, "sun"); }
     if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
     const at = s.bell.indexOf(this.seen.note), fresh = at < 0 ? s.bell.length : at;
@@ -517,6 +517,6 @@ export class UI {
   crateBtns(a, job = this.world.state.jobs.find(j => j.kind === "haul" && j.animal === a.id)) {
     const w = this.world, d = `data-id="${a.id}"`;
     return (job ? `<button data-cancel-move ${d}>Cancel move</button>` : `<button data-drop ${d}>Move</button>`)
-      + `<button data-uncrate ${d} ${uncrateProblem(w.state, w.derived, a) ? "disabled" : ""}>Uncrate</button>` + sellBtn(a, sellPrice(a.sp));
+      + `<button data-uncrate ${d} ${uncrateProblem(w.state, w.derived, a) ? "disabled" : ""}>Uncrate</button>` + sellBtn(a, sellPrice(a));
   }
 }
