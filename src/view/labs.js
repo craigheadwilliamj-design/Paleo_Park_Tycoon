@@ -32,6 +32,7 @@ const EFFECT = {
   tripTime: ["sun", v => `Trips take ${Math.round(v * 100)}% less time.`],
   cloneTime: ["dna", v => `Clones grow ${Math.round(v * 100)}% faster.`],
   wearCut: ["fence", v => `Fences wear ${Math.round(v * 100)}% slower.`],
+  foodTrip: ["leaf", v => `Keepers carry ${Math.round(v * 100)}% more food a trip.`],
   shedRoom: ["crate", v => `Food sheds hold ${Math.round(v * 100)}% more.`],
 };
 const TRACK_ICON = { exhibits: "fence", timetravel: "drone", parkops: "hammer" };
