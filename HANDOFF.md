@@ -187,7 +187,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.
 
 ## Good to know
-- Plants are building types with `plant` and `anywhere` (Nature > Prehistoric, Modern). They block their tiles and fade while an animal, or the spot being built on, is behind them (`plantFade`). Prices are guesses the user hasn't commented on.
+- Plants are building types with `plant` and `anywhere` (Nature > Prehistoric, Modern, Tropical; a new plant menu also goes in `PRESTIGE.looks.menus`, or its plants don't count toward the park's look). They block their tiles and fade while an animal, or the spot being built on, is behind them (`plantFade`). Prices are guesses the user hasn't commented on.
 - Staff walk staff paths, guest paths and open grass at the same speed. ❓ Whether staff should prefer or move faster on paths isn't decided.
 - Read `docs/architecture.md` for the system you're touching; it is long but kept current. Its "Not built yet" section lists what's missing.
 - PixelLab works only inside Claude Code's cloud proxy. `tests/smoke.js` needs Playwright and Chromium, which aren't in `package.json` (`AGENTS.md` section 3).

@@ -69,7 +69,7 @@ const shelves = () => [
     { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside. Goes on a fence." },
     ...buildingTools("exhibits")])], ["Enrichment", cards(buildingTools("enrich"))], ["Shelters", cards(buildingTools("shelter"))]] },
   { id: "build", label: "Buildings", icon: "hammer", tabs: [["Shops", cards(buildingTools("shop"))], ["Guests", cards(buildingTools("guest"))], ["Staff", cards(buildingTools("staff"))], ["Science", cards(buildingTools("science"))]] },
-  { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", cards(buildingTools("plants"))], ["Modern", cards(buildingTools("modern"))], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
+  { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", cards(buildingTools("plants"))], ["Modern", cards(buildingTools("modern"))], ["Tropical", cards(buildingTools("tropical"))], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
     { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: " a tile", icon: ICON.shallow, tip: "Animals wade and drink." },
     { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: " a tile", icon: ICON.deep, tip: "Swimmers only. Staff can't cross it." },
     ...decorTools("water"), ...buildingTools("sea")])], ["Grasses", cards(decorTools("grass"))], ["Ferns", cards(decorTools("leaves"))], ["Pebbles & Sticks", cards(decorTools("rocks"))]] },
@@ -88,7 +88,7 @@ export class BuildMenu {
     el.addEventListener("click", e => this.onClick(e));
     el.addEventListener("wheel", e => { const bar = e.target.closest(".cards"); if (bar && !e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
     // Pictures go on their card at a whole multiple of their pixels when they fit, else shrunk to fit.
-    el.addEventListener("load", e => { const i = e.target; if (i.tagName !== "IMG") return; const w = i.naturalWidth, h = i.naturalHeight, k = Math.min(108 / w, 84 / h); const z = k >= 1 ? Math.min(2, Math.floor(k)) : k; i.style.width = Math.round(w * z) + "px"; i.style.height = Math.round(h * z) + "px"; }, true);
+    el.addEventListener("load", e => { const i = e.target; if (i.tagName !== "IMG") return; const w = i.naturalWidth, h = i.naturalHeight, k = Math.min(108 / w, 84 / h); const z = k >= 1.5 ? Math.min(2, k) : Math.min(1, k); i.style.width = Math.round(w * z) + "px"; i.style.height = Math.round(h * z) + "px"; }, true);
   }
   render() {
     const all = shelves();

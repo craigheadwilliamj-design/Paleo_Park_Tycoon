@@ -2828,6 +2828,11 @@ test("version 13 saves: the smaller rocks shrink where they stand and free the g
   t.version = SAVE_VERSION; const again = new World(deserialize(serialize(t))).state; assert.deepEqual(again.buildings.map(b => [b.x, b.y]), t.buildings.map(b => [b.x, b.y]), "only once");
 });
 
+test("every plant and rock from the Nature menu makes a park look better", () => {
+  const nature = Object.values(BUILDINGS).filter(b => b.plant && b.anywhere); assert.ok(nature.length > 30);
+  for (const b of nature) assert.ok(PRESTIGE.looks.menus.includes(b.menu), b.name);
+});
+
 test("kids dig up a fossil at the dig while the rest of the family looks on", () => {
   const { w, ex } = buildPark(), s = w.state; s.clock = minuteAt(12);
   assert.equal(w.paint("path", line(ex + 1, 45, ex + 1, 60)), "");
