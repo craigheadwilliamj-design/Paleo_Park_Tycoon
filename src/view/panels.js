@@ -2,7 +2,7 @@
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
-import { PRESTIGE, ANIMAL, FOOD, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
+import { DEBT, PRESTIGE, ANIMAL, FOOD, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
@@ -164,7 +164,7 @@ export function buildingPanel(ui, b) {
     : (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
   return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${def.card || def.sprite}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
-    + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
+    + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep && !b.free ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
 const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", catch: "paw" };
@@ -275,7 +275,7 @@ export function moneyPanel(ui) {
     const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
     return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
   };
-  const pull = ticketPull(s), flags = (parkDraw(s, ui.world.derived) ? "" : flag("Nothing to see.")) + (pull <= 0 ? flag("Nobody will pay that.") : pull < 0.7 ? flag("Pricey tickets.") : "");
+  const pull = ticketPull(s), left = DEBT.days + 1 - s.debt, flags = (s.debt && s.money < 0 ? flag(`In debt. Closes in ${left} ${left === 1 ? "day" : "days"}.`) : "") + (parkDraw(s, ui.world.derived) ? "" : flag("Nothing to see.")) + (pull <= 0 ? flag("Nobody will pay that.") : pull < 0.7 ? flag("Pricey tickets.") : "");
   const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");
   return title("Money") + `<div class="in ticket">${ico("ticket", 48)}<span>Ticket</span><button data-ticket="-5" aria-label="Lower">${ico("minus")}</button><b>${fmtMoney(s.ticket)}</b><button data-ticket="5" aria-label="Raise">${ico("plus")}</button></div><div class="in">${row("Worth to guests", fmtMoney(fairTicket(s)))}</div>${flags ? `<div class="flags">${flags}</div>` : ""}
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${s.books.last ? "" : " disabled"}>Yesterday</button></div>
@@ -296,6 +296,10 @@ export function labsPanel(ui) {
     return `<button class="card lab${b ? "" : " locked"}" ${b ? `data-lab="${b.id}"` : `data-place="${type}"`}><img src="${d.sprite}" alt=""><span><h3>${esc(d.name)}</h3><span class="what">${sub}</span></span></button>`;
   }).join("");
 }
+
+// The bank shut the park: what's left is a new one, or going on with sandbox money.
+export const closedPanel = ui => { const s = ui.world.state;
+  return `<header><h2>Park closed</h2></header><div class="in">${row("Lasted", s.closed === 1 ? "1 day" : s.closed + " days")}${row("Best stars", s.prestige.best.toFixed(1))}${row("Debt", fmtMoney(-s.money))}</div><button class="o" data-new-yes>New park</button><button data-sandbox aria-pressed="false">Go on in sandbox</button>`; };
 
 export function parkPanel(ui) {
   const s = ui.world.state, sw = (label, data, on) => `<div class="row"><span>${label}</span><button ${data} aria-pressed="${on}">${on ? "On" : "Off"}</button></div>`;

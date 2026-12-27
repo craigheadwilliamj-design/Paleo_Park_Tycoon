@@ -15,7 +15,8 @@ import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
 import { priceOf } from "../sim/shops.js";
-import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, prestigePanel, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel } from "./panels.js";
+import { isClosed } from "../sim/money.js";
+import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, prestigePanel, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel, closedPanel } from "./panels.js";
 import { Overlay } from "./overlay.js";
 import { esc, fmtMoney, ico } from "./icons.js";
 export { esc };
@@ -391,7 +392,7 @@ export class UI {
   refresh() {
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
-    set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
+    set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").classList.toggle("debt", s.money < 0 && !s.sandbox); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
     set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
     const air = weatherAt(s), sky = air.kind || (isDay(s) ? "sun" : "moon"); $("h-sky").title = air.season; if ($("h-sky").dataset.is !== sky) { $("h-sky").dataset.is = sky; $("h-sky").innerHTML = ico(sky, 36, "sun"); }
     if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
@@ -440,8 +441,8 @@ export class UI {
     if (this.holdPanel || this.pressing) { labLive(this, side); return; }   // the slider is being dragged, or a button pressed
     const e = this.selectedEx && s.exhibits.find(e => e.id === this.selectedEx), bld = this.selectedBld && s.buildings.find(b => b.id === this.selectedBld);
     const who = this.person && s.staff.find(m => m.id === this.person), gst = this.guest && s.guests.find(m => m.id === this.guest);
-    const isLab = !!(bld && BUILDINGS[bld.type].lab), full = !this.board && isLab;
-    const html = this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
+    const isLab = !!(bld && BUILDINGS[bld.type].lab), full = !this.board && isLab && !isClosed(s);
+    const html = isClosed(s) ? closedPanel(this) : this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
       : who ? personPage(this, who) : gst ? guestPage(this, gst) : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
     side.className = full ? "full" : this.board; $("stage").classList.toggle("sided", !!html); $("stage").classList.toggle("lab", full);
     if (html !== this.lastPanel) { this.fill(side, html); }

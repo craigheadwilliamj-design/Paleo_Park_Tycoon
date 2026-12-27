@@ -23,8 +23,9 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { trackStep, stepMinutes, tripOdds, siteById, hasStars, cloneHerd } from "../src/sim/science.js";
+import { trackStep, stepMinutes, tripOdds, siteById, hasStars, cloneHerd, scienceBill } from "../src/sim/science.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
+import { isClosed } from "../src/sim/money.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
 
 // Every research step done, so tests can build any fence.
@@ -317,7 +318,7 @@ test("placeProblem says why place would refuse, without changing anything", () =
   assert.equal(w.placeProblem("shed", -1, 5), "Off the map.");
   assert.equal(w.placeProblem("feeder", 5, 5), "Feeders go inside an exhibit.");
   w.state.money = 0;
-  assert.equal(w.placeProblem("shed", 5, 5), "Not enough money.");
+  assert.equal(w.placeProblem("research", 5, 5), "Not enough money.");
   w.state.money = before;
   assert.equal(w.place("research", 5, 5), "");
   assert.equal(w.placeProblem("research", 12, 5), "Only one a park.");
@@ -2584,7 +2585,7 @@ test("guests pay more for a park with more stars, and the gate takes the most ne
   s.ticket = 40; const five = ticketPull(s); s.prestige.stars = 1; assert.ok(ticketPull(s) < five, "losing stars loses them");
 });
 
-test("upkeep grows with the park, and never strangles a young one", () => {
+test("upkeep grows with the park, and goes easy on a young one", () => {
   const day = (visitors, ticket) => ({ visitors, tickets: visitors * ticket, shops: 0 });
   const small = zoo([{ lyst: 3 }, { arth: 2 }]).s, big = zoo(Array.from({ length: 12 }, () => ({ lyst: 2 }))).s;
   for (const s of [small, big]) s.prestige.stars = 5;
@@ -2592,7 +2593,7 @@ test("upkeep grows with the park, and never strangles a young one", () => {
   assert.ok(upkeepOf(big, day(400, 50)) > upkeepOf(small, day(400, 50)) && upkeepOf(big, day(800, 50)) > upkeepOf(big, day(400, 50)));
   let last = -1; for (const n of [1, 1.5, 2, 2.5]) { big.prestige.stars = n; const u = upkeepOf(big, day(400, 25)); assert.ok(u > last && u <= 3500, `${n} stars: ${u}`); last = u; }
   big.prestige.stars = 1; assert.equal(upkeepOf(big, day(400, 25)), 0); big.prestige.stars = 2; big.prestige.best = 5; assert.ok(upkeepOf(big, day(400, 25)) <= 2000, "a park that fell gets a break");
-  big.money = 300; assert.equal(upkeepOf(big, day(400, 25)), 300); big.money = -50; assert.equal(upkeepOf(big, day(400, 25)), 0, "never into debt");
+ 
 });
 
 test("upkeep is charged at midnight, booked, and said once; older saves load with none", () => {
@@ -2600,4 +2601,23 @@ test("upkeep is charged at midnight, booked, and said once; older saves load wit
   const due = upkeepOf(s), cash = s.money; assert.ok(due > 0); w.advance(1);
   const b = s.books.last; assert.ok(b.upkeep >= due); assert.ok(cash - s.money >= b.upkeep); assert.equal(s.bell.filter(n => /need upkeep/.test(n.text)).length, 1);
   const old = JSON.parse(serialize(s)); delete old.books.today.upkeep; delete old.books.last.upkeep; assert.equal(deserialize(JSON.stringify(old)).books.last.upkeep, 0);
+});
+
+test("the first of each essential building is free, and never a way to make money", () => {
+  const w = newPark(4), s = w.state; w.paint("path", line(20, 40, 60, 40)); s.money = 0;
+  for (const [type, x] of [["shed", 20], ["burger", 26], ["bottled", 32], ["restroom", 38]]) assert.equal(w.place(type, x, type === "bottled" ? 41 : 36), "", type);
+  assert.equal(s.money, 0); assert.equal(scienceBill(s), 0, "nothing to run them either");
+  assert.equal(w.placeProblem("taco", 44, 36), "Not enough money.", "a second food stand isn't"); assert.equal(w.placeProblem("bench", 50, 36), "Not enough money.");
+  assert.equal(w.bulldozePlan([[27, 37]]).refund, 0); w.bulldoze([[27, 37]]); assert.equal(s.money, 0); assert.equal(w.place("taco", 26, 36), "", "the last one can always be replaced");
+  s.money = 5000; assert.equal(w.place("burger", 44, 36), ""); assert.equal(s.money, 3500); assert.ok(w.bulldozePlan([[45, 37]]).refund > 0);
+});
+
+test("a park that stays in debt is closed by the bank, and one that gets out isn't", () => {
+  const w = newPark(4), s = w.state, night = () => w.advance(DAY_MIN); w.hire("keeper"); s.money = 0;
+  night(); assert.ok(s.money < 0); assert.equal(s.debt, 1); assert.ok(s.bell.some(n => n.text === "In debt. The bank closes the park in 3 days."));
+  s.money = 5000; night(); assert.equal(s.debt, 0); assert.ok(s.bell.some(n => n.text === "The park is out of debt."));
+  s.money = -10; night(); night(); night(); assert.equal(s.closed, 0); night(); assert.ok(s.closed > 0);
+  const { day, clock } = s; w.advance(DAY_MIN); assert.deepEqual([s.day, s.clock], [day, clock], "time has stopped");
+  const back = new World(deserialize(serialize(s))); assert.ok(isClosed(back.state)); back.setSandbox(true); back.advance(DAY_MIN); assert.equal(back.state.day, day + 1, "sandbox money keeps it going");
+  const old = JSON.parse(serialize(newPark(1).state)); delete old.debt; delete old.closed; const o = deserialize(JSON.stringify(old)); assert.deepEqual([o.debt, o.closed], [0, 0]);
 });

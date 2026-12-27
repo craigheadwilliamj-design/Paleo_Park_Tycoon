@@ -58,6 +58,7 @@ export function migrate(s) {
   for (const e of [...(s.exhibits || []), ...s.openPens]) e.frail = !!e.frail;   // its damaged fence has been mentioned
   for (const e of [...(s.exhibits || []), ...s.openPens]) e.water = newWater(e.water);   // tanks from before the water needed looking after start out clear
   s.sandbox = !!s.sandbox;
+  s.debt = s.debt || 0; s.closed = s.closed || 0; s.upkept = !!s.upkept;
   s.opinion = s.opinion || newOpinion();
   if (!s.prestige) {   // v8 -> v9: stars are prestige now, not what guests thought on the way out. Whatever those opened stays open.
     const o = s.opinion, tally = d => { d.stars = d.happy * 4.5 + d.fine * 3.2 + d.upset * 1.5; return { visits: d.happy + d.fine + d.upset, stars: d.stars, grumbles: { ...d.grumbles } }; };
