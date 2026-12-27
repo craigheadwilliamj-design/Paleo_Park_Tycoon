@@ -58,6 +58,12 @@ def make(H):
 if len(sys.argv)>4:
     y0,y1,more=map(int,sys.argv[4:7]);idx=np.r_[0:y0,np.linspace(y0,y1,y1-y0+more).astype(int),y1:r.shape[0]]
     r=r[idx];A=A[idx];lab=lab[idx]
-t=make(HIGH);t=t.crop(t.getbbox());f=np.where(np.asarray(t)[-15:,:,3].any(0))[0];d=int(t.width-(f.min()+f.max()+1))
+def foot(on):   # the columns of what stands on the bottom row; something hanging beside it doesn't count
+    got=np.zeros_like(on);got[-1]=on[-1]
+    while True:
+        p=np.pad(got,1);new=on&(p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:]|got)
+        if (new==got).all():return np.where(got.any(0))[0]
+        got=new
+t=make(HIGH);t=t.crop(t.getbbox());f=foot(np.asarray(t)[-15:,:,3]>0);d=int(t.width-(f.min()+f.max()+1))
 o=Image.new("RGBA",(t.width+abs(d)+(t.width+abs(d))%2,t.height));o.paste(t,(max(d,0),0));o.save(OUT)
 print(OUT,o.size,"foot",f.max()-f.min()+1,"px wide,",len(t.getcolors())-1,"colours")
