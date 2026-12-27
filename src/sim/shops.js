@@ -76,7 +76,7 @@ export function lineOf(state, derived, b) {
     for (const x of shops) all.set(x.id, counters(state, x));
     for (const x of shops) { const L = all.get(x.id); if (L) for (const p of L.desks) taken.push([p, x.id]); }
     for (const x of shops) { const L = all.get(x.id); if (L) { queueUp(state, x, L, taken.filter(t => t[1] !== x.id).map(t => t[0])); for (const p of L.slots) taken.push([p, x.id]); } }
-    for (const x of shops) { const L = all.get(x.id); if (L) L.aside = room(state, L, taken.map(t => t[0])); }
+    for (const x of shops) { const L = all.get(x.id); if (L) L.aside = BUILDINGS[x.type].pits ? L.run : room(state, L, taken.map(t => t[0])); }   // at the rim, to look on
   }
   return derived.lines.get(b.id) || null;
 }
@@ -226,7 +226,8 @@ function sell(state, m, b, def) {
   for (const [k, n] of Object.entries(def.gives || {})) m[k] = Math.max(0, Math.min(100, (m[k] || 0) + n));
   if (def.share && m.party) for (const x of state.guests) if (x !== m && x.party === m.party) x[def.serves] = Math.max(0, needs(x, def) - def.share);
   if (def.keep) m.own = { ...m.own, [def.keep]: def.keep === "plush" ? (favorite(m) || {}).sp || state.animals.find(a => !a.crated)?.sp || Object.keys(SPECIES)[0] : 1 };
-  if (sells(def)) m.had = { type: b.type, until: nowMin(state) + SHOPS.had };
+  if (def.fun) for (const x of state.guests) if (x === m) x.fun += def.fun[0]; else if (m.party && x.party === m.party) x.fun += def.fun[1];
+  if (sells(def) && !def.pits) m.had = { type: b.type, until: nowMin(state) + SHOPS.had };
   for (const k of [m.use, "line", "costly"]) settled(m, k);
   state.money += net; state.books.today.shops += net; b.uses.today++; b.till = b.till || { today: 0, last: 0 }; b.till.today += net;
   if (m.use === "hunger") m.litter = 71;   // a wrapper to get rid of
@@ -237,5 +238,5 @@ export function tempted(state, party, b) {
   const def = BUILDINGS[b.type];
   if (waitAt(b) > SHOPS.impulseWait) return [];
   const now = nowMin(state), over = def.treat ? SHOPS.treat : SHOPS.peckish;
-  return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : def.serves === "whim" || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
+  return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : def.serves === "whim" || def.pits || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
 }

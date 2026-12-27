@@ -2689,3 +2689,21 @@ test("version 9 saves: the entrance widens where it stands, round what's beside 
   assert.equal(e2.x, ex - 3); assert.equal([...s2.grid.bld].filter(id => id === e2.id).length, 13); assert.equal(s2.grid.struct[idx(g, ex - 3, y)], S_PATH, "the path beside it stays");
   s2.version = 9; assert.equal(new World(deserialize(serialize(s2))).state.buildings.find(b => b.type === "entrance").x, ex - 3, "only once");
 });
+
+test("kids dig up a fossil at the dig while the rest of the family looks on", () => {
+  const { w, ex } = buildPark(), s = w.state; s.clock = minuteAt(12);
+  assert.equal(w.paint("path", line(ex + 1, 45, ex + 1, 60)), "");
+  assert.equal(w.place("dig", ex + 2, 49, 1), ""); const b = s.buildings.at(-1), def = BUILDINGS.dig;
+  const guest = (id, kid) => ({ id, party: 9, kid, seed: id, x: ex + 1.5, y: 58.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 10, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [1, s.exhibits[0].id], saw: [{ ex: 1, sp: "lyst", how: "happy" }], miss: [], until: 9999, at: 0, own: {} });
+  const mum = guest(9, 0), big = guest(10, 1), little = guest(11, 2), money = s.money; s.guests = [mum, big, little];
+  const down = new Set(), pits = new Set(); let found = 0, watched = 0;
+  for (let k = 0; k < 600 && !(big.own.fossil && little.own.fossil); k++) {
+    w.advance(0.1);
+    for (const m of [big, little]) { const at = spotOf(s, m); if (!at) continue; pits.add(at.pit); if (at.dig < 1) down.add(m.id); if (at.found) found++;
+      if (at.walk === undefined) assert.ok(at.x > b.x && at.x < b.x + 5 && at.y > b.y && at.y < b.y + 5, "in the pit"); }
+    assert.equal(spotOf(s, mum), null, "grown-ups stay out"); if (["use", "wait"].includes(mum.plan) && !mum.going && Math.abs(mum.x - b.x) < 1.5 && mum.y > b.y - 1 && mum.y < b.y + 6) watched++;
+  }
+  assert.ok(big.own.fossil && little.own.fossil && !mum.own.fossil); assert.equal(down.size, 2); assert.equal(pits.size, 2, "a spot each"); assert.ok(found > 10 && watched > 30, `${found} ${watched}`);
+  assert.equal(s.money - money, 2 * (def.sale - def.cost)); assert.equal(mum.fun, 10 + 2 * def.fun[1]); assert.equal(big.fun, 10 + def.fun[0] + def.fun[1]);
+  const uses = b.uses.today; w.advance(60); assert.equal(b.uses.today, uses, "once a visit");
+});

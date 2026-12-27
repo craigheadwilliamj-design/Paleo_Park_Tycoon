@@ -19,7 +19,7 @@ import { underRoof, seasonOn } from "../sim/weather.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
 import { momentOf, tossOf } from "./moments.js";
 import { spotOf } from "../sim/seats.js";
-import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld, drawSpill, drawLitter, drawFlash, drawTears, signOf } from "./carry.js";
+import { UMBRELLAS, BALLOONS, HATS, drawHat, drawHeld, drawSpill, drawLitter, drawFlash, drawTears, signOf, fossil, FINDS, drawHole, drawSand } from "./carry.js";
 import { weatherAt, drawAir, drawSplashes, drawSnow, brollyUp, snowOn, SNOWS_ON } from "./weather.js";
 
 // Shade a #rrggbb color: k > 0 lightens, k < 0 darkens (keeps the hue, like a ramp step).
@@ -76,7 +76,7 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, g.water[tileOf(g, a)] !== W_NONE); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p) && !((p.sit || p.stage === "desk") && spotOf(state, p))) { castPerson(q, ...at(p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
@@ -177,6 +177,7 @@ export function draw(ctx, world, cam, ui) {
     else {
       const has = carried(state, m, sky), toss = tossOf(state, m);
       if (seat && has) has.sit = seat.up > 0.6;
+      if (seat && seat.pit !== undefined) digging(has, seat, m);
       drawPerson(ctx, m, seat ? Math.round((seat.x * TILE - cam.x) * z) : fx, seat ? Math.round((seat.y * TILE - cam.y) * z) : fy, z, "guests", guestLook(m.id, m.kid), seat ? seat.look : watchDir(state, derived, m), has, animT);
       if (toss) drawLitter(ctx, m.id, Math.round((toss.x * TILE - cam.x) * z), Math.round((toss.y * TILE - cam.y) * z), z);
     }
@@ -728,20 +729,34 @@ const POSES = ["point", "photo", "cheer", "cry"];   // the order in guests-pose.
 function carried(state, m, sky) {
   if (m.plan === "protest") { const e = state.exhibits.find(e => e.id === m.at); return { does: null, balloon: null, up: signOf(Math.floor(hash(m.id, 41) * 64), e && e.protest ? e.protest.about : "sad"), hat: -1 }; }
   const own = m.own || {}, pick = (k, n) => Math.floor(hash(m.id, k) * n);
-  const up = hasUmbrella(m) && brollyUp(m.id, sky) ? { kind: "umbrella", k: own.umbrella ? UMBRELLAS.length - 1 : pick(9, UMBRELLAS.length - 1) } : eating(state, m) ? { kind: "food", k: m.had.type } : own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : own.plush ? { kind: "plush", k: own.plush } : null;
+  const up = hasUmbrella(m) && brollyUp(m.id, sky) ? { kind: "umbrella", k: own.umbrella ? UMBRELLAS.length - 1 : pick(9, UMBRELLAS.length - 1) } : eating(state, m) ? { kind: "food", k: m.had.type } : own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : own.plush ? { kind: "plush", k: own.plush } : own.fossil ? { kind: "fossil", k: pick(61, FINDS) } : null;
   const does = momentOf(state, m, !up ? 2 : up.kind === "plush" ? 1 : 0);
   return { does, balloon: up && up.kind === "food" && own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : null, up: does && does.pose && does.pose !== "point" ? null : up, hat: own.hat ? pick(23, HATS.length - (m.kid ? 1 : 0)) : -1 };
+}
+// Down in the fossil dig: the shovel in their hands, or what they've found.
+function digging(has, { walk, found, dig }, m) {
+  has.walk = walk; if (walk !== undefined) return;
+  Object.assign(has, { up: null, balloon: null, does: found ? { pose: "cheer", hop: true } : null, find: found ? Math.floor(hash(m.id, 61) * FINDS) : -1, hole: found ? 0 : dig, dig: !found });
+}
+const KNEEL = [5, 3, 2], FOLD = "art/people/guests-dig.png";   // how far they sink on their knees (people.py)
+function drawDigger(ctx, m, face, z, row, has, animT) {
+  const t = (animT * 0.9 + m.id * 0.37) % 1, im = spriteImg(FOLD); if (!im) return;
+  drawHole(ctx, m.id, 0, 0, face, z, has.hole); ctx.save(); if (face < 0) ctx.scale(-1, 1);
+  ctx.drawImage(im, (t < 0.5 ? 0 : 1) * PERSON.w, row * PERSON.h, PERSON.w, PERSON.h, -PERSON.w / 2 * z, -PERSON.foot * z, PERSON.w * z, PERSON.h * z);
+  if (has.hat >= 0) { ctx.translate(z, KNEEL[m.kid || 0] * z); drawHat(ctx, has.hat, 0, 0, m.kid || 0, z); }
+  ctx.restore(); if (t > 0.5) drawSand(ctx, 0, 0, face, z, (t - 0.5) * 2);
 }
 function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir, has, animT = 0) {
   let w = steps.get(m);
   if (!w) steps.set(m, w = { x: m.x, y: m.y, d: 0 });
   w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
-  const moving = m.going ?? (m.path && m.path.length > 0), [dx, dy] = (!moving && stillDir) || [m.fx, m.fy];
-  const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor((w.d / (PERSON.cycle * KID_STEP[m.kid || 0])) * PERSON.frames) % PERSON.frames : 0;
+  const walk = has ? has.walk : undefined, moving = walk !== undefined || (m.going ?? (m.path && m.path.length > 0)), [dx, dy] = ((!moving || walk !== undefined) && stillDir) || [m.fx, m.fy];
+  const view = dx ? 0 : dy < 0 ? 2 : 1, f = moving ? 1 + Math.floor(((walk ?? w.d) / (PERSON.cycle * KID_STEP[m.kid || 0])) * PERSON.frames) % PERSON.frames : 0;
   const does = has && has.does, pose = does && does.pose ? POSES.indexOf(does.pose) : -1, hop = does && does.hop ? Math.round(Math.abs(Math.sin(animT * 7 + m.id)) * 4) : 0, posed = pose >= 0 && spriteImg("art/people/guests-pose.png");
   const sit = has && has.sit && spriteImg("art/people/guests-sit.png"), im = sit || posed || has && has.up && spriteImg(`art/people/${sheet}-hold.png`) || spriteImg(`art/people/${sheet}.png`);
   if (!im) return;
   ctx.save(); ctx.translate(fx, fy);
+  if (has && has.dig) { drawDigger(ctx, m, dx, z, row, has, animT); ctx.restore(); return; }
   if (view ? does && does.pose === "point" && does.left : dx < 0) ctx.scale(-1, 1);
   if (hop) ctx.translate(0, -hop * z);
   if (does && does.flash && view === 2) drawFlash(ctx, view, m.kid || 0, z);   // lights up around their head
@@ -750,6 +765,7 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir, has, animT = 0) {
   if (has && has.hat >= 0) drawHat(ctx, has.hat, view, f, m.kid || 0, z);
   if (does && does.flash && view !== 2) drawFlash(ctx, view, m.kid || 0, z);
   if (does && does.pose === "cry" && view !== 2) drawTears(ctx, m.kid || 0, z, animT);
+  if (has && has.find >= 0) ctx.drawImage(fossil(has.find), -4 * z, (-38 + KID_SHORT[m.kid || 0]) * z, 8 * z, fossil(has.find).height * z);
   if (has && has.balloon) drawHeld(ctx, has.balloon, view, f, m.kid || 0, z, Math.sin(animT * 1.3 + m.id));
   if (has && has.up) drawHeld(ctx, has.up, view, f, m.kid || 0, z, Math.sin(animT * (has.up.kind === "sign" ? 3 : 1.3) + m.id));
   ctx.restore();

@@ -93,6 +93,20 @@ export function drawSpill(q, type, x, y, z, age) {
   q.restore();
 }
 
+// ---- what kids dig up: an ammonite, a big tooth, a bone, a trilobite, a claw ----
+const FOSSILS = [["..ooo..", ".obBbo.", "obooobo", "obobobo", "obobBbo", ".obooo.", "..o...."], ["..oo...", ".obBo..", ".obBbo.", ".obbbo.", "..obbdo", "...obdo", "....oo."], [".oo.oo.", "obBoBbo", ".obBbo.", "..obo..", "..obo..", ".obbdo.", ".odobo.", "..o.o.."],
+  ["..ooo..", ".obBbo.", "obbobbo", "obdododo", ".obobo.", ".odbdo.", "..ooo.."], ["...ooo.", "..obBbo", ".obBbdo", ".obbdo.", "obbdo..", "obdo...", ".oo...."]];
+export const FINDS = FOSSILS.length;
+export const fossil = k => picture("x" + k, 8, FOSSILS[k].length, put => rows(put, FOSSILS[k], { o: INK, b: k % 2 ? "#cfa878" : "#f0e2c0", B: k % 2 ? "#ecd0a4" : "#fffaea", d: k % 2 ? "#a07c50" : "#c4ab80" }));
+// A kid's hole, at x, y (their knees), dug toward the way they face: it gets deeper, the pile behind it higher, and something shows at the bottom.
+export function drawHole(q, k, x, y, face, z, deep) {
+  const box = (a, b, w, h, col) => { q.fillStyle = col; q.fillRect(x + (face > 0 ? a : -a - w) * z, y + b * z, w * z, h * z); }, w = Math.round(3 + 5 * deep);
+  box(13 - (w >> 1), -2, w, 4, "#b8935a"); box(14 - (w >> 1), -1, Math.max(1, w - 2), 2, "#8a6638"); if (deep > 0.5) box(12, 0, 3, 1, "#fffaea");
+  const n = Math.round(1 + 3 * deep); for (let i = 0; i < n; i++) box(18 - (n - i), -n + 1 + i, 2 * (n - i), 1, i ? "#e6c98e" : "#f3dda8");
+}
+// Sand off the shovel. t: 0 to 1 through the throw.
+export function drawSand(q, x, y, face, z, t) { for (let i = 0; i < 5; i++) { q.fillStyle = i % 2 ? "#f3dda8" : "#c9a368"; q.fillRect(x + Math.round(face * (13 + (5 + i * 1.6) * t)) * z, y + Math.round(-9 - i - 14 * t * (1 - t) * (1 + i / 5) + 9 * t) * z, z, z); } }
+
 // ---- protest signs: painted board on a stick, with what the fuss is about ----
 const BOARDS = ["#fff6e4", "#ffe08a", "#f4b8a8", "#cfe6f2"];
 const SIGNS = {
@@ -117,7 +131,7 @@ const sign = up => picture("s" + up.about + up.k, 15, 14, put => {
 // Drawn with the middle of their feet at 0, 0, x to the way they face. up: the thing in the hand: { kind, k }.
 export function drawHat(q, k, view, frame, kid, z) { const y = fistAt(view, frame, kid)[1]; q.drawImage(hat(k, view), -7 * z, (y - 13) * z, 14 * z, 8 * z); }
 export function drawHeld(q, up, view, frame, kid, z, sway = 0) {
-  const [x, y] = fistAt(view, frame, kid), im = up.kind === "umbrella" ? umbrella(up.k) : up.kind === "balloon" ? balloon(up.k) : up.kind === "food" ? food(up.k) : up.kind === "sign" ? sign(up) : plush(up.k), pic = (px, py) => q.drawImage(im, px * z, py * z, im.width * z, im.height * z), box = (px, py, w, h, col) => { q.fillStyle = col; q.fillRect(px * z, py * z, w * z, h * z); };
+  const [x, y] = fistAt(view, frame, kid), im = up.kind === "umbrella" ? umbrella(up.k) : up.kind === "balloon" ? balloon(up.k) : up.kind === "food" ? food(up.k) : up.kind === "sign" ? sign(up) : up.kind === "fossil" ? fossil(up.k) : plush(up.k), pic = (px, py) => q.drawImage(im, px * z, py * z, im.width * z, im.height * z), box = (px, py, w, h, col) => { q.fillStyle = col; q.fillRect(px * z, py * z, w * z, h * z); };
   if (up.kind === "umbrella") {   // the pole up out of the fist, the hook under it, and the top over their head
     const lean = view === 0 ? -2 : x > 0 ? -3 : 3, top = y - 19;
     box(x - 1, top + 6, 3, 13, INK); box(x, top + 6, 1, 13, "#d4d8da");
@@ -130,7 +144,7 @@ export function drawHeld(q, up, view, frame, kid, z, sway = 0) {
   } else if (up.kind === "balloon") {
     const n = 14; for (let k = 0; k < n; k++) box(Math.round(x + sway * (k / n) ** 2 * 2), y - 1 - k, 1, 1, "#f4efe2");
     pic(Math.round(x + sway * 2) - 5, y - n - 14);
-  } else if (up.kind === "food") { if (view !== 2) pic(x - (view ? 3 : 1), y - im.height + 2); }
+  } else if (up.kind === "food" || up.kind === "fossil") { if (view !== 2) pic(x - (view ? 3 : 1), y - im.height + 2); }
   else if (view !== 2) pic(view ? x - 8 : x - 3, y - 2);   // hugged to the chest; from behind you can't see it
 }
 const LITTER = [[".ww..", "wWww.", ".wWwo"], [".rr..", "ocwco", ".occo"], ["..yo.", "wryww", ".wrw."]];   // a wrapper, a cup on its side, a crumpled bag

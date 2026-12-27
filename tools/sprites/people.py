@@ -291,6 +291,25 @@ def kids(n=10):      # n big ones, then n little ones
     return out
 
 
+# Digging (guests-dig.png), side view only: down on their knees with a little shovel, in the sand and then up with a load of it. Made
+# from the standing body, already a child's: its legs start on row FOLD and are folded under it.
+FOLD = {0: (24, 5), 1: (27, 3), 2: (29, 2)}      # and how far they sink
+
+
+def digging(look, up):
+    body = person("side", 0, {**look, "extra": look["extra"] + ["armless"]}); size = look.get("kid", 0); pal = look["pal"]
+    if size: body = shrink(body, size)
+    top, sink = FOLD[size]; c = Cell(pal); torso = body.crop((0, 0, W, top)); c.im.paste(torso, (1, sink)); c.p = c.im.load(); y0 = top + sink
+    c.part({(x, y): "P" if y > y0 + (34 - y0) // 2 else "p" for y in range(y0, 34) for x in range(9 - (y - y0) // 2, 16)}); c.part({(x, y): "b" if y < 33 else "B" for x in (5, 6) for y in (32, 33)})
+    sh = y0 - 5; hand = (17, sh + (1 if up else 4))
+    n = hand[0] - 12
+    c.part({(12 + k, round(sh + (hand[1] - sh) * k / n) + i): "s" if k > n - 2 else "T" for k in range(n + 1) for i in (0, 1)})
+    for k in range(5): c.put(hand[0] - 1 + k, hand[1] + (k if not up else 1 - k // 2), "r")
+    x, y = hand[0] + 4, hand[1] + (4 if not up else -1)
+    c.rows([".oo.", "ommo", "omMo", ".oo."] if not up else ["yyy.", "ommo", ".oo."], x - 2, min(31, y - 1))
+    return c.im
+
+
 def sheet(looks):
     a = Image.new("RGBA", (W * 27, H * len(looks)))
     for y, k in enumerate(looks):
@@ -318,4 +337,7 @@ if __name__ == "__main__":
         for n, name in enumerate(POSES):
             for v, view in enumerate(("side", "front", "back")):
                 im = posed(view, k, name); a.paste(shrink(im, k["kid"]) if "kid" in k else im, ((n * 3 + v) * W, y * H))
-    a.save(os.path.join(OUT, "guests-pose.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))
+    d = Image.new("RGBA", (W * 2, H * len(everyone)))
+    for y, k in enumerate(everyone):
+        for f in (0, 1): d.paste(digging(k, f), (f * W, y * H))
+    d.save(os.path.join(OUT, "guests-dig.png")); a.save(os.path.join(OUT, "guests-pose.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))

@@ -1,9 +1,9 @@
-// Guests drawn somewhere other than where they stand: on a bench, or going in at a door.
+// Guests drawn somewhere other than where they stand: on a bench, going in at a door, or down in the fossil dig.
 // Sitting down. A building with `seats` (the bench) takes that many guests at a time. gst.sit { b, k, at }: which one, which seat, and
 // when they sat (0 while still walking over). It counts only while they're there to rest. In the sim they stay on the path in front;
 // seatOf says where to draw them.
 import { BUILDINGS } from "./data.js";
-import { DAY_MIN } from "./config.js";
+import { DAY_MIN, SPEED } from "./config.js";
 import { bldSize } from "./grid.js";
 import { pathsBeside } from "./shops.js";
 
@@ -19,8 +19,20 @@ function doorOf(state, m) {
   const [x, y] = up ? [near, r === 0 ? b.y + h + 0.02 : b.y - 0.1] : [r === 1 ? b.x + 0.1 : b.x + w - 0.1, near + 0.4], k = Math.min(1, Math.max(0, Math.min(def.stay - m.t, m.t) / RISE));
   return { x: m.x + (x - m.x) * k, y: m.y + (y - m.y) * k, z: up ? m.y + (y - m.y) * k : b.y - 0.01, look: m.t < RISE ? [[0, 1], [-1, 0], [0, -1], [1, 0]][r] : m.look, up: 0, gone: k >= 1 };
 }
+// Whoever's turn it is in one with `pits` climbs in, digs, holds up what they found and climbs out: { x, y, z, look, up: 0, pit, walk: how far
+// they've come while on the move, dig: 0 to 1 how far down they are, found }.
+const HOLDS = 1.6;   // park minutes they show it off
+function pitOf(state, m) {
+  if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
+  const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.pits) return null;
+  const pit = b.desks.indexOf(m.id); if (pit < 0) return null;
+  const [px, py, face] = def.pits[pit], x = b.x + px / 16, y = b.y + py / 16, dx = x - m.x, dy = y - m.y, far = Math.hypot(dx, dy), walk = Math.min(def.stay / 3, far / SPEED.guest), since = def.stay - m.t;
+  const k = Math.max(0, Math.min(1, since / walk, m.t / walk)), out = m.t < walk, to = out ? -1 : 1, at = { x: m.x + dx * k, y: m.y + dy * k, z: m.y + dy * k, up: 0, pit };
+  if (k < 1) return { ...at, walk: far * (out ? 2 - k : k), look: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx) * to, 0] : [0, Math.sign(dy) * to] };
+  const left = m.t - walk; return left < HOLDS ? { ...at, look: [0, 1], found: true, dig: 1 } : { ...at, look: [face, 0], dig: (since - walk) / (def.stay - 2 * walk - HOLDS) };
+}
 // Where to draw a guest who isn't simply where they stand, or null.
-export const spotOf = (state, m) => seatOf(state, m) || doorOf(state, m);
+export const spotOf = (state, m) => seatOf(state, m) || doorOf(state, m) || pitOf(state, m);
 export const freeSeats = (state, b) => { const taken = takenAt(state, b); return Array.from({ length: BUILDINGS[b.type].seats }, (_, k) => k).filter(k => !taken.includes(k)); };
 // Benches with room, best first: a seat for each of the `n` who want one, then the nearest. near: no further than this.
 export function benches(state, gst, n, near = Infinity) {

@@ -250,6 +250,7 @@ export const SHOPS = {
   free: [1.05, 2.1],     // times the usual price the tightest and the freest spender will pay
   lovedPays: 1.5, lovedFor: 45,   // times more for a souvenir this soon after an animal they loved
   loveWalk: 25,          // how far they'd go out of their way for one
+  digWalk: 30,           // and for a kid who wants to dig
   line: 14, gap: 0.62,   // places in a line, and how far apart
   apart: 1.1, hang: 7,   // how far one shop's line keeps from another's, and how far off those waiting for someone will go
   patience: [12, 26],    // how long they'll wait
