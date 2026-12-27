@@ -2,11 +2,11 @@
 // cards above it, with tabs when it holds more than one group.
 // Built from data, so names and prices follow data.js and config.js. Select is always on underneath: a tool from a shelf stays picked
 // while its shelf and tab are showing, and closing them (Esc, the dock button again, another tab) goes back to Select.
-import { FENCES, BUILDINGS, BIOMES, DECOR, TRACKS, SPECIES } from "../sim/data.js";
+import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
-import { hasTech, hasStars, isFound, genomeOf } from "../sim/science.js";
+import { hasStars, needsStars, starProblem, knownAs, genomeOf } from "../sim/science.js";
 import { afford } from "../sim/money.js";
-import { stars } from "../sim/people.js";
+import { stars, roleOpen } from "../sim/people.js";
 import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
 
 // Every tool and how it takes the pointer: "rect" fills the dragged box, "ring" outlines it, "tile" is one tile,
@@ -49,8 +49,6 @@ const buildingTools = group => Object.entries(BUILDINGS).filter(([, b]) => b.men
   .map(([id, b]) => ({ tool: `place:${id}`, label: b.short || b.name, cost: b.price, icon: ICON.building(b), img: b.card || b.sprite, tip: b.tip }));
 const decorTools = group => Object.entries(DECOR).filter(([, d]) => d.menu === group)
   .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: d.price ?? PRICE.decor, icon: ICON.decor(d), img: d.sprites && d.sprites[0], tip: d.tip || "Looks only. Goes on bare ground, in a pen or out." }));
-// Steps by id, for the "Research: ..." tooltip on a locked tool.
-const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.id === id)?.name || id;
 
 const price = (cost, unit = "") => `<span class="price" data-cost="${cost}">${ico("coin")}${money(cost)}${unit}</span>`;
 const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${t.img}" alt="">`}</span><b>${esc(t.label)}</b>${price(t.cost, t.unit)}</button>`;
@@ -135,23 +133,23 @@ export class BuildMenu {
   risks(warn) {
     this.el.querySelectorAll('[data-tool^="buy:"]').forEach(x => { const t = warn(x.dataset.tool.slice(4)); x.classList.toggle("risky", !!t); if (x.title !== t) x.title = t; });
   }
-  // Every HUD refresh: prices past the bank, tools that need research, one-a-park buildings already built, and what's known of each animal.
+  // Every HUD refresh: prices past the bank, tools that need more stars, one-a-park buildings already built, and what's known of each animal.
   refresh(state) {
     const apps = state.hr.applicants, ids = apps.map(a => a.id).join();
-    if (ids !== this.lastApps) { this.lastApps = ids; HIRES.forEach((r, k) => { this.el.querySelector(`[data-page="staff-${k}"]`).innerHTML = apps.filter(a => a.role === r).map(hireCard).join(""); }); }
+    if (ids !== this.lastApps) { this.lastApps = ids; HIRES.forEach((r, k) => { this.el.querySelector(`[data-page="staff-${k}"]`).innerHTML = roleOpen(state, r) ? apps.filter(a => a.role === r).map(hireCard).join("") : `<div class="in none">Not researched yet</div>`; }); }
     this.el.querySelectorAll("[data-cost]").forEach(x => x.classList.toggle("poor", !afford(state, Number(x.dataset.cost))));
-    const key = [state.science.done, state.buildings.map(b => b.type), JSON.stringify(state.science.genome), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
+    const key = [state.science.done, state.science.kept, state.buildings.map(b => b.type), JSON.stringify(state.science.genome), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.el.querySelectorAll("[data-tool]").forEach(x => {
       const t = x.dataset.tool, f = t.startsWith("fence:") && FENCES[t.slice(6)], d = t.startsWith("place:") && BUILDINGS[t.slice(6)];
-      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast && !hasStars(state, beast.stars), locked = early || f && !hasTech(state, f.tech), built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
-      x.classList.toggle("locked", !!(locked || built));
-      if (locked || built || x.dataset.tip) x.title = early ? `Needs ${beast.stars} ${beast.stars === 1 ? "star" : "stars"}.` : locked ? `Research: ${stepName(f.tech)}.` : built ? "Already built." : x.dataset.tip;
+      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast ? hasStars(state, beast.stars) ? "" : needsStars(beast.stars) : f || d ? starProblem(state, t.slice(6), f || d) : "", built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
+      x.classList.toggle("locked", !!(early || built));
+      if (early || built || x.dataset.tip) x.title = early || (built ? "Already built." : x.dataset.tip);
     });
     this.el.querySelectorAll("[data-genome]").forEach(x => {
-      const sp = x.dataset.genome, known = isFound(state, sp), g = Math.floor(genomeOf(state, sp));
-      x.classList.toggle("unknown", !known); x.classList.toggle("ready", g >= 100);
+      const sp = x.dataset.genome, as = knownAs(state, sp), known = as === 2, g = Math.floor(genomeOf(state, sp));
+      x.classList.toggle("unknown", !known); x.classList.toggle("dark", !as || as === 1 && !SPECIES[sp].sprite); x.classList.toggle("ready", g >= 100);
       x.children[1].textContent = known ? SPECIES[sp].name : "???";
       x.children[2].innerHTML = known ? `${ico("dna")}${g}%` : ico("lock");
     });

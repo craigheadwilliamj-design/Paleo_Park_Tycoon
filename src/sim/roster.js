@@ -4,6 +4,7 @@
 // body: body[0] tiles, 16 px each.
 // tall: the block's height as a share of its length, for the placeholder only.
 //
+// range, rarity and research come from progress.js, where every value is provisional, for all 100 species.
 // provisional: the fields whose values are a first guess, there to be balanced. Once one is settled, take it off that species' list (give it a list of its own).
 // ALL: everything but the name and period, which the roster settled. BUT_V1: the same, less the four v1 had already tuned
 // (price, stars, appeal, group), kept as they were there.

@@ -2,7 +2,7 @@
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
-import { DEBT, PRESTIGE, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
+import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
 import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
@@ -10,6 +10,7 @@ import { preysOn, preyFor } from "../sim/hunts.js";
 import { condition, worstFence } from "../sim/exhibits.js";
 import { tiredOf, canPlay } from "../sim/play.js";
 import { crewOf } from "../sim/science.js";
+import { pointsText } from "./research.js";
 import { heldIn, shedRoom } from "../sim/stores.js";
 import { wages } from "../sim/staff.js";
 import { fairTicket, visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
@@ -171,7 +172,7 @@ export function buildingPanel(ui, b) {
 }
 
 const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", catch: "paw" };
-const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", unclog: "Filters unclogged", scrub: "Tanks scrubbed", haul: "Animals moved", catch: "Animals caught" };
+const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", unclog: "Filters unclogged", scrub: "Tanks scrubbed", haul: "Animals moved", catch: "Animals caught", study: "Observations" };
 // What someone is up to: an icon, and the words.
 function doing(state, s) {
   const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
@@ -181,6 +182,7 @@ function doing(state, s) {
   }
   const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
   if (m && m.do === "watch" && a) return ["heart", `Watching ${a.name}`];
+  if (m && m.do === "study" && a) return ["flask", `Studying ${pen.name}`];
   return m && m.do === "check" ? ["fence", "Checking the fences"] : m && m.do === "guests" ? ["guest", "With the guests"] : ["sun", "On a stroll"];
 }
 // Work for these roles that nobody can get to, and why.
@@ -194,7 +196,7 @@ export function staffPanel(ui) {
     const [icon, what] = doing(s, m);
     return `<button class="card member${jobOf(s, m) ? " busy" : ""}" data-person="${m.id}"><span class="mug ${m.role}">${person(m)}</span><span class="bio"><h3>${esc(m.name)}</h3>${starRow(stars(m))}<span class="what">${ico(icon, 24)}${esc(what)}</span></span></button>`;
   }).join("");
-  return title("Your crew") + stuckFlags(s, ["keeper", "mechanic", "guard"]) + (crew || `<div class="in none">Nobody yet</div>`)
+  return title("Your crew") + stuckFlags(s, Object.keys(STAFF.hire)) + (crew || `<div class="in none">Nobody yet</div>`)
     + `<div class="row sum"><span>Wages tonight</span><b>${ico("coin", 24)}${fmtMoney(wages(s))}</b></div>`;
 }
 
@@ -291,12 +293,12 @@ export function messagesPanel(ui) {
   return title("Messages") + (bell.map(n => `<div class="in note${n.urgent ? " urgent" : ""}">${ico(n.urgent ? "alert" : "bell")}<span>${esc(n.text)}<small>Day ${n.day}</small></span></div>`).join("") || `<div class="in none">Nothing yet</div>`);
 }
 
-// The three labs: a built one opens its board, one that isn't goes in hand to be placed.
+// Research, open to every park, and the labs: a built one opens its board, one that isn't goes in hand to be placed.
 export function labsPanel(ui) {
   const s = ui.world.state;
-  return title("Labs") + Object.entries(BUILDINGS).filter(([, d]) => d.lab).map(([type, d]) => {
-    const b = s.buildings.find(b => b.type === type), crew = type === "research" ? crewOf(s, "researcher").length : type === "genetics" ? crewOf(s, "geneticist").length : 0;
-    const sub = !b ? `${ico("coin")}${fmtMoney(d.price)}` : type === "timetravel" ? `${ico("drone")}${s.science.drones - s.science.trips.length} of ${s.science.drones} ready` : `${ico("guest")}${crew} on staff`;
+  return title("Labs") + `<button class="card lab" data-open="research">${ico("flask", 72)}<span><h3>Research</h3><span class="what">${ico("flask")}${pointsText(s)} points</span></span></button>` + Object.entries(BUILDINGS).filter(([type, d]) => d.lab && !d.retired).map(([type, d]) => {
+    const b = s.buildings.find(b => b.type === type);
+    const sub = !b ? `${ico("coin")}${fmtMoney(d.price)}` : type === "timetravel" ? `${ico("drone")}${s.science.drones - s.science.trips.length} of ${s.science.drones} ready` : `${ico("guest")}${crewOf(s, "geneticist").length} on staff`;
     return `<button class="card lab${b ? "" : " locked"}" ${b ? `data-lab="${b.id}"` : `data-place="${type}"`}><img src="${d.sprite}" alt=""><span><h3>${esc(d.name)}</h3><span class="what">${sub}</span></span></button>`;
   }).join("");
 }

@@ -1,20 +1,21 @@
 // Game content. Species, fences, biomes and buildings are plain data: systems read these, never special-case an id.
 import { ROSTER } from "./roster.js";
+import { survey } from "./progress.js";
 
 // Fence types. tier: security against an animal's danger (electric is the only 6).
 // wear: multiplier on WEAR.perDay. holds: what water the wall keeps (land fences keep fresh water painted inside).
 // tank: drawn as a raised tank this many px high, water up to its rim (sheet layout in tools/sprites/fences.py).
-// tech: the research step that unlocks it (none: available from the start).
+// stars: the rating that opens it, for good (none: from the start). Glass and stone's are provisional.
 // casts: how many px tall it is for its shadow (view/shadows.js); none for glass and wire, which let the light through.
 export const FENCES = {
   hedge:    { name: "Hedge", casts: 11, tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a", sprite: "art/fences/hedge.png" },
   palisade: { name: "Log Palisade", casts: 14, tier: 2, price: 40,  wear: 1.2, color: "#7a5532", sprite: "art/fences/palisade.png" },
-  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, tech: "glass", color: "#9cc9cf", sprite: "art/fences/glass.png" },
-  stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, tech: "stone", color: "#8b8a82", sprite: "art/fences/stone.png" },
-  concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, tech: "concrete", color: "#b5b1a6", sprite: "art/fences/concrete.png" },
-  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, tech: "electric", color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
-  aquarium: { name: "Aquarium Wall", casts: 28, tier: 3, price: 220, wear: 0.8, tech: "aquarium", color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 36 },
-  lagoon:   { name: "Lagoon Wall", casts: 44, tier: 5, price: 500, wear: 0.6, tech: "lagoon", color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 60 },
+  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, stars: 1, color: "#9cc9cf", sprite: "art/fences/glass.png" },
+  stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, stars: 1, color: "#8b8a82", sprite: "art/fences/stone.png" },
+  concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, stars: 3, color: "#b5b1a6", sprite: "art/fences/concrete.png" },
+  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, stars: 2.5, color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
+  aquarium: { name: "Aquarium Wall", casts: 28, tier: 3, price: 220, wear: 0.8, stars: 2, color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 36 },
+  lagoon:   { name: "Lagoon Wall", casts: 44, tier: 5, price: 500, wear: 0.6, stars: 4, color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 60 },
 };
 export const FENCE_IDS = Object.keys(FENCES);
 
@@ -52,7 +53,8 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // backward (optional): it swims backward, facing away from where it's going, except on a hunt; it turns round to eat, play or attack.
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
-// stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
+// range, rarity, research: when it lived, how rare its DNA is and what it's worth to science, from progress.js.
+// stars: park rating needed to clone it. starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
 // sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facing east, which the game mirrors for west, plus optionally
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
@@ -70,7 +72,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // herd (optional): it moves and rests as a herd, round a leader. Without it, a loner that can still make friends (social.js).
 // rests (optional): false for a fish or the Anomalocaris, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
-export const SPECIES = {
+export const SPECIES = survey({
   arth: { name: "Arthropleura", plush: "bug", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
           body: [5, 1], group: [1, 6], foodType: "greens", toys: ["forage"], food: 4, appeal: 4, price: 5000, moves: "land", color: "#5a3b2a",
           sprite: { name: "arthropleura", frame: [112, 60], frames: 16, anchor: [56, 54], cycle: 1.0,   // box: without the feelers
@@ -245,13 +247,13 @@ export const SPECIES = {
                     attack: { frames: 16, s: 1.8 },
                     box: { east: [15, 33, 238, 86], west: [18, 33, 241, 86] } } },
   ...ROSTER,
-};
+});
 export const FOOD_TYPES = ["greens", "meat", "fish"];
 export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
 
 // Buildings. w and h in tiles (sized against people, who are 28 px tall: a stand's eaves sit just over a head), facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
 // People use a building only from the tiles in front of it; anySide: from any side (feeders and props).
-// fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today, rock).
+// stars: the rating that opens it, for good. retired: can't be built any more, but old ones stand. fixed: can't be built or bulldozed. ask: bulldozing it asks first. menu: the build menu group (guest, staff, science, exhibits, plants: the prehistoric ones, modern: plants alive today, rock).
 // frames: the sprite is a strip of that many pictures side by side; the view picks one (feeders: what's in them and how full); high: how many pixels tall they are. feeds: animals eat from it.
 // plant (rocks too): drawn at its own size, standing on its footprint's bottom edge and spilling past it; turning one flips it. gap: columns of it that stay open ground, for animals up to size ANIMAL.gapSize. anywhere: inside an exhibit or out.
 // long (optional): its shadow drawn this many times longer (view/shadows.js).
@@ -299,7 +301,7 @@ export const BUILDINGS = {
   shelter_thatch_s: { name: "Small Hut", sprite: "art/buildings/shelter-thatch-s.png", front: "art/buildings/shelter-thatch-s-front.png", plant: true, w: 7, h: 3, gap: [1, 2, 3, 4, 5], back: 1, roof: 2, price: 600, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Small animals can get out of the weather here.", color: "#c9973f" },
   shelter_thatch_m: { name: "Medium Hut", sprite: "art/buildings/shelter-thatch-m.png", front: "art/buildings/shelter-thatch-m-front.png", plant: true, w: 11, h: 3, gap: [1, 2, 3, 4, 5, 6, 7, 8, 9], back: 1, roof: 4, price: 1500, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Animals up to large can get out of the weather here.", color: "#c9973f" },
   shelter_thatch_l: { name: "Large Hut", sprite: "art/buildings/shelter-thatch-l.png", front: "art/buildings/shelter-thatch-l-front.png", plant: true, w: 15, h: 4, gap: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], back: 1, roof: 5, price: 3800, inside: true, anySide: true, menu: "shelter", tip: "A shaggy reed roof on twisted trunks. Any animal, even the biggest, can get out of the weather here.", color: "#c9973f" },
-  research: { name: "Research Lab", lit: true, w: 7, h: 5, price: 9000, upkeep: 120, unique: true, sprite: "art/buildings/research.png", spriteBack: "art/buildings/research-back.png", spriteSide: "art/buildings/research-side.png", lab: "research", ask: true, menu: "science", tip: "Researchers work down the research tracks here.", color: "#5a4a8c" },
+  research: { name: "Research Lab", lit: true, w: 7, h: 5, price: 9000, unique: true, retired: true, sprite: "art/buildings/research.png", spriteBack: "art/buildings/research-back.png", spriteSide: "art/buildings/research-side.png", lab: "research", ask: true, tip: "Research needs no lab now.", color: "#5a4a8c" },
   timetravel: { name: "Time Travel Lab", lit: true, w: 7, h: 5, price: 8000, upkeep: 80, unique: true, sprite: "art/buildings/timetravel.png", spriteBack: "art/buildings/timetravel-back.png", spriteSide: "art/buildings/timetravel-side.png", lab: "timetravel", ask: true, menu: "science", tip: "Drones scout fossil sites and bring back genomes. Comes with one drone.", color: "#2f7a7e" },
   genetics: { name: "Genetics Lab", lit: true, w: 7, h: 5, price: 4000, upkeep: 60, unique: true, sprite: "art/buildings/genetics.png", spriteBack: "art/buildings/genetics-back.png", spriteSide: "art/buildings/genetics-side.png", lab: "genetics", ask: true, menu: "science", tip: "Geneticists clone animals with a complete genome.", color: "#8e3a46" },
   // The concession stands (tools/sprites/stands.py), three guests at a time.
@@ -363,9 +365,9 @@ export const BUILDINGS = {
 
 // ---- Science (science.js) ----
 
-// Geological periods, oldest first. trip: what a scouting trip or a mid-size expedition costs; days: how long it takes;
+// Geological periods, oldest first. trip: what an expedition's price goes by (SCIENCE.tripCost); days: how long it takes;
 // risk: extra chance an expedition comes back with nothing. epochs: [name, years ago it began]; each ends where the next
-// begins (the last at TIMELINE_FLOOR). Epochs only pick the map and which sites show; the period is what every rule uses.
+// begins (the last at TIMELINE_FLOOR). An epoch picks the map; ages, and what each period costs to open, are in progress.js.
 export const PERIODS = [
   { id: "Cambrian",      ago: "539–485 million years ago", trip: 1200, days: 0.5, risk: 0.05,
     epochs: [["Early Cambrian", 538.8e6], ["Middle Cambrian", 506.5e6], ["Late Cambrian", 497e6]] },
@@ -410,9 +412,8 @@ export const TIMELINE_MAPS = {
 };
 export const TIMELINE_MAP_SIZE = [260, 130];
 
-// Real fossil sites the Time Travel Lab's drones fly to (from v1's tools/timeline/sites.py). from/to: years ago.
-// fauna: species found there; a site shows only while one of them is in SPECIES. Its period is the one it starts in.
-// known: already scouted when the Time Travel Lab goes up.
+// Real fossil sites (from v1's tools/timeline/sites.py), for reference: the Time Travel Lab's map shows where the animals found so far are known from. from/to: years ago.
+// fauna: species found there. Its period is the one it starts in. sea: the water sample that comes with discovering one of them (SEAS).
 // at: its marker's pixel on each map it shows on (placed by plate reconstruction in v1's tools/timeline/placesites.py).
 export const SITES = [
   { id: "burgess",   name: "Burgess Shale", where: "British Columbia, Canada", period: "Cambrian", from: 507e6, to: 505e6, at: { cambrian: [68, 66] }, fauna: ["anom", "opab", "hall"], sea: "slime" },
@@ -484,40 +485,11 @@ export const SITES = [
   { id: "labrea",    name: "La Brea Tar Pits", where: "Los Angeles, USA", period: "Quaternary", from: 50000, to: 12000, at: { pleistocene: [55, 35] }, fauna: ["smil", "dire", "mast"] },
   { id: "lujan",     name: "Luján Formation", where: "Buenos Aires, Argentina", period: "Quaternary", from: 21000, to: 12000, at: { pleistocene: [92, 95] }, fauna: ["mega", "macr", "doed"] },
   { id: "berelyokh", name: "Berelyokh Mammoth Graveyard", where: "Yakutia, Russia", period: "Quaternary", from: 15000, to: 12000, at: { pleistocene: [182, 9] }, fauna: ["mamm"] },
-  { id: "maresonges", name: "Mare aux Songes", where: "Mauritius", period: "Quaternary", from: 4300, to: 4100, at: { holocene: [170, 83] }, fauna: ["dodo"], known: true },
+  { id: "maresonges", name: "Mare aux Songes", where: "Mauritius", period: "Quaternary", from: 4300, to: 4100, at: { holocene: [170, 83] }, fauna: ["dodo"] },
   { id: "funkisland", name: "Funk Island", where: "Newfoundland, Canada", period: "Quaternary", from: 500, to: 225, at: { holocene: [100, 22] }, fauna: ["gauk"] },
   { id: "commander", name: "Commander Islands", where: "Bering Sea", period: "Quaternary", from: 283, to: 256, at: { holocene: [214, 18] }, fauna: ["stel"] },
   { id: "tasmania", name: "Tasmania", where: "Australia", period: "Quaternary", from: 220, to: 90, at: { holocene: [217, 101] }, fauna: ["thyl"] },
 ];
-
-// Research tracks: each a straight line of steps. A step's effects add up once it's done (fences name their step in `tech`).
-// stars: rating the step needs before work on it can start.
-// Effects: droneCut (share of the empty-handed chance taken away), tripTime and cloneTime (share of the time cut), wearCut (fence wear cut).
-export const TRACKS = {
-  exhibits: { name: "Exhibits", steps: [
-    { id: "stone", name: "Stone Wall" },
-    { id: "glass", name: "Glass Wall" },
-    { id: "aquarium", name: "Aquarium Wall", stars: 2 },
-    { id: "electric", name: "Electric Fence", stars: 2.5 },
-    { id: "concrete", name: "Concrete Wall", stars: 3 },
-    { id: "lagoon", name: "Lagoon Wall", stars: 4 },
-  ] },
-  timetravel: { name: "Time Travel", steps: [
-    { id: "dronemk2", name: "Drone Mk. II", effect: { droneCut: 0.15 } },
-    { id: "fasttrips", name: "Faster Trips", effect: { tripTime: 0.25 } },
-    { id: "dronemk3", name: "Drone Mk. III", effect: { droneCut: 0.15 }, stars: 2 },
-    { id: "dronemk4", name: "Drone Mk. IV", effect: { droneCut: 0.1 }, stars: 3 },
-  ] },
-  parkops: { name: "Park Ops", steps: [
-    { id: "incub1", name: "Faster Incubators", effect: { cloneTime: 0.25 } },
-    { id: "stores1", name: "Tall Shelves", effect: { shedRoom: 0.5 } },
-    { id: "tough", name: "Hardwearing Fences", effect: { wearCut: 0.25 } },
-    { id: "feedcarts", name: "Feed Carts", effect: { foodTrip: 0.5 } },
-    { id: "stores2", name: "Walk-In Cooler", effect: { shedRoom: 0.5 }, stars: 2 },
-    { id: "incub2", name: "Faster Incubators II", effect: { cloneTime: 0.25 }, stars: 2.5 },
-    { id: "stores3", name: "Deep Freeze", effect: { shedRoom: 0.5 }, stars: 3 },
-  ] },
-};
 
 // Ground clutter the player can place (decor.js). from: whose pictures it uses in art/ground/details.png (a biome, or park);
 // looks: which of them. One with sprites stands on its own instead, at its own size: its looks go through the sprites, then

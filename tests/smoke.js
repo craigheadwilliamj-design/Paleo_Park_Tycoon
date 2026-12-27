@@ -30,7 +30,7 @@ catch { console.log(["the game never started", ...fails].join("\n")); await brow
 
 const result = await page.evaluate(() => {
   const w = window.__ppt.world, g = w.state.grid, ex = Math.floor(g.w / 2);
-  w.state.science.done = ["stone", "glass", "concrete"];   // research the fences it builds with
+  w.state.science.kept = ["stone", "glass", "concrete"];   // the fences it builds with, open early
   const line = (x0, y0, x1, y1) => { const o = []; for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) o.push([x, y]); return o; };
   const ring = (x0, y0, x1, y1) => line(x0, y0, x1, y1).filter(([x, y]) => x === x0 || x === x1 || y === y0 || y === y1);
   const why = [
@@ -237,7 +237,7 @@ const boards = await page.evaluate(() => {
   const t = s.ticket; q('[data-board="money"]').click(); q('[data-ticket="5"]').click(); out.ticket = s.ticket === t + 5; w.setTicket(t);
   q('[data-money-day="last"]').click(); out.books = /Profit|Loss/.test(side.textContent) && !/NaN|undefined/.test(side.textContent);
   q('[data-board="messages"]').click(); out.messages = /Day/.test(side.textContent);
-  q('[data-board="labs"]').click(); out.labs = side.querySelectorAll("[data-place]").length === 3;
+  q('[data-board="labs"]').click(); out.labs = side.querySelectorAll("[data-place]").length === 2 && !!q('[data-open="research"]');
   q('[data-board="park"]').click(); q("[data-sandbox]").click(); out.sandbox = s.sandbox; q("[data-sandbox]").click(); q("[data-new]").click(); out.newAsks = !!q("[data-new-yes]"); q("[data-new-no]").click(); q("#side [data-close]").click();
   const pen = s.exhibits[1], heads = () => s.animals.filter(a => a.sp === "lyst").length, h = heads();
   ui.selectedEx = pen.id; ui.refresh(); q("[data-add]").click(); q('[data-tool="buy:lyst"]').click(); out.addAnimal = heads() === h + 1 && ui.tool === "select";
@@ -254,10 +254,10 @@ const boards = await page.evaluate(() => {
     for (const a of s.animals.filter(a => a === d || a.sp === "lyst" && a.ex === pen.id)) w.sellAnimal(a.id); for (const a of herd) a.ex = pen.id; w.setBiome(pen.id, was); s.sandbox = rich; ui.menu.open(null); ui.closePanel(); q('[data-tool="buy:lyst"]').click(); ui.setTool("select"); }
   q('[data-cat="animals"]').click();
   ui.selectedEx = pen.id; ui.refresh(); q('[data-view="biome"]').click(); q('[data-biome="temperate"]').click(); out.biome = pen.biome === "temperate"; w.setBiome(pen.id, "grassland"); ui.closePanel();
-  { const kept = s.animals; s.animals = kept.filter(a => a.ex !== pen.id); const seen = s.science.seen; s.science.seen = { ...seen, cleveland: true }; w.setBiome(pen.id, "sea");   // a tank's panel: its water, and the seas to fill it with
+  { const kept = s.animals; s.animals = kept.filter(a => a.ex !== pen.id); const waters = s.science.waters; s.science.waters = { ...waters, dark: true }; w.setBiome(pen.id, "sea");   // a tank's panel: its water, and the seas to fill it with
     ui.selectedEx = pen.id; ui.refresh(); const r = [/Modern Sea/.test(q("#side").textContent)]; q('[data-view="sea"]').click(); r.push(document.querySelectorAll("[data-sea]").length === 5, /No sample yet/.test(q('[data-sea="chalk"]').textContent)); q('[data-sea="chalk"]').click(); r.push(pen.water.sea === "modern");
     ui.selectedEx = pen.id; ui.refresh(); if (!q('[data-sea="dark"]')) q('[data-view="sea"]').click(); q('[data-sea="dark"]').click(); r.push(pen.water.sea === "dark"); out.seas = r.every(Boolean); if (!out.seas) console.log("seas", r.join());
-    w.setBiome(pen.id, "grassland"); s.animals = kept; s.science.seen = seen; ui.closePanel(); }
+    w.setBiome(pen.id, "grassland"); s.animals = kept; s.science.waters = waters; ui.closePanel(); }
   ui.selectedEx = keep; ui.refresh();
   return out;
 });
@@ -266,23 +266,22 @@ for (const [k, ok] of Object.entries(boards)) if (!ok) fails.push("boards: " + k
 const labs = await page.evaluate(async () => {
   const { world: w, ui } = window.__ppt, out = {};
   out.keep = ui.selectedEx;
-  w.state.money += 100000; w.state.prestige.best = 5;   // nothing waits for stars
-  const spots = { research: [4, 10], timetravel: [12, 10], genetics: [20, 10] };
+  w.state.money += 100000;
+  const spots = { timetravel: [12, 10], genetics: [20, 10] };
   for (const [type, [x, y]] of Object.entries(spots)) {
     out[type + "Placed"] = w.place(type, x, y);
     ui.click([x + 1, y + 1], "click"); ui.lastPanel = ""; ui.refresh();
     out[type] = document.getElementById("side").textContent;
     out[type + "Full"] = document.getElementById("side").classList.contains("full");
   }
-  // Research: hire one and start the Exhibits track's next step from its sign.
-  ui.click([5, 11], "click"); ui.lastPanel = ""; ui.refresh();
-  document.querySelector('#side [data-hire-crew="researcher"]').click();
-  document.querySelector('#side [data-assign="exhibits"][data-d="1"]').click();
-  out.onTrack = w.state.science.crew.filter(c => c.track === "exhibits").length;
-  out.bay = /Researchers 1/.test(document.querySelector("#side .crew").textContent) && !!document.querySelector('#side .node.going[aria-pressed="true"]');
-  document.querySelector('#side [data-crew-ask="researcher"]').click(); out.asks = !!document.querySelector('#side [data-fire="researcher"]'); document.querySelector('#side [data-crew-no]').click();
-  document.querySelector('#side [data-step="tough"]').click(); out.about = /Fences wear 25% slower/.test(document.querySelector("#side .about").textContent);
-  out.kept = w.state.science.crew.filter(c => c.role === "researcher").length === 1;
+  // Research: opened from the top bar with no lab; a category, a locked technology that says why, one bought there and then, and a period calibrated.
+  const side = document.getElementById("side"), q = x => side.querySelector(x), sc = w.state.science, had = sc.points; ui.closePanel(); sc.points = 200; sc.found.dime = true;
+  document.querySelector('#hud [data-board="research"]').click(); ui.refresh();
+  out.earns = had > 0; out.research = side.textContent; out.researchFull = side.classList.contains("full");
+  q('[data-cat-tab="habitats"]').click(); q('[data-tech="tough2"]').click(); out.locked = /Needs Hardwearing Fences/.test(q(".about").textContent) && q("[data-research]").disabled;
+  q('[data-tech="tough"]').click(); out.about = /Fences wear 25% slower/.test(q(".about").textContent); q('[data-research="tough"]').click(); out.bought = sc.done.includes("tough") && sc.points === 140 && !!q('.node.done[data-tech="tough"]') && !!q('.node.now[data-tech="tough2"]');
+  q('[data-cat-tab="timetravel"]').click(); q('[data-tech="cal:Cambrian"]').click(); q('[data-research="cal:Cambrian"]').click(); out.calibrated = sc.done.includes("cal:Cambrian") && !!q('.cal.open[data-tech="cal:Cambrian"]');
+  document.getElementById("hud").querySelector('[data-board="labs"]').click(); ui.refresh(); q('[data-open="research"]').click(); ui.refresh(); out.fromLabs = side.classList.contains("full") && !!q(".cats"); ui.closePanel();
   ui.click([13, 11], "click"); ui.lastPanel = ""; ui.refresh();
   const { uAt, EPOCHS } = await import("/src/sim/science.js");
   const cis = EPOCHS.find(e => e.name === "Cisuralian"), r = document.querySelector("#side .gt-track").getBoundingClientRect();
@@ -295,7 +294,7 @@ await page.mouse.move(labs.dragX - 100, labs.dragY, { steps: 4 });
 const midDrag = await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("gt-track"));
 await page.mouse.move(labs.dragX, labs.dragY, { steps: 4 }); await page.mouse.up();
 await page.waitForTimeout(400);   // a refresh or two: the panel must not throw the slider away
-const tap = await page.evaluate(() => { const r = document.querySelector('#side [data-period="Cretaceous"]').getBoundingClientRect(); return [r.right - 6, r.bottom - 10]; });   // its late end: a tap goes to the period's first site, which is early
+const tap = await page.evaluate(() => { const r = document.querySelector('#side [data-period="Cretaceous"]').getBoundingClientRect(); return [r.right - 6, r.bottom - 10]; });   // its late end: a tap goes to the period's first epoch
 const cisEpoch = await page.evaluate(() => document.querySelector("#side .gt-epoch").textContent);
 await page.mouse.click(...tap); await page.waitForTimeout(300);
 const tapped = await page.evaluate(() => document.querySelector("#side .gt-epoch").textContent);
@@ -307,15 +306,15 @@ Object.assign(labs, await page.evaluate(async (keep) => {
   out.stillFocused = document.activeElement && document.activeElement.classList.contains("gt-track");
   const href = side.querySelector(".gt-map img").getAttribute("src");
   out.mapOk = await new Promise(r => { const img = new Image(); img.onload = () => r(img.naturalWidth === 260); img.onerror = () => r(false); img.src = href; });
-  out.marks = side.querySelectorAll(".gt-map .gt-site").length;
-  side.querySelector('.gt-site[data-site="texasred"]').click();
-  side.querySelector('[data-scout="texasred"]').click();
+  out.marks = side.querySelectorAll(".gt-map .gt-dot").length;
+  out.shut = !!side.querySelector('.gt-bar.shut[data-period="Cretaceous"]') && !side.querySelector('.gt-bar.shut[data-period="Permian"]');
+  side.querySelector('[data-send="Permian"]').click();
   out.out = w.state.science.trips.length;
-  out.droneCard = /Scouting/.test(side.textContent);
+  out.droneCard = /Stop repeating/.test(side.textContent); side.querySelector("[data-again]").click(); out.once = w.state.science.trips[0].again === false;
   w.advance(720 * 2); ui.refresh();
   out.reports = w.state.science.reports.length;
   side.querySelector('[data-tab="tt"][data-k="reports"]').click();
-  out.reportShown = /Texas Red Beds/.test(side.textContent);
+  out.reportShown = /Permian/.test(side.textContent);
   side.querySelector("[data-report]").click();
   out.reportsAfter = w.state.science.reports.length;
   out.stoneLocked = document.querySelector('[data-tool="fence:hedge"]').classList.contains("locked") === false && document.querySelector('[data-tool="fence:aquarium"]').classList.contains("locked");
@@ -324,15 +323,15 @@ Object.assign(labs, await page.evaluate(async (keep) => {
   ui.ttTab = "lab"; ui.selectedBld = 0; ui.selectedEx = keep; ui.lastPanel = ""; ui.refresh();
   return out;
 }, labs.keep));
-if (labs.researchPlaced || labs.timetravelPlaced || labs.geneticsPlaced) fails.push("labs not placed: " + JSON.stringify(labs));
+if (labs.timetravelPlaced || labs.geneticsPlaced) fails.push("labs not placed: " + JSON.stringify(labs));
 if (!labs.researchFull || !labs.timetravelFull || !labs.geneticsFull) fails.push("lab panels not full size");
-if (!/Researchers/.test(labs.research) || !/Exhibits/.test(labs.research)) fails.push("research panel: " + labs.research.slice(0, 120));
-if (labs.onTrack !== 1 || !labs.bay || !labs.asks || !labs.about || !labs.kept) fails.push(`research trail: ${labs.onTrack} on the track, step going ${labs.bay}, let go asks ${labs.asks}, step details ${labs.about}, crew kept ${labs.kept}`);
+if (!/Time Travel/.test(labs.research) || !/Habitats/.test(labs.research)) fails.push("research panel: " + labs.research.slice(0, 120));
+for (const k of ["earns", "locked", "about", "bought", "calibrated", "fromLabs", "shut", "once"]) if (!labs[k]) fails.push("research and time travel: " + k);
 if (!/[\d.,]+ (million )?years ago/.test(labs.timetravel) || !/Drone 1/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
 if (!/Geneticists/.test(labs.genetics) || !/Genome collection/.test(labs.genetics)) fails.push("genetics panel: " + labs.genetics.slice(0, 120));
 if (labs.epoch !== "Cisuralian" || !midDrag || !labs.stillFocused) fails.push(`time ribbon: at ${labs.epoch}, focused mid-drag ${midDrag}, after ${labs.stillFocused}`);
-if (!labs.mapOk || labs.marks !== 5) fails.push(`time travel map: loaded ${labs.mapOk}, ${labs.marks} markers in the Cisuralian (Cutler, Texas Red Beds, Pedra de Fogo, Phosphoria, Hennessey)`);
-if (labs.out !== 1 || !labs.droneCard) fails.push(`scout button sent ${labs.out} drones, drone card ${labs.droneCard}`);
+if (!labs.mapOk || !labs.marks) fails.push(`time travel map: loaded ${labs.mapOk}, ${labs.marks} dots in the Cisuralian (Dimetrodon's)`);
+if (labs.out !== 1 || !labs.droneCard) fails.push(`send button sent ${labs.out} drones, drone card ${labs.droneCard}`);
 if (labs.reports !== 1 || !labs.reportShown || labs.reportsAfter !== 0) fails.push(`trip reports: ${labs.reports} made, shown ${labs.reportShown}, ${labs.reportsAfter} after Done`);
 if (!labs.closed) fails.push("the lab panel's close button left it open");
 if (!labs.stoneLocked) fails.push("locked fences not greyed out in the menu");

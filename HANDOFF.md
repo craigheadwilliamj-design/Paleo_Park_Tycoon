@@ -20,13 +20,18 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 ## The full roster (on `claude/bold-albattani-6yqwbl`, not merged or in the preview)
 - The user asked for all 100 species to be playable whatever their art, so research, time travel, expedition odds and the economy can be tested against all the content. How it works: `docs/architecture.md` "Species without art".
 - ❓ Every number of the 70 new ones is a first guess, listed in each one's `provisional`; 57 keep v1's price, stars, appeal and group. None has been balanced: v1's are low beside what the user set for v2 (Smilodon $18,000 became $30,000, Velociraptor $15,000 became $20,000).
-- Their spec names Research Points as an existing system. There isn't one (it was cut from v2.0). Only a worth per species is there (`researchValue`), unused, waiting for the user's design.
-- 45 sites were added (73 in all). Research and how sites are found are being rethought with the user: they find the Research Lab "painfully boring" and picking sites off a map strange, want drones to be what makes finding sites interesting, and turned down clue leads, surprise crates, flying a drone live, and (cooling on it) a hidden map uncovered by drones. They have ideas of their own to come. Plants will move into the Time Travel Lab later, not now.
 - Watch the preview's limit of 512 files: at 7 pictures an animal, 70 more won't fit as they are.
+
+## Research and time travel (on `claude/bold-albattani-6yqwbl`, not merged or in the preview)
+- The user's own design, their "Research, Time Travel & Full Roster Overhaul", replacing research tracks and picking sites off a map. How it works: `docs/systems.md` section 7; the code: `docs/architecture.md`.
+- **Waiting for the user:** every number, and the open decisions, in `docs/balance.md`: starting periods, whether species keep their stars (now asked for at cloning), the Research Lab's fate, failed trips, sea samples, scientists. Don't settle these without them.
+- Measured with `tools/balance/progress.mjs`; not played by hand. Clone prices and stars weren't in that measurement.
+- Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
+- The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.
 
 ## Food storage (merged and in the preview)
 - The user approved: one shared space a shed (1,600), part deliveries when money is short, more to the sheds keepers use, unused food back to the nearest shed. Bugs are cut as a food (nothing ate them). How it works: `docs/architecture.md`, the sheds.
-- The user asked for storage upgrades in the Research Lab, in the Park Ops track (they turned down a track of their own): Tall Shelves (2nd), Walk-In Cooler (5th, 2 stars) and Deep Freeze (7th, 3 stars), 50% more room each. Feed Carts (4th; keepers carry 50% more food a trip, looks unchanged) was added on the user's yes. ❓ Names, sizes, order and star gates are Claude's guesses.
+- Storage upgrades (Tall Shelves, Walk-In Cooler, Deep Freeze: 50% more room each) and Feed Carts (keepers carry 50% more) are technologies under Park Operations. ❓ Names, sizes and costs are Claude's guesses.
 
 ## Prestige and the easier opening (merged and in the preview)
 - Stars are now zoo prestige (`src/sim/prestige.js`), apart from guest satisfaction. The user set the five parts and the design; they asked for a start at 0, 1 star for one animal, an easier pipeline to new animals, and picked Dryosaurus as the beginner showpiece.

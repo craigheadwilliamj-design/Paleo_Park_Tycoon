@@ -1,7 +1,7 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
 import { isOpen } from "../sim/day.js";
-import { TILE, displayPx, personPx, staffRow, guestLook, KID_SHORT } from "./display.js";
+import { TILE, displayPx, personPx, staffRow, noStaffArt, guestLook, KID_SHORT } from "./display.js";
 import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
@@ -209,7 +209,8 @@ export function draw(ctx, world, cam, ui) {
   drawLight(ctx, world, cam, animT, ticking, glow && glow.canvas);   // before the marks, so they stay bright at night
 
   // The names of those with no art yet, over everything so water and walls don't hide them.
-  for (const a of state.animals) if (isPlaceholder(a.sp) && !a.crated && !a.carried && a.act !== "scrap") { const b = bodyBox(a); drawLabel(ctx, a.sp, Math.round(((b[0] + b[2]) / 2 - cam.x) * z), Math.round((b[1] - cam.y) * z), z); }
+  for (const a of state.animals) if (isPlaceholder(a.sp) && !a.crated && !a.carried && a.act !== "scrap") { const b = bodyBox(a); drawLabel(ctx, SPECIES[a.sp].name, Math.round(((b[0] + b[2]) / 2 - cam.x) * z), Math.round((b[1] - cam.y) * z), z); }
+  for (const m of state.staff) if (noStaffArt(m.role)) drawLabel(ctx, m.role[0].toUpperCase() + m.role.slice(1), sx(m.x), sy(m.y) - personPx() * z, z);
 
   // Tool preview and hover.
   if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }

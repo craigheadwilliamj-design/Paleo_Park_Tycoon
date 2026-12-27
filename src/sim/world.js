@@ -2,12 +2,13 @@
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
 import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
-import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, TRACKS, SITES } from "./data.js";
+import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS } from "./data.js";
 import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, hasStars, scoutCost,
-         expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
+import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, starProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip,
+         cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
+import { TECHS } from "./progress.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
 import { flood } from "./paths.js";
 import { findRegions } from "./exhibits.js";
@@ -20,7 +21,7 @@ import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
 import { meltTick } from "./play.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
-import { newHr, freshFaces } from "./people.js";
+import { newHr, freshFaces, newFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
 import { sells, kindPrice, setPrice, setSync } from "./shops.js";
 import { pick } from "./rng.js";
@@ -103,7 +104,7 @@ export class World {
       else if (tool.startsWith("fence:")) {
         const id = tool.slice(6), f = FENCES[id];
         if (!f) return "No such fence.";
-        if (!hasTech(this.state, f.tech)) return "Not researched yet.";
+        const early = starProblem(this.state, id, f); if (early) return early;
         if (g.water[i]) { why = "Not on water."; continue; }
         if (!(s === S_FENCE && g.fence[i] - 1 === Object.keys(FENCES).indexOf(id))) { ops.push(() => setFence(g, i, id)); cost += f.price; }
       }
@@ -218,8 +219,7 @@ export class World {
     const def = BUILDINGS[type];
     if (!this.spend(def.price, "build")) return "Not enough money.";
     const b = this.putBuilding(type, x, y, rot), sc = this.state.science;
-    if (def.lab === "genetics" && !crewOf(this.state, "geneticist").length) sc.crew.push({ id: this.state.nextId++, role: "geneticist", track: "" });   // comes with one
-    if (def.lab === "timetravel") for (const s of SITES.filter(s => s.known)) { sc.seen[s.id] = true; for (const sp of s.fauna) if (SPECIES[sp]) sc.found[sp] = true; }
+    if (def.lab === "genetics" && !crewOf(this.state, "geneticist").length) sc.crew.push({ id: this.state.nextId++, role: "geneticist" });   // comes with one
     this.changed();
     if (b.under) this.stepAside(b);
     return "";
@@ -227,7 +227,8 @@ export class World {
   // Read only: why place(type, x, y) would be refused, or "". The view's placement ghost turns red on it.
   placeProblem(type, x, y, rot) {
     const def = BUILDINGS[type];
-    if (!def || def.fixed) return "Can't build that.";
+    if (!def || def.fixed || def.retired) return "Can't build that.";
+    const early = starProblem(this.state, type, def); if (early) return early;
     if (def.unique && this.state.buildings.some(b => b.type === type)) return "Only one a park.";
     return this.spotProblem(type, x, y, 0, rot) || (!afford(this.state, def.price) ? "Not enough money." : "");
   }
@@ -388,7 +389,7 @@ export class World {
     const s = SPECIES[sp], e = this.state.exhibits.find(e => e.id === exId);
     if (!s) return "No such animal.";
     if (!s.starter) return "Clone it at the Genetics Lab.";
-    if (!hasStars(this.state, s.stars)) return `Needs ${s.stars} ${s.stars === 1 ? "star" : "stars"}.`;
+    if (!hasStars(this.state, s.stars)) return needsStars(s.stars);
     if (!e) return "Not in an exhibit.";
     const misfit = penProblem(this.state, this.derived, sp, exId);
     if (misfit) return misfit;
@@ -408,25 +409,23 @@ export class World {
     if (!c) return "No such job.";
     if (!this.state.buildings.some(b => BUILDINGS[b.type].lab === c.lab)) return `No ${Object.values(BUILDINGS).find(d => d.lab === c.lab).name}.`;
     if (!this.spend(c.hire, "wages")) return "Not enough money.";
-    this.state.science.crew.push({ id: this.state.nextId++, role, track: "" });
+    this.state.science.crew.push({ id: this.state.nextId++, role });
     return "";
   }
-  // Let one go: an idle one first, and never a geneticist whose incubator is busy.
+  // Let one go, but never a geneticist whose incubator is busy.
   fireCrew(role) {
     const sc = this.state.science, list = crewOf(this.state, role);
     if (!list.length) return "Nobody to let go.";
     if (role === "geneticist" && sc.clones.length >= list.length) return "Every incubator is busy.";
-    const c = list.find(c => !c.track) || list[list.length - 1];
-    sc.crew = sc.crew.filter(x => x !== c);
+    sc.crew = sc.crew.filter(x => x !== list[list.length - 1]);
     return "";
   }
-  // Move a researcher onto a track (+1) or back off it (-1; that one, given its id). A track keeps its progress.
-  assign(track, delta, crewId) {
-    if (!TRACKS[track]) return "No such track.";
-    const list = crewOf(this.state, "researcher"), c = delta > 0 ? list.find(c => !c.track) : list.find(c => c.track === track && (!crewId || c.id === crewId));
-    if (!c) return delta > 0 ? "No idle researchers." : "";
-    c.track = delta > 0 ? track : "";
-    this.instant(); return "";
+  // Spend research points on a technology: it works from this moment on.
+  research(id) {
+    const why = researchProblem(this.state, id);
+    if (why) return why;
+    buyTech(this.state, id); newFaces(this.state);
+    this.note(TECHS[id].opens ? `The Time Travel Lab can reach the ${TECHS[id].opens}.` : `Researched: ${TECHS[id].name}.`); return "";
   }
   buyDrone() {
     const sc = this.state.science;
@@ -435,15 +434,11 @@ export class World {
     if (!this.spend(nextDronePrice(this.state), "build")) return "Not enough money.";
     sc.drones++; return "";
   }
-  scout(siteId) {
-    const site = siteById(siteId), why = scoutProblem(this.state, site);
+  // Send a drone to a period, epoch or age (INTERVALS), for whatever turns up or after one animal (Signature Lock).
+  expedition(when, target = "") {
+    const iv = Object.hasOwn(INTERVALS, when) && INTERVALS[when], why = tripProblem(this.state, iv, target);
     if (why) return why;
-    this.spend(scoutCost(site), "science"); sendTrip(this.state, "scout", site); this.instant(); return "";
-  }
-  expedition(siteId, sp) {
-    const site = siteById(siteId), why = expeditionProblem(this.state, site, sp);
-    if (why) return why;
-    this.spend(expeditionCost(site, sp), "science"); sendTrip(this.state, "dig", site, sp); this.instant(); return "";
+    sendTrip(this.state, iv, target); this.instant(); return "";
   }
   clone(sp) {
     const why = cloneProblem(this.state, sp);
@@ -454,14 +449,14 @@ export class World {
     clones.push({ id: this.state.nextId++, sp, slot: freeSlot(clones), start, end: start + cloneMinutes(this.state, sp) });
     this.instant(); return "";
   }
-  // Whether the drone looking for this animal goes back once it lands.
-  repeatTrip(sp, on) {
-    const t = this.state.science.trips.find(t => t.kind === "dig" && t.sp === sp);
-    if (!t) return "No drone is on it.";
+  // Whether the drone on this trip goes back once it lands.
+  repeatTrip(id, on) {
+    const t = this.state.science.trips.find(t => t.id === id);
+    if (!t) return "No such trip.";
     t.again = !!on; return "";
   }
-  // Sandbox: land the trip, hatch the clone or finish the research step now, even while paused.
-  instant() { if (this.state.sandbox) scienceTick(this.state, this.bus, 0); }
+  // Sandbox: land the trip or hatch the clone now, even while paused.
+  instant() { if (this.state.sandbox) scienceTick(this.state, this.bus); }
   dismissReport(id) {
     const sc = this.state.science;
     if (!sc.reports.some(r => r.id === id)) return "No such report.";
@@ -604,7 +599,7 @@ export class World {
       staffTick(s, this.derived, this.bus, dt);
       meltTick(s, dt);
       guestTick(s, this.derived, this.bus, dt);
-      scienceTick(s, this.bus, dt);
+      scienceTick(s, this.bus);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
       if (Math.floor(s.clock / 15) !== quarter) { waterTick(s, this.derived, this.bus, 15); planJobs(s, this.derived, this.bus); }
       if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); if (isClosed(s)) return; }
@@ -651,7 +646,7 @@ export class World {
     prestigeNight(s, this.derived, this.bus);
     this.checkDebt();
     s.litter = 0; s.trash = [];   // swept up overnight until custodians exist
-    s.books.last = b; s.books.today = emptyBooks(); opinionNight(s); s.day++;
+    s.books.last = b; s.books.today = emptyBooks(); opinionNight(s); scienceNight(s); s.day++;
     freshFaces(s);
     this.changed();
     this.bus.emit("dayEnded", { day: s.day });

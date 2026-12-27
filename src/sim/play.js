@@ -33,9 +33,9 @@ export function hadGo(state, a, b) {
   return true;
 }
 // Things get interesting again while it leaves them alone.
-export function playTick(a, dt) {
+export function playTick(a, dt, back = 1) {   // back: how much sooner than usual
   if (a.lively > 0) a.lively = Math.max(0, a.lively - dt);
-  for (const k in a.stale) if ((a.stale[k] -= dt / (PLAY.back * DAY_MIN)) <= 0) delete a.stale[k];
+  for (const k in a.stale) if ((a.stale[k] -= back * dt / (PLAY.back * DAY_MIN)) <= 0) delete a.stale[k];
 }
 // Ice dwindles, faster in a warm season.
 export function meltTick(state, dt) {

@@ -22,7 +22,7 @@ Shared instructions for any AI coding assistant (or human) working in this repo.
 
 A browser park-builder: a prehistoric zoo spanning the whole Phanerozoic (Cambrian to Quaternary). It's v2, a ground-up restart of v1 (the `craigheadwilliamj-design/genesis-game` repo, still live and playable). v1 is the reference for how something looked or worked; read it, never copy its code wholesale. Only v1's art, tuning numbers and design notes carry over.
 
-**Core loop:** paint tiles (paths, fences, water) → a closed fence becomes an exhibit → set its biome → buy or clone animals → animals' needs post jobs → staff (keepers, mechanics, guards) do them → guests walk the paths, watch exhibits, spend and rate → prestige brings more guests, money buys more. Escapes cut across all of it. Science (research tracks, Time Travel Lab expeditions for genome, Genetics Lab cloning) unlocks fences and new species.
+**Core loop:** paint tiles (paths, fences, water) → a closed fence becomes an exhibit → set its biome → buy or clone animals → animals' needs post jobs → staff (keepers, mechanics, guards) do them → guests walk the paths, watch exhibits, spend and rate → prestige brings more guests, money buys more. Escapes cut across all of it. Guests looking at animals earn research points for technologies and periods of time; Time Travel Lab drones bring back DNA and the Genetics Lab clones it; stars open new fences.
 
 **Design philosophy** (full list in `docs/plan.md` "Decided"):
 - No busywork. If a system would need automating to be bearable, it's automated from the start. Keep only fun decisions (where, how many, what kind). Food is one hop: sheds, a nightly delivery, keepers fill feeders.
@@ -40,7 +40,7 @@ src/main.js           boot, load/save (localStorage key "ppt2-save"), frame loop
 src/sim/              the game. Plain data + functions, NO DOM, runs in node
   world.js            World class: owns state, all commands, the tick (advance/hourly/night), newPark()
   config.js           every tuning number (SAVE_VERSION, map size, prices, wear, animal/staff/guest/science tuning)
-  data.js             content: FENCES, BIOMES, SPECIES (+ sprite specs), BUILDINGS, TRACKS, SITES, PERIODS, EPOCHS
+  data.js             content: FENCES, BIOMES, SPECIES (+ sprite specs), BUILDINGS, SITES, PERIODS, EPOCHS
   roster.js           the 70 species with no art yet (merged into SPECIES), and which of their numbers are provisional
   grid.js             typed-array tile layers, walkable()
   exhibits.js         flood fill -> regions -> exhibits, ids kept across edits, tally, fence tiers
@@ -53,7 +53,8 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   people.js           who staff are: names, looks, traits, stars, applicants, wages
   guests.js           arrivals, needs, stands, viewing, rating, litter, panic
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing
-  science.js          research tracks, drones/scouting/expeditions, cloning, reports
+  science.js          research points and technologies, drones and expeditions, genomes, cloning, reports
+  progress.js         when each species lived, DNA rarity, research values, periods to calibrate, TECHS (all provisional)
   prestige.js         the park's score and stars, and how many guests it holds in comfort
   upkeep.js           what the park costs to run a day
   money.js            afford()/charge() (sandbox-aware)
@@ -72,9 +73,10 @@ src/view/             drawing and UI. Reads the sim; changes it only through Wor
   overlay.js          over the map: staff faces, thought bubbles, the ring around an animal
   menu.js             the dock and its shelves of cards (TOOL_KIND)
   icons.js            icons and sprite cut-outs as HTML; esc()
-  labs.js             the Research, Time Travel and Genetics boards (full size)
+  labs.js             the Time Travel and Genetics boards (full size)
+  research.js         the Research board: technology trees
 tests/sim.test.js     node:test unit tests of the sim (no browser)
-tests/roster/         every species played from scouting to two days in a pen, in four files that run side by side
+tests/roster/         every species played from expedition to two days in a pen, in four files that run side by side
 tests/smoke.js        headless Chromium: serves the repo, builds a park via world commands, drives the UI, checks for errors
 art/animals/          finished sprite strips the game loads: <name>-<strip>-east.png (the game mirrors it for west)
 art/source/<name>/    source frames and keyframes per species (inputs to tools/sprites)
@@ -109,7 +111,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - **Animals:** all 100 species of the roster (`docs/plan.md`), every one playable from expedition to exhibit. 30 have art (Arthropleura, Lystrosaurus, Dimetrodon, Cotylorhynchus, Anomalocaris, Sacabambaspis, Dunkleosteus, Tiktaalik, T. rex, Mosasaurus, Woolly Mammoth, Dodo, Smilodon, Spinosaurus, Plateosaurus, Diplodocus, Coelophysis, Styracosaurus, Inostrancevia, Carcharodontosaurus, Dryosaurus, Velociraptor, Iguanodon, Megatherium, Arctodus, Eryops, Megalodon, Trilobite, Cameroceras, Basilosaurus); the other 70 are in `src/sim/roster.js` with provisional numbers and show as labelled blocks. Needs (hunger, thirst, enrichment), a utility-picker `ACTIONS` table (eat, drink, rest, play, test fence, maul, wander), stress, health, death, happiness. Crates: crate/uncrate/move (keeper haul job)/sell.
 - **Staff:** keepers (feed via gates or chutes, haul crates), mechanics (repair), guards (dart escapees). Each is a person (name, face, traits, favorite animal, stars from experience) picked from three applicants a job, new every morning; tap one for their page. Wages nightly.
 - **Guests & economy:** arrivals by stars, ticket and draw; snack, restroom, bench, bin, gift stand; litter; panic near loose dangerous animals; guest satisfaction, and zoo prestige (the park's stars) apart from it. Money via ticket and stands, costs via building, wages, nightly food delivery, lab upkeep. Sandbox mode bypasses money.
-- **Science / genome collection:** Research Lab (tracks of steps that unlock fences and effects), Time Travel Lab (timeline of real fossil sites, drones, scouting to discover species, expeditions to collect genome %), Genetics Lab (clone at 100% genome into a crate). Only `starter` species can be bought outright.
+- **Science / genome collection:** research points from guests (and scientists), spent on technology trees and on opening periods; Time Travel Lab (drones to a period, epoch or age, random DNA samples, Signature Lock), Genetics Lab (clone at 100% genome into a crate). Only `starter` species can be bought outright. Numbers for review: `docs/balance.md`.
 - **Save:** versioned JSON in localStorage, `migrate()` upgrades old saves.
 - **Not built yet:** see the "Not built yet" section of `docs/architecture.md` (plant tags and browsing, power plants, custodians, morale, attractions, weather, ground art...).
 
@@ -125,7 +127,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 
 - The sim never touches the DOM; the view never writes to `state`. Every change goes through a `World` command that returns `""` on success or a short reason it was refused ("No keeper gate."). Pair a command with a read-only `xxxProblem()` check when the view needs to preview a refusal.
 - Anything that must survive a reload lives in `world.state`. New fields get a default in `migrate()` (`src/sim/save.js`); bump `SAVE_VERSION` (config.js) when an old save needs converting, and add a test.
-- Content and tuning are data: species, fences, biomes, buildings, tracks, sites in `data.js`; numbers in `config.js`. Systems read fields; they never check a species or fence id.
+- Content and tuning are data: species, fences, biomes, buildings, sites in `data.js`; technologies, periods' costs, species' ranges and rarity in `progress.js`; numbers in `config.js`. Systems read fields; they never check a species or fence id.
 - Systems talk through the job board and the bus, not by reaching into each other.
 - All randomness through `rng.js` (seeded from `state.seed`), never `Math.random`.
 - Escape user text with `esc()` (ui.js) before it goes into HTML.
@@ -159,5 +161,5 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - Don't commit generated scratch output (screenshots, GIFs, PixelLab seed runs you didn't pick, `node_modules/`).
 - Don't commit art the user hasn't approved.
 - Don't change game mechanics or tuning as a side effect of another task; mention it and ask.
-- Cut from v2.0 (don't build): medicine, breeding/aging, hotels, the tram, tour rides, themes, clone accuracy/failed clones, supply chains, ground paint, separate vivarium/aquarium systems, research points/queues. See `docs/plan.md` "Scope against v1".
+- Cut from v2.0 (don't build): medicine, breeding/aging, hotels, the tram, tour rides, themes, clone accuracy/failed clones, supply chains, ground paint, separate vivarium/aquarium systems, research timers, projects or a second research currency, picking expedition sites off a map, scouting trips. See `docs/plan.md` "Scope against v1".
 - Known limits: the map is flat; power is a single park-wide switch; the Blender model route is on hold; PixelLab access exists only where a key is provided.

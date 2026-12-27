@@ -1,11 +1,12 @@
-// The whole roster, played: each species is scouted, its genome collected, cloned, let out of its crate into a pen of its own, and lives there two days
+// The whole roster, played: each species is found by drone, its genome completed, cloned, let out of its crate into a pen of its own, and lives there two days
 // with a keeper and guests. Split four ways (life-1 to life-4.test.js) so the runner works on them side by side.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newPark } from "../../src/sim/world.js";
-import { TRACKS, SITES, SPECIES } from "../../src/sim/data.js";
+import { SPECIES } from "../../src/sim/data.js";
+import { TECHS } from "../../src/sim/progress.js";
 import { DAY_MIN } from "../../src/sim/config.js";
-import { researchValue } from "../../src/sim/science.js";
+import { researchValue, INTERVALS, speciesIn } from "../../src/sim/science.js";
 import { rate } from "../../src/sim/prestige.js";
 import { needsOf } from "../../src/sim/animals.js";
 import { exhibitDraw } from "../../src/sim/guests.js";
@@ -15,7 +16,7 @@ const ok = (why, what) => assert.equal(why, "", what);
 
 function live(id) {
   const s = SPECIES[id], w = newPark(5), st = w.state, L = s.body[0], pw = Math.max(12, L + 8), ph = Math.max(8, Math.ceil(L * s.body[1] * 8 / pw)), x0 = 46 - pw, y0 = 39 - ph;
-  st.sandbox = true; st.prestige.best = 5; st.science.done = Object.values(TRACKS).flatMap(t => t.steps.map(x => x.id));
+  st.sandbox = true; st.prestige.best = 5; st.science.done = Object.keys(TECHS);
   // A pen beside the path, right for it: walls, a gate, a feeder and a chute, its water and its favorite things (a bored big one breaks out).
   ok(w.paint("path", box(48, 41, 48, st.grid.h - 3))); ok(w.paint("path", box(x0, 41, 48, 41)));
   ok(w.paint("fence:" + (s.sea ? "lagoon" : "concrete"), box(x0, y0, x0 + pw + 1, 40).filter(([x, y]) => x === x0 || x === x0 + pw + 1 || y === y0 || y === 40)), id + " fence");
@@ -28,10 +29,10 @@ function live(id) {
   ok(w.place("shed", 50, 42)); ok(w.place("timetravel", 52, 48)); ok(w.place("genetics", 62, 48)); ok(w.paint("path", box(49, 47, 75, 47)));
   ok(w.hireCrew("geneticist")); ok(w.hire("keeper")); ok(w.hire("mechanic"));
   // Found, collected, cloned.
-  const site = SITES.find(x => x.fauna.includes(id));
-  for (let k = 0; k < 60 && !st.science.found[id]; k++) ok(w.scout(site.id), id + " scout");
+  const when = Object.values(INTERVALS).filter(iv => speciesIn(iv).includes(id)).sort((x, y) => speciesIn(x).length - speciesIn(y).length)[0].id;
+  for (let k = 0; k < 90 && !st.science.found[id]; k++) ok(w.expedition(when), id + " expedition");
   assert.ok(st.science.found[id], id + " discovered");
-  for (let k = 0; k < 60 && (st.science.genome[id] || 0) < 100; k++) ok(w.expedition(site.id, id), id + " expedition");
+  if ((st.science.genome[id] || 0) < 100) ok(w.expedition(when, id), id + " targeted"); assert.equal(st.science.genome[id], 100, id + " genome");
   ok(w.clone(id), id + " clone");
   const a = st.animals[0]; assert.ok(a && a.crated && a.sp === id, id + " crate");
   // Into the pen, by the keeper; then two days of its life.

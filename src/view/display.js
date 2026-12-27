@@ -10,7 +10,10 @@ export const personPx = () => PERSON_PX;
 // The row of art/people/staff.png (tools/sprites/people.py) for a member of staff: ten faces for each of these, in this order.
 const STAFF_ART = ["keeper", "keeperFull", "keeperPush", "mechanic", "guard"], FACES = 10;
 export const STAFF_SHEET = [648, STAFF_ART.length * FACES * 36];
-export const staffRow = (role, look = 0, pose = "") => Math.max(STAFF_ART.indexOf(role + pose), STAFF_ART.indexOf(role)) * FACES + look;
+// A job with no art of its own yet borrows another's, and its name is written over it on the map (renderer.js).
+const BORROWS = { scientist: "guard" };
+export const noStaffArt = role => !STAFF_ART.includes(role);
+export const staffRow = (role, look = 0, pose = "") => { const as = BORROWS[role] || role; return Math.max(STAFF_ART.indexOf(as + pose), STAFF_ART.indexOf(as)) * FACES + look; };
 // The row of art/people/guests.png a guest wears.
 // kid: 1 a big one, 2 a little one, and how much shorter than a grown up each is, px.
 export const GUEST_LOOKS = 40, KID_LOOKS = 10, GUEST_ROWS = GUEST_LOOKS + 2 * KID_LOOKS, KID_SHORT = [0, 5, 9];

@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
@@ -275,28 +275,36 @@ export const FOOD = {
   firstDelivery: 120,    // units of each type a new shed starts with
 };
 
-// The labs (science.js). Times in park days.
+// Research and the labs (science.js). Times in park days. The numbers marked (P) are provisional, as is everything in progress.js: docs/balance.md lists them all.
 export const SCIENCE = {
-  crew: { researcher: { lab: "research", hire: 3000, wage: 250 }, geneticist: { lab: "genetics", hire: 3500, wage: 150 } },
-  research: { first: 1, growth: 1.6 },   // days a track's first step takes with one researcher; each next step this many times longer
+  crew: { geneticist: { lab: "genetics", hire: 3500, wage: 150 } },
+  points: {              // (P) research points
+    view: 0.03,          // for a guest's look at a species, times its research value
+    repeat: 0.25,        // share of that for the same guest seeing the same species again, and that share again for a third time
+    observe: 0.5,        // for a scientist's finished observation, times the research value
+    again: 0.75,         // days until there's as much to learn from a species a scientist has just studied
+  },
   drones: { max: 5, price: 10000, growth: 1.5 },   // the Time Travel Lab comes with one; each next costs growth times the last
-  sizeLen: [1, 12],      // body length (m) treated as smallest and largest for the numbers below
-  fail: [0.05, 0.2],     // chance an expedition comes back empty, smallest to largest, before the period's risk
-  trips: [1.6, 5],       // finds a genome takes on average, smallest to largest
-  spread: 0.35,          // a find is worth this share more or less than average
-  costMul: [0.35, 1.3],  // expedition price multiplier on the period's trip, smallest to largest
-  scoutFind: [0.35, 0.65],   // chance a scouting trip spots each animal not yet seen there (big ones are easier); it always spots at least one
+  sizeLen: [1, 12],      // body length (m) treated as smallest and largest for cloneDays
+  samples: 3,            // (P) DNA samples a drone brings back
+  quality: 12,           // (P) % of a genome a sample fills in
+  spread: 0.35,          // a sample is worth this share more or less than that
+  rarity: [10, 6, 3.5, 2, 1],   // (P) how likely a sample is to be from a species of rarity 1 to 5, against the others there
+  lock: [0, 0.6, 1],     // (P) chance each sample is the animal the drone was sent after, by level of Signature Lock
+  tripCost: 0.6,         // (P) an expedition's price as a share of the period's trip (PERIODS in data.js)
+  fail: 0.05,            // (P) chance an expedition comes back empty, before the period's risk
+  cloneStars: true,      // (P) a species' stars are needed to clone it (they used to be needed to send expeditions after it). false: genomes are enough
   cloneDays: [0.5, 2],   // days a clone takes, smallest to largest
-  points: 1,             // research points a species is worth for each point of its appeal. Provisional, and nothing spends or earns them yet
 };
 
 export const STAFF = {
-  wage: { keeper: 60, mechanic: 70, guard: 80 },   // a day
-  hire: { keeper: 500, mechanic: 600, guard: 700 },
+  wage: { keeper: 60, mechanic: 70, guard: 80, scientist: 120 },   // a day
+  hire: { keeper: 500, mechanic: 600, guard: 700, scientist: 900 },   // scientist: provisional
+  needs: { scientist: "scientists" },   // research before anyone applies
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
-  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, haul: 2, catch: 6 },
+  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, haul: 2, catch: 6, study: 1 },
   startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
   starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
   starWage: 0.08, starHire: 0.25,   // and dearer
@@ -307,6 +315,7 @@ export const STAFF = {
   priTiles: 40,          // a step of priority is worth walking this many tiles further
   loveTiles: 25,         // and a favorite animal this many
   loveWork: 0.7, loveCalm: 5,   // a keeper is this much quicker with their favorite, and each meal takes this much stress off it
+  studyMin: [18, 30],    // minutes a scientist takes to observe a pen (provisional)
   hungryFrom: 70,        // an animal this hungry at an empty feeder makes the news
   dartMin: 8,            // minutes a guard takes to dart an escaped animal
   loadMin: 6,            // minutes a keeper takes to crate an animal and pick it up, or to set a crate down

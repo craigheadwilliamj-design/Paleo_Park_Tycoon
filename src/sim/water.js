@@ -7,6 +7,7 @@ import { placedDecor } from "./decor.js";
 import { range } from "./rng.js";
 import { animalsIn } from "./animals.js";
 import { pilesIn } from "./hunts.js";
+import { effect } from "./science.js";
 
 // sea, was: what it's filled with and what it was before; turn: minutes until the change is done. murk, slime: 0 to 100, on the water and on
 // the glass. air: oxygen, 100 is plenty. spell: minutes left of the sea's crash or bloom; next: minutes until another (0: not picked yet).
@@ -15,8 +16,8 @@ export const newWater = from => ({ sea: "modern", was: "modern", turn: 0, murk: 
 
 export const isTank = e => !!(e && BIOMES[e.biome]?.sea);
 const seaOf = e => SEAS[e.water.sea];
-// A sea is there to pick once a drone has scouted a site it's known from.
-export const seaKnown = (state, id) => !SITES.some(s => s.sea === id) || SITES.some(s => s.sea === id && state.science.seen[s.id]);
+// A sea is there to pick once an animal has been discovered from a site it's known from.
+export const seaKnown = (state, id) => !SITES.some(s => s.sea === id) || !!state.science.waters[id];
 export const seaPrice = t => WATER.turnCost * (t ? t.shallow + t.deep : 0);
 
 // The tank wall a filter at b's place stands against: { ex: the sea exhibit behind it, dx, dy: which way it is, end: it runs along as far as the
@@ -38,7 +39,8 @@ export function filterWall(state, derived, b) {
 export const filterPen = (state, derived, b) => filterWall(state, derived, b)?.ex || 0;
 export const filtersOf = (state, derived, exId) => state.buildings.filter(b => BUILDINGS[b.type].cleans && filterPen(state, derived, b) === exId);
 // What a filter cleans a day right now, in the same units as food. Clogging slows it only past half way.
-export const filterRate = (state, b) => (state.power.on ? BUILDINGS[b.type].cleans * Math.min(1, 2 * (1 - (b.clog || 0) / 100)) : 0);
+const power = (state, b) => BUILDINGS[b.type].cleans * (1 + effect(state, "filterPower"));
+export const filterRate = (state, b) => (state.power.on ? power(state, b) * Math.min(1, 2 * (1 - (b.clog || 0) / 100)) : 0);
 
 // What dirties a tank and what cleans it, a day.
 export function waterLoad(state, derived, e) {
@@ -47,7 +49,7 @@ export function waterLoad(state, derived, e) {
   const plants = t ? t.tiles.reduce((n, i) => n + (DECOR[placedDecor(g, i)?.type]?.cleans || 0), 0) : 0;
   const volume = t ? t.tiles.reduce((n, i) => n + (g.water[i] === W_DEEP ? 2 : g.water[i] === W_SHALLOW ? 1 : 0), 0) : 0;
   const dirt = Math.max(0, eaten + dead - Math.min(plants, (eaten + dead) * WATER.plantsMost));
-  return { dirt, volume, filters, cleans: filters.reduce((n, b) => n + filterRate(state, b), 0), could: filters.reduce((n, b) => n + BUILDINGS[b.type].cleans, 0) };
+  return { dirt, volume, filters, cleans: filters.reduce((n, b) => n + filterRate(state, b), 0), could: filters.reduce((n, b) => n + power(state, b), 0) };
 }
 
 export const MURK = ["Clear", "Cloudy", "Murky", "Foul"];
@@ -92,7 +94,7 @@ export function waterTick(state, derived, bus, dt) {
     const rate = Math.min(WATER.fastest, dirt * WATER.dirt / volume), fall = cleans * WATER.dirt / volume;
     w.murk = Math.max(0, Math.min(100, w.murk + (rate - Math.min(WATER.clears, fall) - (dirt ? 0 : WATER.settles)) * days));
     // Filters share the work, and clog by how much of it each does.
-    for (const b of filters) if (cleans) b.clog = Math.min(100, (b.clog || 0) + WATER.clog * (s.clogs || 1) * Math.min(1, (w.murk > 0 ? 1 : dirt / cleans)) * filterRate(state, b) / BUILDINGS[b.type].cleans * days);
+    for (const b of filters) if (cleans) b.clog = Math.min(100, (b.clog || 0) + WATER.clog * (s.clogs || 1) * Math.min(1, (w.murk > 0 ? 1 : dirt / cleans)) * filterRate(state, b) / power(state, b) * (1 - effect(state, "clogCut")) * days);
     const stage = murkStage(e);
     if (stage >= 2 && stage > w.said) say(bus, `${MURK[stage]} water in ${e.name}.`, true);
     w.said = stage >= 2 ? Math.max(w.said, stage) : stage ? w.said : 0;
