@@ -268,8 +268,10 @@ export const FOOD = {
   order: 1.5,            // the nightly delivery covers this many days of what the animals need
   carry: 40,             // units a keeper carries a trip
   feederCap: 120,        // units one feeder holds
-  shedCap: 400,          // units of each food type a shed holds
-  price: { greens: 2, meat: 6, fish: 5, bugs: 3 },   // per unit, paid on the nightly delivery
+  shedRoom: 1600,        // units a shed holds, all foods together, before research
+  spare: 20,             // units of each food a shed is kept above its share of the order
+  even: 0.25,            // the share of each food's order split evenly between the sheds; the rest follows what keepers took from each
+  price: { greens: 2, meat: 6, fish: 5 },   // per unit, paid on the nightly delivery
   firstDelivery: 120,    // units of each type a new shed starts with
 };
 

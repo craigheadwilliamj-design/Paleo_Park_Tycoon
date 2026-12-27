@@ -169,14 +169,13 @@ def counter(a, kind):
 
 FEED = {"greens": ([".....l..l...", "..l.lL.Ll...", ".lLllLlLgLl.", ".gLlLgLllLgl", "lLgLlLlgLlLg", "lgLlLlgLlLll"], {"l": hx("#5f9a44"), "L": hx("#8cc460"), "g": hx("#3d6e34")}),
         "meat": (["......ww....", "...rrrwrr...", "..rRRrrRPr..", ".rRPRrRPRRrw", "rRRRrrrRRrww", "rrRrrRRrrRrr"], {"r": hx("#8e2f2c"), "R": hx("#c4504a"), "P": hx("#e8968a"), "w": hx("#fff0d8")}),
-        "fish": ([".s....s.....", ".ssS..ss.s..", "..sSWsSSss..", ".sSSoSSWSSs.", "sSWSSsSSoWSs", "ssSSssSWSssS"], {"s": hx("#4a6f8a"), "S": hx("#7fa8c0"), "W": hx("#d4e6ea"), "o": hx("#1c2830")}),
-        "bugs": (["....b...b...", "...bGb.bBb..", ".bbBb.bGbb..", ".bGBbbBBbGb.", "bBbbGBbbBBbb", "bbGBbbGBbbGb"], {"b": hx("#27243a"), "B": hx("#4c4a78"), "G": hx("#7f9fd0")})}
+        "fish": ([".s....s.....", ".ssS..ss.s..", "..sSWsSSss..", ".sSSoSSWSSs.", "sSWSSsSSoWSs", "ssSSssSWSssS"], {"s": hx("#4a6f8a"), "S": hx("#7fa8c0"), "W": hx("#d4e6ea"), "o": hx("#1c2830")})}
 
 
 def feeders():
-    """A plank trough on stone feet, 16 x 18 a frame: empty, then half and full of each food (greens, meat, fish, bugs)."""
-    sheet = Image.new("RGBA", (16 * 9, 18))
-    for n in range(9):
+    """A plank trough on stone feet, 16 x 18 a frame: empty, then half and full of each food (greens, meat, fish)."""
+    sheet = Image.new("RGBA", (16 * 7, 18))
+    for n in range(7):
         a = Art(Image.new("RGBA", (16, 18)))
         for x0 in (1, 11): a.box(x0, 13, x0 + 3, 17, STONE[2]); a.put(x0 + 1, 14, STONE[4]); a.put(x0 + 2, 14, STONE[4])
         a.box(0, 5, 15, 15, WOOD[2])

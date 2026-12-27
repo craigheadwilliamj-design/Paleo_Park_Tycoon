@@ -1,6 +1,7 @@
 // The job board and the staff who work it. Systems post jobs; staff of the matching role claim the best one
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. Who they are is people.js.
+import { takeOut, putBack } from "./stores.js";
 import { SPEED, FOOD, COND, STAFF, PLAY, WATER, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
 import { BIOMES, SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
@@ -256,7 +257,7 @@ function arrive(state, derived, bus, s, job) {
     if (s.stage === "fetch") { s.stage = "fill"; s.t = takes(state, s, job, STAFF.fillMin); return; }
     const b = job.kind === "hang" && state.buildings.find(b => b.id === job.bld), room = b ? BUILDINGS[b.type].hangs.n - (b.left || 0) : Infinity;   // no more than fits on it
     const n = Math.min(carries(s, FOOD.carry), shed.stock[job.type], room);
-    shed.stock[job.type] -= n; s.carry = { type: job.type, n }; s.stage = "deliver";
+    takeOut(shed, job.type, n); s.carry = { type: job.type, n }; s.stage = "deliver";
     return startStage(state, derived, s, job);
   }
   if (job.kind === "hang") {
@@ -330,10 +331,9 @@ function haul(state, derived, bus, s, job) {
   letOut(state, derived, a);
 }
 
-// Put down what they carry: a crate on tile, or where they stand; food goes back to the shed, never to waste.
+// Put down what they carry: a crate on tile, or where they stand; food goes back to the nearest shed with room.
 export function setDown(state, derived, s, tile = -1) {
-  const shed = s.carry && s.carry.n > 0 && state.buildings.find(b => b.type === "shed");
-  if (shed) shed.stock[s.carry.type] = (shed.stock[s.carry.type] || 0) + s.carry.n;
+  if (s.carry && s.carry.n > 0) putBack(state, s.x, s.y, s.carry.type, s.carry.n);
   const a = s.carry && s.carry.crate && state.animals.find(a => a.id === s.carry.crate);
   s.carry = null;
   if (!a) return;

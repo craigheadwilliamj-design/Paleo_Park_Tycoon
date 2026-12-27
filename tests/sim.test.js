@@ -12,10 +12,11 @@ import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "..
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
+import { FOOD, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { TRACKS, SITES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS } from "../src/sim/data.js";
+import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
@@ -2706,4 +2707,73 @@ test("kids dig up a fossil at the dig while the rest of the family looks on", ()
   assert.ok(big.own.fossil && little.own.fossil && !mum.own.fossil); assert.equal(down.size, 2); assert.equal(pits.size, 2, "a spot each"); assert.ok(found > 10 && watched > 30, `${found} ${watched}`);
   assert.equal(s.money - money, 2 * (def.sale - def.cost)); assert.equal(mum.fun, 10 + 2 * def.fun[1]); assert.equal(big.fun, 10 + def.fun[0] + def.fun[1]);
   const uses = b.uses.today; w.advance(60); assert.equal(b.uses.today, uses, "once a visit");
+});
+
+// Sheds with nothing in them, and mouths to feed that never move.
+function storePark(sheds, herds) {
+  const w = newPark(5), s = w.state;
+  s.money = 1e6;
+  for (let i = 0; i < sheds; i++) assert.equal(w.place("shed", 5 + i * 8, 5), "");
+  const list = s.buildings.filter(b => b.type === "shed");
+  for (const b of list) b.stock = { greens: 0, meat: 0, fish: 0 };
+  s.animals = herds.flatMap(([sp, n]) => Array.from({ length: n }, () => ({ sp, ex: 1, crated: false })));
+  return { w, s, list };
+}
+
+test("a shed's space is shared by every food, and never overfilled", () => {
+  const { s, list: [shed] } = storePark(1, [["dipl", 12]]);   // 720 greens a day
+  assert.deepEqual(deliver(s, {}), { cost: (720 * 1.5 + 20) * 2 + 20 * 6 + 20 * 5, cut: false });
+  assert.deepEqual(shed.stock, { greens: 1100, meat: 20, fish: 20 });
+  const big = storePark(1, [["dipl", 30], ["trex", 10]]); deliver(big.s, {});
+  const got = big.list[0].stock;
+  assert.ok(heldIn(big.list[0]) <= FOOD.shedRoom && heldIn(big.list[0]) > FOOD.shedRoom - 5, "full to the brim");
+  assert.ok(Math.abs(got.greens / 2720 - got.meat / 920) < 0.01, "short by the same share");
+  shed.stock = { greens: 0, meat: 1600, fish: 0 }; deliver(s, {});   // the meat eaters have gone
+  assert.equal(shed.stock.greens, 1100, "food nobody needs makes way"); assert.ok(heldIn(shed) <= FOOD.shedRoom);
+});
+
+test("a delivery the park can't afford in full brings part of every food", () => {
+  const { s, list: [shed] } = storePark(1, [["trex", 2], ["dipl", 2], ["dunk", 2]]);
+  s.money = 1000;
+  const { cost, cut } = deliver(s, {});
+  assert.ok(cut && cost > 980 && cost <= 1000 && s.money === 1000 - cost);
+  for (const t of ["greens", "meat", "fish"]) assert.ok(shed.stock[t] > 0, "some " + t);
+  shed.stock = { greens: 0, meat: 0, fish: 0 }; s.money = -50;
+  assert.deepEqual(deliver(s, {}), { cost: 0, cut: true }); assert.equal(s.money, -50, "never into debt for it");
+  s.sandbox = true; assert.equal(deliver(s, {}).cut, false);
+});
+
+test("sheds get what keepers took from them, and overflow goes where there's room", () => {
+  const { s, list: [a, b] } = storePark(2, [["dipl", 4]]);   // 360 greens to order
+  a.took = { greens: 200 };
+  deliver(s, {});
+  assert.deepEqual([a.stock.greens, b.stock.greens], [335, 65]);
+  assert.deepEqual(a.took, {}, "counted afresh each day");
+  const big = storePark(2, [["dipl", 24]]);   // 2,160 greens, nearly all from one shed
+  big.list[0].took = { greens: 500 }; deliver(big.s, {});
+  assert.ok(big.list.every(x => heldIn(x) <= FOOD.shedRoom));
+  assert.equal(big.list[0].stock.greens + big.list[1].stock.greens, 2160 + 40, "none of the order lost");
+});
+
+test("unused food goes back to the nearest shed with room", () => {
+  const { s, list: [a, b] } = storePark(2, []);
+  putBack(s, b.x, b.y, "meat", 40);
+  assert.deepEqual([a.stock.meat, b.stock.meat], [0, 40]);
+  b.stock.fish = FOOD.shedRoom - 50; putBack(s, b.x, b.y, "meat", 40);
+  assert.deepEqual([a.stock.meat, b.stock.meat], [30, 50]);
+});
+
+test("storage research makes every shed hold more", () => {
+  const { s, list: [shed] } = storePark(1, [["dipl", 30]]);
+  assert.equal(shedRoom(s), 1600);
+  s.science.done = ["stores1"]; assert.equal(shedRoom(s), 2400);
+  s.science.done = TRACKS.parkops.steps.map(x => x.id); assert.equal(shedRoom(s), 4000);
+  deliver(s, {}); assert.equal(shed.stock.greens, 2720);
+});
+
+test("saves from when sheds stocked bugs lose them", () => {
+  const { w, e } = buildPark(), shed = w.state.buildings.find(b => b.type === "shed");
+  shed.stock.bugs = 120; e.food.bugs = 3; delete shed.took;
+  const s = deserialize(serialize(w.state)), now = s.buildings.find(b => b.type === "shed");
+  assert.deepEqual(now.stock, { greens: 120, meat: 120, fish: 120 }); assert.deepEqual(now.took, {}); assert.ok(!("bugs" in s.exhibits[0].food));
 });

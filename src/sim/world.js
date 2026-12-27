@@ -1,8 +1,9 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
 import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
-         F_GATE, F_CHUTE, FOOD, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
-import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS, SITES } from "./data.js";
+         F_GATE, F_CHUTE, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
+import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, TRACKS, SITES } from "./data.js";
+import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
 import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, hasStars, scoutCost,
@@ -352,7 +353,7 @@ export class World {
     if (def.serves) b.uses = { today: 0, last: 0 };   // guests served
     if (def.lanes) Object.assign(b, { line: [], desks: Array(def.lanes).fill(0), till: { today: 0, last: 0 }, lost: { price: 0, line: 0 } });
     if (sells(def)) b.price = kindPrice(this.state, type).price;
-    if (type === "shed") b.stock = Object.fromEntries(FOOD_TYPES.map(t => [t, FOOD.firstDelivery]));
+    if (type === "shed") Object.assign(b, newStock());
     if (def.hangs) b.left = def.hangs.n;
     if (def.lab === "timetravel" && !this.state.science.drones) this.state.science.drones = 1;   // comes with one drone
     stamp(g, b, def);
@@ -640,18 +641,8 @@ export class World {
     const pay = wages(s) + scienceBill(s); charge(s, pay); b.wages += pay;
     b.upkeep = upkeepOf(s); charge(s, b.upkeep);
     if (b.upkeep && !s.upkept) { s.upkept = true; this.note(`The park is big enough to need upkeep: $${b.upkeep.toLocaleString("en-US")} today.`); }
-    // Food for what was eaten or what the animals here need, whichever is more: ordering by meals alone starves a park that ran short.
-    const needs = {}; for (const a of s.animals) if (a.ex && !a.crated) { const { foodType: t, food } = SPECIES[a.sp]; needs[t] = (needs[t] || 0) + food; }
-    for (const shed of s.buildings.filter(x => x.type === "shed")) {
-      const n = s.buildings.filter(x => x.type === "shed").length;
-      for (const t of FOOD_TYPES) {
-        const want = Math.min(FOOD.shedCap, Math.ceil(Math.max(b.eaten[t] || 0, needs[t] || 0) * FOOD.order / n) + 20) - (shed.stock[t] || 0);
-        if (want <= 0) continue;
-        const cost = want * FOOD.price[t];
-        if (!afford(s, cost)) { this.note("Food delivery short: not enough money.", true); continue; }
-        charge(s, cost); b.food += cost; shed.stock[t] = (shed.stock[t] || 0) + want;
-      }
-    }
+    const food = deliver(s, b.eaten); b.food += food.cost;
+    if (food.cut) this.note("Food delivery short: not enough money.", true);
     for (let i = 0; i < g.cond.length; i++) if (isFence(g, i)) {
       const f = FENCES[Object.keys(FENCES)[g.fence[i] - 1]];
       g.cond[i] = Math.max(0, g.cond[i] - WEAR.perDay * (f ? f.wear : 1) * (1 - effect(s, "wearCut")));
