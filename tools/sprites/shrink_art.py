@@ -1,11 +1,11 @@
 """Turns a big picture of a plant drawn in chunky fake pixels (transparent background) into real game pixels.
 
-    python3 tools/sprites/shrink_art.py big.png art/plants/kapok.png 200 [from to extra] [--colours 16]
+    python3 tools/sprites/shrink_art.py big.png art/plants/kapok.png 200 [from to extra] [--colours 16] [--rare 3]
 
 200 is the height it comes out at. from, to, extra: stretch the rows from..to of the cropped big picture by
 that many rows first, for a longer trunk (the Kapok: 560 800 168). Costs nothing: no PixelLab. Run sheets.py after.
 Each game pixel is the main colour of its cell, out of 28 (or --colours: 16 turns smooth shading into flat blocks) from the solid inside, so nothing blurs and the
-fringe round the edge gives no colours. The foot ends up in the middle of the picture.
+fringe round the edge gives no colours. --rare 3 adds 3 more for small patches those miss, such as a flower. The foot ends up in the middle of the picture.
 """
 import sys
 from collections import deque
@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image
 N=28
 if "--colours" in sys.argv: i=sys.argv.index("--colours");N=int(sys.argv[i+1]);del sys.argv[i:i+2]
+RARE=0
+if "--rare" in sys.argv: i=sys.argv.index("--rare");RARE=int(sys.argv[i+1]);del sys.argv[i:i+2]
 SRC,OUT,HIGH=sys.argv[1],sys.argv[2],int(sys.argv[3])
 src=Image.open(SRC).convert("RGBA")
 r=np.asarray(src)
@@ -24,6 +26,13 @@ for _ in range(6):
     solid[1:-1,1:-1]&=solid[:-2,1:-1]&solid[2:,1:-1]&solid[1:-1,:-2]&solid[1:-1,2:]
 px=rgb[solid][::7];im=Image.fromarray(px[:len(px)//200*200].reshape(-1,200,3)).quantize(N,Image.Quantize.MEDIANCUT,kmeans=3)
 pal=np.array(im.getpalette()[:N*3]).reshape(-1,3).astype(int)
+for _ in range(RARE):   # the colour worst served by the palette, if enough of the picture is near it
+    q=px[::3].astype(int);far=((q[:,None]-pal[None])**2).sum(2).min(1);near=None
+    for i in np.argsort(-far)[:400:20]:
+        n=((q-q[i])**2).sum(1)<30**2
+        if n.mean()>.0004:near=n;break
+    if near is None:break
+    pal=np.vstack([pal,np.median(q[near],0).astype(int)])
 lab=np.empty(A.shape,int)
 for y in range(len(rgb)): lab[y]=((rgb[y][:,None].astype(int)-pal[None])**2*np.array([2,4,3])).sum(2).argmin(1)
 def make(H):
