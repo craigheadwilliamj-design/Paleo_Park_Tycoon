@@ -51,8 +51,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // backward (optional): it swims backward, facing away from where it's going, except on a hunt; it turns round to eat, play or attack.
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
-// stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs.
-// pack: partner parks sell a herd of n at this price once the park has its stars; more of them are cloned like any other.
+// stars: park rating its Time Travel Lab expeditions need. starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
 // sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facing east, which the game mirrors for west, plus optionally
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
@@ -187,7 +186,7 @@ export const SPECIES = {
                     attack: { frames: 12, s: 1.4 },
                     box: { east: [28, 38, 216, 101], west: [32, 38, 220, 101] } } },
   dryo: { name: "Dryosaurus", plush: "biter", herd: true, size: 2, active: "day", period: "Jurassic", stars: 1, len: 3, danger: 2, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [4, 1], group: [4, 12], foodType: "greens", toys: ["forage", "fruitice"], food: 6, appeal: 5, price: 8000, pack: { n: 4, price: 15000 }, moves: "land", color: "#3c5440",
+          body: [4, 1], group: [4, 12], foodType: "greens", toys: ["forage", "fruitice"], food: 6, appeal: 5, price: 5000, starter: true, moves: "land", color: "#3c5440",
           sprite: { name: "dryosaurus", frame: [216, 104], frames: 16, anchor: [108, 93], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.3 },

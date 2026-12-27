@@ -9,7 +9,7 @@ import { rand, chance, pick } from "./rng.js";
 import { afford, charge } from "./money.js";
 
 export const newScience = () => ({
-  done: [], tracks: {}, crew: [], drones: 0, seen: {}, found: {}, genome: {}, trips: [], clones: [], reports: [], cloned: {},   // cloned: species whose first herd has been ordered
+  done: [], tracks: {}, crew: [], drones: 0, seen: {}, found: {}, genome: {}, trips: [], clones: [], reports: [],
 });
 const REPORTS_KEPT = 12;
 
@@ -163,8 +163,6 @@ function land(state, bus, t) {
 }
 
 // ---- the Genetics Lab ----
-// The first clones of a species are a whole herd of the size it needs, for the price of one.
-export const cloneHerd = (state, sp) => state.science.cloned[sp] ? 1 : SPECIES[sp].group[0];
 export const incubators = state => labBuilt(state, "genetics") ? crewOf(state, "geneticist").length : 0;
 export const cloneMinutes = (state, sp) => state.sandbox ? 0 : lerp(...SCIENCE.cloneDays, sizeOf(sp)) * (1 - effect(state, "cloneTime")) * DAY_MIN;
 export function cloneProblem(state, sp) {
@@ -197,9 +195,8 @@ export function scienceTick(state, bus, dt) {
   }
   for (const c of sc.clones.filter(c => c.end <= now)) {
     sc.clones = sc.clones.filter(x => x !== c);
-    const n = c.n || 1; let a;
-    for (let i = 0; i < n; i++) { a = newAnimal(state, c.sp, 0); a.paid = SPECIES[c.sp].price / n; a.crated = true; crateBeside(state, a); state.animals.push(a); }
-    bus.emit("notify", { text: n > 1 ? `${n} ${SPECIES[c.sp].name} clones are ready in crates.` : `${a.name} clone is ready in a crate.` });
+    const a = newAnimal(state, c.sp, 0); a.crated = true; crateBeside(state, a); state.animals.push(a);
+    bus.emit("notify", { text: `${a.name} clone is ready in a crate.` });
   }
 }
 

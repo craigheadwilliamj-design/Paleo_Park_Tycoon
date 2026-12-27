@@ -22,7 +22,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Tickets: what guests will pay climbs with the stars ($10 plus $8 a star). Upkeep grows with exhibits and visitors and phases in from 1.5 stars. Offered and not decided: quicker consequences for neglect (a park with no keepers still profits for days).
 - Parks can fail now: 3 days of debt and the bank closes them. Nothing is free (the user ruled that out). Balance daily costs against the user's beginner park: three labs, three species, a shed, a restroom and a shop or two. It clears about $3,300 a day.
 - ❓ Balance hasn't been played by hand. Not checked: how a phone copes with a five star park (about 815 guests at once, 650 before).
-- Prices changed: Time Travel Lab $8,000, Genetics Lab $4,000 with a geneticist, upkeep and wages down, Dryosaurus 4 for $15,000.
+- Prices changed: Time Travel Lab $8,000, Genetics Lab $4,000 with a geneticist, upkeep and wages down, Dryosaurus $5,000 each (the user's price; they turned down herds, for buying and for cloning).
 
 ## In progress: the animals redrawn to match the plants
 The user: the plants' art went in "a wonderful direction and the animals look crazy next to it". They want the same animals, fine true-size pixels and clean shading, not realism. Turned down: shading added by script ("awful"), added markings ("extra shit"), realistic redraws. What works: the user makes the picture themselves from the current sprite, and it is snapped to game pixels and animated.

@@ -16,7 +16,7 @@ export const TOOL_KIND = {
   ...Object.fromEntries(Object.keys(FENCES).map(id => [`fence:${id}`, "ring"])),
   ...Object.fromEntries(Object.keys(BUILDINGS).filter(id => !BUILDINGS[id].fixed).map(id => [`place:${id}`, "place"])),
   ...Object.fromEntries(Object.keys(DECOR).map(id => [`decor:${id}`, "decor"])),
-  ...Object.fromEntries(Object.keys(SPECIES).filter(id => SPECIES[id].starter || SPECIES[id].pack).map(id => [`buy:${id}`, "buy"])),
+  ...Object.fromEntries(Object.keys(SPECIES).filter(id => SPECIES[id].starter).map(id => [`buy:${id}`, "buy"])),
 };
 
 // Icons cut from the game's own sheets, in a box of 40, their size on screen, so the pieces meet on whole pixels. crop: a w x h piece at sx, sy of a W x H sheet, drawn dw wide at x, y.
@@ -54,9 +54,9 @@ const stepName = id => Object.values(TRACKS).flatMap(t => t.steps).find(s => s.i
 
 const price = (cost, unit = "") => `<span class="price" data-cost="${cost}">${ico("coin")}${money(cost)}${unit}</span>`;
 const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${t.img}" alt="">`}</span><b>${esc(t.label)}</b>${price(t.cost, t.unit)}</button>`;
-const sold = s => (s.starter ? 2 : s.pack ? 1 : 0);
+const sold = s => (!s.starter ? 0 : s.stars ? 1 : 2);
 const animalCard = ([id, s]) => sold(s)
-  ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false">${ico("alert", 24, "risk")}<span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${s.pack ? price(s.pack.price, ` for ${s.pack.n}`) : price(s.price)}</button>`
+  ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false">${ico("alert", 24, "risk")}<span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${price(s.price)}</button>`
   : `<button class="scard" data-genome="${id}"><span class="art">${animalPic(id, 108, 76)}</span><b></b><span class="price"></span></button>`;
 // Someone who wants the job: their face, stars and traits, and what taking them on costs.
 const hireCard = a => `<div class="app"><span class="mug ${a.role}">${person(a, 4)}</span><span class="bio"><h3>${esc(a.name)}</h3>${starRow(stars(a))}${traitRows(a)}<button class="o" data-hire="${a.id}" data-cost="${a.cost}">Hire $${a.cost}</button></span></div>`;

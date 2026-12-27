@@ -23,7 +23,7 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { trackStep, stepMinutes, tripOdds, siteById, hasStars, cloneHerd, scienceBill } from "../src/sim/science.js";
+import { trackStep, stepMinutes, tripOdds, siteById, hasStars, scienceBill } from "../src/sim/science.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
@@ -2555,27 +2555,25 @@ test("stars drop only overnight and well under the score, and what they unlocked
 
 test("saves from before prestige are rated on load and keep what they had unlocked", () => {
   const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "grassland"); w.spawn("lyst", e.id); w.advance(DAY_MIN);
-  const old = JSON.parse(serialize(s)); old.version = 8; old.rating = 4.6; delete old.prestige; delete old.science.cloned; for (const o of [old.opinion.today, old.opinion.last]) delete o.stars;
+  const old = JSON.parse(serialize(s)); old.version = 8; old.rating = 4.6; delete old.prestige; for (const o of [old.opinion.today, old.opinion.last]) delete o.stars;
   const back = new World(deserialize(JSON.stringify(old))), t = back.state;
   assert.equal(t.version, SAVE_VERSION); assert.equal(t.prestige.stars, 1); assert.equal(t.prestige.best, 4.6); assert.ok(hasStars(t, 4.5)); assert.equal(t.rating, undefined);
-  assert.ok(t.science.cloned.lyst); assert.ok(t.bell.some(n => /Stars now rate the whole park/.test(n.text)));
+  assert.ok(t.bell.some(n => /Stars now rate the whole park/.test(n.text)));
   back.advance(DAY_MIN); const again = deserialize(serialize(t)); assert.deepEqual(again.prestige, t.prestige);
 });
 
-test("Dryosaurus is sold by the herd at one star, and selling a cheap herd never pays", () => {
+test("Dryosaurus is sold one at a time, from one star", () => {
   const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "temperate");
   assert.equal(w.buyAnimal("dryo", e.id), "Needs 1 star."); s.prestige.best = 1;
-  const cash = s.money; assert.equal(w.buyAnimal("dryo", e.id), ""); assert.equal(s.animals.length, 4); assert.equal(cash - s.money, 15000);
-  assert.ok(s.animals.reduce((n, a) => n + sellPrice(a), 0) <= 7500);
+  const cash = s.money; assert.equal(w.buyAnimal("dryo", e.id), ""); assert.equal(s.animals.length, 1); assert.equal(cash - s.money, 5000); assert.equal(sellPrice(s.animals[0]), 2500);
 });
 
-test("the first clones of a species are a herd for the price of one, and the Dodo's site comes scouted", () => {
+test("a clone is one animal, the first of its species too, and the Dodo's site comes scouted", () => {
   const w = newPark(5), s = w.state, sc = s.science; s.money = 1e6; s.prestige.best = 1;
   w.place("timetravel", 5, 5); w.place("genetics", 14, 5); assert.ok(sc.found.dodo && sc.seen.maresonges); assert.equal(w.expedition("maresonges", "dodo"), "");
   assert.equal(w.repeatTrip("dodo", false), ""); w.advance(DAY_MIN * 2); assert.equal(sc.trips.length, 0, "told to stop"); sc.genome.dodo = 100;
-  assert.equal(cloneHerd(s, "dodo"), 3); let cash = s.money; assert.equal(w.clone("dodo"), ""); assert.equal(cash - s.money, 5000);
-  w.advance(DAY_MIN); assert.equal(s.animals.length, 3); assert.ok(s.animals.every(a => a.crated)); assert.ok(s.animals.reduce((n, a) => n + sellPrice(a), 0) <= 2502);
-  assert.equal(cloneHerd(s, "dodo"), 1);
+  const cash = s.money; assert.equal(w.clone("dodo"), ""); assert.equal(cash - s.money, SPECIES.dodo.price);
+  w.advance(DAY_MIN); assert.equal(s.animals.length, 1); assert.ok(s.animals[0].crated);
 });
 
 test("guests pay more for a park with more stars, and the gate takes the most near what it's worth to them", () => {

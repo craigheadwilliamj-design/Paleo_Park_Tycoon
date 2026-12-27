@@ -6,7 +6,7 @@ import { SPECIES, PERIODS, TRACKS, BUILDINGS, FENCES, PERIOD_COLOR, TIMELINE_MAP
 import { SCIENCE, DAY_MIN } from "../sim/config.js";
 import { afford } from "../sim/money.js";
 import { hasStars, trackStep, trackWhy, stepMinutes, onTrack, crewOf, sitesShown, scoutProblem, expeditionProblem, scoutCost, expeditionCost,
-         tripOdds, nextDronePrice, isFound, genomeOf, cloneProblem, cloneHerd, cloneMinutes, incubators, nowMin, siteById, sitesIn, siteComplete, siteTripDays,
+         tripOdds, nextDronePrice, isFound, genomeOf, cloneProblem, cloneMinutes, incubators, nowMin, siteById, sitesIn, siteComplete, siteTripDays,
          EPOCHS, epochsOf, epochOf, yearsAt, uAt } from "../sim/science.js";
 import { esc, fmtMoney as money, ico, animalPic, genomePic } from "./icons.js";
 import { fencePic } from "./menu.js";
@@ -175,11 +175,11 @@ const sellSure = (ui, a) => ui.sellAsk === a.id
 export const sellBtn = (a, price) => `<button data-sell="${a.id}">Sell $${price.toLocaleString("en-US")}</button>`;
 
 // ---- Genetics Lab ----
-const tank = c => `<div class="tank"><i class="lid"></i><div class="glass">${c ? `<i class="goo" data-level="clone:${c.id}"></i>${animalPic(c.sp, 164, 120, 8)}` : ""}<i class="shine"></i></div><i class="foot"></i><span>${c ? esc(SPECIES[c.sp].name) + (c.n > 1 ? ` x${c.n}` : "") : "Empty"}</span><small${c ? ` data-left="clone:${c.id}"` : ""}>${c ? "" : "Ready"}</small></div>`;
+const tank = c => `<div class="tank"><i class="lid"></i><div class="glass">${c ? `<i class="goo" data-level="clone:${c.id}"></i>${animalPic(c.sp, 164, 120, 8)}` : ""}<i class="shine"></i></div><i class="foot"></i><span>${c ? esc(SPECIES[c.sp].name) : "Empty"}</span><small${c ? ` data-left="clone:${c.id}"` : ""}>${c ? "" : "Ready"}</small></div>`;
 function genomeCard(state, sp) {
   const g = genomeOf(state, sp), known = isFound(state, sp) || g > 0, ready = g >= 100, why = ready ? cloneProblem(state, sp) : "";
   return `<div class="in gene-card${ready ? " ready" : ""}"><span class="art">${genomePic(sp, 168, 88, g, 8)}</span><span>${known ? esc(SPECIES[sp].name) : "?"}</span>${ready
-    ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${cloneHerd(state, sp) > 1 ? `${cloneHerd(state, sp)} for ` : ""}${money(SPECIES[sp].price)}`, `data-clone="${sp}"`, why)}`
+    ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${money(SPECIES[sp].price)}`, `data-clone="${sp}"`, why)}`
     : `<span class="gene">${known ? `${ico("dna", 24)}${Math.floor(g)}%` : ico("lock", 24)}</span>`}</div>`;
 }
 function geneticsHtml(ui, state) {

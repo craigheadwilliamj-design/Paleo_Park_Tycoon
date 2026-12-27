@@ -5,7 +5,7 @@ import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, TRACKS, SITES } from "./data.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, cloneHerd, hasStars, scoutCost,
+import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, hasStars, scoutCost,
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
 import { flood } from "./paths.js";
@@ -380,25 +380,20 @@ export class World {
     e.name = n; return "";
   }
 
-  // Partner parks sell the starter species, and a few by the pack; the rest come from the Genetics Lab.
+  // Partner parks sell the starter species; the rest come from the Genetics Lab.
   buyAnimal(sp, exId) {
     const s = SPECIES[sp], e = this.state.exhibits.find(e => e.id === exId);
     if (!s) return "No such animal.";
-    if (!s.starter && !s.pack) return "Clone it at the Genetics Lab.";
+    if (!s.starter) return "Clone it at the Genetics Lab.";
     if (!hasStars(this.state, s.stars)) return `Needs ${s.stars} ${s.stars === 1 ? "star" : "stars"}.`;
     if (!e) return "Not in an exhibit.";
     const misfit = penProblem(this.state, this.derived, sp, exId);
     if (misfit) return misfit;
-    const { n, price } = s.pack || { n: 1, price: s.price };
-    if (!this.spend(price, "animals")) return "Not enough money.";
-    for (let i = 0; i < n; i++) {
-      const a = newAnimal(this.state, sp, exId); a.paid = price / n;
-      dropIn(this.state, this.derived, a);
-      this.state.animals.push(a);
-    }
+    if (!this.spend(s.price, "animals")) return "Not enough money.";
+    this.spawn(sp, exId);
     return "";
   }
-  // For tests and dev: an animal straight into an exhibit, free.
+  // An animal straight into an exhibit, free (buyAnimal charges first).
   spawn(sp, exId) {
     const a = newAnimal(this.state, sp, exId);
     dropIn(this.state, this.derived, a); this.state.animals.push(a); return a;
@@ -452,9 +447,8 @@ export class World {
     if (why) return why;
     this.spend(SPECIES[sp].price, "animals");
     const start = nowMin(this.state);
-    const { clones, cloned } = this.state.science, n = cloneHerd(this.state, sp);
-    cloned[sp] = true;
-    clones.push({ id: this.state.nextId++, sp, n, slot: freeSlot(clones), start, end: start + cloneMinutes(this.state, sp) });
+    const { clones } = this.state.science;
+    clones.push({ id: this.state.nextId++, sp, slot: freeSlot(clones), start, end: start + cloneMinutes(this.state, sp) });
     this.instant(); return "";
   }
   // Whether the drone looking for this animal goes back once it lands.
@@ -670,8 +664,8 @@ export class World {
   }
 }
 
-// What selling an animal pays: a share of what was paid for it (a.paid), so a cheap herd isn't worth more than it cost.
-export const sellPrice = a => Math.round((a.paid ?? SPECIES[a.sp].price) * ANIMAL.sell);
+// What selling an animal pays.
+export const sellPrice = a => Math.round(SPECIES[a.sp].price * ANIMAL.sell);
 
 // A fresh park: an entrance at the bottom middle, facing north, with a short path into the park.
 export function newPark(seed) {

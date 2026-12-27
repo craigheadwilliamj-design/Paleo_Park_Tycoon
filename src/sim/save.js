@@ -72,10 +72,6 @@ export function migrate(s) {
     s.science = newScience();
     for (const k of new Set(s.grid.fence)) { const f = k && FENCES[FENCE_IDS[k - 1]]; if (f && f.tech) s.science.done.push(f.tech); }
   }
-  if (s.science.cloned === undefined) {   // species that were cloned already have had their first
-    s.science.cloned = {};
-    for (const x of [...(s.animals || []), ...(s.science.clones || [])]) s.science.cloned[x.sp] = true;
-  }
   s.science = { ...newScience(), ...s.science };
   for (const list of [s.science.trips, s.science.clones]) list.forEach((x, i) => { if (x.slot === undefined) x.slot = i; });   // drone and incubator numbers
   for (const gst of s.guests || []) {   // guests from before restrooms and gift stands
