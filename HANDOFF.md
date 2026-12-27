@@ -16,7 +16,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
-## Prestige and the easier opening (branch `claude/charming-sagan-tlwp57`, not merged or published)
+## Prestige and the easier opening (branch `claude/charming-sagan-tlwp57`, in the preview, not merged)
 - Stars are now zoo prestige (`src/sim/prestige.js`), apart from guest satisfaction. The user set the five parts and the design; they asked for a start at 0, 1 star for one animal, an easier pipeline to new animals, and picked Dryosaurus as the beginner showpiece.
 - Test parks over 3 to 4 days, one seed: one animal, 1 star and about $680 a day; 2 pens at a $15 ticket, 1 star, guests 4.8, about $3,100 a day; 8 species in 5 pens, 2.5; 25 species in 19 pens, 5 (score 97); 19 pens neglected, falling from 3.5 to 3.
 - Tickets: what guests will pay climbs with the stars ($10 plus $8 a star). Upkeep grows with exhibits and visitors and phases in from 1.5 stars. Offered and not decided: quicker consequences for neglect (a park with no keepers still profits for days).
