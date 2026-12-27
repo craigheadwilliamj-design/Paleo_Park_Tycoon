@@ -17,12 +17,12 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
 | **Polish** | **next** |
 
-## The full roster (on `claude/bold-albattani-6yqwbl`, not merged or in the preview)
+## The full roster (in the preview; on `claude/bold-albattani-6yqwbl`, not merged)
 - The user asked for all 100 species to be playable whatever their art, so research, time travel, expedition odds and the economy can be tested against all the content. How it works: `docs/architecture.md` "Species without art".
 - ❓ Every number of the 70 new ones is a first guess, listed in each one's `provisional`; 57 keep v1's price, stars, appeal and group. None has been balanced: v1's are low beside what the user set for v2 (Smilodon $18,000 became $30,000, Velociraptor $15,000 became $20,000).
 - Watch the preview's limit of 512 files: at 7 pictures an animal, 70 more won't fit as they are.
 
-## Research and time travel (on `claude/bold-albattani-6yqwbl`, not merged or in the preview)
+## Research and time travel (in the preview for the user to play; on `claude/bold-albattani-6yqwbl`, not merged)
 - The user's own design, their "Research, Time Travel & Full Roster Overhaul", replacing research tracks and picking sites off a map. How it works: `docs/systems.md` section 7; the code: `docs/architecture.md`.
 - **Waiting for the user:** every number, and the open decisions, in `docs/balance.md`: starting periods, whether species keep their stars (now asked for at cloning), the Research Lab's fate, failed trips, sea samples, scientists. Don't settle these without them.
 - Measured with `tools/balance/progress.mjs`; not played by hand. Clone prices and stars weren't in that measurement.
