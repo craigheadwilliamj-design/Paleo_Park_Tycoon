@@ -10,6 +10,7 @@ import { bldSize, FACING } from "../sim/grid.js";
 import { uncrateProblem, penProblem } from "../sim/animals.js";
 import { preyWarning } from "../sim/hunts.js";
 import { bodyBox, personBox } from "./renderer.js";
+import { spotOf } from "../sim/seats.js";
 import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
@@ -237,7 +238,7 @@ export class UI {
   // The member of staff under the pointer. They're small beside most animals, so they win a tap that lands on both.
   staffAt(ev, list = this.world.state.staff) {
     const [x, y] = this.mapAt(ev), pad = ev.pointerType === "touch" ? 6 : 3;
-    return list.filter(m => { const [l, t, r, b] = personBox(m, this.world.state); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
+    return list.filter(m => !(spotOf(this.world.state, m) || {}).gone).filter(m => { const [l, t, r, b] = personBox(m, this.world.state); return x > l - pad && x < r + pad && y > t - pad && y < b + pad; }).sort((a, b) => b.y - a.y)[0];
   }
   guestAt(ev) { return this.staffAt(ev, this.world.state.guests); }
   tileAt(ev) {
