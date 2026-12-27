@@ -20,7 +20,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 ## The full roster (on `main` and in the preview)
 - The user asked for all 100 species to be playable whatever their art, so research, time travel, expedition odds and the economy can be tested against all the content. How it works: `docs/architecture.md` "Species without art".
 - ❓ Every number of the 70 new ones is a first guess, listed in each one's `provisional`; 57 keep v1's price, stars, appeal and group. None has been balanced: v1's are low beside what the user set for v2 (Smilodon $18,000 became $30,000, Velociraptor $15,000 became $20,000).
-- Watch the preview's limit of 512 files: at 7 pictures an animal, 70 more won't fit as they are.
+- The preview holds at most 512 files. Animals, buildings, plants and rocks are packed into 33 sheets (`docs/architecture.md`, "Drawing"), on `claude/lucid-babbage-wxta04`, **not merged or in the preview yet**. That makes it about 134 files instead of 480, and about 204 with all 100 animals. The first publish after the merge must also remove the 381 originals from the Artifact. Compared with the old drawing pixel by pixel: only the Sacabambaspis (a 42 px frame, not a multiple of 4) differs, faintly.
 
 ## Research and time travel (on `main` and in the preview; the user is playing it, and more research work is to come)
 - The user's own design, their "Research, Time Travel & Full Roster Overhaul", replacing research tracks and picking sites off a map. How it works: `docs/systems.md` section 7; the code: `docs/architecture.md`.
@@ -190,6 +190,9 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Staff walk staff paths, guest paths and open grass at the same speed. ❓ Whether staff should prefer or move faster on paths isn't decided.
 - Read `docs/architecture.md` for the system you're touching; it is long but kept current. Its "Not built yet" section lists what's missing.
 - PixelLab works only inside Claude Code's cloud proxy. `tests/smoke.js` needs Playwright and Chromium, which aren't in `package.json` (`AGENTS.md` section 3).
+
+## Plants, next
+- The user wants a much bigger plant roster, starting with modern tropical ones (there are none; tundra has none either), and will move prehistoric plants into unlockables over time. Offered, not yet answered: Kapok, Banyan, Coconut Palm, Banana, Bamboo, Monstera, Elephant Ear, Bird of Paradise, Heliconia, Hibiscus. Bush-sized ones at the new size (`SMALL`, `tools/sprites/plants.py`).
 
 ## After the beta
 - Plant tags, browsing, hiding and the Cover meter; more plants (about 15 in the plan) and species (`docs/plan.md` roster).

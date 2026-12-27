@@ -1,6 +1,7 @@
 // The Research board, open over the whole map from the top bar: four categories, each a set of trees read left to right, with periods to calibrate under
 // Time Travel's. The strip along the bottom says exactly what the picked technology does, what it needs and what it costs. Buying is a world command
 // (research), and works at once. ui.rsCat and ui.rsTech are what's picked.
+import { artUrl } from "./art.js";
 import { CATEGORIES, TECHS } from "../sim/progress.js";
 import { SCIENCE } from "../sim/config.js";
 import { PERIOD_COLOR, BUILDINGS } from "../sim/data.js";
@@ -37,7 +38,7 @@ const EFFECT = {
 };
 const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
 // SHELF: where a building is built from, by its menu.
-const shot = b => `<img src="${b.card || b.sprite}" alt="">`;
+const shot = b => `<img src="${artUrl(b.card || b.sprite)}" alt="">`;
 const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment" };
 const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.

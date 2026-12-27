@@ -541,6 +541,15 @@ test("every species has a site in its own period and, if it has art, all its pic
   }
 });
 
+test("the picture sheets are up to date with the originals (python3 tools/sprites/sheets.py)", async () => {
+  const { readFileSync, readdirSync, existsSync } = await import("node:fs"), { createHash } = await import("node:crypto");
+  const { MADE_FROM, CUTS, CLIPS } = await import("../src/view/sheets.js"), root = new URL("../", import.meta.url), hash = createHash("sha256");
+  const all = ["animals", "buildings", "plants", "rocks"].flatMap(d => readdirSync(new URL(`art/${d}/`, root)).filter(f => f.endsWith(".png")).map(f => `art/${d}/${f}`)).sort();
+  for (const p of all) hash.update(p + "\n").update(readFileSync(new URL(p, root)));
+  assert.equal(MADE_FROM, hash.digest("hex"));
+  for (const s of new Set([...Object.values(CUTS).map(c => c[0]), ...Object.keys(CLIPS)])) assert.ok(existsSync(new URL(`art/sheets/${s}.png`, root)), s);
+});
+
 test("every site shows on a map in its own period, and every map exists", async () => {
   const { epochsOf, sitesIn } = await import("../src/sim/science.js");
   const { PERIODS, TIMELINE_MAPS } = await import("../src/sim/data.js");

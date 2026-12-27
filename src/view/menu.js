@@ -2,6 +2,7 @@
 // cards above it, with tabs when it holds more than one group.
 // Built from data, so names and prices follow data.js and config.js. Select is always on underneath: a tool from a shelf stays picked
 // while its shelf and tab are showing, and closing them (Esc, the dock button again, another tab) goes back to Select.
+import { artUrl } from "./art.js";
 import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
 import { hasStars, needsStars, buildProblem, starProblem, unlearned, knownAs, genomeOf } from "../sim/science.js";
@@ -36,7 +37,7 @@ const ICON = {
   chute: wall(FENCES.palisade, [10, 10], 18),
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: fencePic,
-  building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(b.sprite, 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
+  building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(artUrl(b.sprite), 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
   decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 320, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
   staffpath: patch(1),
 };
@@ -51,7 +52,7 @@ const decorTools = group => Object.entries(DECOR).filter(([, d]) => d.menu === g
   .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: d.price ?? PRICE.decor, icon: ICON.decor(d), img: d.sprites && d.sprites[0], tip: d.tip || "Looks only. Goes on bare ground, in a pen or out." }));
 
 const price = (cost, unit = "") => `<span class="price" data-cost="${cost}">${ico("coin")}${money(cost)}${unit}</span>`;
-const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${t.img}" alt="">`}</span><b>${esc(t.label)}</b>${price(t.cost, t.unit)}</button>`;
+const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${artUrl(t.img)}" alt="">`}</span><b>${esc(t.label)}</b>${price(t.cost, t.unit)}</button>`;
 const sold = s => (!s.starter ? 0 : s.stars ? 1 : 2);
 const animalCard = ([id, s]) => sold(s)
   ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false">${ico("alert", 24, "risk")}<span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${price(s.price)}</button>`

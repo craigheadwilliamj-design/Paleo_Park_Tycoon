@@ -2,6 +2,7 @@
 // game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
 import { SPECIES, TRAITS, ANIMAL_TRAITS } from "../sim/data.js";
 import { staffRow, STAFF_SHEET, guestLook, GUEST_ROWS, KID_SHORT } from "./display.js";
+import { artUrl } from "./art.js";
 import { spriteOf, isPlaceholder, placeholderSvg } from "./placeholder.js";
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -22,7 +23,7 @@ export const pips = (icon, share, px = 24) => {
 export function animalPic(sp, w, h, k = 2, exact = false) {
   const s = spriteOf(sp), [FW, FH] = Array.isArray(s.frame) ? s.frame : [s.frame, s.frame], [l, t, r, b] = s.box.east;
   const bw = r - l, bh = b - t, fit = Math.min(w / bw, h / bh, k * (s.scale || 1)), z = fit > 1 && !exact ? Math.floor(fit) : fit;
-  return `<svg class="pic" width="${Math.round(bw * z)}" height="${Math.round(bh * z)}" viewBox="${l} ${t} ${bw} ${bh}" aria-hidden="true">${isPlaceholder(sp) ? placeholderSvg(sp) : `<image href="art/animals/${s.name}-stand-east.png" width="${FW}" height="${FH}"/>`}</svg>`;
+  return `<svg class="pic" width="${Math.round(bw * z)}" height="${Math.round(bh * z)}" viewBox="${l} ${t} ${bw} ${bh}" aria-hidden="true">${isPlaceholder(sp) ? placeholderSvg(sp) : `<image href="${artUrl(`art/animals/${s.name}-stand-east.png`)}" width="${FW}" height="${FH}"/>`}</svg>`;
 }
 
 // A species as its genome fills in: a shadow, colored from the feet up as far as the genome (0 to 100) goes.

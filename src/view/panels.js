@@ -1,5 +1,6 @@
 // The boards on the right: a pen, an animal's own page, a building, the crew, the money, messages, the labs' doors and the park's
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
+import { artUrl } from "./art.js";
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
 import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
@@ -150,7 +151,7 @@ function seaCards(ui, e, t, kinds) {
 // A water filter: how clogged it is and the tank it's on.
 function filterPanel(ui, b, def) {
   const s = ui.world.state, e = s.exhibits.find(e => e.id === filterPen(s, ui.world.derived, b)), why = !e ? "No tank." : !s.power.on ? "No power." : b.clog >= WATER.clogged ? "Clogged." : "";
-  return title(def.name) + `<div class="scene shopfront"><img src="${def.sprite}" alt="" style="width:96px"><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Trouble" : "Working"}</span></div>` + (why ? `<div class="flags">${flag(why)}</div>` : "")
+  return title(def.name) + `<div class="scene shopfront"><img src="${artUrl(def.sprite)}" alt="" style="width:96px"><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Trouble" : "Working"}</span></div>` + (why ? `<div class="flags">${flag(why)}</div>` : "")
     + `<div class="in">${row("Tank", e ? e.name : "None")}${need("Flow", "gear", 1 - (b.clog || 0) / 100)}${row("Cleans", `${Math.round(filterRate(s, b))} a day`)}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
 }
 
@@ -167,7 +168,7 @@ export function buildingPanel(ui, b) {
     ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / shedRoom(s))}</div>`).join("")
     : (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
-  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${def.card || def.sprite}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
+  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
     + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
@@ -255,7 +256,7 @@ export function guestsPanel(ui) {
   const top = (list, k) => Object.entries(list).sort((a, b) => b[1] - a[1]).slice(0, k);
   const line = (pic, text, icon, k) => `<div class="line"><span class="p">${pic}</span><span class="t">${esc(text)}</span>${icon ? ico(icon, 24) : ""}<b>${k}</b></div>`;
   const loved = top(d.loved, 4).map(([sp, k]) => line(animalPic(sp, 72, 36), SPECIES[sp].name, "heart", k)).join("");
-  const bugs = top(d.grumbles, 4).map(([key, k]) => { const g = grumbleInfo(key); return line(g.art ? `<img src="${g.art}" alt="">` : ico(g.icon, 36), g.text, "", k); }).join("");
+  const bugs = top(d.grumbles, 4).map(([key, k]) => { const g = grumbleInfo(key); return line(g.art ? `<img src="${artUrl(g.art)}" alt="">` : ico(g.icon, 36), g.text, "", k); }).join("");
   const liked = satisfaction(s);
   return title("Guests") + `<div class="big">${starRow(liked || 0, 36)}<span>${liked === null ? "" : liked.toFixed(1)}</span></div>
     <div class="days"><button data-money-day="today" aria-pressed="${!last}">Today</button><button data-money-day="last" aria-pressed="${!!last}"${o.last ? "" : " disabled"}>Yesterday</button></div>
@@ -268,7 +269,7 @@ export function guestsPanel(ui) {
 function priceList(s) {
   const rows = Object.entries(BUILDINGS).filter(([, d]) => sells(d)).map(([type, d]) => {
     const all = s.buildings.filter(b => b.type === type).map(b => priceOf(s, b)); if (!all.length) return "";
-    const lo = Math.min(...all), hi = Math.max(...all), label = `<img src="${d.card || d.sprite}" alt=""><span>${esc(d.name)}</span>`;
+    const lo = Math.min(...all), hi = Math.max(...all), label = `<img src="${artUrl(d.card || d.sprite)}" alt=""><span>${esc(d.name)}</span>`;
     return kindPrice(s, type).sync ? priceRow(label, `data-kind-price="${type}"`, all[0]) : `<div class="row price">${label}<b>${lo === hi ? fmtMoney(lo) : `${fmtMoney(lo)} to ${fmtMoney(hi)}`}</b></div>`;
   }).join("");
   return rows ? `<div class="in"><h3>Prices</h3>${rows}</div>` : "";
@@ -299,7 +300,7 @@ export function labsPanel(ui) {
   return title("Labs") + `<button class="card lab" data-open="research">${ico("flask", 72)}<span><h3>Research</h3><span class="what">${ico("flask")}${pointsText(s)} points</span></span></button>` + Object.entries(BUILDINGS).filter(([type, d]) => d.lab && !d.retired).map(([type, d]) => {
     const b = s.buildings.find(b => b.type === type);
     const sub = !b ? `${ico("coin")}${fmtMoney(d.price)}` : type === "timetravel" ? `${ico("drone")}${s.science.drones - s.science.trips.length} of ${s.science.drones} ready` : `${ico("guest")}${crewOf(s, "geneticist").length} on staff`;
-    return `<button class="card lab${b ? "" : " locked"}" ${b ? `data-lab="${b.id}"` : `data-place="${type}"`}><img src="${d.sprite}" alt=""><span><h3>${esc(d.name)}</h3><span class="what">${sub}</span></span></button>`;
+    return `<button class="card lab${b ? "" : " locked"}" ${b ? `data-lab="${b.id}"` : `data-place="${type}"`}><img src="${artUrl(d.sprite)}" alt=""><span><h3>${esc(d.name)}</h3><span class="what">${sub}</span></span></button>`;
   }).join("");
 }
 

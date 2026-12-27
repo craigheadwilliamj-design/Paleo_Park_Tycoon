@@ -63,6 +63,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   save.js             serialize/deserialize (grid as base64), migrate()
 src/view/             drawing and UI. Reads the sim; changes it only through World commands
   renderer.js         canvas drawing of ground, water, fences, buildings, walkers, sprites and animation state
+  art.js              pictures out of art/sheets/, by their original's path; sheets.js (generated) says where each sits
   placeholder.js      the labelled block a species without art is drawn as (spriteOf)
   ball.js             a ball rolling on land and floating in water
   shadows.js          the shadows everything throws on the ground
@@ -78,7 +79,8 @@ src/view/             drawing and UI. Reads the sim; changes it only through Wor
 tests/sim.test.js     node:test unit tests of the sim (no browser)
 tests/roster/         every species played from expedition to two days in a pen, in four files that run side by side
 tests/smoke.js        headless Chromium: serves the repo, builds a park via world commands, drives the UI, checks for errors
-art/animals/          finished sprite strips the game loads: <name>-<strip>-east.png (the game mirrors it for west)
+art/animals/          finished sprite strips: <name>-<strip>-east.png (the game mirrors it for west). The originals; the game loads art/sheets/
+art/sheets/           animals, buildings, plants and rocks packed by tools/sprites/sheets.py: run it after changing any of them (a test checks)
 art/source/<name>/    source frames and keyframes per species (inputs to tools/sprites)
 art/v1/               v1 rigs (JSON) the sprite tools pose
 art/timeline/         260x130 period maps for the Time Travel Lab
@@ -118,7 +120,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 ## 5. Art and animation
 
 - Placeholder blocks everywhere except animals that have sprites. Draw only in `src/view/renderer.js`.
-- A species gets a sprite by adding a `sprite` field in `data.js` (format documented in the comment above `SPECIES`): strip name, frame size, frame count, anchor, `cycle` (tiles per walk cycle), optional `scale`, and optional `idle`/`lie`/`rest`/`eat`/`drink`/`attack`/`swim` strips with timing. The renderer loads `art/animals/<name>-<strip>-east.png (the game mirrors it for west)`; west is east mirrored. Missing strips fall back to the standing frame, missing sprites to a block.
+- A species gets a sprite by adding a `sprite` field in `data.js` (format documented in the comment above `SPECIES`): strip name, frame size, frame count, anchor, `cycle` (tiles per walk cycle), optional `scale`, and optional `idle`/`lie`/`rest`/`eat`/`drink`/`attack`/`swim` strips with timing. Save the strips as `art/animals/<name>-<strip>-east.png` and run `python3 tools/sprites/sheets.py`, which packs them into the sheets the renderer loads; west is east mirrored. Missing strips fall back to the standing frame, missing sprites to a block.
 - Pipeline (`docs/plan.md` "Art pipeline" and the per-species notes in `docs/architecture.md` "Drawing"): the v1 drawing/rig is the sprite; PixelLab animates between keyframes (`animate.py`, `skelwalk.py`), or `rigpose.py`/`rigclips.py` pose the v1 rig RotSprite-style; `strips.py` snaps colors and builds the strips; `gifs.py` makes review GIFs.
 - **Hand-cleaned frames:** the user fixes stray pixels in animal frames themselves in the Pixel Editor artifact (`tools/pixeled/README.md` has the link, the inbox, and the pull, rebuild and GIF steps). Species they've cleaned (see `HANDOFF.md`) have hand-edited `art/source/`: don't regenerate it with PixelLab without asking. Use `tools/sprites/pixelpull.py` to bring their edits in, never overwrite source frames by hand.
 - **Approval rule:** every new or changed animation is shown to the user as GIFs (`tools/sprites/gifs.py`) and waits for their explicit yes before it's committed, pushed or published. Style is set by approved golden assets, not by description.
