@@ -345,6 +345,7 @@ export const BUILDINGS = {
   oak:           { name: "Oak", sprite: "art/plants/oak.png", plant: true, w: 3, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", tip: "Broad, heavy and gnarled.", color: "#4f8f2f" },
   sequoia:       { name: "Giant Sequoia", sprite: "art/plants/sequoia.png", plant: true, w: 4, h: 1, price: 500, anywhere: true, anySide: true, menu: "modern", tip: "The biggest tree there is.", color: "#a8502f" },
   kapok:         { name: "Kapok", sprite: "art/plants/kapok.png", plant: true, w: 4, h: 1, price: 500, anywhere: true, anySide: true, menu: "modern", tip: "A rainforest giant on great spreading roots.", color: "#6fae1c" },
+  banyan:        { name: "Banyan", sprite: "art/plants/banyan.png", plant: true, w: 4, h: 1, price: 350, anywhere: true, anySide: true, menu: "modern", tip: "A braided trunk under a huge, spreading crown.", color: "#2c7a2a" },
   baldcypress:   { name: "Bald Cypress", sprite: "art/plants/baldcypress.png", plant: true, w: 4, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", tip: "A swamp tree with knees and hanging moss.", color: "#7f9a68" },
   acacia:        { name: "Acacia", sprite: "art/plants/acacia.png", plant: true, w: 1, h: 1, price: 220, anywhere: true, anySide: true, menu: "modern", tip: "The flat-topped tree of the savanna.", color: "#8a8a34" },
   ginkgo:        { name: "Ginkgo", sprite: "art/plants/ginkgo.png", plant: true, w: 2, h: 1, price: 200, anywhere: true, anySide: true, menu: "modern", tip: "A living fossil, all gold.", color: "#e0b020" },
