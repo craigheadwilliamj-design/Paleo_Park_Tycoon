@@ -109,6 +109,9 @@ export function drawHeld(q, up, view, frame, kid, z, sway = 0) {
   } else if (up.kind === "food") { if (view !== 2) pic(x - (view ? 3 : 1), y - im.height + 2); }
   else if (view !== 2) pic(view ? x - 8 : x - 3, y - 2);   // hugged to the chest; from behind you can't see it
 }
+const LITTER = [[".ww..", "wWww.", ".wWwo"], [".rr..", "ocwco", ".occo"], ["..yo.", "wryww", ".wrw."]];   // a wrapper, a cup on its side, a crumpled bag
+const SCRAP = { w: "#f4efe2", W: "#cfc6b4", r: "#d8382c", c: "#5fa0e0", y: "#f6d26a", o: "#7a6c58" };
+export function drawLitter(q, k, x, y, z) { LITTER[k % 3].forEach((r, v) => [...r].forEach((c, u) => { if (c !== ".") { q.fillStyle = SCRAP[c]; q.fillRect(x + (u - 2) * z, y + (v - 2) * z, z, z); } })); }
 // A camera's flash, and tears flying off someone crying.
 export function drawFlash(q, view, kid, z) { const x = view === 0 ? 9 : 0, y = -22 + KID_SHORT[kid]; q.fillStyle = "#ffffff"; for (const [a, b, w, h] of view === 2 ? [[-1, -13, 3, 8], [-12, -1, 24, 3], [-9, -8, 18, 14], [-6, -10, 12, 18]] : [[-1, -5, 3, 11], [-5, -1, 11, 3], [-3, -3, 7, 7]]) q.fillRect((x + a) * z, (y + b) * z, w * z, h * z); }
 export function drawTears(q, kid, z, t) { const y = -21 + KID_SHORT[kid]; q.fillStyle = "#8cd4f4"; for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const a = (t * 1.6 + k / 2 + (s > 0 ? 0.25 : 0)) % 1; q.fillRect(Math.round(s * (5 + a * 5)) * z, Math.round(y - 3 * a + 9 * a * a) * z, z, 2 * z); } }

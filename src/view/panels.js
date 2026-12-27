@@ -14,6 +14,7 @@ import { wages } from "../sim/staff.js";
 import { visitStars, moodOf, favorite, review, words, guestName, tasteOf, grumbleInfo } from "../sim/opinions.js";
 import { parkDraw } from "../sim/guests.js";
 import { sells, fancy, priceOf, kindPrice } from "../sim/shops.js";
+import { freeSeats } from "../sim/seats.js";
 import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
 import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
@@ -158,7 +159,7 @@ export function buildingPanel(ui, b) {
   const lost = b.lost || { price: 0, line: 0 };
   const body = b.stock
     ? Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / FOOD.shedCap)}</div>`).join("")
-    : (def.lanes ? row("In line now", b.line.length) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+    : (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
   return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${def.card || def.sprite}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
     + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;

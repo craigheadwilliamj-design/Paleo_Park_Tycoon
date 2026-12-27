@@ -145,18 +145,23 @@ def posed(view, look, name):
     return c.im
 
 
+SIT = 3      # how far they sink onto a seat; from the side, the legs out over its edge
+SIT_S = {**{(x, y): "p" if y < 28 else "P" for x in range(10, 17) for y in (26, 27, 28)}, **{(x, y): "p" if x < 16 else "P" for x in (15, 16) for y in range(29, 33)}, (15, 33): "b", (16, 33): "b", (15, 34): "B", (16, 34): "B", (17, 34): "B"}
+
+
 def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     pal, extra = look["pal"], look["extra"]; c = Cell(pal); X = 5
     walking = frame > 0; ph = (frame - 1) / 8
     s = lambda rows: shade(rows)
     if view == "side":
-        bob = -1 if walking and (frame - 1) % 4 in (1, 2) else 0
+        bob = -1 if walking and (frame - 1) % 4 in (1, 2) else SIT if "sit" in extra else 0
         swing = -3.4 * math.cos(2 * math.pi * ph) * look.get("stride", STRIDE) / STRIDE if walking else 0; st = look.get("stride", STRIDE)
         push = "push" in extra
         if push: c.part(push_arm(True, bob))
         elif walking: c.part(side_arm(-swing, True, bob))
         if "bag" in extra: c.rows(s(BAG_S), X - 2, TOP + 10 + bob)
-        c.part(side_leg((ph + .5) % 1, True, bob, not walking, st)); c.part(side_leg(ph, False, bob, not walking, st))
+        if "sit" in extra: c.part(SIT_S)
+        else: c.part(side_leg((ph + .5) % 1, True, bob, not walking, st)); c.part(side_leg(ph, False, bob, not walking, st))
         c.rows(s(BODY_S), X, TOP + 9 + bob); c.rows(s(HEAD_S), X, TOP + bob)
         for name, rows, y in (("long", LONG_S, 7), ("curly", CURLY_S, 0), ("cap", CAP_S, 0), ("hat", HAT, -2)):
             if name in extra: c.rows(s(rows), X, TOP + y + bob)
@@ -176,7 +181,7 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
         return c.im
     # Front and back: the feet lift in turn, the arms swing the other way.
     l = [0, 1, 2, 1, 0, 0, 0, 0][frame - 1] if walking else 0; r = [0, 0, 0, 0, 0, 1, 2, 1][frame - 1] if walking else 0
-    bob = -1 if walking and max(l, r) == 2 else 0
+    bob = -1 if walking and max(l, r) == 2 else SIT if "sit" in extra else 0
     for x0, lift in ((9, l), (13, r)):
         px = {}; foot = TOP + 26 - lift
         for y in range(TOP + 17 + bob, foot):
@@ -184,6 +189,7 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
         for i in range(2): px[x0 + i, foot] = "b"; px[x0 + i, foot + 1] = "B"
         px[x0 - 1 if x0 < 10 else x0 + 2, foot + 1] = "B"
         c.part({k: v for k, v in px.items()})
+    if "sit" in extra and view == "front": c.rows(["..oppppPpppPo.", "..oppPooppPPo."], X, TOP + 18 + bob)      # knees towards us
     c.rows(["...oppPppPpo..."[:14]], X, TOP + 17 + bob)
     c.rows(["...opppppPPo.."[:14]], X, TOP + 17 + bob)
     for x, d in ((X + 2, r - l), (X + 11, l - r)):      # arms, 1 px and an outline
@@ -301,6 +307,12 @@ if __name__ == "__main__":
     v.save(os.path.join(OUT, "vendors.png"))
     everyone = guests() + kids(); sheet(everyone).save(os.path.join(OUT, "guests.png"))
     sheet([{**k, "extra": k["extra"] + ["hold"]} for k in everyone]).save(os.path.join(OUT, "guests-hold.png"))
+    a = Image.new("RGBA", (W * 6, H * len(everyone)))      # sitting: side, front, back, then the same with one arm up
+    for y, k in enumerate(everyone):
+        for n, more in enumerate((["sit"], ["sit", "hold"])):
+            for v, view in enumerate(("side", "front", "back")):
+                im = person(view, 0, {**k, "extra": k["extra"] + more}); a.paste(shrink(im, k["kid"]) if "kid" in k else im, ((n * 3 + v) * W, y * H))
+    a.save(os.path.join(OUT, "guests-sit.png"))
     a = Image.new("RGBA", (W * 12, H * len(everyone)))
     for y, k in enumerate(everyone):
         for n, name in enumerate(POSES):

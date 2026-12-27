@@ -69,6 +69,20 @@ export function autoRot(g, x, y, def) {
   return turns.find(r => frontTiles(g, x, y, def, r).some(wants)) ?? 0;
 }
 
+// A building goes down on its tiles, or comes off them. b.under: { tile: path kind } for the path it stands on, which is there again when it goes.
+export function stamp(g, b, def) {
+  delete b.under;
+  for (const i of bldTiles(g, b.x, b.y, def, b.rot)) {
+    if (def.onPath && g.struct[i] === S_PATH) (b.under = b.under || {})[i] = S_PATH;
+    clearTile(g, i); g.struct[i] = S_BUILDING; g.bld[i] = b.id;
+  }
+}
+export function lift(g, b) {
+  const was = [];
+  for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === b.id) { g.bld[i] = 0; g.struct[i] = (b.under && b.under[i]) || S_NONE; was.push(i); }
+  return was;
+}
+
 export function setFence(g, i, id) {
   g.struct[i] = S_FENCE; g.fence[i] = FENCE_IDS.indexOf(id) + 1; g.cond[i] = 100; g.flags[i] = 0; g.water[i] = W_NONE;
 }

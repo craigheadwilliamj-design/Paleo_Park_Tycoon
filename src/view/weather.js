@@ -123,11 +123,11 @@ export function drawSnow(ctx, world, cam, cover) {
 }
 function chunk(world, X0, Y0, cover) {
   hills = hills || smooth(CHUNK, [64, 16, 4], 5);
-  const { state: { grid: g }, derived: { exOf } } = world, S = CHUNK + 1, on = new Uint8Array(S * S);   // a row more, to find the lower edges
+  const { state: { grid: g }, derived: { exOf, paved } } = world, S = CHUNK + 1, on = new Uint8Array(S * S);   // a row more, to find the lower edges
   const wet = i => g.water[i] !== W_NONE, clear = (x, y) => {
     if (x < 0 || y < 0 || x >= g.w || y >= g.h) return false;
     const i = y * g.w + x;
-    return g.struct[i] === S_PATH || g.struct[i] === S_STAFF || wet(i) || (g.struct[i] === S_FENCE && ((x && wet(i - 1)) || (x < g.w - 1 && wet(i + 1)) || (y && wet(i - g.w)) || (y < g.h - 1 && wet(i + g.w))));
+    return g.struct[i] === S_PATH || g.struct[i] === S_STAFF || paved.has(i) || wet(i) || (g.struct[i] === S_FENCE && ((x && wet(i - 1)) || (x < g.w - 1 && wet(i + 1)) || (y && wet(i - g.w)) || (y < g.h - 1 && wet(i + g.w))));
   };
   for (let ty = 0; ty <= CHUNK / TILE; ty++) for (let tx = 0; tx <= CHUNK / TILE; tx++) {
     const x = X0 / TILE + tx, y = Y0 / TILE + ty;

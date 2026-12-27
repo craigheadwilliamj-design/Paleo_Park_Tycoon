@@ -1,12 +1,21 @@
 // The little things guests do while they watch a pen: point, take a photo, throw their arms up. Looks only: worked out from the park's
 // clock and who they are, so nothing is kept and a paused park holds still. What they drop and cry over is the sim's (guests.js).
 import { DAY_MIN } from "../sim/config.js";
+import { BUILDINGS } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
 import { animalsIn } from "../sim/animals.js";
 
 const LASTS = 4;   // park minutes
 // The share of their turns each takes up: kid, grown up; lively: when an animal there has just been playing.
 const OFTEN = { cheer: [0.05, 0.01], lively: [0.45, 0.12], point: [0.2, 0.13], photo: [0.04, 0.2] };
+// A wrapper on its way into the bin they've walked up to, in tiles, or null.
+export function tossOf(state, m) {
+  if (m.plan !== "use" || m.use !== "litter" || !m.buys || m.going || m.path.length || !(m.t > 0)) return null;
+  let bin = null, far = 2; for (const b of state.buildings) if (BUILDINGS[b.type].serves === "litter") { const d = Math.hypot(b.x + 0.5 - m.x, b.y + 0.5 - m.y); if (d < far) { far = d; bin = b; } }
+  if (!bin) return null;
+  const p = 1 - Math.min(1, m.t / BUILDINGS[bin.type].stay), hand = m.kid ? 0.7 : 1;
+  return { x: m.x + (bin.x + 0.5 - m.x) * p, y: m.y - hand + (bin.y + 0.35 - m.y + hand) * p - Math.sin(p * Math.PI) * 0.8 };
+}
 // { pose, left, flash, hop } or null. hands: how many are free (one with a plushie under the arm).
 export function momentOf(state, m, hands) {
   const now = state.day * DAY_MIN + state.clock, k = m.kid ? 0 : 1;

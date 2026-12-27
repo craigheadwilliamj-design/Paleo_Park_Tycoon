@@ -7,7 +7,8 @@ import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
 import { newScience, scienceTick, scienceBill, hasTech, effect, siteById, scoutProblem, expeditionProblem, sendTrip, scoutCost,
          expeditionCost, cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
-import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot } from "./grid.js";
+import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
+import { flood } from "./paths.js";
 import { findRegions } from "./exhibits.js";
 import { newWater, fillWith, filterPen, waterTick } from "./water.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
@@ -31,7 +32,7 @@ export function newState(seed = 12345) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, rating: 2.5, ticket: GUESTS.ticket,
     grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [],
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [], trash: [],
   };
 }
 
@@ -120,7 +121,7 @@ export class World {
   // A single tile on a gate, chute or water plant takes just that, and leaves the fence or water; otherwise everything on the tiles goes,
   // whole buildings included. ask is set when it needs a yes first: a pen with animals would open, or a building asks.
   bulldozePlan(tiles) {
-    const g = this.state.grid, plan = { clear: [], flags: [], water: [], decor: [], blds: [], refund: 0, ask: "", why: "" };
+    const g = this.state.grid, plan = { clear: [], flags: [], water: [], decor: [], blds: [], under: [], refund: 0, ask: "", why: "" };
     const blds = new Set();
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
@@ -128,7 +129,7 @@ export class World {
       if (own) { plan.decor.push(i); plan.refund += decorPrice(own.type); if (tiles.length === 1) continue; }   // one tap leaves the water under it
       if (s === S_BUILDING) {
         const b = this.state.buildings.find(b => b.id === g.bld[i]);
-        if (b && BUILDINGS[b.type].fixed) plan.why = "Can't remove that."; else if (b) blds.add(b);
+        if (b && BUILDINGS[b.type].fixed) plan.why = "Can't remove that."; else if (b) { blds.add(b); if (b.under && b.under[i] && tiles.length > 1) { plan.under.push(i); plan.refund += PRICE.path; } }   // one tap leaves the path it stands on
       } else if (s === S_FENCE && fl && tiles.length === 1) { plan.flags.push(i); plan.refund += PRICE[fl & F_GATE ? "gate" : "chute"]; }
       else if (s === S_FENCE) { plan.clear.push(i); plan.refund += (FENCES[fenceId(g, i)]?.price || 0) + (fl ? PRICE[fl & F_GATE ? "gate" : "chute"] : 0); }
       else if (s === S_PATH) { plan.clear.push(i); plan.refund += PRICE.path; }
@@ -165,7 +166,8 @@ export class World {
     for (const i of plan.flags) g.flags[i] &= ~(F_GATE | F_CHUTE);
     for (const i of plan.water) g.water[i] = W_NONE;
     for (const i of plan.decor) g.decor[i] = CLEARED;
-    for (const b of plan.blds) for (let k = 0; k < g.bld.length; k++) if (g.bld[k] === b.id) { g.bld[k] = 0; g.struct[k] = 0; }
+    for (const b of plan.blds) lift(g, b);
+    for (const i of plan.under) clearTile(g, i);
     this.state.buildings = this.state.buildings.filter(b => !plan.blds.includes(b));
     this.state.jobs = this.state.jobs.filter(j => !(j.kind === "repair" && plan.clear.includes(j.tile)));
     this.state.money += plan.refund; this.state.books.today.sold += plan.refund;
@@ -209,8 +211,9 @@ export class World {
     if (why) return why;
     const def = BUILDINGS[type];
     if (!this.spend(def.price, "build")) return "Not enough money.";
-    this.putBuilding(type, x, y, rot);
+    const b = this.putBuilding(type, x, y, rot);
     this.changed();
+    if (b.under) this.stepAside(b);
     return "";
   }
   // Read only: why place(type, x, y) would be refused, or "". The view's placement ghost turns red on it.
@@ -219,6 +222,37 @@ export class World {
     if (!def || def.fixed) return "Can't build that.";
     if (def.unique && this.state.buildings.some(b => b.type === type)) return "Only one a park.";
     return this.spotProblem(type, x, y, 0, rot) || (!afford(this.state, def.price) ? "Not enough money." : "");
+  }
+  // Something came down on a path: whoever stood there steps off it, and anyone headed there thinks again.
+  stepAside(b) {
+    const s = this.state, g = s.grid, on = new Set(Object.keys(b.under).map(Number)), at = ([x, y]) => Math.floor(y) * g.w + Math.floor(x);
+    for (const [list, who] of [[s.guests, "guest"], [s.staff, "staff"]]) for (const m of list) {
+      const i = at([m.x, m.y]), here = on.has(i);
+      if (here) {
+        const seen = new Set([i]); let to = -1;
+        for (const j of seen) { if (walkable(g, j, who)) { to = j; break; } for (const k of neighbours(g, j)) if (seen.size < 400) seen.add(k); }
+        if (to < 0) continue;
+        const [x, y] = xy(g, to); m.x = Math.max(x + 0.2, Math.min(x + 0.8, m.x)); m.y = Math.max(y + 0.2, Math.min(y + 0.8, m.y));
+      }
+      if (who === "staff") { if (here || m.path.some(k => on.has(k))) reroute(s, this.derived, m); }
+      else if (here || m.path.some(k => on.has(k)) || m.spot && on.has(at(m.spot))) { m.path = []; m.spot = null; m.sit = null; m.plan = ""; m.t = 0; }
+    }
+  }
+  // Would these tiles, covered over, cut one piece of guest path into two, or shut the entrance? skip: a building being moved off its own.
+  cutsPath(tiles, skip = 0) {
+    const g = this.state.grid, struct = g.struct.slice(), was = skip && this.state.buildings.find(b => b.id === skip);
+    if (was && was.under) for (const [i, kind] of Object.entries(was.under)) struct[i] = kind;
+    const covers = tiles.filter(i => struct[i] === S_PATH); if (!covers.length) return false;
+    const before = { ...g, struct }, after = { ...g, struct: struct.slice() }; for (const i of tiles) after.struct[i] = S_BUILDING;
+    const doors = this.state.buildings.filter(b => b.type === "entrance").flatMap(b => frontTiles(g, b.x, b.y, BUILDINGS.entrance, b.rot)).filter(i => struct[i] === S_PATH);
+    if (doors.length && doors.every(i => tiles.includes(i))) return true;
+    let rim = [...new Set(covers.flatMap(i => neighbours(g, i)))].filter(i => after.struct[i] === S_PATH);
+    while (rim.length > 1) {
+      const a = flood(before, rim[0], "guest"), b = flood(after, rim[0], "guest");
+      if (rim.some(i => a[i] >= 0 && b[i] < 0)) return true;
+      rim = rim.filter(i => a[i] < 0);
+    }
+    return false;
   }
   // The way a building placed at x, y would face if rot is left out.
   facing(type, x, y, rot) { return rot === undefined ? autoRot(this.state.grid, x, y, BUILDINGS[type]) : rot & 3; }
@@ -242,11 +276,12 @@ export class World {
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
       if (!inside(g, xx, yy)) return "Off the map.";
       const i = idx(g, xx, yy), own = skip && g.bld[i] === skip;
+      const paved = def.onPath && g.struct[i] === S_PATH;   // people on it step aside
       const gap = isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
-      if (!own && !gap && g.struct[i] !== 0) return "Something is in the way.";
+      if (!own && !gap && !paved && g.struct[i] !== 0) return "Something is in the way.";
       if (def.water && def.water !== "any" && !g.water[i]) return "Needs water.";
       if (def.water ? (g.water[i] > 0) !== wet : !own && !gap && g.water[i]) return "Something is in the way.";
-      if ([...this.state.animals, ...this.state.staff, ...this.state.guests].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
+      if ([...this.state.animals, ...(paved ? [] : [...this.state.staff, ...this.state.guests])].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";
     }
@@ -254,6 +289,7 @@ export class World {
     if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
     if (def.against === "tank" && !filterPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against a tank.";
+    if (def.onPath && this.cutsPath(bldTiles(g, x, y, def, this.facing(type, x, y, rot)), skip)) return "Blocks the path.";
     return "";
   }
   // Move a building so its top left corner is at x, y, facing rot (left out: the way it faces now). Free, and it keeps everything it holds.
@@ -266,12 +302,11 @@ export class World {
     if (b.x === x && b.y === y && (b.rot || 0) === r) return "";
     const why = this.spotProblem(b.type, x, y, id, r);
     if (why) return why;
-    const before = [];
-    for (let k = 0; k < g.bld.length; k++) if (g.bld[k] === id) { g.bld[k] = 0; g.struct[k] = 0; before.push(k); }
+    const before = lift(g, b);
     b.x = x; b.y = y; b.rot = r;
-    for (const i of bldTiles(g, x, y, def, r)) { g.struct[i] = S_BUILDING; g.bld[i] = id; before.push(i); }
+    stamp(g, b, def); before.push(...bldTiles(g, x, y, def, r));
     this.changed();
-    this.replan(before);
+    this.replan(before); if (b.under) this.stepAside(b);
     if (def.serves) for (const gst of this.state.guests) if (gst.plan === "use") { gst.path = []; gst.plan = ""; gst.t = 0; }   // heading for the old spot
     for (const st of this.state.staff) if (st.job) reroute(this.state, this.derived, st);   // its front may have moved
     return "";
@@ -313,7 +348,7 @@ export class World {
     if (type === "shed") b.stock = Object.fromEntries(FOOD_TYPES.map(t => [t, FOOD.firstDelivery]));
     if (def.hangs) b.left = def.hangs.n;
     if (def.lab === "timetravel" && !this.state.science.drones) this.state.science.drones = 1;   // comes with one drone
-    for (const i of bldTiles(g, x, y, def, b.rot)) { clearTile(g, i); g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
+    stamp(g, b, def);
     this.state.buildings.push(b);
     return b;
   }
@@ -597,7 +632,7 @@ export class World {
       g.cond[i] = Math.max(0, g.cond[i] - WEAR.perDay * (f ? f.wear : 1) * (1 - effect(s, "wearCut")));
     }
     for (const x of s.buildings) { if (x.uses) x.uses = { today: 0, last: x.uses.today }; if (x.till) { x.till = { today: 0, last: x.till.today }; x.lost = { price: 0, line: 0 }; } }
-    s.litter = 0;   // swept up overnight until custodians exist
+    s.litter = 0; s.trash = [];   // swept up overnight until custodians exist
     s.books.last = b; s.books.today = emptyBooks(); opinionNight(s); s.day++;
     freshFaces(s);
     this.changed();
