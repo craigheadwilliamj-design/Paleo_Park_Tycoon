@@ -112,7 +112,7 @@ Every asset passes an automatic check (palette, scale, transparency, parts with 
 25. Megalodon
 26. Basilosaurus
 27. Great Auk
-28. Eryops (Carboniferous)
+28. Eryops (Carboniferous; built early, at the user's request)
 29. Estemmenosuchus
 30. Dunkleosteus
 31. Rhizodus (Carboniferous)
