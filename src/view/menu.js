@@ -46,7 +46,7 @@ const svg = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>
 // Cards. A tool: {tool, label, cost, unit, icon or img, tip}. The Animals and Staff shelves have their own.
 const fenceTools = () => Object.entries(FENCES).map(([id, f]) => ({ tool: `fence:${id}`, label: f.name, cost: f.price, unit: " a tile", icon: ICON.fence(f),
   tip: `Security tier ${f.tier}${f.power ? ", needs power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}.` }));
-const buildingTools = group => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed)
+const buildingTools = (group, biome) => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed && (!biome || b.biome === biome))
   .map(([id, b]) => ({ tool: `place:${id}`, label: b.short || b.name, cost: b.price, icon: ICON.building(b), img: b.card || b.sprite, tip: b.tip }));
 const decorTools = group => Object.entries(DECOR).filter(([, d]) => d.menu === group)
   .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: d.price ?? PRICE.decor, icon: ICON.decor(d), img: d.sprites && d.sprites[0], tip: d.tip || "Looks only. Goes on bare ground, in a pen or out." }));
@@ -60,8 +60,10 @@ const animalCard = ([id, s]) => sold(s)
 // Someone who wants the job: their face, stars and traits, and what taking them on costs.
 const hireCard = a => `<div class="app"><span class="mug ${a.role}">${person(a, 4)}</span><span class="bio"><h3>${esc(a.name)}</h3>${starRow(stars(a))}${traitRows(a)}<button class="o" data-hire="${a.id}" data-cost="${a.cost}">Hire $${a.cost}</button></span></div>`;
 
-// The dock, left to right, and each shelf's tabs: [name, its cards].
+// The dock, left to right, and each shelf's tabs: [name, its cards], or [name, tabs of its own] (one level down, no deeper).
 const cards = list => list.map(toolCard).join("");
+// A tab for each biome with something of this menu group growing in it, in the order pens list them.
+const biomeTabs = group => Object.entries(BIOMES).map(([id, b]) => [b.name, cards(buildingTools(group, id))]).filter(([, html]) => html);
 const HIRES = Object.keys(STAFF.hire);
 const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([
@@ -69,7 +71,7 @@ const shelves = () => [
     { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside. Goes on a fence." },
     ...buildingTools("exhibits")])], ["Enrichment", cards(buildingTools("enrich"))], ["Shelters", cards(buildingTools("shelter"))]] },
   { id: "build", label: "Buildings", icon: "hammer", tabs: [["Shops", cards(buildingTools("shop"))], ["Guests", cards(buildingTools("guest"))], ["Staff", cards(buildingTools("staff"))], ["Science", cards(buildingTools("science"))]] },
-  { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", cards(buildingTools("plants"))], ["Modern", cards(buildingTools("modern"))], ["Tropical", cards(buildingTools("tropical"))], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
+  { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", cards(buildingTools("plants"))], ["Modern", biomeTabs("modern")], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
     { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: " a tile", icon: ICON.shallow, tip: "Animals wade and drink." },
     { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: " a tile", icon: ICON.deep, tip: "Swimmers only. Staff can't cross it." },
     ...decorTools("water"), ...buildingTools("sea")])], ["Grasses", cards(decorTools("grass"))], ["Ferns", cards(decorTools("leaves"))], ["Pebbles & Sticks", cards(decorTools("rocks"))]] },
@@ -83,7 +85,7 @@ const shelves = () => [
 export class BuildMenu {
   // el: the element to fill. on.pick(tool): a tool was pressed; on.act(data): a hire or genome card was; on.opened(shelf or null).
   constructor(el, on) {
-    this.el = el; this.on = on; this.cat = null; this.tool = "select"; this.tab = {};
+    this.el = el; this.on = on; this.cat = null; this.tool = "select"; this.tab = {}; this.inner = {};
     this.render();
     el.addEventListener("click", e => this.onClick(e));
     el.addEventListener("wheel", e => { const bar = e.target.closest(".cards"); if (bar && !e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -91,26 +93,30 @@ export class BuildMenu {
     el.addEventListener("load", e => { const i = e.target; if (i.tagName !== "IMG") return; const w = i.naturalWidth, h = i.naturalHeight, k = Math.min(108 / w, 84 / h); const z = k >= 1.5 ? Math.min(2, k) : Math.min(1, k); i.style.width = Math.round(w * z) + "px"; i.style.height = Math.round(h * z) + "px"; }, true);
   }
   render() {
-    const all = shelves();
+    const all = shelves(), page = (id, html) => `<div class="cards" data-page="${id}">${html}</div>`;
     this.el.innerHTML = `<div class="hand">
         <button class="sq" data-tool="move" aria-pressed="false" title="Move: drag a building to a new spot; tap or right click it to turn it" aria-label="Move">${ico("move", 36)}</button>
         <button class="sq" data-tool="bulldoze" aria-pressed="false" title="Bulldoze: ${Math.round(REFUND * 100)}% back" aria-label="Bulldoze">${ico("dozer", 36)}</button></div>
       <nav class="dock">${all.map(c => `<button data-cat="${c.id}" aria-expanded="false">${ico(c.icon, 36)}<span>${c.label}</span></button>`).join("")}</nav>
       ${all.map(c => `<section class="tray" data-tray="${c.id}" hidden>${c.tabs.length > 1 ? `<div class="tabs" role="tablist">${c.tabs.map(([n], k) => `<button role="tab" data-shelf="${c.id}-${k}">${esc(n)}</button>`).join("")}${c.note ? `<span class="tabnote">${c.note}</span>` : ""}</div>` : ""}
-        ${c.tabs.map(([, html], k) => `<div class="cards" data-page="${c.id}-${k}">${html}</div>`).join("")}</section>`).join("")}`;
+        ${c.tabs.map(([n, in_], k) => typeof in_ === "string" ? page(`${c.id}-${k}`, in_) : `<div class="tabs inner" role="tablist" aria-label="${esc(n)}" data-inner="${c.id}-${k}">${in_.map(([m], j) => `<button role="tab" data-shelf="${c.id}-${k}-${j}">${esc(m)}</button>`).join("")}</div>${in_.map(([, html], j) => page(`${c.id}-${k}-${j}`, html)).join("")}`).join("")}</section>`).join("")}`;
     for (const c of all) this.showTab(c.id, 0);
   }
   onClick(e) {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.cat) { if (this.el.querySelector(`.hand [data-tool="${CSS.escape(this.tool)}"]`)) this.on.pick("select"); this.open(this.cat === b.dataset.cat ? null : b.dataset.cat); }
-    else if (b.dataset.shelf) { const [cat, k] = b.dataset.shelf.split("-"); this.showTab(cat, Number(k)); this.drop(); }
+    else if (b.dataset.shelf) { const [cat, k, j] = b.dataset.shelf.split("-"); this.showTab(cat, Number(k), j && Number(j)); this.drop(); }
     else if (b.dataset.tool) this.on.pick(b.dataset.tool);
     else this.on.act(b.dataset);
   }
-  showTab(cat, k) {
-    this.tab[cat] = k;
-    for (const x of this.el.querySelectorAll(`[data-tray="${cat}"] [data-shelf]`)) x.setAttribute("aria-selected", x.dataset.shelf === `${cat}-${k}`);
-    for (const x of this.el.querySelectorAll(`[data-tray="${cat}"] [data-page]`)) x.hidden = x.dataset.page !== `${cat}-${k}`;
+  // j: the tab inside tab k, if it has any; left out, the one that was open last.
+  showTab(cat, k, j) {
+    const at = `${cat}-${k}`, tray = this.el.querySelector(`[data-tray="${cat}"]`), nested = !!tray.querySelector(`[data-inner="${at}"]`);
+    this.tab[cat] = k; if (nested) this.inner[at] = j ?? this.inner[at] ?? 0;
+    const open = nested ? `${at}-${this.inner[at]}` : at;
+    for (const x of tray.querySelectorAll("[data-shelf]")) x.setAttribute("aria-selected", x.dataset.shelf === at || x.dataset.shelf === open);
+    for (const x of tray.querySelectorAll("[data-inner]")) x.hidden = x.dataset.inner !== at;
+    for (const x of tray.querySelectorAll("[data-page]")) x.hidden = x.dataset.page !== open;
   }
   open(cat) {
     this.cat = cat;

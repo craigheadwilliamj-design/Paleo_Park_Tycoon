@@ -197,7 +197,7 @@ export const PRESTIGE = {
   served: 0.95,          // share of those met that is full marks
   infrastructure: { met: 0.6, view: 0.2, staff: 0.2 },   // guests' needs met, animals they can get to see, and jobs not left waiting
   staff: { late: 240, spare: 4, perPen: 2 },   // park minutes a job waits before it counts, and how many late ones, plus so many a pen, are the worst there is
-  looks: { tidy: 0.4, litter: 0.3, near: 3, lined: 0.6, kinds: 12, menus: ["plants", "modern", "tropical", "rock"] },   // the clean paths' share, litter a visitor that is none of it, tiles from a path a plant shows, share of the path with some and kinds that make full marks
+  looks: { tidy: 0.4, litter: 0.3, near: 3, lined: 0.6, kinds: 12, menus: ["plants", "modern", "rock"] },   // the clean paths' share, litter a visitor that is none of it, tiles from a path a plant shows, share of the path with some and kinds that make full marks
   unhappy: 50, common: 0.15,   // what the board calls unhappy, and the share of guests who have to grumble before it's listed
 };
 
