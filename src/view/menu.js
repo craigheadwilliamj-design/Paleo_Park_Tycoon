@@ -4,7 +4,7 @@
 // while its shelf and tab are showing, and closing them (Esc, the dock button again, another tab) goes back to Select.
 import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
-import { hasStars, needsStars, starProblem, knownAs, genomeOf } from "../sim/science.js";
+import { hasStars, needsStars, buildProblem, starProblem, unlearned, knownAs, genomeOf } from "../sim/science.js";
 import { afford } from "../sim/money.js";
 import { stars, roleOpen } from "../sim/people.js";
 import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
@@ -143,8 +143,8 @@ export class BuildMenu {
     this.lastKey = key;
     this.el.querySelectorAll("[data-tool]").forEach(x => {
       const t = x.dataset.tool, f = t.startsWith("fence:") && FENCES[t.slice(6)], d = t.startsWith("place:") && BUILDINGS[t.slice(6)];
-      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast ? hasStars(state, beast.stars) ? "" : needsStars(beast.stars) : f || d ? starProblem(state, t.slice(6), f || d) : "", built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
-      x.classList.toggle("locked", !!(early || built));
+      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast ? hasStars(state, beast.stars) ? "" : needsStars(beast.stars) : d ? buildProblem(state, t.slice(6), d) : f ? starProblem(state, t.slice(6), f) : "", built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
+      x.classList.toggle("locked", !!(early || built)); x.classList.toggle("unlearned", !!d && unlearned(state, t.slice(6)));
       if (early || built || x.dataset.tip) x.title = early || (built ? "Already built." : x.dataset.tip);
     });
     this.el.querySelectorAll("[data-genome]").forEach(x => {

@@ -6,7 +6,7 @@ import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS } from "./data.js";
 import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, starProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, canRepeat,
+import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, starProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, canRepeat,
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { TECHS } from "./progress.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
@@ -228,7 +228,7 @@ export class World {
   placeProblem(type, x, y, rot) {
     const def = BUILDINGS[type];
     if (!def || def.fixed || def.retired) return "Can't build that.";
-    const early = starProblem(this.state, type, def); if (early) return early;
+    const early = buildProblem(this.state, type, def); if (early) return early;
     if (def.unique && this.state.buildings.some(b => b.type === type)) return "Only one a park.";
     return this.spotProblem(type, x, y, 0, rot) || (!afford(this.state, def.price) ? "Not enough money." : "");
   }

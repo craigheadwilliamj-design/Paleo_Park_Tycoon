@@ -23,7 +23,7 @@ What's in the game now is only a stand-in for each.
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 7,560 points.
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 8,305 points.
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -111,6 +111,27 @@ Simulated 40 times with made-up points and money no object, buying Signature Loc
 | Park Maps | 90 | Information Boards | Guests waste fewer steps. (15%) |
 | Quick Tills | 80 |  | Lines at shops and restrooms move faster. (20%) |
 | Quick Tills II | 200 | Quick Tills | Lines at shops and restrooms move faster. (15%) |
+
+### Shops (under Guest Services)
+Open from the start: Burger Stand, Soda Cart, Plushie Stand.
+| Shop | Points | After | |
+|---|---|---|---|
+| Hot Dog Cart | 25 |  | A quick, cheap bite. |
+| Fry Stand | 40 | Hot Dog Cart | Sells best near burgers and hot dogs. |
+| Pizza Stand | 90 | Fry Stand | One stop feeds a whole party. |
+| Taco Stand | 60 | Hot Dog Cart | A good meal and a quick line. |
+| Popcorn Cart | 30 |  | Guests grab it on the way past. |
+| Cotton Candy Cart | 45 | Popcorn Cart | Kids love it. |
+| Ice Cream Cart | 45 | Popcorn Cart | Sells on warm days. |
+| Water Cart | 20 |  | Cheap, and anyone will have one. |
+| Lemonade Cart | 35 | Water Cart | Sells on warm days. |
+| Slushie Cart | 50 | Lemonade Cart | Sells on hot days, most of all to kids. |
+| Smoothie Stand | 80 | Lemonade Cart | Takes the edge off hunger too. |
+| Coffee Stand | 45 | Water Cart | For grown-ups, on mornings and cold days. |
+| Hot Cocoa Cart | 45 | Coffee Stand | Sells when it's cold. |
+| Balloon Cart | 30 |  | Kids want one the moment they see it. |
+| Umbrella Cart | 35 | Balloon Cart | Everybody wants one once it rains. |
+| Hat Stand | 70 | Balloon Cart | Sells on warm days. |
 
 ## Species
 Lived: years ago. Rarity: 1 common DNA to 5 rare. Research: 1 to 10. Lagoon and aquarium animals are marked (sea).

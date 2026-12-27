@@ -3,7 +3,7 @@
 // (research), and works at once. ui.rsCat and ui.rsTech are what's picked.
 import { CATEGORIES, TECHS } from "../sim/progress.js";
 import { SCIENCE } from "../sim/config.js";
-import { PERIOD_COLOR } from "../sim/data.js";
+import { PERIOD_COLOR, BUILDINGS } from "../sim/data.js";
 import { effect, hasTech, periodOpen, researchProblem, speciesIn, INTERVALS, scouting, samplesOf, qualityOf } from "../sim/science.js";
 import { esc, ico } from "./icons.js";
 
@@ -36,10 +36,11 @@ const EFFECT = {
   serveCut: ["coin", v => `Shops and restrooms serve ${pct(v)} faster.`],
 };
 const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
-const picture = t => t.opens ? "sun" : (own(t).map(([k]) => EFFECT[k][0])[0] || "flask");
+const picture = t => t.builds ? `<img src="${BUILDINGS[t.builds].card}" alt="">` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
 function does(state, t) {
+  if (t.builds) return `Opens it for $${BUILDINGS[t.builds].price.toLocaleString("en-US")} each, under Buildings, Shops.`;
   if (!t.opens) return own(t).map(([k, v]) => EFFECT[k][1](v, before(t, k))).join(" ");
   const n = speciesIn(INTERVALS[t.opens]).length;
   return `Drones can go to the ${t.opens}, for good.${scouting(state) >= 1 ? ` ${n} kinds of animals.` : ""}`;
@@ -65,7 +66,7 @@ const status = (state, id) => { const t = TECHS[id]; return t.opens ? periodOpen
 const cost = (state, id) => `${ico("flask", 20)}<span class="${researchProblem(state, id) === "Not enough research points." ? "short" : ""}">${TECHS[id].cost}</span>`;
 function node(ui, state, id, p) {
   const t = TECHS[id], is = status(state, id);
-  return `<button class="node tech ${is}" style="left:${left(p)}px;top:${top(p)}px" data-tech="${id}" aria-pressed="${ui.rsTech === id}"><span class="art">${ico(picture(t), 40)}</span><span>${esc(t.name)}</span><span class="foot">${is === "done" ? `${ico("check", 20)}Done` : `${is === "locked" ? ico("lock", 20) : ""}${cost(state, id)}`}</span></button>`;
+  return `<button class="node tech ${is}" style="left:${left(p)}px;top:${top(p)}px" data-tech="${id}" aria-pressed="${ui.rsTech === id}"><span class="art">${picture(t)}</span><span>${esc(t.name)}</span><span class="foot">${is === "done" ? `${ico("check", 20)}Done` : `${is === "locked" ? ico("lock", 20) : ""}${cost(state, id)}`}</span></button>`;
 }
 function tree(ui, state, { root, at, rows, cols }) {
   const ids = Object.keys(at), w = cols * (W + GAP) - GAP, h = rows * (H + ROW) - ROW;

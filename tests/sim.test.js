@@ -25,14 +25,14 @@ import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
 import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight } from "../src/sim/science.js";
-import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES } from "../src/sim/progress.js";
+import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
 import { picketing, wordOfMouth } from "../src/sim/protests.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
 
 // Every research step done, so tests can build any fence.
-const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts"]; w.state.science.kept = Object.keys(FENCES); };   // every fence open, and the everyday park technologies
+const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH)]; w.state.science.kept = Object.keys(FENCES); };   // every fence open, and the everyday park technologies
 
 // A rectangle's outline as [x, y] tiles.
 const ring = (x0, y0, x1, y1) => {
@@ -340,7 +340,7 @@ test("stars open fences and walls by themselves, for good, with nothing to resea
 
 test("the technologies: every one costs points, does something, and can be reached without another being given up", () => {
   const w = newPark(1), left = new Set(Object.keys(TECHS)); w.state.science.points = 1e6;
-  for (const [id, t] of Object.entries(TECHS)) { assert.ok(CATEGORIES[t.cat] && t.cost > 0 && t.about && (t.opens || Object.keys(t.effect).length), id); for (const n of t.needs) assert.ok(TECHS[n] && TECHS[n].cat === t.cat, id + " needs " + n); }
+  for (const [id, t] of Object.entries(TECHS)) { assert.ok(CATEGORIES[t.cat] && t.cost > 0 && t.about && (t.opens || BUILDINGS[t.builds] || Object.keys(t.effect).length), id); for (const n of t.needs) assert.ok(TECHS[n] && TECHS[n].cat === t.cat, id + " needs " + n); }
   for (const p of START_PERIODS) { assert.equal(w.research("cal:" + p), "Already done."); left.delete("cal:" + p); }
   for (let k = 0; k < 10 && left.size; k++) for (const id of [...left]) if (!w.research(id)) left.delete(id);
   assert.deepEqual([...left], []); assert.equal(effect(w.state, "precision"), 2);
@@ -425,6 +425,15 @@ test("only unfinished genomes are drawn, even within a trip, every one of them c
   const d = drones(9), n = {}; for (let k = 0; k < 300; k++) { d.sc.genome = {}; for (const g of fly2(d, "Permian")) n[g.sp] = (n[g.sp] || 0) + g.n; } assert.ok(n.dcau > n.dime && n.dime > n.inos && n.inos > 0, JSON.stringify(n));
 });
 const fly2 = (d, iv) => d.fly(iv).got;
+
+test("one food, one drink and one gift shop are open from the start; the rest are researched, and an older park keeps the kinds it has", () => {
+  const w = newPark(5), s = w.state, shops = Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === "shop"), shut = shops.filter(id => w.placeProblem(id, 20, 20) === "Not researched yet.");
+  assert.deepEqual(shops.filter(id => !shut.includes(id)).sort(), ["burger", "plush", "soda"]); assert.equal(shut.length, 16);
+  for (const [id, t] of Object.entries(BUILD_TECH)) { assert.equal(TECHS[t].name, BUILDINGS[id].name); assert.equal(TECHS[t].builds, id); }
+  assert.equal(w.place("restroom", 30, 30), "", "nothing else is"); s.science.points = 65; assert.match(w.research("shop:fries"), /Needs Hot Dog Cart/); assert.equal(w.research("shop:hotdog"), ""); assert.equal(w.place("hotdog", 20, 20), "");
+  assert.equal(w.research("shop:fries"), ""); assert.equal(s.science.points, 0); assert.equal(w.place("taco", 40, 30), "Not researched yet."); s.sandbox = true; assert.equal(w.place("taco", 40, 30), "", "open in sandbox mode"); s.sandbox = false;
+  s.version = 11; s.science.done = []; const old = new World(deserialize(serialize(s))); assert.deepEqual(old.state.science.done.sort(), ["shop:hotdog", "shop:taco"]); assert.equal(old.state.version, SAVE_VERSION); assert.equal(old.placeProblem("pizza", 40, 40), "Not researched yet."); assert.equal(old.placeProblem("taco", 40, 40), "");
+});
 
 test("the starters' genomes are whole from the beginning: never drawn, never a target, and cloned like any other", () => {
   const { w, sc, fly } = drones(), s = w.state, starters = Object.keys(SPECIES).filter(sp => SPECIES[sp].starter); assert.equal(starters.length, 3);
@@ -1367,7 +1376,7 @@ test("version 4 saves: a building with no room for its new size is paid back", (
   const s = new World(deserialize(serialize(w.state))).state;
   assert.ok(!s.buildings.some(x => x.id === b.id) && ![...s.grid.bld].includes(b.id));
   assert.equal(s.money, money + BUILDINGS.plush.price);
-  assert.equal(s.bell[0].text, "No room for the bigger Plushie Stand. Refunded.");
+  assert.ok(s.bell.some(n => n.text === "No room for the bigger Plushie Stand. Refunded."));
 });
 
 test("version 2 saves: buildings face a path they already had", () => {

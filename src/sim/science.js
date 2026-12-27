@@ -4,7 +4,7 @@
 // world.js wraps the commands. What there is to research, and when each species lived, is progress.js.
 import { DAY_MIN, SCIENCE } from "./config.js";
 import { SPECIES, SEAS, SITES, PERIODS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
-import { TECHS, AGES, START_PERIODS } from "./progress.js";
+import { TECHS, AGES, START_PERIODS, BUILD_TECH } from "./progress.js";
 import { newAnimal, crateBeside } from "./animals.js";
 import { rand, chance } from "./rng.js";
 import { afford, charge } from "./money.js";
@@ -63,6 +63,9 @@ export const starProblem = (state, id, def) => !def.stars || hasStars(state, def
 
 // ---- research ----
 export const hasTech = (state, id) => state.science.done.includes(id);
+// Whether a building still has to be researched (never in sandbox mode), and why one can't be built yet, or "".
+export const unlearned = (state, id) => !!BUILD_TECH[id] && !state.sandbox && !hasTech(state, BUILD_TECH[id]);
+export const buildProblem = (state, id, def) => unlearned(state, id) ? "Not researched yet." : starProblem(state, id, def);
 // The sum of an effect over every technology bought.
 const sums = new WeakMap();
 export function effect(state, key) {

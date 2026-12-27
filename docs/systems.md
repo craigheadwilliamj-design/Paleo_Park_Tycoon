@@ -128,6 +128,7 @@ Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stand
 | Slushies | $6 | Hot days, kids |
 | Hot Cocoa | $5 | Cold and snow, kids and adults |
 
+- **Unlocking** (the user's yes): one food, one drink and one gift shop from the start (Burger Stand, Soda Cart, Plushie Stand: ❓ Claude's picks), the rest researched under Guest Services, a technology each. More buildings are to follow them there.
 - Stands serve 3 at once, cost more and have more upkeep; carts serve 1 and are cheap.
 - Guests get thirsty, quicker when it's hot and after popcorn or a hot dog.
 - Look, by the user's word: a modern zoo with a rustic cabin feel, "Bass Pro Shops style". Not bone, rope and tree-trunk wheels.

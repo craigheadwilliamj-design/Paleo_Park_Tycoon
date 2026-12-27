@@ -110,5 +110,27 @@ export const TECHS = {
   tills: { name: "Quick Tills", cat: "guests", level: 1, cost: 80, needs: [], effect: { serveCut: 0.2 }, about: "Lines at shops and restrooms move faster." },
   tills2: { name: "Quick Tills II", cat: "guests", level: 2, cost: 200, needs: ["tills"], effect: { serveCut: 0.15 }, about: "Lines at shops and restrooms move faster." },
 };
+// Shops: three are open from the start, one food, one drink and one gift (Burger Stand, Soda Cart, Plushie Stand: whatever the weather, for anyone). Each of the
+// others is a technology of its own, `builds` being the building it opens (data.js): [building, name, cost, the shop it comes after, about].
+const SHOP_TECHS = [
+  ["hotdog", "Hot Dog Cart", 25, "", "A quick, cheap bite."],
+  ["fries", "Fry Stand", 40, "hotdog", "Sells best near burgers and hot dogs."],
+  ["pizza", "Pizza Stand", 90, "fries", "One stop feeds a whole party."],
+  ["taco", "Taco Stand", 60, "hotdog", "A good meal and a quick line."],
+  ["popcorn", "Popcorn Cart", 30, "", "Guests grab it on the way past."],
+  ["candy", "Cotton Candy Cart", 45, "popcorn", "Kids love it."],
+  ["icecream", "Ice Cream Cart", 45, "popcorn", "Sells on warm days."],
+  ["bottled", "Water Cart", 20, "", "Cheap, and anyone will have one."],
+  ["lemonade", "Lemonade Cart", 35, "bottled", "Sells on warm days."],
+  ["slush", "Slushie Cart", 50, "lemonade", "Sells on hot days, most of all to kids."],
+  ["smoothie", "Smoothie Stand", 80, "lemonade", "Takes the edge off hunger too."],
+  ["coffee", "Coffee Stand", 45, "bottled", "For grown-ups, on mornings and cold days."],
+  ["cocoa", "Hot Cocoa Cart", 45, "coffee", "Sells when it's cold."],
+  ["balloons", "Balloon Cart", 30, "", "Kids want one the moment they see it."],
+  ["umbrellas", "Umbrella Cart", 35, "balloons", "Everybody wants one once it rains."],
+  ["hats", "Hat Stand", 70, "balloons", "Sells on warm days."],
+];
+export const BUILD_TECH = {};   // building -> the technology that opens it
+for (const [id, name, cost, after, about] of SHOP_TECHS) { TECHS[BUILD_TECH[id] = `shop:${id}`] = { name, line: "Shops", cat: "guests", cost, needs: after ? [`shop:${after}`] : [], builds: id, about }; }
 // One for every period: `opens` lets drones go there for good. None needs another.
 for (const [id, cost] of Object.entries(CALIBRATION)) TECHS[`cal:${id}`] = { name: `${id} Calibration`, line: "Temporal Calibration", cat: "timetravel", cost, needs: [], opens: id, about: `Tune the Time Travel Lab to the ${id}.` };
