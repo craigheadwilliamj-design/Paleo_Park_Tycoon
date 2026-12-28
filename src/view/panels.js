@@ -98,23 +98,25 @@ export function exhibitPanel(ui, e) {
     body = `<div class="biomes">${BIOME_IDS.filter(id => id !== "none").map(id => `<button class="card" data-biome="${id}" data-ex="${e.id}" aria-pressed="${id === e.biome}"><span class="swatch" style="background-color:${BIOMES[id].ground}">${tuft(id, 0, 8, 0)}${tuft(id, 2, 50, 0)}</span>${esc(BIOMES[id].name)}</button>`).join("")}</div>`;
   } else if (ui.exView === "sea" && isTank(e)) {
     body = seaCards(ui, e, t, kinds);
-  } else if (ui.exView === "pen") {
+  } else if (ui.exView !== "animals") {
     const food = Object.entries(e.food || {}).filter(([, n]) => n > 0).map(([k, n]) => `${cap(k)} ${Math.round(n)}`).join(", ") || "None";
     body = `<div class="in">${row("Size", `${t.tiles.length} tiles`)}${row("Water", `${Math.round(100 * (t.shallow + t.deep) / Math.max(1, t.tiles.length))}%`)}${row("Security", `Tier ${t.security}${weak && weak !== "good" ? ", " + weak : ""}`)}${tankRows(s, w.derived, e)}${row("Food", food)}</div>`
+      + (isTank(e) ? `<div class="in"><h3>${esc(SEAS[e.water.sea].name)}</h3>${e.water.turn > 0 ? row("Changing", `${Math.round(100 * (1 - e.water.turn / (WATER.turnDays * DAY_MIN)))}%`) : ""}${need(MURK[murkStage(e)], "drop", 1 - e.water.murk / 100)}${SEAS[e.water.sea].trouble === "crash" ? need("Oxygen", "heart", e.water.air / 100) : ""}</div>` : "")
       + [...new Set(here.map(a => a.sp))].map(sp => {
         const h = habitatScore(s, sp, t, here.filter(a => a.sp === sp).length);
         return `<div class="in"><h3>${esc(SPECIES[sp].name)}</h3>${need("Biome", "leaf", h.biome)}${need("Space", "fence", h.space)}${need("Water", "drop", h.water)}${h.depth ? flag(h.depth) : ""}${need("Group", "paw", h.group)}</div>`;
       }).join("");
   } else {
-    body = (isTank(e) ? `<div class="in"><h3>${esc(SEAS[e.water.sea].name)}</h3>${e.water.turn > 0 ? row("Changing", `${Math.round(100 * (1 - e.water.turn / (WATER.turnDays * DAY_MIN)))}%`) : ""}${need(MURK[murkStage(e)], "drop", 1 - e.water.murk / 100)}${SEAS[e.water.sea].trouble === "crash" ? need("Oxygen", "heart", e.water.air / 100) : ""}</div>` : "") + (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(x.name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(x.name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
+    body = (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(x.name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(x.name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
       + (a ? `<div class="in"><h3>${esc(a.name)}</h3>${needsOf(SPECIES[a.sp]).map(k => needRow(a, k)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
   }
-  const head = naming(ui, e, "Exhibit name")
-    || title(e.name, pencil(e) + `<button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`);
-  return head
-    + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : `<span class="none">Empty</span>`)
-    + (flags ? `<div class="flags">${flags}</div>` : "") + body
-    + `<footer><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button><button data-view="biome" data-now="${ui.exView}" aria-pressed="${ui.exView === "biome"}">${ico("leaf", 36)}Biome</button>${isTank(e) ? `<button data-view="sea" data-now="${ui.exView}" aria-pressed="${ui.exView === "sea"}">${ico("drop", 36)}Sea</button>` : ""}</footer>`;
+  const at = ui.exView === "sea" && !isTank(e) ? "" : ui.exView;
+  const tabs = [["", "Exhibit"], ["animals", "Animals"], ["biome", "Biome"], ...(isTank(e) ? [["sea", "Sea"]] : [])];
+  return (naming(ui, e, "Exhibit name") || title(e.name, pencil(e)))
+    + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}${ui.exView === "animals" ? `<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : ""}` : `<span class="none">Empty</span>`)
+    + (flags ? `<div class="flags">${flags}</div>` : "")
+    + `<div class="tabs even" role="tablist" aria-label="Exhibit">${tabs.map(([v, name]) => `<button role="tab" data-view="${v}" aria-selected="${v === at}">${name}</button>`).join("")}</div>` + body
+    + `<footer class="one"><button class="o" data-add="${e.id}">${ico("paw", 36)}Add animal</button></footer>`;
 }
 
 // Its friends and rivals, a card each to go to them.
