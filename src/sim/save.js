@@ -10,7 +10,7 @@ import { newHr, newPerson } from "./people.js";
 import { newSelf } from "./quirks.js";
 import { crateBeside } from "./animals.js";
 import { FENCES, FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES } from "./data.js";
-import { TECHS, BUILD_TECH } from "./progress.js";
+import { TECHS, BUILD_TECH, PLANTS } from "./progress.js";
 import { S_BUILDING, S_PATH } from "./config.js";
 import { rebuildExhibits } from "./exhibits.js";
 
@@ -146,6 +146,10 @@ export function migrate(s) {
   if (s.version < 17) narrowPlant(s, "sequoia", 4);
   if (s.version < 17) for (const type of ["mangrove", "sunflower", "magnolia"]) widenPlant(s, type);
   if (s.version < 18) { narrowPlant(s, "scaletree", 3); narrowPlant(s, "archaeopteris", 3, 1); narrowPlant(s, "glossopteris", 2); narrowPlant(s, "williamsonia", 2); }
+  if (s.version < 19) {   // v18 -> v19: drones find the prehistoric plants. The kinds a park has planted stay for sale
+    for (const b of s.buildings || []) if (PLANTS[b.type]) s.science.plants[b.type] = 100;
+    s.bell.unshift({ text: "Prehistoric plants are found by drones now, once Plant Samples is researched. The kinds you've planted stay.", day: s.day, clock: s.clock });
+  }
   s.version = SAVE_VERSION;
   return s;
 }
