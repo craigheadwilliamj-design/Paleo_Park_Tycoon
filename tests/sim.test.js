@@ -2842,6 +2842,15 @@ for (const [type, ver, before] of [["baldcypress", 15, 14], ["mangrove", 16, 17]
   assert.deepEqual(on(load(before).state, right), [6, 7, 8].map(x => idx(g, x, 4)), "other versions are left alone");
 });
 
+test("version 16 saves: sunflowers in a row spread where they can", () => {
+  const { w } = buildPark(), s = w.state, g = s.grid; w.setSandbox(true);
+  for (const x of [6, 9, 12]) assert.equal(w.place("sunflower", x, 4), "");
+  const all = s.buildings.filter(b => b.type === "sunflower");
+  all.forEach((b, k) => { for (let u = 0; u < 2; u++) { const i = idx(g, b.x + u, 4); g.struct[i] = 0; g.bld[i] = 0; } b.x = 6 + k; const i = idx(g, b.x, 4); g.struct[i] = S_BUILDING; g.bld[i] = b.id; });   // side by side, one tile each
+  s.version = 16; const t = new World(deserialize(serialize(s))).state;
+  assert.deepEqual(all.map(b => [...t.grid.bld.keys()].filter(i => t.grid.bld[i] === b.id).map(i => i % g.w)), [[5, 6], [7], [8, 9]]);
+});
+
 test("every plant and rock from the Nature menu makes a park look better", () => {
   const nature = Object.values(BUILDINGS).filter(b => b.plant && b.anywhere); assert.ok(nature.length > 30);
   for (const b of nature) if (b.menu === "modern") assert.ok(BIOMES[b.biome], b.name + " is under a biome's tab");

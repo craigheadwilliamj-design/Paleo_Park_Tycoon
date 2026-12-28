@@ -143,7 +143,7 @@ export function migrate(s) {
   }
   if (s.version < 14) shrinkRocks(s);
   if (s.version === 15) widenPlant(s, "baldcypress");   // only version 15 had it at three tiles
-  if (s.version < 17) widenPlant(s, "mangrove");
+  if (s.version < 17) for (const type of ["mangrove", "sunflower"]) widenPlant(s, type);
   s.version = SAVE_VERSION;
   return s;
 }
@@ -161,7 +161,8 @@ function shrinkRocks(s) {
     for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
   }
 }
-// v15 -> v16: the Bald Cypress is four tiles wide again. v16 -> v17: so is the Mangrove. Each planted one was a tile narrower:
+// v15 -> v16: the Bald Cypress is four tiles wide again. v16 -> v17: so is the Mangrove, and the
+// Sunflower is two. Each planted one was a tile narrower:
 // it takes the free tile on its right, or moves one left into the free tile there. With neither, it stands on what it has.
 function widenPlant(s, type) {
   const g = s.grid, derived = {}, { w } = BUILDINGS[type]; if (!(s.buildings || []).some(b => b.type === type)) return;
