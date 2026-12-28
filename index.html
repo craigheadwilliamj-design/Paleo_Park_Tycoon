@@ -181,17 +181,17 @@
   .gn { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 24px; } .gn > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .tally { color: var(--gold); font-size: 26px; }
   .tanks { display: grid; grid-template-columns: repeat(2, 196px); gap: 18px 28px; } .tank { display: flex; flex-direction: column; align-items: center; } .tank .lid, .tank .foot { width: 120px; height: 20px; background: #b9c0b4; border: 4px solid var(--edge); } .tank .foot { width: 196px; margin-bottom: 6px; } .tank small { color: var(--gold); }
   .glass { position: relative; width: 180px; height: 162px; background: #cfe9e2; border: 4px solid var(--edge); overflow: hidden; display: flex; align-items: center; justify-content: center; } .glass .pic { position: relative; } .goo { position: absolute; left: 0; right: 0; bottom: 0; background: #6fd0a8; } .shine { position: absolute; left: 12px; top: 12px; width: 8px; height: 104px; background: #fff; opacity: .7; }
-  .tabs.eras { flex-wrap: wrap; margin: 0; }
+  .tabs.eras { flex-wrap: wrap; margin: 0; } .tabs.pages { margin: 0; gap: 6px; } .tabs.pages button { min-height: 48px; padding: 0 16px; gap: 8px; font-size: 22px; }
   .genes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; } #side .gene-card { height: 178px; align-items: center; justify-content: flex-end; gap: 4px; padding: 6px 4px 10px; font-size: 20px; text-align: center; } #side .gene-card.ready { background: #cfe3b4; }
   .gene-card .art { flex: 1; display: flex; align-items: center; } .gene-card small, .gene-card .gene { display: flex; align-items: center; gap: 6px; } .gene-card .gene { height: 40px; color: #70492c; }
   #side .boxed { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .boxed .art { width: 112px; display: flex; justify-content: center; } .boxed small { display: block; } .btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
   @media (max-width: 1000px) {
-    .gt, .gn { display: flex; flex-direction: column; } .gt { flex: none !important; } .gn.boxes > :last-child { order: -1; } #ttMap { flex: none; height: auto; min-height: 0; aspect-ratio: 1.55; } .gt-map { width: 100cqw; } .tanks { justify-content: center; }
+    .gt, .gn { display: flex; flex-direction: column; } .gt { flex: none !important; } #ttMap { flex: none; height: auto; min-height: 0; aspect-ratio: 1.55; } .gt-map { width: 100cqw; } .tanks { justify-content: center; }
   }
   @media (max-width: 760px) {
     #side.full { inset: 0; padding: 12px; } #side.full header { top: -12px; margin: -12px -12px 0; padding: 12px 12px 0; flex-wrap: wrap; } #side.full h2 { font-size: 28px; } #side.full header { gap: 8px; } #side.full header > .ic { display: none; } .epochs button { padding: 0; gap: 4px; font-size: 18px; } #side.full header .x { order: 1; } .lt { flex: 1 1 0; } #side .crew { order: 2; flex: 1 0 100%; padding: 4px 6px; } .crew > span:first-of-type { flex: 1; } #side header .lead { order: 1; padding: 0 8px; } .lead ~ .x { order: 1; }
     .cats button { font-size: 0; gap: 0; } .cals { grid-template-columns: repeat(3, 1fr); } .cal { font-size: 18px; } #side .about .buy { width: 100%; } .about .buy button { flex: 1; } .plate[data-board="research"] { padding-right: 6px; }
-    #ttMap { aspect-ratio: 1.12; } #side.full .gt-when h2 { font-size: 28px; } .gt-track { gap: 2px; } .gt-bar { font-size: 16px; border-width: 3px 2px; } .gt-bar .ic { display: none; } .tanks { grid-template-columns: 1fr 1fr; gap: 14px 8px; } .tank .foot, .glass { width: 100%; } .genes { grid-template-columns: 1fr 1fr; } .btns { margin: 0; }
+    #ttMap { aspect-ratio: 1.12; } #side.full .gt-when h2 { font-size: 28px; } .gt-track { gap: 2px; } .gt-bar { font-size: 16px; border-width: 3px 2px; } .gt-bar .ic { display: none; } .tanks { grid-template-columns: 1fr 1fr; gap: 14px 8px; } .tank .foot, .glass { width: 100%; } .genes { grid-template-columns: 1fr 1fr; } .btns { margin: 0; } .tabs.pages button { padding: 0 8px; gap: 4px; font-size: 20px; } .tally { white-space: nowrap; font-size: 22px; }
   }
 </style>
 <div id="app">
