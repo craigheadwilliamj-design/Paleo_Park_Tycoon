@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "420d1ef0384ccdc3f247b32155c127b2c83481df3f6498546c0d4718684b511d";
+export const MADE_FROM = "dc50f95d8222f807ed4921c9cc2df471c461b8ff63afaf2db44a23863c4e734f";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -174,18 +174,18 @@ export const CUTS = {
   "art/buildings/timetravel-side.png": ["buildings", 640, 201, 80, 128],
   "art/buildings/timetravel.png": ["buildings", 736, 341, 112, 108],
   "art/plants/acacia.png": ["nature", 384, 316, 154, 74],
-  "art/plants/archaeopteris.png": ["nature", 768, 0, 104, 123],
+  "art/plants/archaeopteris.png": ["nature", 648, 0, 104, 123],
   "art/plants/arcticpoppy.png": ["nature", 872, 396, 24, 18],
-  "art/plants/baldcypress.png": ["nature", 872, 0, 112, 121],
+  "art/plants/baldcypress.png": ["nature", 752, 0, 112, 121],
   "art/plants/bamboo.png": ["nature", 434, 200, 76, 96],
   "art/plants/banana.png": ["nature", 0, 316, 90, 80],
   "art/plants/banyan.png": ["nature", 236, 0, 220, 140],
-  "art/plants/baobab.png": ["nature", 456, 0, 120, 140],
+  "art/plants/baobab.png": ["nature", 864, 0, 110, 120],
   "art/plants/birdofparadise.png": ["nature", 38, 396, 38, 38],
   "art/plants/blackspruce.png": ["nature", 0, 200, 68, 116],
-  "art/plants/calamites.png": ["nature", 680, 0, 88, 126],
+  "art/plants/calamites.png": ["nature", 560, 0, 88, 126],
   "art/plants/cattails.png": ["nature", 350, 396, 32, 32],
-  "art/plants/coconut.png": ["nature", 576, 0, 104, 132],
+  "art/plants/coconut.png": ["nature", 456, 0, 104, 132],
   "art/plants/coneflower.png": ["nature", 694, 396, 22, 24],
   "art/plants/coral.png": ["nature", 490, 396, 32, 29],
   "art/plants/cottongrass.png": ["nature", 716, 396, 22, 24],
