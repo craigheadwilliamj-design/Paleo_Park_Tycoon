@@ -49,9 +49,9 @@ export const INTERVALS = Object.fromEntries([
   ...EPOCHS.flatMap(e => (AGES[e.name] || []).map(([id, from], i, all) => ({ id, level: 2, period: e.period, epoch: e.name, from, to: i + 1 < all.length ? all[i + 1][1] : e.to }))),
 ].map(iv => [iv.id, iv]));
 export const agesOf = epoch => Object.values(INTERVALS).filter(iv => iv.level === 2 && iv.epoch === epoch);
-// The pool a drone draws from: the species of that period (each has one, the same as on the Animals shelf) alive in some part of it. Art has nothing to do with it.
+// The pools a drone draws from: the species and the plants of that period (each has one, the same as its tab on the shelf) alive in some part of it. Art has nothing to do with it.
 export const speciesIn = iv => Object.keys(SPECIES).filter(sp => SPECIES[sp].period === iv.period && SPECIES[sp].range[0] > iv.to && SPECIES[sp].range[1] < iv.from);
-export const plantsIn = iv => Object.keys(PLANTS).filter(id => PLANTS[id].range[0] > iv.to && PLANTS[id].range[1] < iv.from);
+export const plantsIn = iv => Object.keys(PLANTS).filter(id => BUILDINGS[id].period === iv.period && PLANTS[id].range[0] > iv.to && PLANTS[id].range[1] < iv.from);
 // Fossil sites, for the map to show where the animals found so far are known from. Nothing goes by them.
 export const sitesIn = ep => SITES.filter(s => s.from > ep.to && s.to < ep.from && s.at && s.at[ep.map]);
 

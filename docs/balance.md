@@ -41,7 +41,7 @@ Measured in the real game over three days: 3 species at 1 star, 61 points a day;
 | Neogene | 7 | 140 | $840 | 0.5 | 9% |
 | Quaternary | 15 | open | $720 | 0.5 | 8% |
 
-Every animal belongs to one period (the user's rule), even if it really lived into another. The three starters are counted, but their genomes are whole from the start, so drones never bring back their DNA.
+Every animal and plant belongs to one period (the user's rule), even if it really lived into another. The three starters are counted, but their genomes are whole from the start, so drones never bring back their DNA.
 
 ## Expeditions
 | What | Start | Upgraded |

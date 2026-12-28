@@ -429,7 +429,7 @@ const fly2 = (d, iv) => d.fly(iv).got;
 
 test("every prehistoric plant can be found in its own period, and only those", () => {
   assert.deepEqual(Object.keys(PLANTS).sort(), Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === "plants").sort());
-  for (const [id, p] of Object.entries(PLANTS)) assert.ok(p.range[0] > p.range[1] && sampleWeight(id) > 0 && plantsIn(INTERVALS[BUILDINGS[id].period]).includes(id), id);
+  for (const [id, p] of Object.entries(PLANTS)) assert.ok(p.range[0] > p.range[1] && sampleWeight(id) > 0 && PERIODS.filter(p => plantsIn(INTERVALS[p.id]).includes(id)).map(p => p.id).join() === BUILDINGS[id].period, id + " is found in its period alone");
 });
 
 test("Plant Samples: drones bring plant DNA on top of the animals', and a whole genome puts the plant on sale", () => {
