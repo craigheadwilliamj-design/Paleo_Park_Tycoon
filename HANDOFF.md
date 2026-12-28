@@ -33,7 +33,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
 - The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.
 
-## Researched fences, a limit on points, and stars for finding animals (in the preview, for the user to play; on `claude/sleepy-einstein-tm8fgq`, not merged to `main`)
+## Researched fences, a limit on points, and stars for finding animals (on `main` and in the preview; the user is playing it)
 - The user, on day 106 with 18,668 points and nothing left to buy, asked for both: fences tied to research, and a limit on points that research raises. How it works: `docs/architecture.md` "The labs". Save version 20.
 - Fences no longer need stars. Hedge and palisade are open; Glass 60, Stone 150, Electric 400, Concrete 500, Aquarium 200, Lagoon 900. Room for 300 points, then 600, 1,200 and 2,000 for 200, 500 and 1,000. ❓ Every number, and the order, is Claude's guess.
 - An older park keeps the fences it had and all its points, but earns no more until it's under the limit.
