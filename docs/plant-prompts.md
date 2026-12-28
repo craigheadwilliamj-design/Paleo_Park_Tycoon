@@ -13,7 +13,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single monstera plant with five very large heart-shaped dark green leaves, each with a few deep cuts in the edge, on short thick stems. The leaves are dark green, not yellow-green. No flowers, no pot.
+A single small monstera plant with only three very large, wide, heart-shaped leaves on short thick stems. Each leaf is one flat shape with two wide cuts in each side and one light line down the middle. The leaves do not touch each other. The leaves are bright medium green, not dark green. No other leaves, no holes in the leaves, no flowers, no pot.
 ```
 
 ### Hibiscus
