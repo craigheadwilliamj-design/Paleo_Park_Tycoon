@@ -2882,6 +2882,7 @@ test("version 16 saves: a sequoia stays put and frees its fourth tile", () => {
 test("every plant and rock from the Nature menu makes a park look better", () => {
   const nature = Object.values(BUILDINGS).filter(b => b.plant && b.anywhere); assert.ok(nature.length > 30);
   for (const b of nature) if (b.menu === "modern") assert.ok(BIOMES[b.biome], b.name + " is under a biome's tab");
+  for (const d of Object.values(DECOR)) if (d.menu === "modern") assert.ok(BIOMES[d.biome], d.name + " is under a biome's tab");
   for (const b of nature) assert.ok(PRESTIGE.looks.menus.includes(b.menu), b.name);
 });
 
