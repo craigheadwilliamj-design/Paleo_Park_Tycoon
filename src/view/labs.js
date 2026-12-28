@@ -143,12 +143,14 @@ function genomeCard(state, sp) {
     ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${money(SPECIES[sp].price)}`, `data-clone="${sp}"`, why)}`
     : `<span class="gene">${known ? `${ico("dna", 24)}${Math.floor(g)}%` : ico("lock", 24)}</span>`}</div>`;
 }
+// The collection's tabs: every animal, or one period's (ui.gnPeriod, "" for all), oldest first like the Animals shelf.
+const geneTabs = at => `<div class="tabs eras" role="tablist" aria-label="Period">${["", ...PERIODS.map(p => p.id)].map(p => `<button role="tab" data-gene-tab="${p}" aria-selected="${p === at}">${p || "All"}</button>`).join("")}</div>`;
 function geneticsHtml(ui, state) {
-  const sc = state.science, crates = state.animals.filter(a => a.crated), all = Object.keys(SPECIES), inc = incubators(state), boxes = ui.gnTab === "crates";
+  const sc = state.science, crates = state.animals.filter(a => a.crated), at = ui.gnPeriod || "", all = Object.keys(SPECIES).filter(sp => !at || SPECIES[sp].period === at), inc = incubators(state), boxes = ui.gnTab === "crates";
   const where = a => a.carried ? "Being carried" : state.exhibits.find(e => e.id === a.ex)?.name || "Outside";
   const right = boxes
     ? `<div class="row"><h3>Crates</h3><b class="tally">${crates.length}</b></div>${crates.length ? crates.map(a => `<div class="in boxed"><span class="art">${animalPic(a.sp, 112, 64)}</span><span>${esc(a.name)}<small>${esc(where(a))}</small></span><span class="btns">${a.carried ? "" : sellSure(ui, a) || ui.crateBtns(a)}</span></div>`).join("") : `<div class="in none">No crates</div>`}`
-    : `<div class="row"><h3>Genome collection</h3><b class="tally">${all.filter(sp => genomeOf(state, sp) >= 100).length} of ${all.length}</b></div><div class="genes">${all.map(sp => genomeCard(state, sp)).join("")}</div>`;
+    : `<div class="row"><h3>Genome collection</h3><b class="tally">${all.filter(sp => genomeOf(state, sp) >= 100).length} of ${all.length}</b></div>${geneTabs(at)}<div class="genes">${all.map(sp => genomeCard(state, sp)).join("")}</div>`;
   return head("genetics", "dna", crewPlate(ui, state, "geneticist", "Geneticists") + `<button class="lead" data-tab="gn" data-k="${boxes ? "clone" : "crates"}" aria-pressed="${boxes}">${ico("crate", 28)}Crates ${crates.length}</button>`)
     + `<div class="gn${boxes ? " boxes" : ""}"><div><h3>Incubators</h3>${inc ? `<div class="tanks">${Array.from({ length: inc }, (_, i) => tank(sc.clones.find(x => x.slot === i))).join("")}</div>` : `<div class="in none">No geneticists</div>`}</div><div>${right}</div></div>`;
 }
@@ -175,6 +177,7 @@ export function labAction(ui, el) {
   ui.crewAsk = d.crewAsk || "";
   if (d.crewAsk || d.crewNo !== undefined) return "";
   if (d.tab) { if (d.tab === "tt") ui.ttTab = d.k; else ui.gnTab = d.k; return ""; }
+  if (d.geneTab !== undefined) { ui.gnPeriod = d.geneTab; return ""; }
   if (d.catTab) { ui.rsCat = d.catTab; return ""; }
   if (d.tech) { ui.rsTech = d.tech; return ""; }
   if (d.research) return w.research(d.research);
