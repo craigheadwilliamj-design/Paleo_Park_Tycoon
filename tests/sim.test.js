@@ -2,9 +2,9 @@
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newPark, World, sellPrice } from "../src/sim/world.js";
+import { newPark as fullPark, World, sellPrice } from "../src/sim/world.js";
 import { wayTo } from "../src/sim/animals.js";
-import { serialize, deserialize } from "../src/sim/save.js";
+import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth, seasonOn } from "../src/sim/weather.js";
@@ -12,7 +12,7 @@ import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "..
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { FOOD, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
+import { FOOD, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
@@ -31,6 +31,9 @@ import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
 import { picketing, wordOfMouth } from "../src/sim/protests.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight, appealOf } from "../src/sim/prestige.js";
+
+// The parks below are laid out on 96 by 64 tiles, to keep them quick. The game's own size is played by the test of a growing map, and by smoke.js.
+const newPark = seed => fullPark(seed, 96, 64), deserialize = text => load(text, 96, 64);
 
 // Every research step done, so tests can build any fence.
 const allPlants = s => { for (const id of Object.keys(PLANTS)) s.science.plants[id] = 100; };
@@ -2839,6 +2842,20 @@ test("a save from when stars had five parts keeps its unlocks and is rated on ap
   assert.equal(t.version, SAVE_VERSION); assert.equal(t.prestige.best, 3.5); assert.ok(hasStars(t, 3.5)); assert.equal(t.prestige.today, undefined);
   assert.deepEqual(t.prestige.log, [{ visits: 50, stars: 200, grumbles: { hunger: 4 } }]); assert.ok(satisfaction(t) >= 3); assert.ok(t.bell.some(n => /^Stars now come from/.test(n.text)));
   back.advance(DAY_MIN); assert.ok(Number.isFinite(back.derived.prestige.score)); assert.ok(t.prestige.best >= 3.5);
+});
+
+test("a park from when the map was smaller grows on both sides and behind, and everything stays where it stood", () => {
+  const { w, e, ex } = buildPark(), s = w.state, W = s.grid.w; w.setBiome(e.id, "grassland"); for (let k = 0; k < 4; k++) w.spawn("lyst", e.id); w.hire("keeper"); w.advance(DAY_MIN * 1.2);
+  const walls = [...s.grid.struct.keys()].filter(i => s.grid.struct[i] === S_FENCE).slice(0, 6); for (const i of walls) s.grid.cond[i] = 20; w.advance(65); s.testing = { [walls[0]]: 1 };
+  assert.ok(s.guests.some(m => m.path.length), "guests about"); assert.ok(s.jobs.some(j => j.tile), "walls to mend");
+  const ent = s.buildings.find(b => b.type === "entrance"), small = JSON.parse(serialize(s)), t = deserialize(JSON.stringify(small)), H = t.grid.h, dx = (MAP_W - W) / 2, dy = MAP_H - H, at = i => (Math.floor(i / W) + dy) * (W + 2 * dx) + i % W + dx;
+  assert.ok(dx > 0 && dy > 0 && growMap(t)); assert.equal(t.grid.w, MAP_W); assert.equal(t.grid.h, MAP_H); assert.equal(growMap(t), false, "only once");
+  for (let i = 0; i < s.grid.struct.length; i++) for (const k of ["struct", "bld", "ex", "fence", "cond", "flags", "water", "decor"]) if (t.grid[k][at(i)] !== s.grid[k][i]) assert.fail(k + " " + i);
+  for (const k of ["animals", "guests", "staff", "buildings"]) s[k].forEach((m, n) => { const o = t[k][n]; assert.ok(Math.abs(o.x - m.x - dx) < 1e-9 && Math.abs(o.y - m.y - dy) < 1e-9); assert.deepEqual(o.path, m.path && m.path.map(at)); if (m.spot) assert.deepEqual(o.spot, [m.spot[0] + dx, m.spot[1] + dy]); });
+  assert.deepEqual(Object.keys(t.testing).map(Number), Object.keys(s.testing).map(i => at(Number(i)))); t.jobs.forEach((j, n) => { if (j.tile !== undefined) { assert.equal(j.tile, at(s.jobs[n].tile)); if (j.kind === "repair") assert.equal(j.key, "fix:" + j.tile); } });
+  small.version = 22; const whole = load(JSON.stringify(small)); assert.equal(whole.grid.w, MAP_W); assert.ok(whole.bell.some(n => /four times the land/.test(n.text)));
+  const back = new World(t), door = t.buildings.find(b => b.type === "entrance"); assert.equal(door.x - ent.x, dx); assert.equal(door.y + 2, t.grid.h - (H - ent.y - 2)); assert.equal(back.state.exhibits.length, s.exhibits.length);
+  back.hire("mechanic"); back.advance(DAY_MIN * 2); assert.ok(t.books.last.visitors > 0 && t.animals.length === 4 && t.animals.every(a => !a.escaped)); for (const i of walls) assert.ok(t.grid.cond[at(i)] > 90, "mended where it stands");
 });
 
 test("Dryosaurus is sold one at a time, from one star", () => {

@@ -1,7 +1,7 @@
 // Saving: the state as JSON, typed-array grid layers as base64. Derived data is rebuilt on load.
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { newWater } from "./water.js";
-import { SAVE_VERSION } from "./config.js";
+import { SAVE_VERSION, MAP_W, MAP_H } from "./config.js";
 import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
 import { newPrestige } from "./prestige.js";
@@ -33,11 +33,12 @@ export function serialize(state) {
   return JSON.stringify({ ...state, grid });
 }
 
-export function deserialize(text) {
+// w, h: the size a park from before version 23 grows to.
+export function deserialize(text, w = MAP_W, h = MAP_H) {
   const raw = JSON.parse(text);
   const g = newGrid(raw.grid.w, raw.grid.h);
   for (const [k, Type] of Object.entries(LAYERS)) if (raw.grid[k]) g[k].set(fromB64(raw.grid[k], Type));
-  return migrate({ ...raw, grid: g });
+  return migrate({ ...raw, grid: g }, w, h);
 }
 
 // v10 -> v11: research tracks, researchers and site scouting became research points, technologies and expeditions to a time. Nothing unlocked is lost: finished steps
@@ -64,7 +65,7 @@ const OLD_STARS = { glass: 1, stone: 1, aquarium: 2, electric: 2.5, concrete: 3,
 const OLD_SPECIES_STARS = { este: 1, scel: 1, desm: 1, coel: 1, csom: 1, anom: 1, dime: 1, noth: 1, hyae: 1.5, para: 2, eryt: 2, post: 2, kele: 2, inos: 2, rhiz: 2, daeo: 1.5, velo: 2.5, andr: 2.5, igua: 2.5, came: 2.5, heli: 2.5, gpit: 2.5, stel: 2.5, steg: 2.5, dunk: 2.5, utah: 3, smil: 3, cera: 3, elsm: 3, amar: 3, tric: 3.5, cnot: 3.5, allo: 3.5, pcer: 3.5, liop: 3.5, shon: 3.5 };
 
 // Older saves get their missing fields here. Add a step for each new SAVE_VERSION.
-export function migrate(s) {
+export function migrate(s, w = MAP_W, h = MAP_H) {
   if (!s.version || s.version > SAVE_VERSION) throw new Error("Unknown save version.");
   if (s.version < 7) {   // v6 -> v7: the Snack Stand became the Burger Stand, at a burger's price
     for (const b of s.buildings || []) if (b.type === "snack") { b.type = "burger"; delete b.price; }
@@ -168,8 +169,30 @@ export function migrate(s) {
     delete s.prestige.today; s.prestige.log = s.prestige.log.map(({ visits, stars, grumbles }) => ({ visits, stars, grumbles }));
     s.bell.unshift({ text: "Stars now come from how much your animals appeal and what guests think of their visit. Nothing you've unlocked is lost.", day: s.day, clock: s.clock });
   }
+  if (s.version < 23 && growMap(s, w, h)) s.bell.unshift({ text: "The park has four times the land now: more on both sides, and out behind.", day: s.day, clock: s.clock });
   s.version = SAVE_VERSION;
   return s;
+}
+
+// v22 -> v23: a park is 192 by 128 tiles, not 96 by 64. The new land goes on both sides and at the back, so the entrance stays in the middle of the street, and
+// everything with a place on the map moves along with the ground it's on.
+export function growMap(s, w = MAP_W, h = MAP_H) {
+  const g = s.grid, dx = (w - g.w) >> 1, dy = h - g.h;
+  if (dx < 0 || dy < 0 || !(dx || dy)) return false;
+  const old = g.w, tile = i => ((i / old | 0) + dy) * w + i % old + dx, big = newGrid(w, h);
+  for (const k of Object.keys(LAYERS)) for (let i = 0; i < g[k].length; i++) big[k][tile(i)] = g[k][i];
+  s.grid = big;
+  const keys = o => Object.fromEntries(Object.entries(o).map(([i, v]) => [tile(Number(i)), v])), move = o => { if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) { o.x += dx; o.y += dy; } };
+  for (const k of ["buildings", "animals", "staff", "guests", "scraps", "piles", "spills", "trash"]) for (const o of s[k] || []) {
+    move(o); move(o.gate);
+    if (o.path) o.path = o.path.map(tile);
+    if (Array.isArray(o.spot)) o.spot = [o.spot[0] + dx, o.spot[1] + dy];
+    if (o.under) o.under = keys(o.under);
+  }
+  for (const a of s.animals || []) for (const k of ["look", "fence"]) if (Number.isFinite(a[k])) a[k] = tile(a[k]);
+  for (const j of s.jobs || []) if (j.tile !== undefined) { j.tile = tile(j.tile); if (j.kind === "repair") j.key = `fix:${j.tile}`; }
+  s.testing = keys(s.testing || {});
+  return true;
 }
 
 // v9 -> v10: the entrance is seven tiles wide, not five. It takes the tile each side of it where that's free.

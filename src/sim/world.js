@@ -33,10 +33,10 @@ import { afford, charge, isClosed } from "./money.js";
 
 const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, upkeep: 0, fines: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
 
-export function newState(seed = 12345) {
+export function newState(seed = 12345, w = MAP_W, h = MAP_H) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, debt: 0, closed: 0, prestige: newPrestige(), ticket: GUESTS.ticket,
-    grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
+    grid: newGrid(w, h), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
     testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [], trash: [],
   };
 }
@@ -661,8 +661,8 @@ export class World {
 export const sellPrice = a => Math.round(SPECIES[a.sp].price * ANIMAL.sell);
 
 // A fresh park: an entrance at the bottom middle, facing north, with a short path into the park.
-export function newPark(seed) {
-  const w = new World(newState(seed)), g = w.state.grid;
+export function newPark(seed, width, height) {
+  const w = new World(newState(seed, width, height)), g = w.state.grid;
   const ex = Math.floor(g.w / 2) - 3, ey = g.h - 2;
   w.putBuilding("entrance", ex, ey, 2);
   for (let y = ey - 1; y > ey - 6; y--) g.struct[idx(g, ex + 3, y)] = S_PATH;

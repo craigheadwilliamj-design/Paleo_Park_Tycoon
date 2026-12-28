@@ -190,7 +190,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 - Medicine (vets, illness, genome therapy) and breeding and aging are on the back burner until after v2.0.
 - Coming back: security, staff morale with break rooms, attractions (the museum plus flat rides). Themes later. Not for now: hotels, the tram, tour rides.
 - Do hills, cliffs and moats count as terrain height, or is the ground flat?
-- The exact size-curve numbers and the largest target park size.
+- The exact size-curve numbers. (Park size: 192 by 128 tiles, four times the first map, since the user found 96 by 64 far too small.)
 - Whether buildings come from Blender or shape generators (test on the restroom).
 - Getting Gemini outputs in: you in the Gemini app for now, or an API key for batches later.
 

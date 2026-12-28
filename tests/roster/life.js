@@ -15,7 +15,7 @@ const box = (x0, y0, x1, y1) => { const out = []; for (let y = y0; y <= y1; y++)
 const ok = (why, what) => assert.equal(why, "", what);
 
 function live(id) {
-  const s = SPECIES[id], w = newPark(5), st = w.state, L = s.body[0], pw = Math.max(12, L + 8), ph = Math.max(8, Math.ceil(L * s.body[1] * 8 / pw)), x0 = 46 - pw, y0 = 39 - ph;
+  const s = SPECIES[id], w = newPark(5, 96, 64), st = w.state, L = s.body[0], pw = Math.max(12, L + 8), ph = Math.max(8, Math.ceil(L * s.body[1] * 8 / pw)), x0 = 46 - pw, y0 = 39 - ph;
   st.sandbox = true; st.prestige.best = 5; st.science.done = Object.keys(TECHS);
   // A pen beside the path, right for it: walls, a gate, a feeder and a chute, its water and its favorite things (a bored big one breaks out).
   ok(w.paint("path", box(48, 41, 48, st.grid.h - 3))); ok(w.paint("path", box(x0, 41, 48, 41)));

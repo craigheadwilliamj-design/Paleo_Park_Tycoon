@@ -1,9 +1,9 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
-export const MAP_W = 96, MAP_H = 64;     // tiles
+export const MAP_W = 192, MAP_H = 128;   // tiles
 export const DAY_MIN = 720;              // park minutes a day, midnight to midnight (day.js turns them into clock hours)
 export const HOURS = { open: [9, 21], day: [6, 20] };   // clock hours: when guests can be here, and when day animals are up
 export const STEP_MIN = 0.25;            // one sim step, in park minutes

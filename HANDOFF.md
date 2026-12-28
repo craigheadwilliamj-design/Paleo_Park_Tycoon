@@ -42,6 +42,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - ❓ Still open: a big park runs out of research again eventually. Offered: something repeatable to spend points on.
 - **Money** (the user: 3 Styracosaurus took 20 days; "smooth out upkeep and lower the price of every animal by 15% and add cheaper cloning upgrades"). Upkeep never takes more than 40% of a day's income at 3 stars and 45% from 3.5 (it had no limit from 3, so the third star earned nothing). Prices are rounded to $50. Cheaper Cloning, three levels of 10%, is under Park Operations (❓ 150, 400, 900 points are Claude's). A half price for repeat clones was offered and not picked.
 - **Stars are animal appeal plus guest satisfaction** (the user: "an accumulation of guest satisfaction and animal appeal. Like how it works in most zoo builder games"), in place of the five parts and the species and exhibit counts. ❓ The 70/30 split, half for each next animal of a kind and the scores for each star are Claude's. Save version 22. At happiness 85 and guests at 3.5: ten mixed pens 3 stars, fourteen 3.5, sixteen 4, three pens of giants 2.5.
+- **The map is 192 by 128 tiles**, four times the land (the user: "way too small"; ❓ the size is Claude's pick), all of it free from the start. Save version 23 grows old parks on load, with the entrance still in the middle of the street. Measured: guests reach pens 90 tiles from the gate, but see about 40% fewer than near it. Test parks stay 96 by 64 (`newPark(seed, 96, 64)`).
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
 - Measured, 10 pens and 8 shops, happy animals: about $12,400 a day at 2.5 stars, $13,900 at 3, $16,300 at 3.5 at the fair ticket; $11,300 at 3 with the $20 a ticket starts at (was $5,800). The ticket never follows the stars by itself.
 
@@ -209,7 +210,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Every animation goes to the user as a GIF and waits for a yes before it is committed, pushed or published. A stop hook asks for uncommitted work to be committed; this rule wins.
 - Don't merge or publish without the user's say-so. Only a Claude Code session can update the Artifact (`CLAUDE.md` "Publish").
 - **Never regenerate animal frames** in `art/source/` with PixelLab or `rigclips.py`: all eleven species are hand-cleaned or cleaned pixel by pixel. The redraw above is the exception, one species at a time, on the user's approval. The user's own edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py` rebuilds. The strip builder drops repeated end frames, so edits to a dropped source frame (e.g. rest-7, rest-8) never reach the game. The editor's pack must be rebuilt (`pixelpack.py`) and republished after source frames change.
-- `SAVE_VERSION` is 22. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
+- `SAVE_VERSION` is 23. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
 - A building's footprint is `bldSize(def, b.rot)` / `bldTiles`, never `def.w` x `def.h`; who uses it from where is `frontTiles` (grid.js).
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.
 
@@ -247,5 +248,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Walls nobody could stand beside (map edge, shared by two tanks or two dangerous pens, a moat behind, inside corners) were never mended. Now a mechanic works from the nearest tile they can walk to (`reachOver`, staff.js). The user asked for tanks first, then land pens too.
 
 ## Tests
-- ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 336/336 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 337/337 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.
