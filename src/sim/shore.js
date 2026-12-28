@@ -59,12 +59,13 @@ export function perchOf(state, derived, a, spots) {
 
 // How much it wants to, on a roll, and not again for a while (a.shore: when it last did each). Only those with a `life` roll at all.
 const due = (state, a, what) => !((a.shore || {})[what] > now(state));
-export const did = (state, a, what) => { (a.shore = a.shore || {})[what] = now(state) + SHORE.every[what] / (what === "bask" ? SPECIES[a.sp].life.land : 1) * (0.7 + 0.6 * rand(state)); };
+export const did = (state, a, what) => { (a.shore = a.shore || {})[what] = now(state) + SHORE.every[what] / (what === "bask" ? sunny(a.sp) : 1) * (0.7 + 0.6 * rand(state)); };
+const sunny = sp => SPECIES[sp].basks || (SPECIES[sp].life ? SPECIES[sp].life.land : 0);   // how keen it is on basking
 const roll = (state, want) => want + rand(state) * 20;
 export function wantsBask(state, a) {
-  const life = SPECIES[a.sp].life; if (!life || !life.land || a.escaped || !isDay(state) || !due(state, a, "bask")) return 0;
+  const keen = sunny(a.sp); if (!keen || a.escaped || !isDay(state) || !due(state, a, "bask")) return 0;
   const sky = skyNow(state); if (sky.kind && sky.kind !== "fog" && sky.amount > 0.2 || warmth(state) < SHORE.cold) return 0;
-  return roll(state, SHORE.want.bask + 10 * life.land);
+  return roll(state, SHORE.want.bask + 10 * keen);
 }
 export function wantsDive(state, a) {
   const life = SPECIES[a.sp].life; if (!life || !life.deep || a.escaped || !due(state, a, "dive") || !deepAt(state.grid, a.sp, tileOf(state.grid, a))) return 0;

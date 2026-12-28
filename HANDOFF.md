@@ -39,6 +39,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Land animals wading: done, approved from the GIF; merged and in the preview.** Size 3 and up walk through shallows and cool off in them; only deep water stops them now, so a shallow moat inside a pen no longer holds a big one. ❓ The size, and all the `SHORE` numbers for it, are Claude's guesses.
 - **Escaped animals hiding in ponds: done, approved from the GIF; merged and in the preview.** ❓ How far they go, how long they hide and the guard's reach (`SHORE`, `STAFF.dartReach`) are Claude's guesses.
 - **Big Basking Rock: built from the user's own drawing (`art/rocks/baskingslab.png`), approved from the GIF; merged and in the preview.** The user makes this art themselves: describe what's needed, no PixelLab. ❓ Its price ($450) and how much it calms (`SHORE.perch`) are Claude's guesses.
+- **Dimetrodon, Inostrancevia and Smilodon on the basking rock (the user's pick): done, approved from the GIF; on `claude/admiring-ride-hl8shy`, not merged or in the preview.** How keen each is (`basks`) is Claude's guess.
 - **Dropped by the user: freshwater tanks with glass fronts.** Mocked up as a slice through the river behind the sea walls; the angles on the land look wrong, and it risks breaking the aquariums. Don't bring it back unless they ask.
 - Proposed, the user hasn't settled the rest: items (mud wallow, floating log), art for the six semi-aquatic blocks and two river swimmers.
 
