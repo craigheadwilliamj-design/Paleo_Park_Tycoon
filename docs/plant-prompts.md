@@ -1,87 +1,19 @@
 # Plant prompts
 
-The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass, Coneflower, Wild Tulip, Kapok, Banyan, Coconut Palm, Banana, Bamboo, Monstera, Hibiscus, Bird of Paradise, Heliconia, Elephant Ear, Dwarf Willow, Dwarf Birch, Cotton Grass, Arctic Poppy, Reindeer Moss, Bald Cypress, Mangrove, Cattails, Common Reeds, Lily Pads, Giant Kelp, Coral, Sea Lilies. The old Welwitschia matches them, so it stays (the user's call). Left: 8, all prehistoric. The tiny plants (under about 35 px) need a few big parts and hardly any detail. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
+The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass, Coneflower, Wild Tulip, Kapok, Banyan, Coconut Palm, Banana, Bamboo, Monstera, Hibiscus, Bird of Paradise, Heliconia, Elephant Ear, Dwarf Willow, Dwarf Birch, Cotton Grass, Arctic Poppy, Reindeer Moss, Bald Cypress, Mangrove, Cattails, Common Reeds, Lily Pads, Giant Kelp, Coral, Sea Lilies, Horsetail, Prototaxites (new), Tree Fern, Cooksonia (new), Monkey Puzzle, Scale Tree, Archaeopteris, Calamites, Glossopteris, Williamsonia, Wattieza (new). The old Welwitschia matches them, so it stays (the user's call). Every old plant is redrawn. Left: 8 new prehistoric ones (HANDOFF.md lists them; check what each really looked like before writing its prompt). The tiny plants (under about 35 px) need a few big parts and hardly any detail. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
 
 Attach the big Oak picture, then paste one whole block.
 
 ## Prehistoric
 
-### Horsetail
+### Cordaites (new: Carboniferous, tropical)
+
+An early relative of the conifers: a tall straight trunk with a crown of long strap leaves. It must not look like a palm or the Scale Tree.
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single clump of three giant horsetails of different heights, each a very thick, straight green stalk with three rings of large, thick green needles that point up and out, and bare stalk showing between the rings. Very few details. The green is medium green, not yellow-green. No water, no grass.
-```
-
-### Tree Fern
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single tree fern with a tall, thick dark brown trunk and eight wide green fronds arching out from the top. Each frond is one wide solid shape with a jagged edge, not separate thin leaves. The fronds are deep green, not yellow-green. No grass.
-```
-
-### Monkey Puzzle
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single monkey puzzle tree with a tall, straight grey-brown trunk that is bare for most of its height, and a wide, flat crown of thick upward-curving dark green branches at the top. The branches are dark green, not yellow-green. No grass.
-```
-
-### Scale Tree
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single prehistoric scale tree (Lepidodendron) with a very tall, straight, thick grey-brown trunk covered in large diamond shapes, splitting at the top into four short branches, each with one rounded clump of green leaves. The leaves are medium green, not yellow-green. No grass.
-```
-
-### Archaeopteris
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single prehistoric Archaeopteris tree with a straight brown trunk and a tall, pointed crown of six wide layers of flat, drooping green fronds. The fronds are deep green, not yellow-green. No grass.
-```
-
-### Calamites
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single prehistoric Calamites tree with a tall, thick, straight green trunk with bold dark rings, and five rings of short, thick green leaves around it that get smaller towards the top. The trunk is pale green and the leaves are deep green, not yellow-green. No grass.
-```
-
-### Glossopteris
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single prehistoric Glossopteris tree with a straight brown trunk and a rounded, pointed crown of large, wide, tongue-shaped leaves in autumn orange-brown and dull green. No fruit, no grass.
-```
-
-### Williamsonia
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single prehistoric Williamsonia plant with a thin brown trunk covered in large diamond shapes, splitting into two near the top. Each half has five wide green fronds and one large cream and pink flower. The fronds are deep green, not yellow-green. No grass.
+A single prehistoric Cordaites tree with a tall, straight, smooth light grey trunk, bare for the bottom half, and five short branches near the top. Each branch ends in a bunch of six long, wide, flat, strap-shaped leaves with rounded tips. The leaves are deep green, not yellow-green. No fronds, no fruit, no grass.
 ```

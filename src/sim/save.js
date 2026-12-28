@@ -145,6 +145,7 @@ export function migrate(s) {
   if (s.version === 15) widenPlant(s, "baldcypress");   // only version 15 had it at three tiles
   if (s.version < 17) narrowPlant(s, "sequoia", 4);
   if (s.version < 17) for (const type of ["mangrove", "sunflower", "magnolia"]) widenPlant(s, type);
+  if (s.version < 18) { narrowPlant(s, "scaletree", 3); narrowPlant(s, "archaeopteris", 3, 1); narrowPlant(s, "glossopteris", 2); narrowPlant(s, "williamsonia", 2); }
   s.version = SAVE_VERSION;
   return s;
 }
@@ -162,11 +163,13 @@ function shrinkRocks(s) {
     for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
   }
 }
-// v16 -> v17: the Sequoia is three tiles wide, not four. It stays put and frees the tiles on its right.
-function narrowPlant(s, type, was) {
-  const g = s.grid;
-  for (const b of s.buildings || []) if (b.type === type) for (let x = b.x + BUILDINGS[type].w; x < b.x + was; x++) {
-    const i = idx(g, x, b.y); if (g.bld[i] === b.id) { g.struct[i] = 0; g.bld[i] = 0; }
+// v16 -> v17: the Sequoia is three tiles wide, not four. v17 -> v18: the Scale Tree is two, not three, and
+// the Archaeopteris is one, not three, and the Glossopteris and Williamsonia one, not two. Each stays put and frees the rest. from: how far in from its old left end its new one is.
+function narrowPlant(s, type, was, from = 0) {
+  const g = s.grid, { w } = BUILDINGS[type];
+  for (const b of s.buildings || []) if (b.type === type) {
+    const old = b.x; b.x += from;
+    for (let x = old; x < old + was; x++) { const i = idx(g, x, b.y); if ((x < b.x || x >= b.x + w) && g.bld[i] === b.id) { g.struct[i] = 0; g.bld[i] = 0; } }
   }
 }
 // v15 -> v16: the Bald Cypress is four tiles wide again. v16 -> v17: so is the Mangrove, and the
