@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "b312974ba7afea20e130c5d54dcd1a0233eaa440b15baf36948caaedcf39611d";
+export const MADE_FROM = "c685274de3255821b106192d0e20c4bd09d10af1168e911ccc266d17b6b0ead2";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -173,7 +173,7 @@ export const CUTS = {
   "art/buildings/timetravel-back.png": ["buildings", 624, 341, 112, 108],
   "art/buildings/timetravel-side.png": ["buildings", 640, 201, 80, 128],
   "art/buildings/timetravel.png": ["buildings", 736, 341, 112, 108],
-  "art/plants/acacia.png": ["nature", 796, 200, 126, 85],
+  "art/plants/acacia.png": ["nature", 806, 200, 126, 85],
   "art/plants/archaeopteris.png": ["nature", 768, 0, 104, 123],
   "art/plants/arcticpoppy.png": ["nature", 826, 398, 24, 18],
   "art/plants/baldcypress.png": ["nature", 872, 0, 112, 121],
@@ -194,8 +194,8 @@ export const CUTS = {
   "art/plants/dwarfbirch.png": ["nature", 692, 398, 34, 24],
   "art/plants/dwarfwillow.png": ["nature", 532, 398, 68, 28],
   "art/plants/elephantear.png": ["nature", 794, 316, 42, 46],
-  "art/plants/ginkgo.png": ["nature", 612, 200, 100, 91],
-  "art/plants/glossopteris.png": ["nature", 922, 200, 82, 84],
+  "art/plants/ginkgo.png": ["nature", 612, 200, 110, 90],
+  "art/plants/glossopteris.png": ["nature", 932, 200, 82, 84],
   "art/plants/grasstree.png": ["nature", 664, 316, 42, 60],
   "art/plants/heliconia.png": ["nature", 38, 398, 36, 38],
   "art/plants/hibiscus.png": ["nature", 410, 398, 34, 30],
@@ -206,7 +206,7 @@ export const CUTS = {
   "art/plants/lilypads-1.png": ["nature", 726, 398, 29, 24],
   "art/plants/lilypads-2.png": ["nature", 797, 398, 29, 20],
   "art/plants/magnolia.png": ["nature", 174, 316, 82, 78],
-  "art/plants/mangrove.png": ["nature", 712, 200, 84, 88],
+  "art/plants/mangrove.png": ["nature", 722, 200, 84, 88],
   "art/plants/monstera.png": ["nature", 196, 398, 40, 36],
   "art/plants/oak.png": ["nature", 120, 200, 126, 112],
   "art/plants/pampasgrass.png": ["nature", 950, 316, 38, 40],
