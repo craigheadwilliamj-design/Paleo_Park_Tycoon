@@ -1,6 +1,6 @@
 """Turns a big picture of a plant drawn in chunky fake pixels (transparent background) into real game pixels.
 
-    python3 tools/sprites/shrink_art.py big.png art/plants/kapok.png 200 [from to extra] [--colours 16] [--rare 3] [--left 8] [--line]
+    python3 tools/sprites/shrink_art.py big.png art/plants/kapok.png 200 [from to extra] [--colours 16] [--rare 3] [--left 8] [--line] [--leaf 112]
 
 200 is the height it comes out at. from, to, extra: stretch the rows from..to of the cropped big picture by
 that many rows first, for a longer trunk (the Kapok: 560 800 168). Costs nothing: no PixelLab. Run sheets.py after.
@@ -8,13 +8,16 @@ Each game pixel is the main colour of its cell, out of 28 (or --colours: 16 turn
 fringe round the edge gives no colours. --rare 3 adds 3 more for small patches those miss, such as a flower.
 --left 8 is for a plant that leans off its trunk: the trunk goes 8 px left of the middle, on the left tile of two. The foot ends up in the middle of the picture.
 --line closes the outline all the way round, one pixel thick, for small plants whose bright edges ran into the ground.
+--leaf 112 turns the leaf greens to that hue (the Oak's olive is 71, deep green 112, minty 128) and leaves flowers and bark alone.
 """
-import sys
+import colorsys,sys
 from collections import deque
 import numpy as np
 from PIL import Image
 N=28
 if "--colours" in sys.argv: i=sys.argv.index("--colours");N=int(sys.argv[i+1]);del sys.argv[i:i+2]
+LEAF=0
+if "--leaf" in sys.argv: i=sys.argv.index("--leaf");LEAF=int(sys.argv[i+1]);del sys.argv[i:i+2]
 RARE=0;LEFT=0;LINE="--line" in sys.argv
 if LINE: sys.argv.remove("--line")
 if "--left" in sys.argv: i=sys.argv.index("--left");LEFT=int(sys.argv[i+1]);del sys.argv[i:i+2]
@@ -85,6 +88,11 @@ def line(im):   # every outer pixel becomes the line, then bits of line with not
     a[edge&~thin]=K;a[edge&~thin&~beside(core|thin)]=0
     on=a[...,3]>0;a[~on&beside(on&~dark())]=K
     return Image.fromarray(a)
-t=make(HIGH);t=line(t) if LINE else t;t=t.crop(t.getbbox());f=foot(np.asarray(t)[-1 if LEFT else -15:,:,3]>0);d=int(t.width-(f.min()+f.max()+1))-2*LEFT
+def leaf(im,to):
+    a=np.asarray(im).copy();on=a[...,3]>0;hs={tuple(c):colorsys.rgb_to_hsv(*(c/255)) for c in np.unique(a[on][:,:3],axis=0)}
+    at={c:on&(a[...,:3]==c).all(2) for c,(h,s,v) in hs.items() if 50<h*360<170 and s>.25};mid=sum(hs[c][0]*360*m.sum() for c,m in at.items())/sum(m.sum() for m in at.values())
+    for c,m in at.items(): h,s,v=hs[c];a[m,:3]=[round(x*255) for x in colorsys.hsv_to_rgb((h*360+to-mid)/360,s*.92,v*.95)]
+    return Image.fromarray(a)
+t=make(HIGH);t=line(t) if LINE else t;t=leaf(t,LEAF) if LEAF else t;t=t.crop(t.getbbox());f=foot(np.asarray(t)[-1 if LEFT else -15:,:,3]>0);d=int(t.width-(f.min()+f.max()+1))-2*LEFT
 o=Image.new("RGBA",(t.width+abs(d)+(t.width+abs(d))%2,t.height));o.paste(t,(max(d,0),0));o.save(OUT)
 print(OUT,o.size,"foot",f.max()-f.min()+1,"px wide,",len(t.getcolors())-1,"colours")

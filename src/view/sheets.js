@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "996647cff2898b18f4a74b2aec5725199f1e2fe37480713de2de8f937fb96c00";
+export const MADE_FROM = "882673ac8818022530c222963022285fd9e24494a7bdb63bb2b83b947c1f0ebf";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -196,22 +196,22 @@ export const CUTS = {
   "art/plants/elephantear.png": ["nature", 0, 409, 42, 46],
   "art/plants/ginkgo.png": ["nature", 724, 203, 100, 91],
   "art/plants/glossopteris.png": ["nature", 126, 324, 82, 84],
-  "art/plants/grasstree.png": ["nature", 866, 324, 42, 60],
+  "art/plants/grasstree.png": ["nature", 872, 324, 42, 60],
   "art/plants/heliconia.png": ["nature", 232, 409, 36, 38],
   "art/plants/hibiscus.png": ["nature", 604, 409, 34, 30],
   "art/plants/horsetail.png": ["nature", 268, 409, 32, 38],
   "art/plants/kapok.png": ["nature", 104, 0, 180, 200],
   "art/plants/kelp-young.png": ["nature", 670, 409, 28, 29],
-  "art/plants/kelp.png": ["nature", 908, 324, 24, 48],
+  "art/plants/kelp.png": ["nature", 914, 324, 24, 48],
   "art/plants/lilypads-1.png": ["nature", 920, 409, 29, 24],
   "art/plants/lilypads-2.png": ["nature", 991, 409, 29, 20],
-  "art/plants/magnolia.png": ["nature", 382, 324, 76, 79],
+  "art/plants/magnolia.png": ["nature", 382, 324, 82, 78],
   "art/plants/mangrove.png": ["nature", 824, 203, 84, 88],
   "art/plants/monstera.png": ["nature", 390, 409, 40, 36],
   "art/plants/oak.png": ["nature", 232, 203, 126, 112],
   "art/plants/pampasgrass.png": ["nature", 156, 409, 38, 40],
   "art/plants/puzzle.png": ["nature", 596, 203, 62, 93],
-  "art/plants/redbud.png": ["nature", 572, 324, 98, 76],
+  "art/plants/redbud.png": ["nature", 578, 324, 98, 76],
   "art/plants/reeds.png": ["nature", 430, 409, 30, 33],
   "art/plants/reindeermoss.png": ["nature", 38, 455, 30, 14],
   "art/plants/saguaro.png": ["nature", 658, 203, 66, 93],
@@ -223,15 +223,15 @@ export const CUTS = {
   "art/plants/treefern.png": ["nature", 208, 324, 84, 82],
   "art/plants/welwitschia.png": ["nature", 949, 409, 42, 21],
   "art/plants/wildtulip.png": ["nature", 24, 455, 14, 18],
-  "art/plants/williamsonia.png": ["nature", 458, 324, 114, 78],
+  "art/plants/williamsonia.png": ["nature", 464, 324, 114, 78],
   "art/rocks/arch.png": ["nature", 358, 203, 120, 108],
-  "art/rocks/basalt.png": ["nature", 788, 324, 78, 63],
+  "art/rocks/basalt.png": ["nature", 794, 324, 78, 63],
   "art/rocks/baskingrock.png": ["nature", 794, 409, 48, 25],
   "art/rocks/boulder.png": ["nature", 300, 409, 46, 38],
   "art/rocks/fossilrock.png": ["nature", 538, 409, 34, 31],
-  "art/rocks/ledge.png": ["nature", 670, 324, 118, 71],
+  "art/rocks/ledge.png": ["nature", 676, 324, 118, 71],
   "art/rocks/mossyboulder.png": ["nature", 110, 409, 46, 43],
-  "art/rocks/sea-arch.png": ["nature", 932, 324, 64, 47],
+  "art/rocks/sea-arch.png": ["nature", 938, 324, 64, 47],
   "art/rocks/snowyboulder.png": ["nature", 460, 409, 46, 33],
 };
 // An animal's own sheet: box, the part of its whole frame that is kept [x, y, width, height], and where each clip's first frame is.
