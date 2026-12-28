@@ -2828,18 +2828,18 @@ test("version 13 saves: the smaller rocks shrink where they stand and free the g
   t.version = SAVE_VERSION; const again = new World(deserialize(serialize(t))).state; assert.deepEqual(again.buildings.map(b => [b.x, b.y]), t.buildings.map(b => [b.x, b.y]), "only once");
 });
 
-test("version 15 saves: a Bald Cypress gets its fourth tile back where there's room", () => {
+for (const [type, ver, before] of [["baldcypress", 15, 14], ["mangrove", 16, 17]]) test(`version ${ver} saves: a ${type} takes its fourth tile where there's room`, () => {
   const { w } = buildPark(), s = w.state, g = s.grid; w.setSandbox(true);
-  for (const y of [4, 7, 10]) assert.equal(w.place("baldcypress", 6, y), "");
-  const [right, left, stuck] = s.buildings.filter(b => b.type === "baldcypress");
-  for (const b of [right, left, stuck]) { const i = idx(g, b.x + 3, b.y); g.struct[i] = 0; g.bld[i] = 0; }   // as version 15 had them
+  for (const y of [4, 7, 10]) assert.equal(w.place(type, 6, y), "");
+  const [right, left, stuck] = s.buildings.filter(b => b.type === type);
+  for (const b of [right, left, stuck]) { const i = idx(g, b.x + 3, b.y); g.struct[i] = 0; g.bld[i] = 0; }   // as they used to stand
   assert.equal(w.place("cycad", 9, 7), ""); assert.equal(w.place("cycad", 9, 10), ""); assert.equal(w.place("cycad", 5, 10), "");
   const load = v => { s.version = v; return new World(deserialize(serialize(s))); }, on = (t, b) => [...t.grid.bld.keys()].filter(i => t.grid.bld[i] === b.id);
-  const back = load(15), t = back.state;
+  const back = load(ver), t = back.state;
   assert.deepEqual(on(t, right), [6, 7, 8, 9].map(x => idx(g, x, 4))); assert.deepEqual(on(t, left), [5, 6, 7, 8].map(x => idx(g, x, 7))); assert.deepEqual(on(t, stuck), [6, 7, 8].map(x => idx(g, x, 10)));
   assert.equal(t.buildings.find(b => b.id === left.id).x, 5); assert.equal(t.buildings.filter(b => b.type === "cycad").length, 3);
   assert.equal([...t.grid.struct].filter(v => v === S_BUILDING).length, [...t.grid.bld].filter(Boolean).length);
-  assert.deepEqual(on(load(14).state, right), [6, 7, 8].map(x => idx(g, x, 4)), "older saves are left alone");
+  assert.deepEqual(on(load(before).state, right), [6, 7, 8].map(x => idx(g, x, 4)), "other versions are left alone");
 });
 
 test("every plant and rock from the Nature menu makes a park look better", () => {
