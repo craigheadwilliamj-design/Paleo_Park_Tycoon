@@ -33,6 +33,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 
 ## Food storage (merged and in the preview)
 - The user approved: one shared space a shed (1,600), part deliveries when money is short, more to the sheds keepers use, unused food back to the nearest shed. Bugs are cut as a food (nothing ate them). How it works: `docs/architecture.md`, the sheds.
+- An animal's Food meter and hungry bubble show what it eats (leaf, drumstick or fish): on `claude/exciting-cori-va7s4q`, not merged or in the preview yet (publish `src/view/icons.js`, `src/view/panels.js` and `src/view/overlay.js` together).
 - Storage upgrades (Tall Shelves, Walk-In Cooler, Deep Freeze: 50% more room each) and Feed Carts (keepers carry 50% more) are technologies under Park Operations. ❓ Names, sizes and costs are Claude's guesses.
 
 ## Prestige and the easier opening (merged and in the preview)
