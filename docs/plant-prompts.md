@@ -1,20 +1,8 @@
 # Plant prompts
 
-The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo. Left: 36. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
+The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce. Left: 35. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
 
 Attach the big Oak picture, then paste one whole block.
-
-## Boreal
-
-### Black Spruce
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single black spruce tree, tall and narrow, with a thin grey-brown trunk and six wide layers of blue-green branches that get smaller towards the top. The needles are dark blue-green, not yellow-green. No snow, no grass.
-```
 
 ## Desert
 
