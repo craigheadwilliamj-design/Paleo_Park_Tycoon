@@ -7,7 +7,7 @@ that many rows first, for a longer trunk (the Kapok: 560 800 168). Costs nothing
 Each game pixel is the main colour of its cell, out of 28 (or --colours: 16 turns smooth shading into flat blocks) from the solid inside, so nothing blurs and the
 fringe round the edge gives no colours. --rare 3 adds 3 more for small patches those miss, such as a flower.
 --left 8 is for a plant that leans off its trunk: the trunk goes 8 px left of the middle, on the left tile of two. The foot ends up in the middle of the picture.
---line closes the outline all the way round, one pixel thick, for small plants whose bright edges ran into the ground.
+--line closes the outline all the way round, one pixel thick, for small plants whose bright edges ran into the ground. A number does only the top part: --line .55 for the Pampas Grass, whose thin leaves turned into black squiggles.
 --leaf 112 turns the leaf greens to that hue (the Oak's olive is 71, deep green 112, minty 128) and leaves flowers and bark alone.
 --bark 24,.72,.92 does the same for red-brown bark: a hue, then how much of its colour and brightness to keep (the Oak's warm brown; 28,.5,1.02 is the Magnolia's).
 Two more numbers say how colourful bark is before, .36 to 1 unless given: 36,.4,1,.12,.55 finds a dull trunk and skips the Ginkgo's brown-gold leaves.
@@ -23,7 +23,10 @@ LEAF=0;BARK=None
 if "--bark" in sys.argv: i=sys.argv.index("--bark");BARK=[float(v) for v in sys.argv[i+1].split(",")];del sys.argv[i:i+2]
 if "--leaf" in sys.argv: i=sys.argv.index("--leaf");LEAF=int(sys.argv[i+1]);del sys.argv[i:i+2]
 RARE=0;LEFT=0;LINE="--line" in sys.argv
-if LINE: sys.argv.remove("--line")
+if LINE:
+    i=sys.argv.index("--line");LINE=1.;n=1
+    if i+1<len(sys.argv) and sys.argv[i+1][0] in ".01": LINE=float(sys.argv[i+1]);n=2
+    del sys.argv[i:i+n]
 if "--left" in sys.argv: i=sys.argv.index("--left");LEFT=int(sys.argv[i+1]);del sys.argv[i:i+2]
 if "--rare" in sys.argv: i=sys.argv.index("--rare");RARE=int(sys.argv[i+1]);del sys.argv[i:i+2]
 SRC,OUT,HIGH=sys.argv[1],sys.argv[2],int(sys.argv[3])
@@ -86,11 +89,11 @@ def foot(on):   # the columns of what stands on the bottom row; something hangin
         got=new
 def line(im):   # every outer pixel becomes the line, then bits of line with nothing beside them go; a stem too thin for that keeps its colour and gets its line outside
     beside=lambda m:(lambda p:p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:])(np.pad(m,1));K=(14,16,14,255)
-    a=np.pad(np.asarray(im),((1,0),(1,1),(0,0)));dark=lambda:a[...,:3].astype(int).sum(2)<135
+    a=np.pad(np.asarray(im),((1,0),(1,1),(0,0)));dark=lambda:a[...,:3].astype(int).sum(2)<135;was=a.copy()
     on=a[...,3]>0;edge=on&beside(~on);core=on&~edge
     thin=edge&~dark()&~beside(core)&~beside(beside(core)&edge)
     a[edge&~thin]=K;a[edge&~thin&~beside(core|thin)]=0
-    on=a[...,3]>0;a[~on&beside(on&~dark())]=K
+    on=a[...,3]>0;a[~on&beside(on&~dark())]=K;y=round(a.shape[0]*LINE);a[y:]=was[y:]
     return Image.fromarray(a)
 def leaf(im,to):
     a=np.asarray(im).copy();on=a[...,3]>0;hs={tuple(c):colorsys.rgb_to_hsv(*(c/255)) for c in np.unique(a[on][:,:3],axis=0)}
