@@ -2,7 +2,7 @@
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { newWater } from "./water.js";
 import { SAVE_VERSION } from "./config.js";
-import { newGrid, autoRot, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
+import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
 import { newPrestige } from "./prestige.js";
 import { newOpinion } from "./opinions.js";
@@ -141,23 +141,35 @@ export function migrate(s) {
     for (const b of s.buildings || []) { const t = BUILD_TECH[b.type]; if (t && !s.science.done.includes(t)) s.science.done.push(t); }
     s.bell.unshift({ text: `${s.version < 12 ? "Most shops, the" : "The"} Fossil Dig and the fancier enrichment are researched now. The kinds you've built stay open.`, day: s.day, clock: s.clock });
   }
-  if (s.version < 15) shrinkNature(s);
+  if (s.version < 14) shrinkRocks(s);
+  if (s.version === 15) growCypress(s);
   s.version = SAVE_VERSION;
   return s;
 }
 
 // v9 -> v10: the entrance is seven tiles wide, not five. It takes the tile each side of it where that's free.
 // v13 -> v14: five of the rocks are smaller. Each stays on the front row it stood on, in the middle, and the rest of its ground is free.
-// v14 -> v15: the Bald Cypress is three tiles wide, not four. It stays put, and its right-hand tile is free.
-// until: the first version with the new size. from: how far in from its old corner its new one is.
-const SHRUNK = { baldcypress: { until: 15, was: [4, 1], from: [0, 0] }, boulder: { was: [5, 2], from: [1, 1] }, mossyboulder: { was: [5, 2], from: [1, 1] }, snowyboulder: { was: [5, 2], from: [1, 1] }, baskingrock: { was: [4, 2], from: [0, 1] }, fossilrock: { was: [3, 1], from: [0, 0] } };
-function shrinkNature(s) {
+// from: how far in from its old corner its new one is.
+const SHRUNK = { boulder: { was: [5, 2], from: [1, 1] }, mossyboulder: { was: [5, 2], from: [1, 1] }, snowyboulder: { was: [5, 2], from: [1, 1] }, baskingrock: { was: [4, 2], from: [0, 1] }, fossilrock: { was: [3, 1], from: [0, 0] } };
+function shrinkRocks(s) {
   const g = s.grid;
   for (const b of s.buildings || []) {
-    const old = SHRUNK[b.type]; if (!old || s.version >= (old.until || 14)) continue;
+    const old = SHRUNK[b.type]; if (!old) continue;
     for (const i of bldTiles(g, b.x, b.y, { w: old.was[0], h: old.was[1], plant: true })) if (g.bld[i] === b.id) { g.struct[i] = 0; g.bld[i] = 0; }
     b.x += old.from[0]; b.y += old.from[1];
     for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
+  }
+}
+// v15 -> v16: the Bald Cypress is four tiles wide again; only version 15 had it at three. It takes the free tile on its
+// right, or moves one left into the free tile there. With neither, it stands on the three it has.
+function growCypress(s) {
+  const g = s.grid, derived = {}, { w } = BUILDINGS.baldcypress; rebuildExhibits(s, derived);
+  const busy = new Set([...s.animals, ...s.staff, ...s.guests].filter(m => !m.carried).map(m => idx(g, Math.floor(m.x), Math.floor(m.y))));
+  for (const b of s.buildings) {
+    if (b.type !== "baldcypress") continue;
+    const own = idx(g, b.x, b.y), free = x => { const i = idx(g, x, b.y); return x >= 0 && x < g.w && !g.struct[i] && !busy.has(i) && g.water[i] === g.water[own] && derived.exOf[i] === derived.exOf[own]; };
+    const x = free(b.x + w - 1) ? b.x : free(b.x - 1) ? b.x - 1 : -1; if (x < 0) continue;
+    const i = idx(g, x === b.x ? b.x + w - 1 : x, b.y); b.x = x; clearTile(g, i); g.struct[i] = S_BUILDING; g.bld[i] = b.id;
   }
 }
 function widenGate(s) {
