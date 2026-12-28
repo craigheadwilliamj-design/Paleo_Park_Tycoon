@@ -47,12 +47,12 @@ export function bankOf(state, spots) {
   });
 }
 
-// Where it can lie up on a basking rock in its pen with its whole body on the top. spots: where it can stand.
-export function perchOf(state, derived, a, spots) {
+// Where it can lie up on a basking rock in its pen with its whole body on the top, or (mud) down in a wallow. spots: where it can stand.
+export function perchOf(state, derived, a, spots, mud = false) {
   const g = state.grid, half = SPECIES[a.sp].body[0] / 2;
   return spots.filter(i => {
-    const b = derived.slabs.get(i); if (!b || ((i / g.w) | 0) !== b.y + 1) return false;
-    const def = BUILDINGS[b.type], x = i % g.w - b.x + 0.5, u = b.rot & 1 ? def.w - x : x;
+    const b = derived.slabs.get(i), def = b && BUILDINGS[b.type]; if (!b || !!def.mud !== mud || ((i / g.w) | 0) !== b.y + (def.row || 1)) return false;
+    const x = i % g.w - b.x + 0.5, u = b.rot & 1 ? def.w - x : x;
     return u - half >= def.top[0] && u + half <= def.top[1];
   });
 }
@@ -62,10 +62,10 @@ const due = (state, a, what) => !((a.shore || {})[what] > now(state));
 export const did = (state, a, what) => { (a.shore = a.shore || {})[what] = now(state) + SHORE.every[what] / (what === "bask" ? sunny(a.sp) : 1) * (0.7 + 0.6 * rand(state)); };
 const sunny = sp => SPECIES[sp].basks || (SPECIES[sp].life ? SPECIES[sp].life.land : 0);   // how keen it is on basking
 const roll = (state, want) => want + rand(state) * 20;
-export function wantsBask(state, a) {
+export function wantsBask(state, a, bored = 0) {   // bored: how much it wants something to do, if a rock would be that
   const keen = sunny(a.sp); if (!keen || a.escaped || !isDay(state) || !due(state, a, "bask")) return 0;
   const sky = skyNow(state); if (sky.kind && sky.kind !== "fog" && sky.amount > 0.2 || warmth(state) < SHORE.cold) return 0;
-  return roll(state, SHORE.want.bask + 10 * keen);
+  return Math.max(bored, roll(state, SHORE.want.bask + 10 * keen));
 }
 export function wantsDive(state, a) {
   const life = SPECIES[a.sp].life; if (!life || !life.deep || a.escaped || !due(state, a, "dive") || !deepAt(state.grid, a.sp, tileOf(state.grid, a))) return 0;
@@ -74,6 +74,19 @@ export function wantsDive(state, a) {
 export function wantsLurk(state, a) {
   if (!SPECIES[a.sp].lurks || a.escaped || !due(state, a, "lurk") || state.grid.water[tileOf(state.grid, a)] === W_NONE) return 0;
   return roll(state, SHORE.want.lurk);
+}
+
+// The big plant eaters roll in the mud: on a warm day most of all, or for something to do (bored, as for a bask).
+export function wantsWallow(state, a, bored = 0) {
+  if (a.escaped || !isDay(state) || !due(state, a, "wallow") || warmth(state) < SHORE.cold) return 0;
+  return Math.max(bored, roll(state, SHORE.want.wallow * warmBy(state, SHORE.hot)));
+}
+// The mud on it (a.mud, 0 to 1) dries and flakes off, sooner in the rain. Stepping into water washes it all off at once.
+export function mudTick(state, a, sky, dt) {
+  if (!a.mud) return;
+  if (state.grid.water[tileOf(state.grid, a)] !== W_NONE) { a.mud = 0; return; }
+  const C = SHORE.coat, wet = sky.kind === "rain" || sky.kind === "storm" ? 1 + (C.rain - 1) * sky.amount : 1;
+  a.mud = Math.max(0, a.mud - wet * dt / C.lasts);
 }
 
 // ---- loose, and hiding in a pond ----

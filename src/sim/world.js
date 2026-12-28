@@ -132,12 +132,13 @@ export class World {
     const blds = new Set();
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
-      const i = idx(g, x, y), s = g.struct[i], own = placedDecor(g, i), fl = g.flags[i] & (F_GATE | F_CHUTE);
+      const i = idx(g, x, y), s = g.struct[i], lies = this.buildingOn(i), own = placedDecor(g, i), fl = g.flags[i] & (F_GATE | F_CHUTE);
       if (own) { plan.decor.push(i); plan.refund += decorPrice(own.type); if (tiles.length === 1) continue; }   // one tap leaves the water under it
       if (s === S_BUILDING) {
         const b = this.state.buildings.find(b => b.id === g.bld[i]);
         if (b && BUILDINGS[b.type].fixed) plan.why = "Can't remove that."; else if (b) { blds.add(b); if (b.under && b.under[i] && tiles.length > 1) { plan.under.push(i); plan.refund += PRICE.path; } }   // one tap leaves the path it stands on
-      } else if (s === S_FENCE && fl && tiles.length === 1) { plan.flags.push(i); plan.refund += PRICE[fl & F_GATE ? "gate" : "chute"]; }
+      } else if (lies) blds.add(lies);   // on the open part of a basking rock or a wallow
+      else if (s === S_FENCE && fl && tiles.length === 1) { plan.flags.push(i); plan.refund += PRICE[fl & F_GATE ? "gate" : "chute"]; }
       else if (s === S_FENCE) { plan.clear.push(i); plan.refund += (FENCES[fenceId(g, i)]?.price || 0) + (fl ? PRICE[fl & F_GATE ? "gate" : "chute"] : 0); }
       else if (s === S_PATH) { plan.clear.push(i); plan.refund += PRICE.path; }
       else if (s === S_STAFF) { plan.clear.push(i); plan.refund += PRICE.staffpath; }
@@ -152,10 +153,12 @@ export class World {
     else { const b = plan.blds.find(b => BUILDINGS[b.type].ask); if (b) plan.ask = `Bulldoze ${BUILDINGS[b.type].name}?`; }
     return plan;
   }
+  // The building on tile i, if any, the open part of a basking rock or a wallow included.
+  buildingOn(i) { const id = this.state.grid.bld[i]; return id ? this.state.buildings.find(b => b.id === id) : this.derived.slabs.get(i); }
   // Every tile a plan takes, for the view to mark.
   planTiles(plan) {
     const g = this.state.grid, out = [...plan.clear, ...plan.flags, ...plan.water, ...plan.decor.filter(i => !plan.water.includes(i))];
-    for (const b of plan.blds) out.push(...bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot));
+    for (const b of plan.blds) { const def = BUILDINGS[b.type]; out.push(...bldTiles(g, b.x, b.y, def, b.rot)); if (def.top) out.push(...bldTiles(g, b.x, b.y, def, b.rot, true)); }
     return out.map(i => xy(g, i));
   }
   // The exhibits holding animals that would open to the park if these fence tiles went.
@@ -206,6 +209,7 @@ export class World {
     if (!Object.hasOwn(DECOR, type) || !(look in DECOR[type].looks)) return "No such clutter.";
     if (!inside(g, x, y)) return "Off the map.";
     const i = idx(g, x, y);
+    if (this.derived.slabs.has(i)) return "Something is built there.";
     const why = decorSpot(g, type, i, this.state.exhibits.some(e => e.id === this.derived.exOf[i] && BIOMES[e.biome].sea));
     if (why) return why;
     if (g.decor[i] === decorCode(type, look)) return "Already there.";
@@ -288,6 +292,7 @@ export class World {
       const paved = def.onPath && g.struct[i] === S_PATH;   // people on it step aside
       const gap = !def.top && isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
       if (!own && !gap && !paved && g.struct[i] !== 0) return "Something is in the way.";
+      if (d.slabs.has(i) && d.slabs.get(i).id !== skip || def.top && g.struct[i] === 0 && placedDecor(g, i)) return "Something is in the way.";
       if (def.water === "edge") {   // its roots can straddle the bank
         if (g.water[i] === W_DEEP) return "Too deep.";
         if (g.water[i] && BIOMES[this.state.exhibits.find(e => e.id === d.exOf[i])?.biome]?.sea) return "Not in a tank.";
@@ -298,6 +303,7 @@ export class World {
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";
     }
     if (def.inside && !ex) return `${def.name}s go inside an exhibit.`;
+    if (def.fresh && BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Not in a tank.";
     if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
     if (def.against === "tank" && !filterPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against a tank.";

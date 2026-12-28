@@ -165,6 +165,7 @@ function paintSheet(m, world, img, skip) {
     if (b.id === skip) continue;
     const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, [bw, bh] = bldSize(def, rot), X = b.x * TILE, foot = (b.y + bh) * TILE;
     if (def.water === "sea" || def.feeds && def.water) continue;   // under water: sea.js draws the shadow of what's in a tank
+    if (def.flat || def.floats) continue;
     if (def.plant && !def.roof) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
     if (def.tall || def.cleans) { plant(def.sprite, X, foot, def.w, !!def.cleans && filterWall(state, world.derived, b)?.dx < 0); continue; }
     if (def.bubbles) continue;   // on the bottom

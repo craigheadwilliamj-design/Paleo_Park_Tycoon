@@ -5,7 +5,7 @@ import { TILE, displayPx, personPx, staffRow, noStaffArt, guestLook, KID_SHORT }
 import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
-import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS } from "../sim/config.js";
+import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, BIOMES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
@@ -16,9 +16,10 @@ import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCru
 import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
+import { mudAt, inMud, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
-import { settle, sunkOf, swimming, drawSwimmer, drawSunk } from "./swim.js";
+import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber } from "./swim.js";
 import { underRoof, seasonOn } from "../sim/weather.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
 import { momentOf, tossOf } from "./moments.js";
@@ -66,7 +67,8 @@ export function draw(ctx, world, cam, ui) {
   const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
   const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea" || BUILDINGS[b.type].feeds) && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
-  for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a));
+  for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a), inMud(world, a), !!logOf(world, a));
+  for (const b of state.buildings) if (BUILDINGS[b.type].floats) logTick(world, b, animT);
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
   for (const b of state.buildings) {
@@ -80,7 +82,7 @@ export function draw(ctx, world, cam, ui) {
     for (const b of state.buildings) if ((BUILDINGS[b.type].half && !BUILDINGS[b.type].water || BUILDINGS[b.type].smashed) && b.id !== movingId && near(b)) { const path = iceLook(b), im = path && rawImg(path); if (im) { const [x, y] = at(b); castBall(q, path, im, x + Math.round((BUILDINGS[b.type].w * TILE - im.naturalWidth) / 2) * z, y + T - im.naturalHeight * z, z); } }
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
-    for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
+    for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
     for (const p of [...state.staff, ...state.guests]) if (near(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
@@ -148,7 +150,7 @@ export function draw(ctx, world, cam, ui) {
   const walkers = [
     ...water,
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
-    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b }),
+    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b }),
     // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].roof).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
@@ -162,6 +164,10 @@ export function draw(ctx, world, cam, ui) {
       ctx.globalAlpha = plantFade(state, ui, b, def); if (wade) drawPlant(ctx, def, sx(b.x), sy(b.y), T, z, 0, wade); else drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return;
     }
     if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return; }
+    if (k === "p" && BUILDINGS[b.type].flat) { drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); if (BUILDINGS[b.type].mud) drawMudLife(ctx, b, sx(b.x), sy(b.y), z, animT); return; }
+    if (k === "p" && BUILDINGS[b.type].floats && spriteImg(BUILDINGS[b.type].sprite)) {
+      const def = BUILDINGS[b.type], im = spriteImg(def.sprite); ctx.save(); drawLog(ctx, world, b, im, Math.round(sx(b.x) + (def.w * TILE - (im.naturalWidth || im.width)) / 2 * z), sy(b.y + def.h) + (def.low - 2 - (im.naturalHeight || im.height)) * z, z, animT); ctx.restore(); return;
+    }
     if (k === "p") {
       const wade = BUILDINGS[b.type].water === "edge" && wading(world, b, BUILDINGS[b.type], b.rot & 1);
       ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, wade ? 0 : b.rot, wade || undefined); ctx.globalAlpha = 1; return;
@@ -180,13 +186,17 @@ export function draw(ctx, world, cam, ui) {
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
     if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); return; }
-    const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
-    if (k === "a" && (underRoof(state, derived, m) || derived.slabs.has(tileOf(g, m)))) { ctx.globalAlpha = dark; shadeAnimal(ctx, m, fx, fy, z, false); ctx.globalAlpha = 1; }   // the shelter's floor, or the rock it's up on, covered the first one
+    const raft = k === "a" && logOf(world, m), fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z) + (raft ? logDown(raft, animT) * z : 0);
+    if (k === "a" && (underRoof(state, derived, m) || derived.slabs.has(tileOf(g, m)))) { ctx.save(); if (raft) { const def = BUILDINGS[raft.type]; ctx.beginPath(); ctx.rect(sx(raft.x + 0.4), sy(raft.y) + 16 * z, (def.w - 0.8) * T, def.h * T - 16 * z); ctx.clip(); } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the shelter's floor, or the rock it's up on, covered the first one
     if (k === "a" && sunkOf(m)) {
-      drawSwimmer(ctx, world, m, fx, fy, cam, animT, m.path.length > 0, (q, x, y) => drawAnimal(q, m, x, y, z, false, swimming(m)));
+      if (g.water[tileOf(g, m)] === W_NONE && mudAt(world, m)) drawInMud(ctx, world, m, fx, fy, cam, animT, sunkOf(m), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
+      else if (raft) drawClimber(ctx, m, fx, fy, z, sy(raft.y + BUILDINGS[raft.type].h), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
+      else drawSwimmer(ctx, world, m, fx, fy, cam, animT, m.path.length > 0, (q, x, y) => drawAnimal(q, m, x, y, z, false, swimming(m)));
       if (ui.selected === m) { const [l, t, r, b] = bodyBox(m); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(Math.round((l - cam.x) * z) - 2, Math.round((t - cam.y) * z) - 2, (r - l) * z + 4, (b - t) * z + 4); }
     } else if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, false);
-    else if (k === "c") {
+    if (k === "a" && shaking(m)) { const sp = spriteOf(m.sp), c = sp.scale || 1, b = sp.box.east; drawSpray(ctx, m.id, fx, fy, z, animT, (b[2] - b[0]) * c / 2, (sp.anchor[1] - b[1]) * c); }
+    if (k === "a") return;
+    if (k === "c") {
       const [w, h] = drawCrate(ctx, SPECIES[m.sp], fx, fy + T * 0.25, z);
       if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
     }
@@ -371,7 +381,7 @@ function feederFrame(state, derived, b) {
 // How solid a plant draws: it fades while an animal is behind it, or the spot a tool is over, so neither gets lost. Eases over a few frames.
 const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
 function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
-  const im = spriteImg(def.sprite); if (!im) return 1;
+  const im = spriteImg(def.sprite); if (!im || def.flat) return 1;
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
   const behind = (x, y) => Math.abs(x - cx) < w && y < (def.roof || def.top ? b.y + def.back : foot - 0.1) && y > top + 0.4;
   const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
@@ -394,7 +404,7 @@ function inside(def, b, sx, sy, z) {
 }
 // A plant at its own size, its middle over its footprint's and its foot just above the bottom edge. Odd turns flip it.
 function drawPlant(ctx, def, px, py, T, z, rot = 0, im = spriteImg(def.sprite)) {
-  const fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T - 2 * z);
+  const fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T + ((def.low || 0) - 2) * z);
   if (!im) { ctx.fillStyle = def.color; ctx.fillRect(px, py, def.w * T, def.h * T); return; }
   const w = (im.naturalWidth || im.width) * z, h = (im.naturalHeight || im.height) * z;
   ctx.save(); ctx.translate(fx, fy - h); if (rot & 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
@@ -603,9 +613,10 @@ const clipAt = b => { const def = BUILDINGS[b.type]; return def.smashed && !(b.l
 function stillFrame(a, sp, w) {
   const loop = (k, off) => Math.floor(((animT / sp[k].s + off) % 1) * sp[k].frames);
   const off = (a.id * 0.618) % 1;
-  if ((a.act === "rest" || a.act === "bask") && sp.rest) {
-    if (w.restFrom === undefined) w.restFrom = w.fresh ? Infinity : a.t;   // a park loaded mid-nap is already down
-    const p = Math.min(1, (w.restFrom - a.t) / sp.lie.min, a.t / sp.lie.min);
+  const left = a.act === "wallow" ? a.t - SHORE.shake : a.t;   // up in time to shake itself
+  if ((a.act === "rest" || a.act === "bask" || a.act === "wallow" && left > 0) && sp.rest) {
+    if (w.restFrom === undefined) w.restFrom = w.fresh ? Infinity : left;   // a park loaded mid-nap is already down
+    const p = Math.min(1, (w.restFrom - left) / sp.lie.min, left / sp.lie.min);
     return p < 1 ? ["lie", Math.max(0, Math.round(p * (sp.lie.frames - 1)))] : ["rest", loop("rest", off)];
   }
   w.restFrom = undefined;
@@ -668,7 +679,8 @@ function shadeAnimal(q, a, fx, fy, z, wet) {
 }
 function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
   const s = SPECIES[a.sp], sp = spriteOf(a.sp);
-  const { im, facing, src: [u, v, w, h], off: [ox, oy] } = poseOf(a, sp, wet);
+  const pose = poseOf(a, sp, wet), { facing, src: [, , w, h], off: [ox, oy] } = pose; let { im, src: [u, v] } = pose;
+  const dirty = im && a.mud && muddied(a, sp, im, pose.src, pose.off, facing); if (dirty) { im = dirty; u = v = 0; }
   if (im) {
     // scale: the sprite drawn smaller than its pixels (a drawing too big for the size curve). Crisp from zoom 2;
     // at zoom 1 its pixels are under a screen pixel, so that one draw is smoothed instead of dropping every other one.
@@ -676,9 +688,9 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
     const k = z * (sp.scale || 1);
     const x = fx - sp.anchor[0] * k, y = fy - sp.anchor[1] * k, [b0, b1, b2, b3] = sp.box[facing];
     if (k < 1) ctx.imageSmoothingEnabled = true;
-    const rock = at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
+    const rock = shaking(a) ? Math.sin(animT * 26) * 2.6 : at && BUILDINGS[at.type].rubs ? Math.sin(animT * 3.4 + a.id) * 2.4 : 0;
     if (!rock) ctx.drawImage(im, u, v, w, h, x + ox * k, y + oy * k, w * k, h * k);
-    else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < oy + h; n++) {   // rubbing: its body rocks over its planted feet, in bands
+    else for (let n = 0, deep = Math.max(1, Math.ceil((sp.anchor[1] - b1) / 4)); n * deep < oy + h; n++) {   // rubbing, or shaking itself: its body rocks over its planted feet, in bands
       const top = Math.max(oy, n * deep), tall = Math.min((n + 1) * deep, oy + h) - top, up = Math.max(0, Math.min(1, (sp.anchor[1] - n * deep - deep) / (sp.anchor[1] - b1)));
       if (tall > 0) ctx.drawImage(im, u, v + top - oy, w, tall, x + ox * k + Math.round(rock * up) * z, y + top * k, w * k, tall * k);
     }

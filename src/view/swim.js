@@ -3,7 +3,7 @@
 // Looks only: the sim knows nothing of it. Sea pens have their own water (sea.js).
 import { TILE } from "./display.js";
 import { S_FENCE, W_NONE, W_DEEP } from "../sim/config.js";
-import { BIOMES, SPECIES } from "../sim/data.js";
+import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
 import { tileOf } from "../sim/movers.js";
 import { spriteOf } from "./placeholder.js";
 
@@ -16,6 +16,7 @@ const INK = [9, 38, 66], FOAM = [226, 244, 240];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
 
+const aloft = new WeakSet();   // those that have been up on a log, so they slide in off it
 const sinks = new WeakMap();   // animal -> { d: how far down it's drawn (map px), on: it's afloat, u: how far under it is, 0 afloat to 1 with nothing showing, t }
 const LEGS = 0.3;     // how much of a land animal's height shallow water covers at most
 const fish = a => SPECIES[a.sp].moves === "swim";
@@ -26,13 +27,14 @@ function floatAt(a, strip) {
 }
 const wadeAt = a => { const sp = spriteOf(a.sp), b = sp.box.east; return Math.min(SHALLOW, (sp.anchor[1] - b[1]) * (sp.scale || 1) * LEGS); };   // a land animal only ever wades
 // Once a frame for each animal that's drawn, eased so it walks in off the bank. t: seconds on the view's clock.
-export function settle(g, a, t, moving, dives = false) {
-  const level = g.water[tileOf(g, a)]; let s = sinks.get(a);
-  if (level === W_NONE && !s) return;
+// mud: how far into a wallow it is, 0 to 1 (mud.js). up: it's out of the water on a floating log.
+export function settle(g, a, t, moving, dives = false, mud = 0, up = false) {
+  const level = up ? W_NONE : g.water[tileOf(g, a)]; let s = sinks.get(a); if (up) aloft.add(a);
+  if (level === W_NONE && !s && !mud) return;
   const walks = SPECIES[a.sp].moves === "land", still = floatAt(a, "still"), deep = !walks && (level === W_DEEP || SHALLOW >= still * AFLOAT), strip = moving && s && s.on ? "swim" : moving ? "still" : a.act === "rest" || a.act === "bask" ? "rest" : a.act === "lurk" || a.act === "refuge" ? "lurk" : "still";
-  const to = level === W_NONE ? 0 : fish(a) ? UNDER : walks ? wadeAt(a) : deep ? floatAt(a, strip) : SHALLOW;
-  if (!s) sinks.set(a, s = { d: to, u: fish(a) || dives ? 1 : 0, t });
-  s.d += (to - s.d) * Math.min(1, Math.max(0, t - s.t) * 5); s.u += Math.sign((fish(a) || dives ? 1 : 0) - s.u) * Math.min(Math.abs((fish(a) || dives ? 1 : 0) - s.u), Math.max(0, t - s.t) * 0.9); s.t = t;
+  const to = level === W_NONE ? mud * wadeAt(a) : fish(a) ? UNDER : walks ? wadeAt(a) : deep ? floatAt(a, strip) : SHALLOW;
+  if (!s) sinks.set(a, s = { d: aloft.delete(a) || mud ? 0 : to, u: fish(a) || dives ? 1 : 0, t });
+  s.d += (to - s.d) * Math.min(1, Math.max(0, t - s.t) * (up ? 2.4 : 5)); s.u += Math.sign((fish(a) || dives ? 1 : 0) - s.u) * Math.min(Math.abs((fish(a) || dives ? 1 : 0) - s.u), Math.max(0, t - s.t) * 0.9); s.t = t;
   s.on = to && deep ? s.d >= to * AFLOAT : !!s.on && s.d >= still * AFLOAT;
   if (!to && s.d < 0.5) sinks.delete(a);
 }
@@ -115,4 +117,40 @@ export function drawSunk(ctx, world, i, fx, fy, w, h, z, t, paint) {
   if (!deep) { o.fillStyle = css(mix(water, FOAM, 0.62), 0.7 + 0.2 * Math.sin(t * 2.2 + i)); o.fillRect(0, line, W, z); }
   o.globalCompositeOperation = "source-over"; if (line) ctx.drawImage(one, 0, 0, W, line, fx - X, fy - H, W, line);
   for (let v = line; v < H; v += 2 * z) { const n = Math.min(2 * z, H - v); ctx.drawImage(one, 0, v, W, n, fx - X + Math.round(Math.sin(v / z * 0.7 + t * 1.9 + i) * 0.7) * z, fy - H + v, W, n); }
+}
+
+// ---- a floating log (`floats`, data.js) ----
+// It bobs, sits lower with someone on it, and rocks when they get on or off. How far down it is just now, map px.
+const logs = new WeakMap(), LOG = { bob: 0.8, dip: 2.5, spring: 34, drag: 2.2 };
+export function logOf({ state, derived }, a) { const b = derived.slabs.get(tileOf(state.grid, a)); return b && BUILDINGS[b.type].floats ? b : null; }
+export function logTick(world, b, t) {
+  const on = world.state.animals.some(a => !a.crated && !a.carried && logOf(world, a) === b) ? LOG.dip : 0; let s = logs.get(b);
+  if (!s) logs.set(b, s = { x: on, v: 0, t });
+  for (let dt = Math.min(0.25, Math.max(0, t - s.t)); dt > 0; dt -= 0.02) { const h = Math.min(dt, 0.02); s.v += ((on - s.x) * LOG.spring - s.v * LOG.drag) * h; s.x += s.v * h; }
+  s.t = t;
+}
+export const logDown = (b, t) => Math.round((logs.get(b)?.x || 0) + Math.sin(t * 1.3 + b.id) * LOG.bob);
+// px, py: the top left of its picture on screen when it's still. The surface stays put while it moves.
+export function drawLog(ctx, world, b, im, px, py, z, t) {
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, down = logDown(b, t), line = BUILDINGS[b.type].floats - down, [water] = waterAt(world, b.y * world.state.grid.w + b.x), flip = b.rot & 1, stir = Math.min(1, Math.abs(logs.get(b)?.v || 0) / 7);
+  one = sized(one, w + 2, h + 2); const o = one.getContext("2d"); o.clearRect(0, 0, one.width, one.height); o.save(); if (flip) { o.translate(w, 0); o.scale(-1, 1); } o.drawImage(im, 0, 0, w, h); o.restore();
+  ctx.drawImage(one, 0, 0, w, line, px, py + down * z, w * z, line * z);
+  o.globalCompositeOperation = "source-atop"; o.fillStyle = css(mix(water, INK, 0.12), 0.62); o.fillRect(0, line, w, h - line); o.globalCompositeOperation = "source-over";
+  for (let v = line; v < h; v++) ctx.drawImage(one, 0, v, w, 1, px + Math.round(Math.sin(v * 0.7 + t * 1.9 + b.id) * 0.7) * z, py + (v + down) * z, w * z, z);
+  // The surface against its side, lapping, and rings off it, more of them when it's rocked.
+  foam = sized(foam, w, 1); const f = foam.getContext("2d"); f.globalCompositeOperation = "source-over"; f.clearRect(0, 0, foam.width, foam.height); f.drawImage(one, 0, line, w, 1, 0, 0, w, 1); f.globalCompositeOperation = "source-in"; f.fillStyle = css(mix(water, FOAM, 0.62)); f.fillRect(0, 0, w, 1);
+  const y = py + BUILDINGS[b.type].floats * z;
+  for (let u = 0, n = 0; u < w; u += 7, n++) { const lap = Math.sin(n * 1.6 + t * 2.2 + b.id) + Math.sin(n * 4 - t * 1.4), wide = Math.min(7, w - u); ctx.globalAlpha = 0.6 + 0.18 * lap; ctx.drawImage(foam, u, 0, wide, 1, px + u * z, y + (lap > 0.9 ? -z : lap < -1.1 ? z : 0), wide * z, z); }
+  ctx.fillStyle = css(mix(water, FOAM, 0.45));
+  for (let n = 0; n < 2; n++) {
+    const p = (t * 0.32 + n / 2 + b.id * 0.1) % 1; ctx.globalAlpha = (0.22 + 0.5 * stir) * (1 - p);
+    for (let u = 4; u < w - 8; u += 13) ctx.fillRect(px + Math.round(u + Math.sin(u + n) * 3) * z, y + Math.round(3 + p * 9 + Math.sin(u * 0.05 + n) * 1.5) * z, 6 * z, z);
+    for (const s of [-1, 1]) ctx.fillRect(px + (s < 0 ? Math.round(-2 - p * 7) : Math.round(w + p * 7)) * z, y - z, 2 * z, 2 * z);
+  }
+  ctx.globalAlpha = 1;
+}
+// Hauling itself out: rising up in front of the log, wet to the surface. at: the surface, on screen.
+export function drawClimber(ctx, a, fx, fy, z, at, body) {
+  const down = Math.round(sunkOf(a)) * z;
+  for (const [y, h, alpha] of [[at - 400 * z, 400 * z, 1], [at, 60 * z, 0.3]]) { ctx.save(); ctx.beginPath(); ctx.rect(fx - 200 * z, y, 400 * z, h); ctx.clip(); ctx.globalAlpha = alpha; body(ctx, fx, fy + down); ctx.restore(); }
 }

@@ -32,6 +32,12 @@ export function hadGo(state, a, b) {
   }
   return true;
 }
+// A lie on a basking rock (`eases`, data.js: the share of its boredom one takes off when new). It gets old like a toy, but isn't a show.
+export function hadBask(a, type) {
+  if (tiredOf(a, type)) return;
+  a.need.enrich *= 1 - BUILDINGS[type].eases * novelty(a, type);
+  a.stale[type] = Math.min(1, (a.stale[type] || 0) + PLAY.wears);
+}
 // Things get interesting again while it leaves them alone.
 export function playTick(a, dt, back = 1) {   // back: how much sooner than usual
   if (a.lively > 0) a.lively = Math.max(0, a.lively - dt);

@@ -3279,6 +3279,53 @@ test("a semi-aquatic animal climbs a basking rock by its ramp and lies whole on 
   }
 });
 
+test("a small semi-aquatic animal climbs onto a floating log from the front; one too big and a sea tank don't get one", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = DAY_MIN / 2;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), ""); const pool = []; for (let x = ex - 36; x <= ex - 14; x++) for (let y = 5; y <= 22; y++) pool.push([x, y]);
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.placeProblem("driftlog", ex - 30, 10), "Needs water.");
+  assert.equal(w.paint("water:deep", pool), ""); assert.equal(w.place("driftlog", ex - 30, 10), ""); const b = s.buildings.at(-1);
+  const small = ["eryo", "tikt", "ambu"].map(sp => w.spawn(sp, e.id)), big = w.spawn("puru", e.id), up = new Set(), on = a => w.derived.slabs.get(idx(g, Math.floor(a.x), Math.floor(a.y))) === b;
+  for (let k = 0; k < 3000 && up.size < 3; k++) {
+    s.clock = DAY_MIN / 2; for (const a of [...small, big]) { for (const n in a.need) a.need[n] = 0; a.shore = {}; a.health = 100; a.stress = 0; if (a.act !== "bask") a.t = Math.min(a.t, 2); }
+    const was = small.map(a => [on(a), a.y]); w.advance(0.5);
+    small.forEach((a, n) => { if (on(a) && !was[n][0]) assert.ok(was[n][1] > b.y + 1.9, "from the front"); if (on(a) && a.act === "bask" && !a.path.length) { up.add(a); const [l] = [a.x - 2]; assert.ok(l >= b.x + 1 && l + 4 <= b.x + 7, "all of it on the log"); } });
+    assert.ok(!on(big));
+  }
+  assert.equal(up.size, 3); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "");
+  e.biome = Object.keys(BIOMES).find(k => BIOMES[k].sea); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "Not in a tank.");
+});
+test("a big plant eater wallows, one at a time, and comes out muddy; a hunter and one too long for it keep off", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = DAY_MIN / 2;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.place("wallow", ex - 28, 10), "");
+  const b = s.buildings.at(-1), at = idx(g, b.x + 6, b.y + 2); assert.equal(w.buildingOn(at), b);
+  assert.equal(w.placeProblem("ball", b.x + 5, b.y + 2), "Something is in the way."); assert.equal(w.paint("path", [[b.x + 5, b.y + 2]]), "Something is built there.");
+  const herd = [w.spawn("mamm", e.id), w.spawn("mamm", e.id)], others = [w.spawn("trex", e.id), w.spawn("dipl", e.id)], muddy = new Set();
+  for (let k = 0; k < 1500; k++) {
+    s.clock = DAY_MIN / 2; for (const a of [...herd, ...others]) { for (const n in a.need) a.need[n] = 0; a.shore = {}; a.health = 100; a.stress = 0; if (a.act !== "wallow") a.t = Math.min(a.t, 2); }
+    herd[0].need.enrich = herd[1].need.enrich = 60; w.advance(0.5);
+    const down = herd.filter(a => a.act === "wallow" && !a.path.length); assert.ok(down.length < 2, "one at a time");
+    for (const a of down) { assert.equal(Math.floor(a.y), b.y + 2); assert.ok(a.x - 3.5 >= b.x + 1.5 && a.x + 3.5 <= b.x + 10.5, "all of it in the mud"); }
+    for (const a of herd) if (a.mud === 1) muddy.add(a);
+    assert.ok(others.every(a => a.act !== "wallow" && !a.mud));
+  }
+  assert.ok(muddy.size > 0, "one came out muddy");
+  const a = [...muddy][0]; Object.assign(a, { mud: 1, act: "idle", t: 100, path: [] }); w.advance(30); assert.ok(a.mud < 0.95 && a.mud > 0.3, "it wears off: " + a.mud);
+  assert.equal(w.paint("water:shallow", line(ex - 38, 4, ex - 32, 6)), ""); Object.assign(a, { x: ex - 35.5, y: 5.5, act: "idle", t: 100, path: [] }); w.advance(0.5); assert.equal(a.mud, 0, "water washes it off at once");
+  assert.equal(w.bulldoze([[b.x + 6, b.y + 2]]), ""); assert.ok(!s.buildings.includes(b));
+});
+test("a bask up on the rock eases boredom, less each time until it's had a rest from it", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.place("baskingslab", ex - 22, 12), "");
+  const a = w.spawn("dime", e.id), eased = [];
+  for (let k = 0; k < 2000 && eased.length < 3; k++) {
+    s.clock = 540; for (const n in a.need) a.need[n] = 0; a.shore = {}; if (a.act !== "bask") a.t = 0;
+    const up = a.act === "bask" && !a.path.length && w.derived.slabs.has(idx(g, Math.floor(a.x), Math.floor(a.y))); a.need.enrich = 40;
+    if (up) { a.t = 0.1; w.advance(0.5); eased.push(40 - a.need.enrich); } else w.advance(0.5);
+  }
+  assert.ok(eased[0] > 15 && eased[1] > 5 && eased[1] < eased[0] && eased[2] < 1, eased.join(" "));
+});
 test("Dimetrodon, Inostrancevia and Smilodon bask on a rock, and never without one", () => {
   for (const sp of ["dime", "inos", "smil"]) for (const rock of [true, false]) {
     const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
