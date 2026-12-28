@@ -24,8 +24,11 @@ export const ROSTER = {
           body: [4, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 15, appeal: 6, price: 6800, moves: "land", color: "#7d5a45",
           tall: 0.55, provisional: BUT_V1 },
   prio: { name: "Prionosuchus", size: 4, active: "day", period: "Permian", stars: 2.5, len: 9, danger: 4, biomes: ["wetland", "tropical"], water: 0.6, life: { land: 0.15, shallow: 0.3, deep: 0.55 }, lurks: true, weather: { rain: -1 },
-          body: [8, 2], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 22, appeal: 10, price: 15300, moves: "both", color: "#4d5a3c",
-          tall: 0.2, provisional: BUT_V1 },
+          body: [8, 2], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 22, appeal: 10, price: 15300, moves: "both", color: "#ae8630",
+          provisional: DRAWN,
+          sprite: { name: "prionosuchus", frame: [224, 96], frames: 16, anchor: [112, 85], cycle: 2.3, swim: { frames: 16, cycle: 2.6 }, float: { swim: 70, still: 70, rest: 78, lurk: 64 },   // box: standing
+                    idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 15, s: 3.4 }, attack: { frames: 15, s: 1.8 },
+                    box: { east: [36, 56, 188, 86], west: [36, 56, 188, 86] } } },
   comp: { name: "Compsognathus", plush: "biter", herd: true, size: 1, active: "day", period: "Jurassic", stars: 0.5, len: 1, danger: 1, biomes: ["desert", "temperate"], water: 0.05,
           body: [2, 1], group: [4, 12], foodType: "meat", toys: ["shank", "forage"], food: 2, appeal: 4, price: 4250, moves: "land", color: "#7a8a3c",
           tall: 0.45, provisional: BUT_V1 },
