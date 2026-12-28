@@ -9,8 +9,11 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
 export const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
 
 // The sheet's cells, left to right.
-export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health moon pencil toilet seat bag sad rain snow fog storm".split(" ");
+export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health moon pencil toilet seat bag sad rain snow fog storm fish".split(" ");
 export const ico = (name, px = 24, cls = "") => `<i class="ic ${cls}" style="width:${px}px;height:${px}px;background-size:${ICONS.length * px}px ${px}px;background-position:-${ICONS.indexOf(name) * px}px 0"></i>`;
+// The picture for each kind of food, and for what a species eats.
+export const FOOD_ICON = { greens: "leaf", meat: "meat", fish: "fish" };
+export const foodIcon = sp => FOOD_ICON[SPECIES[sp].foodType];
 
 // Five little pictures, as many lit as the share (0 to 1) fills: never none lit while something is left.
 export const pips = (icon, share, px = 24) => {

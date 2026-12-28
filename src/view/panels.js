@@ -22,7 +22,7 @@ import { sells, fancy, priceOf, kindPrice } from "../sim/shops.js";
 import { freeSeats } from "../sim/seats.js";
 import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
-import { esc, fmtMoney, ico, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
+import { esc, fmtMoney, ico, foodIcon, FOOD_ICON, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
 import { spriteOf } from "./placeholder.js";
 import { jobOf, stuck } from "./overlay.js";
 
@@ -57,7 +57,8 @@ export function troubles(a) {
 }
 const mood = a => a.escaped ? "Escaped" : troubles(a)[0] || (a.happy >= 75 ? "Happy" : a.happy >= 40 ? "Content" : "Unhappy");
 const moodIcon = a => a.escaped ? "alert" : troubles(a).length || a.happy < 40 ? "meh" : "happy";
-const NEED = { hunger: ["Food", "meat"], thirst: ["Water", "drop"], enrich: ["Play", "ball"] };
+const NEED = { hunger: ["Food"], thirst: ["Water", "drop"], enrich: ["Play", "ball"] };
+const needRow = (a, k) => need(NEED[k][0], k === "hunger" ? foodIcon(a.sp) : NEED[k][1], 1 - a.need[k] / 100);
 
 // A little view of a biome: its ground, and clutter from its row of the ground sheet.
 const BIOME_IDS = Object.keys(BIOMES);
@@ -106,7 +107,7 @@ export function exhibitPanel(ui, e) {
       }).join("");
   } else {
     body = (isTank(e) ? `<div class="in"><h3>${esc(SEAS[e.water.sea].name)}</h3>${e.water.turn > 0 ? row("Changing", `${Math.round(100 * (1 - e.water.turn / (WATER.turnDays * DAY_MIN)))}%`) : ""}${need(MURK[murkStage(e)], "drop", 1 - e.water.murk / 100)}${SEAS[e.water.sea].trouble === "crash" ? need("Oxygen", "heart", e.water.air / 100) : ""}</div>` : "") + (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(x.name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(x.name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")
-      + (a ? `<div class="in"><h3>${esc(a.name)}</h3>${needsOf(SPECIES[a.sp]).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
+      + (a ? `<div class="in"><h3>${esc(a.name)}</h3>${needsOf(SPECIES[a.sp]).map(k => needRow(a, k)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
   }
   const head = naming(ui, e, "Exhibit name")
     || title(e.name, pencil(e) + `<button class="x g" data-view="pen" data-now="${ui.exView}" aria-pressed="${ui.exView === "pen"}" aria-label="About this pen">${ico("info", 24)}</button>`);
@@ -135,7 +136,7 @@ export function animalPage(ui, a) {
   return (naming(ui, a, "Animal name") || title(a.name, pencil(a)))
     + `<div class="portrait">${scene(e ? e.biome : "none", `<div class="stand">${animalPic(a.sp, 300, 190, z, true)}${person(s.staff.find(m => m.loves === a.sp) || s.staff.find(m => m.role === "keeper") || { role: "keeper", look: 0 }, z)}</div>`)}<span class="stamp ${t.length || a.escaped ? "bad" : ""}">${mood(a)}</span></div>`
     + (why || t.length > 1 || a.missing ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).filter(x => x !== "Sad").map(x => flag(x + ".")).join("")}${a.missing ? flag(`Misses ${a.missing}.`) : ""}</div>` : "")
-    + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => need(...NEED[k], 1 - a.need[k] / 100)).join("")}</div>`
+    + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => needRow(a, k)).join("")}</div>`
     + `<div class="in">${animalTraits(a)}${leaderOf(s, a) === a ? note("paw", "Leads the herd") : isNew(s, a) ? note("leaf", "New here") : ""}</div>` + circle(s, a)
     + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Eats", cap(sp.foodType))}${row("Loves", toyNames(sp.toys || []))}${stale.length ? row("Tired of", toyNames(stale)) : ""}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
 }
@@ -165,7 +166,7 @@ export function buildingPanel(ui, b) {
   const slow = shop && !def.rain && def.warm && fancy(s, {}, def) < 0.6 ? def.warm > 0 ? "Too cold for it." : "Too warm for it." : "";
   const lost = b.lost || { price: 0, line: 0 };
   const body = b.stock
-    ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / shedRoom(s))}</div>`).join("")
+    ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(FOOD_ICON[k], n / shedRoom(s))}</div>`).join("")
     : (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
   return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`

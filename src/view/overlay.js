@@ -12,7 +12,7 @@ import { sellPrice } from "../sim/world.js";
 import { bodyBox, personBox } from "./renderer.js";
 import { spotOf } from "../sim/seats.js";
 import { troubles } from "./panels.js";
-import { esc, fmtMoney, ico, face } from "./icons.js";
+import { esc, fmtMoney, ico, face, foodIcon } from "./icons.js";
 
 export const JOB_LABEL = { feed: "Feeding", hang: "Restocking", haul: "Moving", repair: "Fixing", unclog: "Unclogging", scrub: "Scrubbing", catch: "Catching" };
 const IDLE_LABEL = { watch: "Watching", check: "Checking", guests: "Chatting", stroll: "Strolling", study: "Studying" };
@@ -20,13 +20,14 @@ export const jobOf = (state, s) => state.jobs.find(j => j.id === s.job && j.by =
 // Jobs nobody can do as things stand.
 export const stuck = state => state.jobs.filter(j => j.why && !j.by);
 const MOST_FACES = 6;   // more staff than this and they stand together by job
-const WANT = { Starving: "meat", Hungry: "meat", Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence", Sickly: "meh", Stressed: "meh", Sad: "sad" };
+const WANT = { Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence", Sickly: "meh", Stressed: "meh", Sad: "sad" };
 // What's in an animal's bubble: what it's missing, or now and then a heart when all is well.
 function thought(state, a) {
   if (a.carried || a.crated) return "";
   if (a.escaped) return "alert";
   const t = troubles(a)[0];
   if (t === "Soaked" || t === "Cold") return a.out;
+  if (t === "Starving" || t === "Hungry") return foodIcon(a.sp);
   if (t) return WANT[t] || "meh";
   return a.happy >= 75 && hash(a.id * 13, state.day * 32 + Math.floor(state.clock / 30)) < 0.15 ? "heart" : "";
 }
