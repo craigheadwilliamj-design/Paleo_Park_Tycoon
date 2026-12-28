@@ -1,20 +1,8 @@
 # Plant prompts
 
-The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote. Left: 33. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
+The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote. The old Welwitschia matches them, so it stays (the user's call). Left: 32. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
 
 Attach the big Oak picture, then paste one whole block.
-
-## Desert
-
-### Welwitschia
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single welwitschia plant, low and wide, with a short brown woody base and six very wide, long, curling grey-green leaves lying outward on both sides. The leaves have tan tips. No flowers, no sand, no pot.
-```
 
 ## Grassland
 
