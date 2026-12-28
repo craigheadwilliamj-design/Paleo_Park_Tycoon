@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
@@ -313,7 +313,7 @@ export const SCIENCE = {
   lock: [0, 0.6, 1],     // (P) chance each sample is the animal the drone was sent after, by level of Signature Lock
   tripCost: 0.6,         // (P) an expedition's price as a share of the period's trip (PERIODS in data.js)
   fail: 0.05,            // (P) chance an expedition comes back empty, before the period's risk
-  cloneStars: true,      // (P) a species' stars are needed to clone it (they used to be needed to send expeditions after it). false: genomes are enough
+  cloneStars: true,      // (P) a species' stars are needed to clone it, as they are for a drone to find it. false: a genome is enough
   cloneDays: [0.5, 2],   // days a clone takes, smallest to largest
 };
 

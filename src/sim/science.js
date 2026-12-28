@@ -11,10 +11,10 @@ import { afford, charge } from "./money.js";
 
 const noPoints = () => ({ guests: 0, scientists: 0 });
 // points: research points in hand; earned: { today, last } by who earned them; done: technologies bought; periods: open since the park began; full: the bell has said there's no room for more points;
-// waters: seas sampled; found: species discovered; genome: species -> %; plants: the same for prehistoric plants (any at all: found); studied: when a scientist last looked at each.
+// waters: seas sampled; found: species discovered; early: species -> the stars it needed when an older save found it, if it needs more now; genome: species -> %; plants: the same for prehistoric plants (any at all: found); studied: when a scientist last looked at each.
 export const newScience = () => ({
   points: 0, earned: { today: noPoints(), last: noPoints() }, done: [], periods: [...START_PERIODS], full: false, waters: {}, studied: {},
-  crew: [], drones: 0, found: {}, genome: {}, plants: {}, trips: [], clones: [], reports: [],
+  crew: [], drones: 0, found: {}, early: {}, genome: {}, plants: {}, trips: [], clones: [], reports: [],
 });
 const REPORTS_KEPT = 12;
 
@@ -59,6 +59,9 @@ export const sitesIn = ep => SITES.filter(s => s.from > ep.to && s.to < ep.from 
 // The park has, or has ever had, the stars for something (always, in sandbox mode).
 export const hasStars = (state, n) => !!state.sandbox || state.prestige.best + 1e-9 >= (n || 0);
 export const needsStars = n => `Needs ${n} ${n === 1 ? "star" : "stars"}.`;
+// What a species needs, to be found and to be cloned, and whether the park can find it: once found, always.
+export const starsFor = (state, sp) => state.science.early[sp] ?? SPECIES[sp].stars ?? 0;
+export const findable = (state, sp) => isFound(state, sp) || genomeOf(state, sp) > 0 || hasStars(state, starsFor(state, sp));
 // Why a building with `stars` is still locked, or "". Stars open it for good, with no research.
 export const starProblem = (state, def) => hasStars(state, def.stars) ? "" : needsStars(def.stars);
 
@@ -150,9 +153,12 @@ export const genomeOf = (state, sp) => SPECIES[sp].starter ? 100 : state.science
 export const isFound = (state, sp) => !!(state.science.found[sp] || SPECIES[sp].starter);
 // How much of an animal to show: 2 its name, 1 only its shape, 0 nothing. Scouting shows what hasn't been found; it finds nothing.
 export const knownAs = (state, sp) => isFound(state, sp) || scouting(state) >= 3 ? 2 : scouting(state) >= 2 ? 1 : 0;
-export const incomplete = (state, iv) => speciesIn(iv).filter(sp => genomeOf(state, sp) < 100);
+export const incomplete = (state, iv) => speciesIn(iv).filter(sp => genomeOf(state, sp) < 100 && findable(state, sp));   // what a drone can bring DNA of now
+export const waiting = (state, iv) => speciesIn(iv).filter(sp => !findable(state, sp));   // there, but not before the park has more stars
+export const nextFind = (state, iv) => Math.min(...waiting(state, iv).map(sp => starsFor(state, sp)));   // the stars that bring the next of them
 export const plantsLeft = (state, iv) => plantSamples(state) ? plantsIn(iv).filter(id => plantGenome(state, id) < 100) : [];
-export const recovered = (state, iv) => !incomplete(state, iv).length && !plantsLeft(state, iv).length;   // nothing left for a drone to find there
+export const nothingNow = (state, iv) => !incomplete(state, iv).length && !plantsLeft(state, iv).length;   // nothing for a drone to bring back
+export const recovered = (state, iv) => nothingNow(state, iv) && !waiting(state, iv).length;   // and nothing to come
 // Whether a plant's name is known. Its shape always is: it's on its card in the Nature menu.
 export const plantKnown = (state, id) => plantGenome(state, id) > 0 || scouting(state) >= 3;
 export const canTarget = (state, iv, sp) => lockOdds(state) > 0 && genomeOf(state, sp) > 0 && genomeOf(state, sp) < 100 && speciesIn(iv).includes(sp);
@@ -165,6 +171,7 @@ export function tripProblem(state, iv, target = "") {
   if (iv.level > precision(state)) return `Needs ${TECHS[iv.level > 1 ? "precision2" : "precision1"].name}.`;
   if (!speciesIn(iv).length && !plantsLeft(state, iv).length) return "No animals known.";
   if (recovered(state, iv)) return "Fully recovered.";
+  if (nothingNow(state, iv)) return needsStars(nextFind(state, iv));
   if (target) {
     if (!Object.hasOwn(SPECIES, target) || !speciesIn(iv).includes(target)) return "Not from this time.";
     if (!lockOdds(state)) return `Needs ${TECHS.lock1.name}.`;
@@ -183,7 +190,7 @@ export function sendTrip(state, iv, target = "", again = false) {
   charge(state, tripCost(iv)); state.books.today.science += tripCost(iv);
   trips.push({ id: state.nextId++, iv: iv.id, sp: target, again, slot: freeSlot(trips), start, end: start + tripDays(state, iv) * DAY_MIN });
 }
-// Which species a sample is from: likelier the commoner its DNA. Every one with a genome still to finish has a chance; the rest are never drawn.
+// Which species a sample is from: likelier the commoner its DNA. Every one the park has the stars for, with a genome still to finish, has a chance; the rest are never drawn.
 export const sampleWeight = sp => SCIENCE.rarity[(SPECIES[sp] || PLANTS[sp]).rarity - 1];
 function draw(state, pool) {
   let at = rand(state) * pool.reduce((n, id) => n + sampleWeight(id), 0);
@@ -244,7 +251,7 @@ export function cloneProblem(state, sp) {
   if (!s) return "No such animal.";
   if (!labBuilt(state, "genetics")) return "No Genetics Lab.";
   if (genomeOf(state, sp) < 100) return "Genome incomplete.";
-  if (SCIENCE.cloneStars && !hasStars(state, s.stars)) return needsStars(s.stars);
+  if (SCIENCE.cloneStars && !hasStars(state, starsFor(state, sp))) return needsStars(starsFor(state, sp));
   if (state.science.clones.length >= incubators(state)) return crewOf(state, "geneticist").length ? "No free incubator." : "No geneticists.";
   if (!afford(state, s.price)) return "Not enough money.";
   return "";

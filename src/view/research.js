@@ -5,7 +5,7 @@ import { artUrl } from "./art.js";
 import { CATEGORIES, TECHS } from "../sim/progress.js";
 import { SCIENCE } from "../sim/config.js";
 import { PERIOD_COLOR, BUILDINGS, FENCES } from "../sim/data.js";
-import { effect, hasTech, hasPoints, periodOpen, researchProblem, speciesIn, INTERVALS, scouting, samplesOf, qualityOf, pointsRoom, pointsFull } from "../sim/science.js";
+import { effect, hasTech, hasPoints, periodOpen, researchProblem, speciesIn, INTERVALS, nothingNow, nextFind, scouting, samplesOf, qualityOf, pointsRoom, pointsFull } from "../sim/science.js";
 import { esc, ico } from "./icons.js";
 import { fencePic } from "./menu.js";
 
@@ -51,8 +51,8 @@ function does(state, t) {
   if (t.builds) { const b = BUILDINGS[t.builds]; return `$${b.price.toLocaleString("en-US")} each, under ${SHELF[b.menu]}.`; }
   if (t.fence) { const f = FENCES[t.fence]; return `Security tier ${f.tier}${f.power ? " with power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}. $${f.price} a tile.`; }
   if (!t.opens) return own(t).map(([k, v]) => EFFECT[k][1](v, before(t, k))).join(" ");
-  const n = speciesIn(INTERVALS[t.opens]).length;
-  return `Drones can go to the ${t.opens}, for good.${scouting(state) >= 1 ? ` ${n} kinds of animals.` : ""}`;
+  const iv = INTERVALS[t.opens], n = speciesIn(iv).length;
+  return `Drones can go to the ${t.opens}, for good.${scouting(state) >= 1 ? ` ${n} kinds of animals.` : ""}${!periodOpen(state, t.opens) && nothingNow(state, iv) ? ` Nothing to find there under ${nextFind(state, iv)} ${nextFind(state, iv) === 1 ? "star" : "stars"}.` : ""}`;
 }
 export const pointsText = state => state.sandbox ? "∞" : num(state.science.points);
 

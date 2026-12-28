@@ -33,11 +33,12 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
 - The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.
 
-## Researched fences and a limit on points (on `claude/sleepy-einstein-tm8fgq`; not merged or in the preview)
+## Researched fences, a limit on points, and stars for finding animals (on `claude/sleepy-einstein-tm8fgq`; not merged or in the preview)
 - The user, on day 106 with 18,668 points and nothing left to buy, asked for both: fences tied to research, and a limit on points that research raises. How it works: `docs/architecture.md` "The labs". Save version 20.
 - Fences no longer need stars. Hedge and palisade are open; Glass 60, Stone 150, Electric 400, Concrete 500, Aquarium 200, Lagoon 900. Room for 300 points, then 600, 1,200 and 2,000 for 200, 500 and 1,000. ❓ Every number, and the order, is Claude's guess.
 - An older park keeps the fences it had and all its points, but earns no more until it's under the limit.
 - Drone upgrades turned down at the user's word (a maxed fleet finished the Cretaceous in a few trips; they don't want new animals to be hard to unlock). Four maxed drones: 8 fleet trips and 4 days, was 6 and 2.3; the first 10 genomes take about as long as before. ❓ The numbers are Claude's: `docs/balance.md`.
+- **Drones find an animal at the same stars it takes to clone it** (the user's call, over finding it one star early: "Slows progress in a good way"), and 36 animals need more stars than before (Claude's list, shown to the user first). Save version 21: animals already found keep their old stars. At 1 star there's nothing to find in the Triassic, Paleogene or Neogene; the research board says so before you open one. ❓ Prices need a pass to match the new stars; offered.
 - ❓ Still open: a big park runs out of research again eventually. Offered: something repeatable to spend points on.
 - ❓ Noticed, not measured: upkeep is capped at 35% of the day's income under 3 stars and not at all from 3.
 
@@ -205,7 +206,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Every animation goes to the user as a GIF and waits for a yes before it is committed, pushed or published. A stop hook asks for uncommitted work to be committed; this rule wins.
 - Don't merge or publish without the user's say-so. Only a Claude Code session can update the Artifact (`CLAUDE.md` "Publish").
 - **Never regenerate animal frames** in `art/source/` with PixelLab or `rigclips.py`: all eleven species are hand-cleaned or cleaned pixel by pixel. The redraw above is the exception, one species at a time, on the user's approval. The user's own edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py` rebuilds. The strip builder drops repeated end frames, so edits to a dropped source frame (e.g. rest-7, rest-8) never reach the game. The editor's pack must be rebuilt (`pixelpack.py`) and republished after source frames change.
-- `SAVE_VERSION` is 20. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
+- `SAVE_VERSION` is 21. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
 - A building's footprint is `bldSize(def, b.rot)` / `bldTiles`, never `def.w` x `def.h`; who uses it from where is `frontTiles` (grid.js).
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.
 
@@ -243,5 +244,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Walls nobody could stand beside (map edge, shared by two tanks or two dangerous pens, a moat behind, inside corners) were never mended. Now a mechanic works from the nearest tile they can walk to (`reachOver`, staff.js). The user asked for tanks first, then land pens too.
 
 ## Tests
-- ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 331/331 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 334/334 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

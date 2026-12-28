@@ -9,6 +9,7 @@ import { standsOf } from "./crowd.js";
 import { placedDecor } from "./decor.js";
 import { grumbleInfo } from "./opinions.js";
 import { flood } from "./paths.js";
+import { isFound, starsFor as findStars } from "./science.js";
 
 const emptySamples = () => ({ hours: 0, welfare: 0, staffed: 0 });
 export const newPrestige = () => ({ stars: 0, best: 0, today: emptySamples(), log: [] });
@@ -111,7 +112,8 @@ export function prestigeUp(state, derived, bus) {
   p.stars = got;
   if (got > p.best) {
     const open = Object.values(BUILDINGS).filter(d => d.stars > p.best && d.stars <= got).map(d => d.name);   // what they open
-    p.best = got; if (bus) bus.emit("notify", { text: `The park has ${got} ${got === 1 ? "star" : "stars"}.${open.length ? ` New to build: ${open.join(", ")}.` : ""}` });
+    const more = Object.keys(SPECIES).filter(sp => !SPECIES[sp].starter && !isFound(state, sp) && findStars(state, sp) > p.best && findStars(state, sp) <= got).length;   // and what drones can find now
+    p.best = got; if (bus) bus.emit("notify", { text: `The park has ${got} ${got === 1 ? "star" : "stars"}.${open.length ? ` New to build: ${open.join(", ")}.` : ""}${more ? ` ${more} more ${more === 1 ? "animal" : "animals"} to discover.` : ""}` });
   }
 }
 export function prestigeHour(state, derived, bus) {

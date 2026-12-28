@@ -60,6 +60,9 @@ function pointsScience(s) {
 // The stars that opened each fence before version 20.
 const OLD_STARS = { glass: 1, stone: 1, aquarium: 2, electric: 2.5, concrete: 3, lagoon: 4 };
 
+// What the species that need more stars since version 21 needed before.
+const OLD_SPECIES_STARS = { este: 1, scel: 1, desm: 1, coel: 1, csom: 1, anom: 1, dime: 1, noth: 1, hyae: 1.5, para: 2, eryt: 2, post: 2, kele: 2, inos: 2, rhiz: 2, daeo: 1.5, velo: 2.5, andr: 2.5, igua: 2.5, came: 2.5, heli: 2.5, gpit: 2.5, stel: 2.5, steg: 2.5, dunk: 2.5, utah: 3, smil: 3, cera: 3, elsm: 3, amar: 3, tric: 3.5, cnot: 3.5, allo: 3.5, pcer: 3.5, liop: 3.5, shon: 3.5 };
+
 // Older saves get their missing fields here. Add a step for each new SAVE_VERSION.
 export function migrate(s) {
   if (!s.version || s.version > SAVE_VERSION) throw new Error("Unknown save version.");
@@ -156,6 +159,10 @@ export function migrate(s) {
     for (const id of open) { const t = FENCE_TECH[id]; if (t && !s.science.done.includes(t)) s.science.done.push(t); }
     delete s.science.kept;
     s.bell.unshift({ text: "Fences are researched now, and there's a limit to how many research points a park can hold. The fences and points you have stay.", day: s.day, clock: s.clock });
+  }
+  if (s.version < 21) {   // v20 -> v21: drones only find animals the park has the stars for, and many need more. The ones already found keep the stars they had
+    for (const sp of Object.keys(OLD_SPECIES_STARS)) if (s.science.found[sp] || s.science.genome[sp] > 0 || (s.animals || []).some(a => a.sp === sp)) s.science.early[sp] = OLD_SPECIES_STARS[sp];
+    s.bell.unshift({ text: "Drones only find animals the park has the stars for now, and some need more than before. The ones you've found haven't changed.", day: s.day, clock: s.clock });
   }
   s.version = SAVE_VERSION;
   return s;

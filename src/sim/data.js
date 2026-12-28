@@ -57,7 +57,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
 // range, rarity, research: when it lived, how rare its DNA is and what it's worth to science, from progress.js.
-// stars: park rating needed to clone it. starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
+// stars: park rating needed for drones to find it, and to clone it. Nothing of danger 4 comes before 2.5, or of danger 5 before 4 (a test checks). starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
 // sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facing east, which the game mirrors for west, plus optionally
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
@@ -89,7 +89,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
                     attack: { frames: 15, s: 1.5 },
                     box: { east: [20, 26, 92, 56], west: [20, 26, 92, 56] } } },
-  dime: { name: "Dimetrodon", plush: "sail", basks: 0.9, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
+  dime: { name: "Dimetrodon", plush: "sail", basks: 0.9, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 2, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
           body: [5, 1], group: [1, 4], foodType: "meat", toys: ["carcass", "shank"], food: 12, appeal: 7, price: 9000, moves: "land", color: "#b4552a",
           sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 2.0,   // box: without the lunge
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 14, s: 2.8 },
@@ -101,7 +101,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
-  anom: { name: "Anomalocaris", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+  anom: { name: "Anomalocaris", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1.5, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca", "tril"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
           sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
@@ -111,7 +111,7 @@ export const SPECIES = survey({
           sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [12, 11, 85, 34], west: [11, 11, 84, 34] } } },
-  dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 2.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
+  dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 3.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["nose"], cruise: true, color: "#575048",
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
@@ -145,7 +145,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 14, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 12, s: 1.2 },
                     box: { east: [24, 12, 88, 63], west: [24, 12, 88, 63] } } },
-  smil: { name: "Smilodon", plush: "furry", basks: 0.5, herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
+  smil: { name: "Smilodon", plush: "furry", basks: 0.5, herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3.5, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [3, 1], group: [2, 5], foodType: "meat", toys: ["ball", "carcass", "shank"], food: 10, appeal: 13, price: 30000, moves: "land", color: "#ec8e2a",
           sprite: { name: "smilodon", frame: [160, 88], frames: 16, anchor: [80, 79], scale: 0.5, cycle: 1.9,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
@@ -169,7 +169,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 4.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.8 }, eat: { frames: 16, s: 3.4 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [22, 35, 362, 102], west: [22, 35, 362, 102] } } },
-  coel: { name: "Coelophysis", plush: "biter", herd: true, size: 2, active: "day", period: "Triassic", stars: 1, len: 3, danger: 2, biomes: ["desert", "temperate"], water: 0.05,
+  coel: { name: "Coelophysis", plush: "biter", herd: true, size: 2, active: "day", period: "Triassic", stars: 1.5, len: 3, danger: 2, biomes: ["desert", "temperate"], water: 0.05,
           body: [4, 1], group: [4, 10], foodType: "meat", toys: ["shank", "forage"], food: 6, appeal: 6, price: 9000, moves: "land", color: "#b4481f",
           sprite: { name: "coelophysis", frame: [208, 104], frames: 16, anchor: [104, 94], scale: 0.5, cycle: 1.8,   // box: standing
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.2 },
@@ -181,7 +181,7 @@ export const SPECIES = survey({
                     idle: { frames: 13, s: 3.2 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.8 },
                     attack: { frames: 13, s: 1.2 },
                     box: { east: [24, 23, 152, 94], west: [24, 23, 152, 94] } } },
-  inos: { name: "Inostrancevia", basks: 0.6, plush: "lizard", size: 3, active: "day", period: "Permian", stars: 2, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
+  inos: { name: "Inostrancevia", basks: 0.6, plush: "lizard", size: 3, active: "day", period: "Permian", stars: 2.5, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
           body: [5, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 14, appeal: 10, price: 18000, moves: "land", color: "#8f8f91",
           sprite: { name: "inostrancevia", frame: [232, 120], frames: 16, anchor: [116, 109], scale: 0.5, cycle: 2.0,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 10, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 13, s: 2.4 },
@@ -199,13 +199,13 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [28, 44, 188, 94], west: [28, 44, 188, 94] } } },
-  velo: { name: "Velociraptor", plush: "biter", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 2.5, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
+  velo: { name: "Velociraptor", plush: "biter", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 3, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
           body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], hunts: ["dryo"], food: 5, appeal: 12, price: 20000, moves: "land", color: "#48639b",
           sprite: { name: "velociraptor", frame: [192, 112], frames: 16, anchor: [96, 100], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.3 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [36, 44, 156, 101], west: [36, 44, 156, 101] } } },
-  igua: { name: "Iguanodon", plush: "biter", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 2.5, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
+  igua: { name: "Iguanodon", plush: "biter", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 3, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
           body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 26, appeal: 13, price: 28000, moves: "land", color: "#2c5a4a",
           sprite: { name: "iguanodon", frame: [216, 152], frames: 16, anchor: [108, 140], cycle: 4.6,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 2.8 },
@@ -239,7 +239,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 4.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [23, 28, 121, 57], west: [23, 28, 121, 57] } } },
-  came: { name: "Cameroceras", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Ordovician", stars: 2.5, len: 5.7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
+  came: { name: "Cameroceras", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Ordovician", stars: 3, len: 5.7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [9, 2], group: [1, 2], foodType: "fish", toys: ["ball", "fishice"], food: 18, appeal: 14, price: 30000, moves: "swim", sea: true, backward: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#24574f",
           sprite: { name: "cameroceras", frame: [240, 96], frames: 16, anchor: [120, 64], cycle: 2.2,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },

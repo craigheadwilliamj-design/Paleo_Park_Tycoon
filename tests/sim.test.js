@@ -25,7 +25,7 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull } from "../src/sim/science.js";
+import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, waiting, nothingNow, recovered } from "../src/sim/science.js";
 import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
@@ -552,11 +552,32 @@ test("drone technologies work on the whole fleet at once, and the fiftieth genom
   assert.ok(samplesOf(s) === 6 && qualityOf(s) === 16 && Math.abs(tripDays(s, iv) - days * 0.65) < 1e-9); assert.ok(per() > first * 4 && per() < first * 4.5, `${per() / first} times as fast`);
 });
 
+test("drones only find what the park has the stars for, the same stars it takes to clone, and what's found stays found", () => {
+  const { w, sc, fly } = drones(), s = w.state, iv = INTERVALS.Cretaceous; sc.done = ["cal:Cretaceous", "cal:Paleogene"]; s.prestige.best = 1;
+  const seen = new Set(); for (let k = 0; k < 60; k++) { if (nothingNow(s, iv)) sc.genome = {}; for (const g of fly("Cretaceous").got) seen.add(g.sp); }
+  assert.deepEqual([...seen].sort(), speciesIn(iv).filter(sp => SPECIES[sp].stars <= 1).sort()); assert.ok(!sc.found.trex && waiting(s, iv).includes("trex"));
+  const cash = s.money, first = Math.min(...speciesIn(INTERVALS.Paleogene).map(sp => SPECIES[sp].stars)); assert.equal(w.expedition("Paleogene"), `Needs ${first} stars.`); assert.equal(s.money, cash, "no paying for an empty trip");
+  for (const sp of speciesIn(iv)) if (SPECIES[sp].stars <= 1) sc.genome[sp] = 100; assert.ok(!recovered(s, iv)); assert.equal(w.expedition("Cretaceous"), "Needs 1.5 stars.");
+  sc.found.trex = true; sc.genome.trex = 20; assert.equal(w.expedition("Cretaceous"), "", "one that's been found can always be finished"); sc.trips = []; delete sc.found.trex; delete sc.genome.trex;
+  s.prestige.best = 4.5; s.prestige.stars = 0; assert.ok(!waiting(s, iv).length, "stars the park has had count"); s.prestige.best = 0; s.sandbox = true; assert.ok(!waiting(s, iv).length);
+});
+
+test("dangerous animals need stars, and every star brings some", () => {
+  for (const [id, s] of Object.entries(SPECIES)) assert.ok((s.danger < 4 || s.stars >= 2.5) && (s.danger < 5 || s.stars >= 4), id);
+  for (const t of PRESTIGE.stars) if (t.stars < 5) assert.ok(EVERY.filter(sp => SPECIES[sp].stars === t.stars).length >= 7, t.stars + " stars");
+});
+
+test("a save from before finding animals took stars keeps the ones it found at the stars they had", () => {
+  const { w, sc } = drones(), s = w.state; sc.found.tric = true; sc.genome.tric = 100; s.prestige.best = 3.5; w.place("genetics", 12, 5); assert.equal(w.clone("tric"), "Needs 4 stars.");
+  const old = JSON.parse(serialize(s)); old.version = 19; delete old.science.early; const back = new World(deserialize(JSON.stringify(old)));
+  assert.deepEqual(back.state.science.early, { tric: 3.5 }); assert.equal(back.clone("tric"), ""); assert.ok(waiting(back.state, INTERVALS.Cretaceous).includes("cnot"));
+});
+
 test("time travel to cloning: a complete genome, a geneticist, a crate, one animal", () => {
   const { w, sc } = drones(), s = w.state; sc.found.dime = true; sc.genome.dime = 90; s.prestige.best = 0;
   assert.equal(w.buyAnimal("dime", 0), "Clone it at the Genetics Lab."); assert.equal(w.clone("dime"), "No Genetics Lab."); assert.equal(w.place("genetics", 12, 5), "");
   assert.equal(sc.crew.length, 1, "the lab comes with a geneticist"); assert.equal(w.clone("dime"), "Genome incomplete."); sc.genome.dime = 100;
-  assert.equal(w.clone("dime"), "Needs 1 star."); s.prestige.best = 1; const cash = s.money; assert.equal(w.clone("dime"), ""); assert.equal(cash - s.money, SPECIES.dime.price);
+  assert.equal(w.clone("dime"), "Needs 2 stars."); s.prestige.best = 2; const cash = s.money; assert.equal(w.clone("dime"), ""); assert.equal(cash - s.money, SPECIES.dime.price);
   assert.equal(w.clone("dime"), "No free incubator."); assert.equal(w.fireCrew("geneticist"), "Every incubator is busy."); w.advance(DAY_MIN * 3);
   const mine = s.animals.filter(x => x.sp === "dime"); assert.ok(mine.length === 1 && mine[0].crated, "the clone waits in a crate"); assert.ok(s.bell.some(n => /clone is ready/.test(n.text)));
 });
@@ -2729,7 +2750,7 @@ test("prestige: no stars with nothing to see, one star for one animal that's doi
   const { w, e } = buildPark(), s = w.state;
   assert.equal(newPark(1).state.prestige.stars, 0); w.advance(60); assert.equal(s.prestige.stars, 0);
   w.setBiome(e.id, "grassland"); assert.equal(w.buyAnimal("lyst", e.id), ""); w.hire("keeper");
-  w.advance(60); assert.equal(s.prestige.stars, 1); assert.ok(s.bell.some(n => n.text === "The park has 1 star."));
+  w.advance(60); assert.equal(s.prestige.stars, 1); assert.ok(s.bell.some(n => /^The park has 1 star\. \d+ more animals to discover\.$/.test(n.text)));
   assert.equal(zoo([{ lyst: 1 }], { happy: 20, visits: 0 }).stars, 0.5, "half of one if it's miserable");
 });
 
