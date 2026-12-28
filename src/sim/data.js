@@ -50,6 +50,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // space: tiles per animal. group: [min, max]. food: units a day of foodType. appeal: guest draw.
 // moves: "land", "swim" or "both". sea: lives in sea water (needs a sea exhibit). cruise: keeps swimming while it wanders instead of stopping at each spot.
 // life (moves "both"): how it splits its time between land, shallow and deep water, adding up to 1; the pen's water has to match (shore.js, habitat.js).
+// basks (optional): a land animal that lies in the sun on a basking rock, and how keen it is, 0 to 1 (those with a life bask by its land).
 // lurks (optional, with life): it lies in the water with only its eyes and back showing, and hunts from there.
 // seabed (optional): it crawls on the bottom of its tank instead of swimming up in the water (view/sea.js).
 // backward (optional): it swims backward, facing away from where it's going, except on a hunt; it turns round to eat, play or attack.
@@ -88,7 +89,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
                     attack: { frames: 15, s: 1.5 },
                     box: { east: [20, 26, 92, 56], west: [20, 26, 92, 56] } } },
-  dime: { name: "Dimetrodon", plush: "sail", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
+  dime: { name: "Dimetrodon", plush: "sail", basks: 0.9, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
           body: [5, 1], group: [1, 4], foodType: "meat", toys: ["carcass", "shank"], food: 12, appeal: 7, price: 9000, moves: "land", color: "#b4552a",
           sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 2.0,   // box: without the lunge
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 14, s: 2.8 },
@@ -144,7 +145,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 14, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 12, s: 1.2 },
                     box: { east: [24, 12, 88, 63], west: [24, 12, 88, 63] } } },
-  smil: { name: "Smilodon", plush: "furry", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
+  smil: { name: "Smilodon", plush: "furry", basks: 0.5, herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [3, 1], group: [2, 5], foodType: "meat", toys: ["ball", "carcass", "shank"], food: 10, appeal: 13, price: 30000, moves: "land", color: "#ec8e2a",
           sprite: { name: "smilodon", frame: [160, 88], frames: 16, anchor: [80, 79], scale: 0.5, cycle: 1.9,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
@@ -180,7 +181,7 @@ export const SPECIES = survey({
                     idle: { frames: 13, s: 3.2 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.8 },
                     attack: { frames: 13, s: 1.2 },
                     box: { east: [24, 23, 152, 94], west: [24, 23, 152, 94] } } },
-  inos: { name: "Inostrancevia", plush: "lizard", size: 3, active: "day", period: "Permian", stars: 2, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
+  inos: { name: "Inostrancevia", basks: 0.6, plush: "lizard", size: 3, active: "day", period: "Permian", stars: 2, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
           body: [5, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 14, appeal: 10, price: 18000, moves: "land", color: "#8f8f91",
           sprite: { name: "inostrancevia", frame: [232, 120], frames: 16, anchor: [116, 109], scale: 0.5, cycle: 2.0,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 10, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 13, s: 2.4 },
@@ -390,7 +391,7 @@ export const BUILDINGS = {
   baskingrock:   { name: "Basking Rock", sprite: "art/rocks/baskingrock.png", plant: true, w: 3, h: 1, price: 90, anywhere: true, anySide: true, menu: "rock", tip: "A flat slab, warm in the sun.", color: "#c0a468" },
   fossilrock:    { name: "Fossil Rock", sprite: "art/rocks/fossilrock.png", plant: true, w: 2, h: 1, price: 60, anywhere: true, anySide: true, menu: "rock", tip: "Split open on an ammonite.", color: "#b8ab8a" },
   basalt:        { name: "Basalt Columns", sprite: "art/rocks/basalt.png", plant: true, w: 5, h: 2, price: 220, anywhere: true, anySide: true, menu: "rock", tip: "Six-sided steps of cooled lava.", color: "#2f3a48" },
-  baskingslab:   { name: "Big Basking Rock", sprite: "art/rocks/baskingslab.png", plant: true, w: 9, h: 3, back: 1, open: ["#########", "#.......#", "..#######"], top: [2, 8], price: 450, inside: true, anySide: true, menu: "rock", tip: "Animals that live by the water climb up to lie in the sun. Fits small and medium ones.", color: "#eca452" },
+  baskingslab:   { name: "Big Basking Rock", sprite: "art/rocks/baskingslab.png", plant: true, w: 9, h: 3, back: 1, open: ["#########", "#.......#", "..#######"], top: [2, 8], price: 450, inside: true, anySide: true, menu: "rock", tip: "Animals that live by the water climb up to lie in the sun. So do some that don't. Fits small and medium ones.", color: "#eca452" },
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
   sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a sea exhibit. Small and medium animals can swim through.", color: "#a07a60" },

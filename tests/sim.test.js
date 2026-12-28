@@ -3201,3 +3201,17 @@ test("a semi-aquatic animal climbs a basking rock by its ramp and lies whole on 
     assert.ok(basked > 0, "it basked up there"); assert.ok(steps.every(([, y]) => y > b.y + 1.9), "it went up by the ramp");
   }
 });
+
+test("Dimetrodon, Inostrancevia and Smilodon bask on a rock, and never without one", () => {
+  for (const sp of ["dime", "inos", "smil"]) for (const rock of [true, false]) {
+    const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
+    assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), ""); assert.equal(w.paint("water:shallow", line(ex - 38, 4, ex - 32, 6)), "");
+    const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); if (rock) assert.equal(w.place("baskingslab", ex - 22, 12), "");
+    const a = w.spawn(sp, e.id); let basked = false;
+    for (let k = 0; k < 240; k++) {
+      s.clock = 540; for (const n in a.need) a.need[n] = 0; a.shore = {}; if (a.act !== "bask") a.t = 0;
+      w.advance(0.5); if (a.act === "bask") { assert.ok(rock, sp); basked ||= !a.path.length && w.derived.slabs.has(idx(g, Math.floor(a.x), Math.floor(a.y))); }
+    }
+    assert.equal(basked, rock, sp);
+  }
+});

@@ -439,11 +439,11 @@ const ACTIONS = {
     finish() {},
   },
   bask: {   // out on the bank in the sun, or up on a rock if there's one free
-    score: (a, c) => (c.minds > 0 ? 0 : wantsBask(c.state, a)),
+    score: (a, c) => (c.minds > 0 || !c.s.life && !hasSlab(c) ? 0 : wantsBask(c.state, a)),   // a land animal only on a rock
     start(a, c) {
       const crowd = crowding(c.state, a), up = perchOf(c.state, c.derived, a, c.derived.slabs.size ? standable(c.state, c.derived, a) : []).filter(i => !crowd(i)); did(c.state, a, "bask");
       if (up.length && goTo(c.state, c.derived, a, [pick(c.state, up)])) { a.t = range(c.state, ...SHORE.mins.bask); return true; }
-      const spots = bankOf(c.state, idleSpots(c.state, c.derived, a));
+      const spots = c.s.life ? bankOf(c.state, idleSpots(c.state, c.derived, a)) : [];
       if (!spots.length || !goTo(c.state, c.derived, a, [pick(c.state, spots)])) return false;
       a.t = range(c.state, ...SHORE.mins.bask); return true;
     },
@@ -579,6 +579,9 @@ function choose(c, a) {
   delete a.waits;
   a.act = "idle"; a.t = 10;
 }
+
+// Is there a basking rock in its pen?
+const hasSlab = c => { for (const i of c.derived.slabs.keys()) if (c.t && c.derived.exOf[i] === c.t.id) return true; return false; };
 
 // Is it outside this species' waking hours right now?
 const offHours = (state, s) => ((s.active || "day") === "day") !== isDay(state);

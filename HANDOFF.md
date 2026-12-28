@@ -39,6 +39,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Land animals wading: done, approved from the GIF; merged and in the preview.** Size 3 and up walk through shallows and cool off in them; only deep water stops them now, so a shallow moat inside a pen no longer holds a big one. ❓ The size, and all the `SHORE` numbers for it, are Claude's guesses.
 - **Escaped animals hiding in ponds: done, approved from the GIF; merged and in the preview.** ❓ How far they go, how long they hide and the guard's reach (`SHORE`, `STAFF.dartReach`) are Claude's guesses.
 - **Big Basking Rock: built from the user's own drawing (`art/rocks/baskingslab.png`), approved from the GIF; merged and in the preview.** The user makes this art themselves: describe what's needed, no PixelLab. ❓ Its price ($450) and how much it calms (`SHORE.perch`) are Claude's guesses.
+- **Dimetrodon, Inostrancevia and Smilodon on the basking rock (the user's pick): done, approved from the GIF; merged and in the preview.** How keen each is (`basks`) is Claude's guess.
 - **Dropped by the user: freshwater tanks with glass fronts.** Mocked up as a slice through the river behind the sea walls; the angles on the land look wrong, and it risks breaking the aquariums. Don't bring it back unless they ask.
 - Proposed, the user hasn't settled the rest: items (mud wallow, floating log), art for the six semi-aquatic blocks and two river swimmers.
 
@@ -230,7 +231,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - PR #45 (`claude/awesome-gates-n27lta`, ground art and moving water) is merged into `main` and in the preview. `claude/lucid-dijkstra-v3c23f` is merged into `main`.
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
-## Mechanics reach every wall (branch `claude/sharp-heisenberg-x799c7`, not on `main` or in the preview yet)
+## Mechanics reach every wall (merged and in the preview)
 - Walls nobody could stand beside (map edge, shared by two tanks or two dangerous pens, a moat behind, inside corners) were never mended. Now a mechanic works from the nearest tile they can walk to (`reachOver`, staff.js). The user asked for tanks first, then land pens too.
 
 ## Tests
