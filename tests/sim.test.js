@@ -3279,6 +3279,18 @@ test("a semi-aquatic animal climbs a basking rock by its ramp and lies whole on 
   }
 });
 
+test("a bask up on the rock eases boredom, less each time until it's had a rest from it", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.place("baskingslab", ex - 22, 12), "");
+  const a = w.spawn("dime", e.id), eased = [];
+  for (let k = 0; k < 2000 && eased.length < 3; k++) {
+    s.clock = 540; for (const n in a.need) a.need[n] = 0; a.shore = {}; if (a.act !== "bask") a.t = 0;
+    const up = a.act === "bask" && !a.path.length && w.derived.slabs.has(idx(g, Math.floor(a.x), Math.floor(a.y))); a.need.enrich = 40;
+    if (up) { a.t = 0.1; w.advance(0.5); eased.push(40 - a.need.enrich); } else w.advance(0.5);
+  }
+  assert.ok(eased[0] > 15 && eased[1] > 5 && eased[1] < eased[0] && eased[2] < 1, eased.join(" "));
+});
 test("Dimetrodon, Inostrancevia and Smilodon bask on a rock, and never without one", () => {
   for (const sp of ["dime", "inos", "smil"]) for (const rock of [true, false]) {
     const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;

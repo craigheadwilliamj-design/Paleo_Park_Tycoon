@@ -264,7 +264,7 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // roof: a shelter, for animals up to that size class: they walk in through its gaps out of the weather, and sleep there. back: rows at the back
 // that its gaps don't go through (the back wall). front: the part of its picture that stands in front of whoever is inside.
 // open: its rows from the back, a dot for every tile an animal can stand on (gap is the same for whole columns). top: a rock to bask on, from this many tiles
-// along it to that: a whole body has to fit between.
+// along it to that: a whole body has to fit between. eases: the share of its boredom a bask up there takes off, while it's new to it.
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). fits: the species it's for (their fields: a range of numbers, or a list; left out, any).
 // clip: what an animal playing with it looks like it's doing (its idle loop, left out). crumbs: colors of the bits it sends flying.
 // toss: where they fly from: up, pixels over its foot (12), and mid, only its middle. hung: its picture in two, the frame and what swings from it below row from
@@ -391,7 +391,7 @@ export const BUILDINGS = {
   baskingrock:   { name: "Basking Rock", sprite: "art/rocks/baskingrock.png", plant: true, w: 3, h: 1, price: 90, anywhere: true, anySide: true, menu: "rock", tip: "A flat slab, warm in the sun.", color: "#c0a468" },
   fossilrock:    { name: "Fossil Rock", sprite: "art/rocks/fossilrock.png", plant: true, w: 2, h: 1, price: 60, anywhere: true, anySide: true, menu: "rock", tip: "Split open on an ammonite.", color: "#b8ab8a" },
   basalt:        { name: "Basalt Columns", sprite: "art/rocks/basalt.png", plant: true, w: 5, h: 2, price: 220, anywhere: true, anySide: true, menu: "rock", tip: "Six-sided steps of cooled lava.", color: "#2f3a48" },
-  baskingslab:   { name: "Big Basking Rock", sprite: "art/rocks/baskingslab.png", plant: true, w: 9, h: 3, back: 1, open: ["#########", "#.......#", "..#######"], top: [2, 8], price: 450, inside: true, anySide: true, menu: "enrich", tip: "Animals that live by the water climb up to lie in the sun. So do some that don't. Fits small and medium ones.", color: "#eca452" },
+  baskingslab:   { name: "Big Basking Rock", sprite: "art/rocks/baskingslab.png", plant: true, w: 9, h: 3, back: 1, open: ["#########", "#.......#", "..#######"], top: [2, 8], price: 450, inside: true, anySide: true, menu: "enrich", eases: 0.7, tip: "Animals that live by the water climb up to lie in the sun. So do some that don't. Eases stress and boredom. Fits small and medium ones.", color: "#eca452" },
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
   sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a sea exhibit. Small and medium animals can swim through.", color: "#a07a60" },
