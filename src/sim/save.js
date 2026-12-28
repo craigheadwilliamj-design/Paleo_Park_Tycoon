@@ -145,7 +145,7 @@ export function migrate(s) {
   if (s.version === 15) widenPlant(s, "baldcypress");   // only version 15 had it at three tiles
   if (s.version < 17) narrowPlant(s, "sequoia", 4);
   if (s.version < 17) for (const type of ["mangrove", "sunflower", "magnolia"]) widenPlant(s, type);
-  if (s.version < 18) { narrowPlant(s, "scaletree", 3); narrowPlant(s, "archaeopteris", 3, 1); }
+  if (s.version < 18) { narrowPlant(s, "scaletree", 3); narrowPlant(s, "archaeopteris", 3, 1); narrowPlant(s, "glossopteris", 2); }
   s.version = SAVE_VERSION;
   return s;
 }
@@ -164,7 +164,7 @@ function shrinkRocks(s) {
   }
 }
 // v16 -> v17: the Sequoia is three tiles wide, not four. v17 -> v18: the Scale Tree is two, not three, and
-// the Archaeopteris is one, not three. Each stays put and frees the rest. from: how far in from its old left end its new one is.
+// the Archaeopteris is one, not three, and the Glossopteris one, not two. Each stays put and frees the rest. from: how far in from its old left end its new one is.
 function narrowPlant(s, type, was, from = 0) {
   const g = s.grid, { w } = BUILDINGS[type];
   for (const b of s.buildings || []) if (b.type === type) {
