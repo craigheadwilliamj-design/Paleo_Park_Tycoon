@@ -4,10 +4,12 @@
 import { artUrl } from "./art.js";
 import { CATEGORIES, TECHS } from "../sim/progress.js";
 import { SCIENCE } from "../sim/config.js";
-import { PERIOD_COLOR, BUILDINGS } from "../sim/data.js";
-import { effect, hasTech, periodOpen, researchProblem, speciesIn, INTERVALS, scouting, samplesOf, qualityOf } from "../sim/science.js";
+import { PERIOD_COLOR, BUILDINGS, FENCES } from "../sim/data.js";
+import { effect, hasTech, hasPoints, periodOpen, researchProblem, speciesIn, INTERVALS, nothingNow, nextFind, scouting, samplesOf, qualityOf, pointsRoom, pointsFull } from "../sim/science.js";
 import { esc, ico } from "./icons.js";
+import { fencePic } from "./menu.js";
 
+const num = n => Math.floor(n).toLocaleString("en-US");
 const pct = v => `${Math.round(v * 100)}%`;
 // What each effect does: its picture, and the words for it. was: what it all adds up to without this one.
 const SCOUTS = ["Shows how many kinds of animals live in a time.", "Shows the shape of every animal not found yet.", "Names every animal before any of its DNA is found."];
@@ -21,6 +23,7 @@ const EFFECT = {
   scouting: ["info", (v, was) => SCOUTS[was]],
   precision: ["path", (v, was) => was ? "Drones can be sent to one age of an epoch, like the Maastrichtian." : "Drones can be sent to one epoch, like the Late Cretaceous, in any period that's open."],
   cloneTime: ["dna", v => `Clones take ${pct(v)} less time.`],
+  cloneCut: ["coin", (v, was) => `Clones cost ${pct(was + v)} less than at first${was ? `, up from ${pct(was)}` : ""}.`],
   wearCut: ["fence", v => `Fences wear ${pct(v)} slower.`],
   filterPower: ["drop", v => `Water filters clean ${pct(v)} more.`],
   clogCut: ["drop", v => `Water filters clog ${pct(v)} slower.`],
@@ -33,6 +36,7 @@ const EFFECT = {
   scientists: ["flask", () => "Scientists can be hired from the Staff shelf."],
   studyCut: ["flask", v => `Observations take ${pct(v)} less time.`],
   studyMore: ["flask", v => `${pct(v)} more research points from each observation.`],
+  hold: ["flask", (v, was) => `Holds ${num(SCIENCE.points.hold + was + v)} research points, up from ${num(SCIENCE.points.hold + was)}.`],
   learn: ["info", v => `${pct(v)} more research points from guests.`],
   tiredCut: ["seat", v => `Guests tire ${pct(v)} slower.`],
   serveCut: ["coin", v => `Shops and restrooms serve ${pct(v)} faster.`],
@@ -41,22 +45,23 @@ const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
 // SHELF: where a building is built from, by its menu.
 const shot = b => `<img src="${artUrl(b.card || b.sprite)}" alt="">`;
 const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment" };
-const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
+const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
 function does(state, t) {
   if (t.builds) { const b = BUILDINGS[t.builds]; return `$${b.price.toLocaleString("en-US")} each, under ${SHELF[b.menu]}.`; }
+  if (t.fence) { const f = FENCES[t.fence]; return `Security tier ${f.tier}${f.power ? " with power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}. $${f.price} a tile.`; }
   if (!t.opens) return own(t).map(([k, v]) => EFFECT[k][1](v, before(t, k))).join(" ");
-  const n = speciesIn(INTERVALS[t.opens]).length;
-  return `Drones can go to the ${t.opens}, for good.${scouting(state) >= 1 ? ` ${n} kinds of animals.` : ""}`;
+  const iv = INTERVALS[t.opens], n = speciesIn(iv).length;
+  return `Drones can go to the ${t.opens}, for good.${scouting(state) >= 1 ? ` ${n} kinds of animals.` : ""}${!periodOpen(state, t.opens) && nothingNow(state, iv) ? ` Nothing to find there under ${nextFind(state, iv)} ${nextFind(state, iv) === 1 ? "star" : "stars"}.` : ""}`;
 }
-export const pointsText = state => state.sandbox ? "∞" : Math.floor(state.science.points).toLocaleString("en-US");
+export const pointsText = state => state.sandbox ? "∞" : num(state.science.points);
 
 // Where every technology of a category goes: a tree for each one that needs nothing first, with a column for how many come before and a row for each branch.
 const W = 168, GAP = 44, H = 132, ROW = 12;
 function layout(cat) {
   const all = Object.entries(TECHS).filter(([, t]) => t.cat === cat && !t.opens).map(([id]) => id);
-  return all.filter(id => !TECHS[id].needs.length).map(root => {
+  return all.filter(id => !TECHS[id].needs.length).sort((a, b) => !!TECHS[b].fence - !!TECHS[a].fence).map(root => {   // the fences first
     const at = {}; let row = 0;
     const put = (id, col) => {
       const kids = all.filter(k => TECHS[k].needs[0] === id), next = k => !!TECHS[k].level && Object.keys(TECHS[k].effect)[0] === Object.keys(TECHS[id].effect)[0]; at[id] = { col, row };
@@ -68,7 +73,7 @@ function layout(cat) {
 const LAYOUT = Object.fromEntries(Object.keys(CATEGORIES).map(c => [c, layout(c)]));
 const left = p => p.col * (W + GAP), top = p => p.row * (H + ROW);
 const status = (state, id) => { const t = TECHS[id]; return t.opens ? periodOpen(state, t.opens) ? "done" : "now" : hasTech(state, id) ? "done" : t.needs.every(n => hasTech(state, n)) ? "now" : "locked"; };
-const cost = (state, id) => `${ico("flask", 20)}<span class="${researchProblem(state, id) === "Not enough research points." ? "short" : ""}">${TECHS[id].cost}</span>`;
+const cost = (state, id) => `${ico("flask", 20)}<span class="${!hasPoints(state, TECHS[id].cost) ? "short" : ""}">${TECHS[id].cost}</span>`;
 function node(ui, state, id, p) {
   const t = TECHS[id], is = status(state, id);
   return `<button class="node tech ${is}" style="left:${left(p)}px;top:${top(p)}px" data-tech="${id}" aria-pressed="${ui.rsTech === id}"><span class="art">${picture(t)}</span><span>${esc(t.name)}</span><span class="foot">${is === "done" ? `${ico("check", 20)}Done` : `${is === "locked" ? ico("lock", 20) : ""}${cost(state, id)}`}</span></button>`;
@@ -87,7 +92,7 @@ export function researchHtml(ui) {
   if (!TECHS[ui.rsTech] || TECHS[ui.rsTech].cat !== cat) { const ids = LAYOUT[cat].flatMap(t => Object.keys(t.at)); ui.rsTech = ids.find(id => status(state, id) === "now") || ids[0]; }
   const id = ui.rsTech, t = TECHS[id], done = status(state, id) === "done", why = done ? "" : researchProblem(state, id), e = sc.earned, sum = d => Math.floor(d.guests + d.scientists);
   const from = d => `${Math.floor(d.guests)} from guests${d.scientists >= 1 || hasTech(state, "scientists") ? `, ${Math.floor(d.scientists)} from scientists` : ""}`;
-  return `<header>${ico("flask", 48)}<div class="lt"><h2>Research</h2><small title="${esc(from(e.today))}">+${sum(e.today)} today, +${sum(e.last)} yesterday</small></div><div class="in rp" title="Research points: guests earn them by looking at animals">${ico("flask", 32)}<b>${pointsText(state)}</b></div><button class="x" data-close aria-label="Close">X</button></header>
+  return `<header>${ico("flask", 48)}<div class="lt"><h2>Research</h2><small title="${esc(from(e.today))}">+${sum(e.today)} today, +${sum(e.last)} yesterday</small></div><div class="in rp" title="Research points: guests earn them by looking at animals">${ico("flask", 32)}<b${pointsFull(state) ? ' class="short"' : ""}>${pointsText(state)}${state.sandbox ? "" : `<small> / ${num(pointsRoom(state))}</small>`}</b></div><button class="x" data-close aria-label="Close">X</button></header>
     <div class="cats" role="tablist">${Object.entries(CATEGORIES).map(([k, c]) => `<button role="tab" data-cat-tab="${k}" aria-selected="${k === cat}" aria-pressed="${k === cat}">${ico(c.icon, 24)}${c.name}</button>`).join("")}</div>
     <div class="trees"><div class="grove">${LAYOUT[cat].map(t => tree(ui, state, t)).join("")}</div>${cat === "timetravel" ? times(ui, state) : ""}</div>
     <div class="in about"><div class="what"><h3>${esc(t.name)}</h3><small>${t.line ? esc(t.line) + (t.level ? `, level ${t.level}` : "") : CATEGORIES[t.cat].name}${t.needs.length ? `. After ${esc(t.needs.map(n => TECHS[n].name).join(" and "))}` : ""}</small><span>${esc(t.about)} <b>${esc(does(state, t))}</b></span></div>

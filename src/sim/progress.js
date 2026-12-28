@@ -83,13 +83,13 @@ export const TECHS = {
   capacity1: { name: "Sample Bay", line: "Sample Capacity", cat: "timetravel", level: 1, cost: 60, needs: [], effect: { samples: 1 }, about: "A drone comes back with more samples." },
   capacity2: { name: "Sample Bay II", line: "Sample Capacity", cat: "timetravel", level: 2, cost: 160, needs: ["capacity1"], effect: { samples: 1 }, about: "A drone comes back with more samples." },
   capacity3: { name: "Sample Bay III", line: "Sample Capacity", cat: "timetravel", level: 3, cost: 380, needs: ["capacity2"], effect: { samples: 1 }, about: "A drone comes back with more samples." },
-  fasttrips: { name: "Faster Trips", line: "Expedition Speed", cat: "timetravel", level: 1, cost: 60, needs: [], effect: { tripTime: 0.2 }, about: "Expeditions are back sooner." },
-  speed2: { name: "Faster Trips II", line: "Expedition Speed", cat: "timetravel", level: 2, cost: 150, needs: ["fasttrips"], effect: { tripTime: 0.15 }, about: "Expeditions are back sooner." },
-  speed3: { name: "Faster Trips III", line: "Expedition Speed", cat: "timetravel", level: 3, cost: 340, needs: ["speed2"], effect: { tripTime: 0.15 }, about: "Expeditions are back sooner." },
+  fasttrips: { name: "Faster Trips", line: "Expedition Speed", cat: "timetravel", level: 1, cost: 60, needs: [], effect: { tripTime: 0.15 }, about: "Expeditions are back sooner." },
+  speed2: { name: "Faster Trips II", line: "Expedition Speed", cat: "timetravel", level: 2, cost: 150, needs: ["fasttrips"], effect: { tripTime: 0.1 }, about: "Expeditions are back sooner." },
+  speed3: { name: "Faster Trips III", line: "Expedition Speed", cat: "timetravel", level: 3, cost: 340, needs: ["speed2"], effect: { tripTime: 0.1 }, about: "Expeditions are back sooner." },
   autopilot: { name: "Autopilot", cat: "timetravel", cost: 800, needs: ["speed2"], effect: { autopilot: 1 }, about: "A drone can be told to keep going back." },
-  quality1: { name: "Clean Samples", line: "Sample Quality", cat: "timetravel", level: 1, cost: 50, needs: [], effect: { quality: 3 }, about: "Each sample fills in more of a genome." },
-  quality2: { name: "Clean Samples II", line: "Sample Quality", cat: "timetravel", level: 2, cost: 140, needs: ["quality1"], effect: { quality: 3 }, about: "Each sample fills in more of a genome." },
-  quality3: { name: "Clean Samples III", line: "Sample Quality", cat: "timetravel", level: 3, cost: 340, needs: ["quality2"], effect: { quality: 4 }, about: "Each sample fills in more of a genome." },
+  quality1: { name: "Clean Samples", line: "Sample Quality", cat: "timetravel", level: 1, cost: 50, needs: [], effect: { quality: 2 }, about: "Each sample fills in more of a genome." },
+  quality2: { name: "Clean Samples II", line: "Sample Quality", cat: "timetravel", level: 2, cost: 100, needs: ["quality1"], effect: { quality: 1 }, about: "Each sample fills in more of a genome." },
+  quality3: { name: "Clean Samples III", line: "Sample Quality", cat: "timetravel", level: 3, cost: 220, needs: ["quality2"], effect: { quality: 1 }, about: "Each sample fills in more of a genome." },
   lock1: { name: "Signature Lock", line: "DNA Signature Lock", cat: "timetravel", level: 1, cost: 120, needs: ["quality1"], effect: { lock: 1 }, about: "Send a drone after one animal whose DNA you already have some of." },
   lock2: { name: "Signature Lock II", line: "DNA Signature Lock", cat: "timetravel", level: 2, cost: 300, needs: ["lock1"], effect: { lock: 1 }, about: "The animal you're after is what you get." },
   scouting1: { name: "Life Signs", line: "Scouting", cat: "timetravel", level: 1, cost: 30, needs: [], effect: { scouting: 1 }, about: "See how many kinds of animals a time holds." },
@@ -115,11 +115,19 @@ export const TECHS = {
   feedcarts: { name: "Feed Carts", cat: "operations", cost: 100, needs: ["stores1"], effect: { foodTrip: 0.5 }, about: "Keepers bring more food at a time." },
   incub1: { name: "Faster Incubators", cat: "operations", level: 1, cost: 70, needs: [], effect: { cloneTime: 0.25 }, about: "Clones are ready sooner." },
   incub2: { name: "Faster Incubators II", cat: "operations", level: 2, cost: 180, needs: ["incub1"], effect: { cloneTime: 0.25 }, about: "Clones are ready sooner." },
+  cheap1: { name: "Cheaper Cloning", line: "Cloning Costs", cat: "operations", level: 1, cost: 150, needs: [], effect: { cloneCut: 0.1 }, about: "Clones cost less." },
+  cheap2: { name: "Cheaper Cloning II", line: "Cloning Costs", cat: "operations", level: 2, cost: 400, needs: ["cheap1"], effect: { cloneCut: 0.1 }, about: "Clones cost less." },
+  cheap3: { name: "Cheaper Cloning III", line: "Cloning Costs", cat: "operations", level: 3, cost: 900, needs: ["cheap2"], effect: { cloneCut: 0.1 }, about: "Clones cost less." },
   radios: { name: "Staff Radios", cat: "operations", cost: 80, needs: [], effect: { staffWalk: 0.1 }, about: "Staff get where they're needed faster." },
   kits: { name: "Repair Kits", cat: "operations", cost: 140, needs: ["radios"], effect: { fixCut: 0.25 }, about: "Mechanics mend fences and filters faster." },
   scientists: { name: "Scientists", cat: "operations", cost: 120, needs: [], effect: { scientists: 1 }, about: "Hire scientists, who walk the park and study the animals for extra research points." },
   notebooks: { name: "Field Notebooks", cat: "operations", cost: 120, needs: ["scientists"], effect: { studyCut: 0.25 }, about: "Scientists finish an observation sooner." },
   methods: { name: "Better Methods", cat: "operations", cost: 180, needs: ["scientists"], effect: { studyMore: 0.25 }, about: "Scientists learn more from each observation." },
+
+  // How many research points the park can hold. None costs more than what's held before it.
+  hold1: { name: "Filing Cabinets", line: "Research Storage", cat: "operations", level: 1, cost: 200, needs: [], effect: { hold: 300 }, about: "The park can hold more research points." },
+  hold2: { name: "Records Room", line: "Research Storage", cat: "operations", level: 2, cost: 500, needs: ["hold1"], effect: { hold: 600 }, about: "The park can hold more research points." },
+  hold3: { name: "Data Center", line: "Research Storage", cat: "operations", level: 3, cost: 1000, needs: ["hold2"], effect: { hold: 800 }, about: "The park can hold more research points." },
 
   signs: { name: "Information Boards", cat: "guests", level: 1, cost: 70, needs: [], effect: { learn: 0.1 }, about: "Guests learn more, and so do you." },
   talks: { name: "Recorded Talks", cat: "guests", level: 2, cost: 180, needs: ["signs"], effect: { learn: 0.15 }, about: "Guests learn more, and so do you." },
@@ -163,5 +171,16 @@ const TOYS = [
 export const BUILD_TECH = {};   // building -> the technology that opens it
 for (const [kind, line, cat, list] of [["shop", "Shops", "guests", SHOPS], ["fun", "Attractions", "guests", ATTRACTIONS], ["toy", "Enrichment", "habitats", TOYS]])
   for (const [id, name, cost, after, about] of list) TECHS[BUILD_TECH[id] = `${kind}:${id}`] = { name, line, cat, cost, needs: after ? [`${kind}:${after}`] : [], builds: id, about };
+// Fences, the same way, `fence` being the one it opens. The hedge and the palisade are open from the start.
+const WALLS = [
+  ["glass", "Glass Wall", 60, "", "Guests see right through it."],
+  ["stone", "Stone Wall", 150, "glass", "Holds dangerous animals."],
+  ["electric", "Electric", 400, "stone", "The strongest there is, while the power is on."],
+  ["concrete", "Concrete", 500, "stone", "Holds almost anything, and lasts."],
+  ["aquarium", "Aquarium Wall", 200, "glass", "For small sea animals."],
+  ["lagoon", "Lagoon Wall", 900, "aquarium", "For the giants of the deep sea."],
+];
+export const FENCE_TECH = {};   // fence -> the technology that opens it
+for (const [id, name, cost, after, about] of WALLS) TECHS[FENCE_TECH[id] = `fence:${id}`] = { name, line: "Fences", cat: "habitats", cost, needs: after ? [`fence:${after}`] : [], fence: id, about };
 // One for every period: `opens` lets drones go there for good. None needs another.
 for (const [id, cost] of Object.entries(CALIBRATION)) TECHS[`cal:${id}`] = { name: `${id} Calibration`, line: "Temporal Calibration", cat: "timetravel", cost, needs: [], opens: id, about: `Tune the Time Travel Lab to the ${id}.` };

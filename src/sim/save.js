@@ -1,7 +1,7 @@
 // Saving: the state as JSON, typed-array grid layers as base64. Derived data is rebuilt on load.
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { newWater } from "./water.js";
-import { SAVE_VERSION } from "./config.js";
+import { SAVE_VERSION, MAP_W, MAP_H } from "./config.js";
 import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
 import { newPrestige } from "./prestige.js";
@@ -9,8 +9,8 @@ import { newOpinion } from "./opinions.js";
 import { newHr, newPerson } from "./people.js";
 import { newSelf } from "./quirks.js";
 import { crateBeside } from "./animals.js";
-import { FENCES, FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES } from "./data.js";
-import { TECHS, BUILD_TECH, PLANTS } from "./progress.js";
+import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES } from "./data.js";
+import { TECHS, BUILD_TECH, FENCE_TECH, PLANTS } from "./progress.js";
 import { S_BUILDING, S_PATH } from "./config.js";
 import { rebuildExhibits } from "./exhibits.js";
 
@@ -33,22 +33,23 @@ export function serialize(state) {
   return JSON.stringify({ ...state, grid });
 }
 
-export function deserialize(text) {
+// w, h: the size a park from before version 23 grows to.
+export function deserialize(text, w = MAP_W, h = MAP_H) {
   const raw = JSON.parse(text);
   const g = newGrid(raw.grid.w, raw.grid.h);
   for (const [k, Type] of Object.entries(LAYERS)) if (raw.grid[k]) g[k].set(fromB64(raw.grid[k], Type));
-  return migrate({ ...raw, grid: g });
+  return migrate({ ...raw, grid: g }, w, h);
 }
 
 // v10 -> v11: research tracks, researchers and site scouting became research points, technologies and expeditions to a time. Nothing unlocked is lost: finished steps
-// become the technologies nearest to them, fences stay open whatever the stars, and any period with a scouted site or a known animal stays open. Genomes carry
+// become the technologies nearest to them, fences stay open, and any period with a scouted site or a known animal stays open. Genomes carry
 // over untouched. A drone that was out is on its way back from the same period; researchers are let go.
 const BECAME = { dronemk2: "capacity1", dronemk3: "quality1", dronemk4: "capacity2" };
 function pointsScience(s) {
   const old = s.science, seen = SITES.filter(x => (old.seen || {})[x.id]), known = Object.keys(SPECIES).filter(sp => (old.found || {})[sp] || (old.genome || {})[sp] > 0);
   const now = { ...newScience(), crew: (old.crew || []).filter(c => c.role === "geneticist").map(({ id, role }) => ({ id, role })), drones: old.drones || 0, found: { ...old.found }, genome: { ...old.genome }, clones: old.clones || [] };
   for (const sp of known) now.found[sp] = true;
-  for (const id of old.done || []) { const t = BECAME[id] || id; if (FENCES[id]) now.kept.push(id); else if (TECHS[t] && !now.done.includes(t)) now.done.push(t); }
+  for (const id of old.done || []) { const t = BECAME[id] || FENCE_TECH[id] || id; if (TECHS[t] && !now.done.includes(t)) now.done.push(t); }
   now.periods = PERIODS.map(p => p.id).filter(p => now.periods.includes(p) || seen.some(x => x.period === p) || known.some(sp => SPECIES[sp].period === p));
   for (const x of SITES) if (x.sea && (seen.includes(x) || x.fauna.some(sp => known.includes(sp)))) now.waters[x.sea] = true;
   now.trips = (old.trips || []).flatMap(({ id, site, slot, start, end }, i) => { const x = SITES.find(x => x.id === site); if (!x) return []; if (!now.periods.includes(x.period)) now.periods.push(x.period); return [{ id, iv: x.period, sp: "", slot: slot ?? i, start, end }]; });
@@ -57,8 +58,14 @@ function pointsScience(s) {
   return now;
 }
 
+// The stars that opened each fence before version 20.
+const OLD_STARS = { glass: 1, stone: 1, aquarium: 2, electric: 2.5, concrete: 3, lagoon: 4 };
+
+// What the species that need more stars since version 21 needed before.
+const OLD_SPECIES_STARS = { este: 1, scel: 1, desm: 1, coel: 1, csom: 1, anom: 1, dime: 1, noth: 1, hyae: 1.5, para: 2, eryt: 2, post: 2, kele: 2, inos: 2, rhiz: 2, daeo: 1.5, velo: 2.5, andr: 2.5, igua: 2.5, came: 2.5, heli: 2.5, gpit: 2.5, stel: 2.5, steg: 2.5, dunk: 2.5, utah: 3, smil: 3, cera: 3, elsm: 3, amar: 3, tric: 3.5, cnot: 3.5, allo: 3.5, pcer: 3.5, liop: 3.5, shon: 3.5 };
+
 // Older saves get their missing fields here. Add a step for each new SAVE_VERSION.
-export function migrate(s) {
+export function migrate(s, w = MAP_W, h = MAP_H) {
   if (!s.version || s.version > SAVE_VERSION) throw new Error("Unknown save version.");
   if (s.version < 7) {   // v6 -> v7: the Snack Stand became the Burger Stand, at a burger's price
     for (const b of s.buildings || []) if (b.type === "snack") { b.type = "burger"; delete b.price; }
@@ -81,15 +88,13 @@ export function migrate(s) {
   if (!s.prestige) {   // v8 -> v9: stars are prestige now, not what guests thought on the way out. Whatever those opened stays open.
     const o = s.opinion, tally = d => { d.stars = d.happy * 4.5 + d.fine * 3.2 + d.upset * 1.5; return { visits: d.happy + d.fine + d.upset, stars: d.stars, grumbles: { ...d.grumbles } }; };
     s.prestige = { ...newPrestige(), stars: -1, best: s.rating ?? 0 }; tally(o.today);
-    if (o.last) s.prestige.log.push({ hours: 0, welfare: 0, staffed: 0, litter: 0, ...tally(o.last) });
+    if (o.last) s.prestige.log.push(tally(o.last));
     delete s.rating;
     s.bell.unshift({ text: "Stars now rate the whole park, not just guests' visits. Nothing you've unlocked is lost.", day: s.day, clock: s.clock, urgent: true });
   }
   for (const b of [s.books.today, s.books.last]) if (b) { b.upkeep = b.upkeep || 0; b.fines = b.fines || 0; b.sold = b.sold || 0; b.science = b.science || 0; }
-  if (!s.science) {   // saves from before the labs keep the fences they already built
-    s.science = newScience();
-    for (const k of new Set(s.grid.fence)) { const id = k && FENCE_IDS[k - 1]; if (id && FENCES[id].stars) s.science.kept.push(id); }
-  } else if (s.version < 11) s.science = pointsScience(s);
+  if (!s.science) s.science = newScience();
+  else if (s.version < 11) s.science = pointsScience(s);
   s.science = { ...newScience(), ...s.science };
   for (const gst of s.guests || []) {   // guests from before restrooms and gift stands
     if (gst.bladder === undefined) gst.bladder = 0;
@@ -150,8 +155,44 @@ export function migrate(s) {
     for (const b of s.buildings || []) if (PLANTS[b.type]) s.science.plants[b.type] = 100;
     s.bell.unshift({ text: "Prehistoric plants are found by drones now, once Plant Samples is researched. The kinds you've planted stay.", day: s.day, clock: s.clock });
   }
+  if (s.version < 20) {   // v19 -> v20: fences are researched, not opened by stars, and points have a limit. Fences a park's stars had opened, or that it has built, stay open; points it has are kept
+    const open = new Set([...(s.science.kept || []), ...Object.keys(OLD_STARS).filter(id => s.prestige.best + 1e-9 >= OLD_STARS[id]), ...[...new Set(s.grid.fence)].filter(k => k).map(k => FENCE_IDS[k - 1])]);
+    for (const id of open) { const t = FENCE_TECH[id]; if (t && !s.science.done.includes(t)) s.science.done.push(t); }
+    delete s.science.kept;
+    s.bell.unshift({ text: "Fences are researched now, and there's a limit to how many research points a park can hold. The fences and points you have stay.", day: s.day, clock: s.clock });
+  }
+  if (s.version < 21) {   // v20 -> v21: drones only find animals the park has the stars for, and many need more. The ones already found keep the stars they had
+    for (const sp of Object.keys(OLD_SPECIES_STARS)) if (s.science.found[sp] || s.science.genome[sp] > 0 || (s.animals || []).some(a => a.sp === sp)) s.science.early[sp] = OLD_SPECIES_STARS[sp];
+    s.bell.unshift({ text: "Drones only find animals the park has the stars for now, and some need more than before. The ones you've found haven't changed.", day: s.day, clock: s.clock });
+  }
+  if (s.version < 22) {   // v21 -> v22: stars come from the animals' appeal and what guests think, and nothing else
+    delete s.prestige.today; s.prestige.log = s.prestige.log.map(({ visits, stars, grumbles }) => ({ visits, stars, grumbles }));
+    s.bell.unshift({ text: "Stars now come from how much your animals appeal and what guests think of their visit. Nothing you've unlocked is lost.", day: s.day, clock: s.clock });
+  }
+  if (s.version < 23 && growMap(s, w, h)) s.bell.unshift({ text: "The park has four times the land now: more on both sides, and out behind.", day: s.day, clock: s.clock });
   s.version = SAVE_VERSION;
   return s;
+}
+
+// v22 -> v23: a park is 192 by 128 tiles, not 96 by 64. The new land goes on both sides and at the back, so the entrance stays in the middle of the street, and
+// everything with a place on the map moves along with the ground it's on.
+export function growMap(s, w = MAP_W, h = MAP_H) {
+  const g = s.grid, dx = (w - g.w) >> 1, dy = h - g.h;
+  if (dx < 0 || dy < 0 || !(dx || dy)) return false;
+  const old = g.w, tile = i => ((i / old | 0) + dy) * w + i % old + dx, big = newGrid(w, h);
+  for (const k of Object.keys(LAYERS)) for (let i = 0; i < g[k].length; i++) big[k][tile(i)] = g[k][i];
+  s.grid = big;
+  const keys = o => Object.fromEntries(Object.entries(o).map(([i, v]) => [tile(Number(i)), v])), move = o => { if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) { o.x += dx; o.y += dy; } };
+  for (const k of ["buildings", "animals", "staff", "guests", "scraps", "piles", "spills", "trash"]) for (const o of s[k] || []) {
+    move(o); move(o.gate);
+    if (o.path) o.path = o.path.map(tile);
+    if (Array.isArray(o.spot)) o.spot = [o.spot[0] + dx, o.spot[1] + dy];
+    if (o.under) o.under = keys(o.under);
+  }
+  for (const a of s.animals || []) for (const k of ["look", "fence"]) if (Number.isFinite(a[k])) a[k] = tile(a[k]);
+  for (const j of s.jobs || []) if (j.tile !== undefined) { j.tile = tile(j.tile); if (j.kind === "repair") j.key = `fix:${j.tile}`; }
+  s.testing = keys(s.testing || {});
+  return true;
 }
 
 // v9 -> v10: the entrance is seven tiles wide, not five. It takes the tile each side of it where that's free.

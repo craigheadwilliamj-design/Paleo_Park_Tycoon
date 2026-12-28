@@ -6,7 +6,7 @@ import { SPECIES, PERIODS, BUILDINGS, PERIOD_COLOR, TIMELINE_MAP_SIZE } from "..
 import { SCIENCE, DAY_MIN } from "../sim/config.js";
 import { TECHS } from "../sim/progress.js";
 import { afford } from "../sim/money.js";
-import { crewOf, tripProblem, canRepeat, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, recovered, speciesIn, plantsIn, plantSamples, plantGenome, plantKnown,
+import { crewOf, tripProblem, canRepeat, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, recovered, nothingNow, clonePrice, waiting, findable, starsFor, nextFind, speciesIn, plantsIn, plantSamples, plantGenome, plantKnown,
          nextDronePrice, genomeOf, cloneProblem, cloneMinutes, incubators, nowMin, sitesIn, INTERVALS, agesOf, EPOCHS, epochsOf, yearsAt, uAt } from "../sim/science.js";
 import { esc, fmtMoney as money, ico, animalPic, genomePic, plantPic } from "./icons.js";
 import { researchHtml } from "./research.js";
@@ -37,7 +37,7 @@ const span2 = iv => iv.to >= 1e6 ? `${+(iv.from / 1e6).toFixed(1)} to ${+(iv.to 
 const middle = iv => uAt(Math.sqrt(iv.from * iv.to));
 const epochU = e => (e.pi + (e.ej + 0.5) / PERIODS[e.pi].epochs.length) / PERIODS.length;
 // Where the ribbon opens: on the newest open period with a genome left to finish.
-const ttStart = state => { const p = PERIODS.filter(p => periodOpen(state, p.id)).reverse(), at = p.find(p => !recovered(state, INTERVALS[p.id])) || p[0]; return at ? periodU(at.id) : 0.5; };
+const ttStart = state => { const p = PERIODS.filter(p => periodOpen(state, p.id)).reverse(), at = p.find(p => !nothingNow(state, INTERVALS[p.id])) || p[0]; return at ? periodU(at.id) : 0.5; };
 // A period's first epoch with anything living in it.
 const periodU = id => epochU(epochsOf(id).find(e => speciesIn(INTERVALS[e.name]).length) || epochsOf(id)[0]);
 // Where a drone would go: the whole period the ribbon is in, or its epoch or age, as finely as was picked (ui.ttFine) and Temporal Precision allows.
@@ -68,15 +68,17 @@ function ttEpochsHtml(ui, state) {
   return `<div>${fine ? b(`data-fine="0"`, `All ${e.period}`, aim.level === 0) : ""}${epochsOf(e.period).map(x => b(`data-epoch="${EPOCHS.indexOf(EPOCHS.find(y => y.name === x.name))}"`, x.name.replace(" " + x.period, ""), fine ? aim.level > 0 && x.name === e.name : x.name === e.name)).join("")}</div>`
     + (ages.length && aim.level ? `<div class="ages">${ages.map(a => b(`data-age="${esc(a.id)}"`, a.id, aim.id === a.id)).join("")}</div>` : "");
 }
+// The stars an animal there is waiting for, if the park hasn't had them.
+const gate = (state, sp) => findable(state, sp) ? "" : `${ico("star", 18)}${starsFor(state, sp)}`;
 // What's known of the animals there: those with DNA, then what scouting shows of the rest.
 function ttPool(ui, state, iv) {
   const all = speciesIn(iv), known = all.filter(sp => knownAs(state, sp) === 2), shapes = all.filter(sp => knownAs(state, sp) === 1), have = all.filter(sp => genomeOf(state, sp) >= 100).length;
-  const tile = sp => { const g = genomeOf(state, sp), aim = canTarget(state, iv, sp), on = ui.ttPick === sp, inner = `<span class="art">${genomePic(sp, 76, 40, g, 2)}</span><b>${esc(SPECIES[sp].name)}</b><span class="foot">${g >= 100 ? `${ico("check", 18)}Complete` : g > 0 ? `${bar("", g / 100, "dna")}${Math.floor(g)}%` : "No DNA"}</span>`;
+  const tile = sp => { const g = genomeOf(state, sp), aim = canTarget(state, iv, sp), on = ui.ttPick === sp, inner = `<span class="art">${genomePic(sp, 76, 40, g, 2)}</span><b>${esc(SPECIES[sp].name)}</b><span class="foot">${g >= 100 ? `${ico("check", 18)}Complete` : g > 0 ? `${bar("", g / 100, "dna")}${Math.floor(g)}%` : gate(state, sp) || "No DNA"}</span>`;
     return aim ? `<button class="kind" data-aim="${sp}" aria-pressed="${on}" title="${on ? "Any animal" : "Look for this one"}">${inner}</button>` : `<div class="kind">${inner}</div>`; };
-  const found = plantSamples(state) ? "animals" : "found";
+  const later = waiting(state, iv), found = plantSamples(state) ? "animals" : "found";
   const count = scouting(state) >= 1 ? `${all.filter(sp => isFound(state, sp)).length} of ${all.length} ${found}` : `${all.filter(sp => isFound(state, sp)).length} ${found}`;
   const rest = all.length > known.length + shapes.length ? `<div class="kind dark"><span class="art">${ico("ask", 36)}</span><b>${scouting(state) >= 1 ? `${all.length - known.length} more` : "Unknown"}</b></div>` : "";
-  return `<div class="row"><span>${count}</span><span>${ico("dna", 20)}${have} complete</span></div><div class="kinds" data-keep="kinds">${known.sort((a, b) => genomeOf(state, b) % 100 - genomeOf(state, a) % 100).map(tile).join("")}${shapes.map(sp => `<div class="kind dark"><span class="art">${SPECIES[sp].sprite ? `<span class="genome"><span class="shade">${animalPic(sp, 76, 40)}</span></span>` : ico("ask", 36)}</span><b>?</b></div>`).join("")}${rest}${plantTiles(state, iv)}</div>`;
+  return `<div class="row"><span>${count}</span><span>${ico("dna", 20)}${have} complete</span></div>${later.length ? `<div class="row"><span>${scouting(state) >= 1 ? `${later.length} more` : "More"} at higher stars</span><span>${ico("star", 20)}${nextFind(state, iv)}</span></div>` : ""}<div class="kinds" data-keep="kinds">${known.sort((a, b) => genomeOf(state, b) % 100 - genomeOf(state, a) % 100).map(tile).join("")}${shapes.map(sp => `<div class="kind dark"><span class="art">${SPECIES[sp].sprite ? `<span class="genome"><span class="shade">${animalPic(sp, 76, 40)}</span></span>` : ico("ask", 36)}</span><b>?</b><span class="foot">${gate(state, sp)}</span></div>`).join("")}${rest}${plantTiles(state, iv)}</div>`;
 }
 // The plants there, once drones bring their DNA back.
 const plantTiles = (state, iv) => !plantSamples(state) ? "" : plantsIn(iv).map(id => { const g = plantGenome(state, id), known = plantKnown(state, id);
@@ -140,7 +142,7 @@ const tank = c => `<div class="tank"><i class="lid"></i><div class="glass">${c ?
 function genomeCard(state, sp) {
   const g = genomeOf(state, sp), as = knownAs(state, sp), known = as === 2, ready = g >= 100, why = ready ? cloneProblem(state, sp) : "";
   return `<div class="in gene-card${ready ? " ready" : ""}"><span class="art">${as && (known || SPECIES[sp].sprite) ? genomePic(sp, 168, 88, g, 8) : ico("ask", 56)}</span><span>${known ? esc(SPECIES[sp].name) : "?"}</span>${ready
-    ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${money(SPECIES[sp].price)}`, `data-clone="${sp}"`, why)}`
+    ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${money(clonePrice(state, sp))}`, `data-clone="${sp}"`, why)}`
     : `<span class="gene">${known ? `${ico("dna", 24)}${Math.floor(g)}%` : ico("lock", 24)}</span>`}</div>`;
 }
 // The collection's tabs: every animal, or one period's (ui.gnPeriod, "" for all), oldest first like the Animals shelf.

@@ -30,7 +30,7 @@ catch { console.log(["the game never started", ...fails].join("\n")); await brow
 
 const result = await page.evaluate(() => {
   const w = window.__ppt.world, g = w.state.grid, ex = Math.floor(g.w / 2);
-  w.state.science.kept = ["stone", "glass", "concrete"];   // the fences it builds with, open early
+  w.state.science.done = ["fence:stone", "fence:glass", "fence:concrete"];   // the fences it builds with, open early
   const line = (x0, y0, x1, y1) => { const o = []; for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) o.push([x, y]); return o; };
   const ring = (x0, y0, x1, y1) => line(x0, y0, x1, y1).filter(([x, y]) => x === x0 || x === x1 || y === y0 || y === y1);
   const why = [
@@ -175,7 +175,7 @@ const herd = await page.evaluate(async () => {
   c.dispatchEvent(new PointerEvent("pointerdown", nose)); c.dispatchEvent(new PointerEvent("pointerup", nose)); ui.lastPanel = ""; ui.refresh();
   out.panel = ui.selected === a && /Lystrosaurus/.test(document.querySelector('#side [data-pick-animal][aria-pressed="true"]').getAttribute("aria-label"));
   out.info = press("[data-info]") && /Permian|Triassic/.test(document.getElementById("side").textContent); press("[data-info]");
-  out.sell = press("[data-sell]") && /Sell for \$1,750/.test(document.getElementById("ring").textContent) && press("[data-sell-no]") && w.state.animals.includes(a);
+  out.sell = press("[data-sell]") && /Sell for \$1,500/.test(document.getElementById("ring").textContent) && press("[data-sell-no]") && w.state.animals.includes(a);
   out.crated = press("[data-crate]") && a.crated; ui.refresh();
   out.uncrated = press("[data-uncrate]") && !a.crated; ui.refresh();
   press("[data-drop]");
@@ -451,7 +451,7 @@ const crowd = await page.evaluate(() => {
   c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at));
   out.page = ui.guest === m.id && /Visit so far/.test(side.textContent) && side.querySelectorAll("[data-see]").length > 0; out.text = side.textContent.slice(0, 80);
   side.querySelector("[data-see]").click(); out.sees = ui.selectedEx === m.saw[0].ex; [m.x, m.y] = was;
-  document.getElementById("h-stars").closest("button").click(); out.prestige = ["Score", "Welfare", "Guests' own rating", "For ", "Species"].every(t => side.textContent.includes(t)) && side.querySelectorAll(".part").length === 5;
+  document.getElementById("h-stars").closest("button").click(); out.prestige = ["Score", "Animal appeal", "Guests' own rating", "For "].every(t => side.textContent.includes(t)) && side.querySelectorAll(".part").length === 2;
   document.getElementById("h-guests").closest("button").click(); out.board = /Loved/.test(side.textContent) && /Yesterday/.test(side.textContent);
   ui.closePanel(); ui.openGuest(m.id); s.guests = s.guests.filter(x => x !== m); ui.refresh(); out.goneHome = side.innerHTML === "";
   const x = s.guests.find(q => q.plan !== "protest") || s.guests[0]; if (x.plan === "protest") x.plan = ""; x.kill = { how: "gasp", by: "dime", until: 1e9 }; cam.x = x.x * 16 - 300; cam.y = x.y * 16 - 200; ui.refresh(); out.bubbles = document.querySelectorAll("#bubbles .sm").length; x.kill = null; ui.speed = speed; return out;

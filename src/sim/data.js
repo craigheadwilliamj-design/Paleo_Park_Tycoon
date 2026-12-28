@@ -5,17 +5,17 @@ import { survey } from "./progress.js";
 // Fence types. tier: security against an animal's danger (electric is the only 6).
 // wear: multiplier on WEAR.perDay. holds: what water the wall keeps (land fences keep fresh water painted inside).
 // tank: drawn as a raised tank this many px high, water up to its rim (sheet layout in tools/sprites/fences.py).
-// stars: the rating that opens it, for good (none: from the start). Glass and stone's are provisional.
+// All but the hedge and the palisade have to be researched first (FENCE_TECH, progress.js).
 // casts: how many px tall it is for its shadow (view/shadows.js); none for glass and wire, which let the light through.
 export const FENCES = {
   hedge:    { name: "Hedge", casts: 11, tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a", sprite: "art/fences/hedge.png" },
   palisade: { name: "Log Palisade", casts: 14, tier: 2, price: 40,  wear: 1.2, color: "#7a5532", sprite: "art/fences/palisade.png" },
-  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, stars: 1, color: "#9cc9cf", sprite: "art/fences/glass.png" },
-  stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, stars: 1, color: "#8b8a82", sprite: "art/fences/stone.png" },
-  concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, stars: 3, color: "#b5b1a6", sprite: "art/fences/concrete.png" },
-  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, stars: 2.5, color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
-  aquarium: { name: "Aquarium Wall", casts: 28, tier: 3, price: 220, wear: 0.8, stars: 2, color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 36 },
-  lagoon:   { name: "Lagoon Wall", casts: 44, tier: 5, price: 500, wear: 0.6, stars: 4, color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 60 },
+  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, color: "#9cc9cf", sprite: "art/fences/glass.png" },
+  stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, color: "#8b8a82", sprite: "art/fences/stone.png" },
+  concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, color: "#b5b1a6", sprite: "art/fences/concrete.png" },
+  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
+  aquarium: { name: "Aquarium Wall", casts: 28, tier: 3, price: 220, wear: 0.8, color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 36 },
+  lagoon:   { name: "Lagoon Wall", casts: 44, tier: 5, price: 500, wear: 0.6, color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 60 },
 };
 export const FENCE_IDS = Object.keys(FENCES);
 
@@ -57,7 +57,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).
 // range, rarity, research: when it lived, how rare its DNA is and what it's worth to science, from progress.js.
-// stars: park rating needed to clone it. starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
+// stars: park rating needed for drones to find it, and to clone it. Nothing of danger 4 comes before 2.5, or of danger 5 before 4 (a test checks). starter: partner parks sell it, so it can be bought without the labs once the park has its stars.
 // sprite: game sprites from tools/sprites/strips.py (art/animals/<name>-walk|stand-<facing>.png; facing east, which the game mirrors for west, plus optionally
 // the four diagonals northeast..southwest and north and south, or north_r, north_l, south_r, south_l: up or down the map with the head
 // leaning right or left): frame size (px, square, or [w, h]), frames in the walk, anchor (the feet in a frame), box (each facing's drawn
@@ -78,174 +78,174 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
 export const SPECIES = survey({
   arth: { name: "Arthropleura", plush: "bug", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
-          body: [5, 1], group: [1, 6], foodType: "greens", toys: ["forage"], food: 4, appeal: 4, price: 5000, moves: "land", color: "#5a3b2a",
+          body: [5, 1], group: [1, 6], foodType: "greens", toys: ["forage"], food: 4, appeal: 4, price: 4250, moves: "land", color: "#5a3b2a",
           sprite: { name: "arthropleura", frame: [112, 60], frames: 16, anchor: [56, 54], cycle: 1.0,   // box: without the feelers
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.7 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [10, 37, 97, 55], west: [15, 37, 102, 55] } } },
   lyst: { name: "Lystrosaurus", plush: "lizard", herd: true, size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
-          body: [2, 1], group: [3, 10], foodType: "greens", toys: ["forage"], food: 5, appeal: 3, price: 3500, moves: "land", color: "#b08a5a",
+          body: [2, 1], group: [3, 10], foodType: "greens", toys: ["forage"], food: 5, appeal: 3, price: 3000, moves: "land", color: "#b08a5a",
           sprite: { name: "lystrosaurus", frame: [112, 64], frames: 16, anchor: [56, 55], scale: 0.5, cycle: 1.0,   // box: standing
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
                     attack: { frames: 15, s: 1.5 },
                     box: { east: [20, 26, 92, 56], west: [20, 26, 92, 56] } } },
-  dime: { name: "Dimetrodon", plush: "sail", basks: 0.9, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 1, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
-          body: [5, 1], group: [1, 4], foodType: "meat", toys: ["carcass", "shank"], food: 12, appeal: 7, price: 9000, moves: "land", color: "#b4552a",
+  dime: { name: "Dimetrodon", plush: "sail", basks: 0.9, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Permian", stars: 2, len: 3.2, danger: 3, biomes: ["desert", "grassland"], water: 0.1,
+          body: [5, 1], group: [1, 4], foodType: "meat", toys: ["carcass", "shank"], food: 12, appeal: 7, price: 7650, moves: "land", color: "#b4552a",
           sprite: { name: "dimetrodon", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 2.0,   // box: without the lunge
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 14, s: 2.8 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 17, 109, 62], west: [19, 17, 109, 62] } } },
   coty: { name: "Cotylorhynchus", plush: "lizard", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4.5, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
-          body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "fruitice"], food: 24, appeal: 8, price: 13000, moves: "land", color: "#2a2f45",
+          body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "fruitice"], food: 24, appeal: 8, price: 11050, moves: "land", color: "#2a2f45",
           sprite: { name: "cotylorhynchus", frame: [128, 72], frames: 16, anchor: [64, 60], cycle: 1.9,   // box: without the lunge and the snot bubble
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 28, 109, 62], west: [19, 28, 109, 62] } } },
-  anom: { name: "Anomalocaris", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca", "tril"], food: 4, appeal: 7, price: 7000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
+  anom: { name: "Anomalocaris", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 1.5, len: 1.0, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
+          body: [2, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], hunts: ["saca", "tril"], food: 4, appeal: 7, price: 5950, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#c46a4a",
           sprite: { name: "anomalocaris", frame: [224, 96], frames: 16, anchor: [112, 70], scale: 0.25, cycle: 0.8,   // box: without the lunge
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [40, 22, 184, 70], west: [39, 22, 183, 70] } } },
   saca: { name: "Sacabambaspis", herd: true, size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 3000, moves: "swim", sea: true, seas: ["lime", "slime"], scenery: ["hide", "thread"], cruise: true, color: "#8a7a3a",
+          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 2550, moves: "swim", sea: true, seas: ["lime", "slime"], scenery: ["hide", "thread"], cruise: true, color: "#8a7a3a",
           sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [12, 11, 85, 34], west: [11, 11, 84, 34] } } },
-  dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 2.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 26000, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["nose"], cruise: true, color: "#575048",
+  dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 3.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
+          body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 22100, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["nose"], cruise: true, color: "#575048",
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
   tikt: { name: "Tiktaalik", herd: true, size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.15, shallow: 0.6, deep: 0.25 }, weather: { rain: -1 },
-          body: [4, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 5, appeal: 5, price: 4500, moves: "both", color: "#6b7a4a",
+          body: [4, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 5, appeal: 5, price: 3850, moves: "both", color: "#6b7a4a",
           sprite: { name: "tiktaalik", frame: [192, 80], frames: 16, anchor: [96, 57], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 }, float: { swim: 42, still: 42, rest: 52 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 14, s: 2.4 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 30, 172, 57], west: [19, 30, 172, 57] } } },
   trex: { name: "Tyrannosaurus rex", plush: "biter", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12, danger: 5, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 60, appeal: 25, price: 80000, moves: "land", color: "#6a5a3a",
+          body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 60, appeal: 25, price: 68000, moves: "land", color: "#6a5a3a",
           sprite: { name: "tyrannosaurus", frame: [240, 120], frames: 16, anchor: [120, 108], cycle: 4.8,   // box: without the lunge and the tail whip, so taps and the outline stay on it
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 12, min: 7 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
   mosa: { name: "Mosasaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Cretaceous", stars: 4.5, len: 15, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 70000, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#447f92",
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 59500, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#447f92",
           sprite: { name: "mosasaurus", frame: [240, 112], frames: 12, anchor: [120, 84], cycle: 1.6,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.6 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [26, 29, 210, 86], west: [30, 29, 214, 86] } } },
   mamm: { name: "Woolly Mammoth", plush: "tusks", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3.5, len: 5.5, danger: 3, biomes: ["tundra", "grassland"], water: 0.05, weather: { snow: -1 },
-          body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 36, appeal: 16, price: 40000, moves: "land", color: "#b8472a",
+          body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 36, appeal: 16, price: 34000, moves: "land", color: "#b8472a",
           sprite: { name: "mammoth", frame: [192, 104], frames: 16, anchor: [96, 92], cycle: 2.5,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [36, 27, 156, 93], west: [36, 27, 156, 93] } } },
   dodo: { name: "Dodo", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 1, danger: 1, biomes: ["tropical", "temperate"], water: 0.05,
-          body: [2, 1], group: [3, 8], foodType: "greens", toys: ["forage"], food: 3, appeal: 4, price: 5000, moves: "land", color: "#5a6b8c",
+          body: [2, 1], group: [3, 8], foodType: "greens", toys: ["forage"], food: 3, appeal: 4, price: 4250, moves: "land", color: "#5a6b8c",
           sprite: { name: "dodo", frame: [112, 72], frames: 16, anchor: [56, 62], scale: 0.5, cycle: 0.95,   // box: standing
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 14, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
                     attack: { frames: 12, s: 1.2 },
                     box: { east: [24, 12, 88, 63], west: [24, 12, 88, 63] } } },
-  smil: { name: "Smilodon", plush: "furry", basks: 0.5, herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
-          body: [3, 1], group: [2, 5], foodType: "meat", toys: ["ball", "carcass", "shank"], food: 10, appeal: 13, price: 30000, moves: "land", color: "#ec8e2a",
+  smil: { name: "Smilodon", plush: "furry", basks: 0.5, herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3.5, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
+          body: [3, 1], group: [2, 5], foodType: "meat", toys: ["ball", "carcass", "shank"], food: 10, appeal: 13, price: 25500, moves: "land", color: "#ec8e2a",
           sprite: { name: "smilodon", frame: [160, 88], frames: 16, anchor: [80, 79], scale: 0.5, cycle: 1.9,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.4 },
                     box: { east: [26, 24, 132, 80], west: [28, 24, 134, 80] } } },
   spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.4, shallow: 0.4, deep: 0.2 },
-          body: [11, 2], group: [1, 2], foodType: "fish", toys: ["jet", "scratcher"], food: 45, appeal: 24, price: 75000, moves: "both", color: "#5f5e33",
+          body: [11, 2], group: [1, 2], foodType: "fish", toys: ["jet", "scratcher"], food: 45, appeal: 24, price: 63750, moves: "both", color: "#5f5e33",
           sprite: { name: "spinosaurus", frame: [256, 112], frames: 16, anchor: [128, 100], cycle: 4.6, swim: { frames: 16, cycle: 5 }, float: { swim: 76, still: 72, rest: 94 },   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 10, min: 7 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [26, 35, 226, 101], west: [30, 35, 230, 101] } } },
   plat: { name: "Plateosaurus", plush: "neck", herd: true, size: 4, active: "day", period: "Triassic", stars: 2, len: 8, danger: 2, biomes: ["temperate", "desert"], water: 0.05,
-          body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 24, appeal: 11, price: 22000, moves: "land", color: "#6a2f5c",
+          body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 24, appeal: 11, price: 18700, moves: "land", color: "#6a2f5c",
           sprite: { name: "plateosaurus", frame: [192, 104], frames: 16, anchor: [96, 93], cycle: 3.3,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [24, 25, 168, 94], west: [24, 25, 168, 94] } } },
   dipl: { name: "Diplodocus", plush: "neck", herd: true, size: 5, active: "day", period: "Jurassic", stars: 4, len: 26, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
-          body: [19, 2], group: [3, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 60, appeal: 24, price: 65000, moves: "land", color: "#48525c",
+          body: [19, 2], group: [3, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 60, appeal: 24, price: 55250, moves: "land", color: "#48525c",
           sprite: { name: "diplodocus", frame: [384, 112], frames: 16, anchor: [192, 101], cycle: 3.2,   // box: standing
                     idle: { frames: 16, s: 4.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.8 }, eat: { frames: 16, s: 3.4 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [22, 35, 362, 102], west: [22, 35, 362, 102] } } },
-  coel: { name: "Coelophysis", plush: "biter", herd: true, size: 2, active: "day", period: "Triassic", stars: 1, len: 3, danger: 2, biomes: ["desert", "temperate"], water: 0.05,
-          body: [4, 1], group: [4, 10], foodType: "meat", toys: ["shank", "forage"], food: 6, appeal: 6, price: 9000, moves: "land", color: "#b4481f",
+  coel: { name: "Coelophysis", plush: "biter", herd: true, size: 2, active: "day", period: "Triassic", stars: 1.5, len: 3, danger: 2, biomes: ["desert", "temperate"], water: 0.05,
+          body: [4, 1], group: [4, 10], foodType: "meat", toys: ["shank", "forage"], food: 6, appeal: 6, price: 7650, moves: "land", color: "#b4481f",
           sprite: { name: "coelophysis", frame: [208, 104], frames: 16, anchor: [104, 94], scale: 0.5, cycle: 1.8,   // box: standing
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.2 },
                     attack: { frames: 14, s: 1.1 },
                     box: { east: [28, 45, 180, 95], west: [28, 45, 180, 95] } } },
   styr: { name: "Styracosaurus", plush: "horns", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 3, len: 5.5, danger: 4, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [7, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "melon"], food: 24, appeal: 14, price: 32000, moves: "land", color: "#7a6143",
+          body: [7, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "melon"], food: 24, appeal: 14, price: 27200, moves: "land", color: "#7a6143",
           sprite: { name: "styracosaurus", frame: [176, 104], frames: 16, anchor: [88, 93], cycle: 3.0,   // box: standing
                     idle: { frames: 13, s: 3.2 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.8 },
                     attack: { frames: 13, s: 1.2 },
                     box: { east: [24, 23, 152, 94], west: [24, 23, 152, 94] } } },
-  inos: { name: "Inostrancevia", basks: 0.6, plush: "lizard", size: 3, active: "day", period: "Permian", stars: 2, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
-          body: [5, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 14, appeal: 10, price: 18000, moves: "land", color: "#8f8f91",
+  inos: { name: "Inostrancevia", basks: 0.6, plush: "lizard", size: 3, active: "day", period: "Permian", stars: 2.5, len: 3.5, danger: 4, biomes: ["boreal", "temperate"], water: 0.05,
+          body: [5, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 14, appeal: 10, price: 15300, moves: "land", color: "#8f8f91",
           sprite: { name: "inostrancevia", frame: [232, 120], frames: 16, anchor: [116, 109], scale: 0.5, cycle: 2.0,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 10, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 13, s: 2.4 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [28, 36, 204, 110], west: [28, 36, 204, 110] } } },
   carc: { name: "Carcharodontosaurus", plush: "biter", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12.5, danger: 5, biomes: ["desert", "grassland"], water: 0.05,
-          body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "scratcher"], food: 55, appeal: 23, price: 72000, moves: "land", color: "#5d636d",
+          body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "scratcher"], food: 55, appeal: 23, price: 61200, moves: "land", color: "#5d636d",
           sprite: { name: "carcharodontosaurus", frame: [248, 112], frames: 16, anchor: [124, 100], cycle: 4.7,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 7 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 14, s: 2.6 },
                     attack: { frames: 12, s: 1.4 },
                     box: { east: [28, 38, 216, 101], west: [32, 38, 220, 101] } } },
   dryo: { name: "Dryosaurus", plush: "biter", herd: true, size: 2, active: "day", period: "Jurassic", stars: 1, len: 3, danger: 2, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [4, 1], group: [4, 12], foodType: "greens", toys: ["forage", "fruitice"], food: 6, appeal: 5, price: 5000, starter: true, moves: "land", color: "#3c5440",
+          body: [4, 1], group: [4, 12], foodType: "greens", toys: ["forage", "fruitice"], food: 6, appeal: 5, price: 4250, starter: true, moves: "land", color: "#3c5440",
           sprite: { name: "dryosaurus", frame: [216, 104], frames: 16, anchor: [108, 93], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [28, 44, 188, 94], west: [28, 44, 188, 94] } } },
-  velo: { name: "Velociraptor", plush: "biter", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 2.5, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
-          body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], hunts: ["dryo"], food: 5, appeal: 12, price: 20000, moves: "land", color: "#48639b",
+  velo: { name: "Velociraptor", plush: "biter", herd: true, size: 2, active: "day", speed: 1.5, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 3, len: 2, danger: 3, biomes: ["desert", "grassland"], water: 0.05,
+          body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], hunts: ["dryo"], food: 5, appeal: 12, price: 17000, moves: "land", color: "#48639b",
           sprite: { name: "velociraptor", frame: [192, 112], frames: 16, anchor: [96, 100], scale: 0.5, cycle: 1.7,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.3 },
                     attack: { frames: 14, s: 1.3 },
                     box: { east: [36, 44, 156, 101], west: [36, 44, 156, 101] } } },
-  igua: { name: "Iguanodon", plush: "biter", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 2.5, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 26, appeal: 13, price: 28000, moves: "land", color: "#2c5a4a",
+  igua: { name: "Iguanodon", plush: "biter", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 3, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
+          body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 26, appeal: 13, price: 23800, moves: "land", color: "#2c5a4a",
           sprite: { name: "iguanodon", frame: [216, 152], frames: 16, anchor: [108, 140], cycle: 4.6,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.7 },
                     box: { east: [28, 63, 188, 141], west: [28, 63, 188, 141] } } },
   mega: { name: "Megatherium", plush: "furry", size: 4, active: "day", period: "Quaternary", stars: 3, len: 6, danger: 3, biomes: ["grassland", "temperate"], water: 0.05,
-          body: [7, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 32, appeal: 15, price: 36000, moves: "land", color: "#8f4f3d",
+          body: [7, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 32, appeal: 15, price: 30600, moves: "land", color: "#8f4f3d",
           sprite: { name: "megatherium", frame: [208, 136], frames: 16, anchor: [104, 126], cycle: 3,   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.6 }, eat: { frames: 16, s: 3 },
                     attack: { frames: 16, s: 1.8 },
                     box: { east: [44, 47, 164, 127], west: [44, 47, 164, 127] } } },
   arct: { name: "Arctodus", plush: "furry", size: 3, active: "day", period: "Quaternary", stars: 3, len: 3, danger: 4, biomes: ["grassland", "boreal"], water: 0.05,
-          body: [4, 1], group: [1, 2], foodType: "meat", toys: ["scratcher", "carcass", "shank"], food: 16, appeal: 14, price: 32000, moves: "land", color: "#8a5e4b",
+          body: [4, 1], group: [1, 2], foodType: "meat", toys: ["scratcher", "carcass", "shank"], food: 16, appeal: 14, price: 27200, moves: "land", color: "#8a5e4b",
           sprite: { name: "arctodus", frame: [200, 144], frames: 16, anchor: [100, 135], scale: 0.5, cycle: 2.2,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.5 },
                     box: { east: [28, 40, 172, 136], west: [28, 40, 172, 136] } } },
   eryo: { name: "Eryops", size: 2, active: "day", period: "Carboniferous", stars: 1, len: 2, danger: 2, biomes: ["wetland", "tropical"], water: 0.4, life: { land: 0.5, shallow: 0.35, deep: 0.15 }, weather: { rain: -1 },
-          body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 7, appeal: 7, price: 9000, moves: "both", color: "#6a5c43",
+          body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 7, appeal: 7, price: 7650, moves: "both", color: "#6a5c43",
           sprite: { name: "eryops", frame: [208, 96], frames: 16, anchor: [104, 85], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 }, float: { swim: 56, still: 57, rest: 75 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.4 }, attack: { frames: 11, s: 1.6 },
                     box: { east: [32, 36, 176, 86], west: [32, 36, 176, 86] } } },
   otod: { name: "Megalodon", size: 5, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Neogene", stars: 4.5, len: 16, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["fishice", "ball"], food: 50, appeal: 24, price: 78000, moves: "swim", sea: true, seas: ["modern"], scenery: ["nose"], cruise: true, color: "#3b424e",
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["fishice", "ball"], food: 50, appeal: 24, price: 66300, moves: "swim", sea: true, seas: ["modern"], scenery: ["nose"], cruise: true, color: "#3b424e",
           sprite: { name: "megalodon", frame: [240, 128], frames: 16, anchor: [120, 112], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [20, 18, 216, 110], west: [24, 18, 220, 110] } } },
   tril: { name: "Trilobite", plush: "bug", legs: "many", herd: true, size: 1, active: "day", period: "Silurian", stars: 1, len: 0.06, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 2500, moves: "swim", sea: true, seabed: true, seas: ["lime", "slime"], scenery: ["hide", "nose"], color: "#d8703a",
+          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 2150, moves: "swim", sea: true, seabed: true, seas: ["lime", "slime"], scenery: ["hide", "nose"], color: "#d8703a",
           sprite: { name: "trilobite", frame: [144, 64], frames: 16, anchor: [72, 56], scale: 0.25, cycle: 0.6,   // box: standing, with the feelers
                     idle: { frames: 16, s: 4.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [23, 28, 121, 57], west: [23, 28, 121, 57] } } },
-  came: { name: "Cameroceras", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Ordovician", stars: 2.5, len: 5.7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [9, 2], group: [1, 2], foodType: "fish", toys: ["ball", "fishice"], food: 18, appeal: 14, price: 30000, moves: "swim", sea: true, backward: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#24574f",
+  came: { name: "Cameroceras", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Ordovician", stars: 3, len: 5.7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
+          body: [9, 2], group: [1, 2], foodType: "fish", toys: ["ball", "fishice"], food: 18, appeal: 14, price: 25500, moves: "swim", sea: true, backward: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#24574f",
           sprite: { name: "cameroceras", frame: [240, 96], frames: 16, anchor: [120, 64], cycle: 2.2,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [24, 30, 204, 66], west: [36, 30, 216, 66] } } },
   basi: { name: "Basilosaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 4.5, len: 18, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [11, 2], group: [1, 2], foodType: "fish", toys: ["ball", "jet"], food: 48, appeal: 23, price: 75000, moves: "swim", sea: true, seas: ["modern"], breathes: true, scenery: ["nose"], cruise: true, color: "#414e5d",
+          body: [11, 2], group: [1, 2], foodType: "fish", toys: ["ball", "jet"], food: 48, appeal: 23, price: 63750, moves: "swim", sea: true, seas: ["modern"], breathes: true, scenery: ["nose"], cruise: true, color: "#414e5d",
           sprite: { name: "basilosaurus", frame: [256, 112], frames: 16, anchor: [128, 84], cycle: 2.2,   // box: without the lunge
                     idle: { frames: 16, s: 4.4 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 5.0 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.8 },

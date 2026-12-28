@@ -6,7 +6,7 @@ import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.
 import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, starProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, canRepeat,
+import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, fenceProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, clonePrice, canRepeat,
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { TECHS } from "./progress.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
@@ -33,10 +33,10 @@ import { afford, charge, isClosed } from "./money.js";
 
 const emptyBooks = () => ({ tickets: 0, shops: 0, food: 0, wages: 0, upkeep: 0, fines: 0, build: 0, sold: 0, science: 0, animals: 0, visitors: 0, deaths: 0, eaten: {} });
 
-export function newState(seed = 12345) {
+export function newState(seed = 12345, w = MAP_W, h = MAP_H) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, debt: 0, closed: 0, prestige: newPrestige(), ticket: GUESTS.ticket,
-    grid: newGrid(MAP_W, MAP_H), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
+    grid: newGrid(w, h), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
     testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [], trash: [],
   };
 }
@@ -104,7 +104,7 @@ export class World {
       else if (tool.startsWith("fence:")) {
         const id = tool.slice(6), f = FENCES[id];
         if (!f) return "No such fence.";
-        const early = starProblem(this.state, id, f); if (early) return early;
+        const early = fenceProblem(this.state, id); if (early) return early;
         if (g.water[i]) { why = "Not on water."; continue; }
         if (!(s === S_FENCE && g.fence[i] - 1 === Object.keys(FENCES).indexOf(id))) { ops.push(() => setFence(g, i, id)); cost += f.price; }
       }
@@ -446,7 +446,7 @@ export class World {
   clone(sp) {
     const why = cloneProblem(this.state, sp);
     if (why) return why;
-    this.spend(SPECIES[sp].price, "animals");
+    this.spend(clonePrice(this.state, sp), "animals");
     const start = nowMin(this.state);
     const { clones } = this.state.science;
     clones.push({ id: this.state.nextId++, sp, slot: freeSlot(clones), start, end: start + cloneMinutes(this.state, sp) });
@@ -661,8 +661,8 @@ export class World {
 export const sellPrice = a => Math.round(SPECIES[a.sp].price * ANIMAL.sell);
 
 // A fresh park: an entrance at the bottom middle, facing north, with a short path into the park.
-export function newPark(seed) {
-  const w = new World(newState(seed)), g = w.state.grid;
+export function newPark(seed, width, height) {
+  const w = new World(newState(seed, width, height)), g = w.state.grid;
   const ex = Math.floor(g.w / 2) - 3, ey = g.h - 2;
   w.putBuilding("entrance", ex, ey, 2);
   for (let y = ey - 1; y > ey - 6; y--) g.struct[idx(g, ex + 3, y)] = S_PATH;
