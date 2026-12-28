@@ -18,8 +18,11 @@ export const ROSTER = {
           body: [2, 1], group: [2, 5], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 5, price: 3850, moves: "both", color: "#8a4a3a",
           tall: 0.6, provisional: BUT_V1 },
   scut: { name: "Scutosaurus", plush: "lizard", herd: true, size: 3, active: "day", period: "Permian", stars: 1, len: 3, danger: 2, biomes: ["desert", "grassland"], water: 0.1,
-          body: [4, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "fruitice"], food: 14, appeal: 6, price: 6800, moves: "land", color: "#6f6a4e",
-          tall: 0.5, provisional: BUT_V1 },
+          body: [4, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "fruitice"], food: 14, appeal: 6, price: 6800, moves: "land", color: "#302a29",
+          provisional: DRAWN,
+          sprite: { name: "scutosaurus", frame: [224, 112], frames: 16, anchor: [112, 101], scale: 0.5, cycle: 1.6,   // box: standing
+                    idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 16, s: 2 },
+                    box: { east: [32, 25, 192, 102], west: [32, 25, 192, 102] } } },
   mosc: { name: "Moschops", plush: "lizard", herd: true, size: 3, active: "day", period: "Permian", stars: 1, len: 2.7, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
           body: [4, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 15, appeal: 6, price: 6800, moves: "land", color: "#7d5a45",
           tall: 0.55, provisional: BUT_V1 },

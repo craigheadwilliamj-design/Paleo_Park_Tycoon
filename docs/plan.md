@@ -93,7 +93,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 6. Lystrosaurus
 7. Dimetrodon
 8. Platyhystrix
-9. Scutosaurus
+9. Scutosaurus (built early, at the user's request)
 10. Inostrancevia (built early, at the user's request)
 11. Moschops
 12. Prionosuchus (built early, at the user's request)
