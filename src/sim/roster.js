@@ -143,7 +143,7 @@ export const ROSTER = {
   ambu: { name: "Ambulocetus", plush: "furry", size: 3, active: "day", period: "Paleogene", stars: 2, len: 3, danger: 3, biomes: ["wetland", "tropical"], water: 0.5, weather: { rain: -1 },
           body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 8, price: 12000, moves: "both", color: "#7a5639",
           provisional: DRAWN,
-          sprite: { name: "ambulocetus", frame: [224, 96], frames: 16, anchor: [112, 85], scale: 0.5, cycle: 1.5, swim: { frames: 16, cycle: 1.6 },   // box: standing
+          sprite: { name: "ambulocetus", frame: [224, 96], frames: 16, anchor: [112, 85], scale: 0.5, cycle: 1.5, swim: { frames: 16, cycle: 1.6 }, float: { swim: 59, still: 64, rest: 77 },   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 17, s: 3.0 }, attack: { frames: 15, s: 1.6 },
                     box: { east: [32, 49, 192, 86], west: [32, 49, 192, 86] } } },
   andr: { name: "Andrewsarchus", plush: "furry", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 2.5, len: 3.7, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
@@ -221,7 +221,7 @@ export const ROSTER = {
   puru: { name: "Purussaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Neogene", stars: 4, len: 10.5, danger: 5, biomes: ["wetland", "tropical"], water: 0.5, weather: { rain: -1 },
           body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 44, appeal: 20, price: 58000, moves: "both", color: "#34332f",
           provisional: ALL.filter(k => k !== "tall"),
-          sprite: { name: "purussaurus", frame: [240, 96], frames: 16, anchor: [120, 85], cycle: 2.9, swim: { frames: 16, cycle: 2.6 },   // box: standing
+          sprite: { name: "purussaurus", frame: [240, 96], frames: 16, anchor: [120, 85], cycle: 2.9, swim: { frames: 16, cycle: 2.6 }, float: { swim: 63, still: 64, rest: 77 },   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 15, s: 1.8 },
                     box: { east: [36, 44, 204, 86], west: [36, 44, 204, 86] } } },
   stet: { name: "Stethacanthus", size: 1, active: "day", rests: false, period: "Carboniferous", stars: 1, len: 0.7, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",

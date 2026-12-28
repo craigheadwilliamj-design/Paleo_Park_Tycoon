@@ -31,6 +31,11 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
 - The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.
 
+## In progress: the Semi-Aquatic Update (on `claude/admiring-ride-hl8shy`, not merged or in the preview)
+- **Swimming half under, half out: done, approved from the GIFs.** All by code, no PixelLab (`src/view/swim.js`, `docs/architecture.md`). The user loves that the bigger animals wade and don't swim until they're in deep water: keep that. ✅ 24 swimmers cost about what 24 in a sea tank do, in a browser without a graphics card. ❓ Not tried on a phone.
+- Looks only: in the sim they still treat land and water as one floor, shallow and deep count the same, and nobody dives.
+- Proposed, the user hasn't settled the rest: behavior (each species' own split of land, shallow and deep; soaking, basking, diving, hunting from the water; land animals wading; escapees using ponds), freshwater tanks with glass fronts, items (basking rock, mud wallow, floating log), art for the six semi-aquatic blocks and two river swimmers.
+
 ## Food storage (merged and in the preview)
 - The user approved: one shared space a shed (1,600), part deliveries when money is short, more to the sheds keepers use, unused food back to the nearest shed. Bugs are cut as a food (nothing ate them). How it works: `docs/architecture.md`, the sheds.
 - Storage upgrades (Tall Shelves, Walk-In Cooler, Deep Freeze: 50% more room each) and Feed Carts (keepers carry 50% more) are technologies under Park Operations. ❓ Names, sizes and costs are Claude's guesses.
