@@ -3279,6 +3279,21 @@ test("a semi-aquatic animal climbs a basking rock by its ramp and lies whole on 
   }
 });
 
+test("a small semi-aquatic animal climbs onto a floating log from the front; one too big and a sea tank don't get one", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = DAY_MIN / 2;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), ""); const pool = []; for (let x = ex - 36; x <= ex - 14; x++) for (let y = 5; y <= 22; y++) pool.push([x, y]);
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.placeProblem("driftlog", ex - 30, 10), "Needs water.");
+  assert.equal(w.paint("water:deep", pool), ""); assert.equal(w.place("driftlog", ex - 30, 10), ""); const b = s.buildings.at(-1);
+  const small = ["eryo", "tikt", "ambu"].map(sp => w.spawn(sp, e.id)), big = w.spawn("puru", e.id), up = new Set(), on = a => w.derived.slabs.get(idx(g, Math.floor(a.x), Math.floor(a.y))) === b;
+  for (let k = 0; k < 3000 && up.size < 3; k++) {
+    s.clock = DAY_MIN / 2; for (const a of [...small, big]) { for (const n in a.need) a.need[n] = 0; a.shore = {}; a.health = 100; a.stress = 0; if (a.act !== "bask") a.t = Math.min(a.t, 2); }
+    const was = small.map(a => [on(a), a.y]); w.advance(0.5);
+    small.forEach((a, n) => { if (on(a) && !was[n][0]) assert.ok(was[n][1] > b.y + 1.9, "from the front"); if (on(a) && a.act === "bask" && !a.path.length) { up.add(a); const [l] = [a.x - 2]; assert.ok(l >= b.x + 1 && l + 4 <= b.x + 7, "all of it on the log"); } });
+    assert.ok(!on(big));
+  }
+  assert.equal(up.size, 3); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "");
+  e.biome = Object.keys(BIOMES).find(k => BIOMES[k].sea); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "Not in a tank.");
+});
 test("a big plant eater wallows, one at a time, and comes out muddy; a hunter and one too long for it keep off", () => {
   const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = DAY_MIN / 2;
   assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
