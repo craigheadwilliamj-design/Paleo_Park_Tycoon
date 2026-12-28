@@ -106,7 +106,7 @@ export class UI {
   buildingAt([x, y]) {
     const g = this.world.state.grid;
     if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
-    const id = g.bld[y * g.w + x], b = id && this.world.state.buildings.find(b => b.id === id);
+    const b = this.world.buildingOn(y * g.w + x);
     return b && !BUILDINGS[b.type].fixed ? b : null;
   }
   footprint(type, x, y, rot) { const [w, h] = bldSize(BUILDINGS[type], rot), out = []; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) out.push([xx, yy]); return out; }

@@ -11,13 +11,13 @@ import { habitatScore, fitProblem, roomShare } from "./habitat.js";
 import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
-import { treat, hadGo, playTick } from "./play.js";
+import { treat, tiredOf, hadGo, hadBask, playTick } from "./play.js";
 import { effect } from "./science.js";
 import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
-import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf } from "./shore.js";
+import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudTick } from "./shore.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -26,7 +26,7 @@ export const needsOf = s => NEEDS.filter(k => k !== "thirst" || s.moves !== "swi
 
 export function newAnimal(state, sp, exId) {
   const a = { id: state.nextId++, sp, ex: exId, x: 0, y: 0, face: 1, fx: 0, fy: 0, path: [], act: "idle", t: 0,
-           need: { hunger: 20, thirst: 20, enrich: 20 }, stale: {}, lively: 0, stress: 0, health: 100, happy: 70, escaped: false, pen: { ex: 0, at: 0 }, missing: "" };
+           need: { hunger: 20, thirst: 20, enrich: 20 }, stale: {}, lively: 0, mud: 0, stress: 0, health: 100, happy: 70, escaped: false, pen: { ex: 0, at: 0 }, missing: "" };
   return Object.assign(a, newSelf(state, a));
 }
 
@@ -147,7 +147,7 @@ function emptiest(state, a, spots) {
 function idleSpots(state, derived, a) {
   if (a.escaped) return emptiest(state, a, roamSpots(state, a));
   const g = state.grid, t = derived.ex.get(a.ex), crowd = crowding(state, a);
-  const free = dryOf(state, a, roomy(derived, a, standable(state, derived, a))).filter(i => !crowd(i) && !derived.slabs.has(i));   // a basking rock is for basking
+  const free = dryOf(state, a, roomy(derived, a, standable(state, derived, a))).filter(i => !crowd(i) && !derived.slabs.has(i));   // a basking rock is for basking, and a wallow for wallowing
   if (!t) return free;
   const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, [...tilesOf(state, [...t.feeders, ...t.props]), ...pilesIn(state, derived, a.ex).map(p => tileOf(g, p))]).keys()].filter(i => body.has(i));
   const clear = free.filter(i => !used.some(j => overlap(g, a.sp, i, a.sp, j)));
@@ -439,7 +439,7 @@ const ACTIONS = {
     finish() {},
   },
   bask: {   // out on the bank in the sun, or up on a rock if there's one free
-    score: (a, c) => (c.minds > 0 || !c.s.life && !hasSlab(c) ? 0 : wantsBask(c.state, a)),   // a land animal only on a rock
+    score: (a, c) => (c.minds > 0 || !c.s.life && !hasSlab(c) ? 0 : wantsBask(c.state, a, freshSlab(c, a) ? a.need.enrich * quirk(a, "play") : 0)),   // a land animal only on a rock; a bored one is keener, as with a toy
     start(a, c) {
       const crowd = crowding(c.state, a), up = perchOf(c.state, c.derived, a, c.derived.slabs.size ? standable(c.state, c.derived, a) : []).filter(i => !crowd(i)); did(c.state, a, "bask");
       if (up.length && goTo(c.state, c.derived, a, [pick(c.state, up)])) { a.t = range(c.state, ...SHORE.mins.bask); return true; }
@@ -447,7 +447,24 @@ const ACTIONS = {
       if (!spots.length || !goTo(c.state, c.derived, a, [pick(c.state, spots)])) return false;
       a.t = range(c.state, ...SHORE.mins.bask); return true;
     },
-    finish(a, c) { a.stress = Math.max(0, a.stress - (c.derived.slabs.has(tileOf(c.state.grid, a)) ? SHORE.perch : SHORE.calm)); },
+    finish(a, c) {
+      const rock = c.derived.slabs.get(tileOf(c.state.grid, a)); a.stress = Math.max(0, a.stress - (rock ? SHORE.perch : SHORE.calm));
+      if (rock) hadBask(a, rock.type);
+    },
+  },
+  wallow: {   // a big plant eater lies down in the mud, one at a time, and shakes itself off after
+    score: (a, c) => (c.minds > 0 || !c.s.wallows || !hasSlab(c, b => mudFor(c, b)) ? 0 : wantsWallow(c.state, a, hasSlab(c, b => mudFor(c, b) && !tiredOf(a, b.type)) ? a.need.enrich * quirk(a, "play") : 0)),
+    start(a, c) {
+      const crowd = crowding(c.state, a), busy = c.state.animals.filter(b => b !== a && b.act === "wallow").map(b => c.derived.slabs.get(b.path.length ? b.path[b.path.length - 1] : tileOf(c.state.grid, b)));
+      const spots = perchOf(c.state, c.derived, a, standable(c.state, c.derived, a), true).filter(i => !crowd(i) && !busy.includes(c.derived.slabs.get(i))); did(c.state, a, "wallow");
+      if (!spots.length || !goTo(c.state, c.derived, a, [pick(c.state, spots)])) return false;
+      a.t = range(c.state, ...SHORE.mins.wallow) + SHORE.shake; return true;
+    },
+    arrived(a) { a.mud = Math.max(a.mud || 0, Math.min(1, 1 - (a.t - SHORE.shake - 6) / SHORE.coat.soaks)); },
+    finish(a, c) {
+      const b = c.derived.slabs.get(tileOf(c.state.grid, a)); if (!b) return;
+      a.mud = 1; a.stress = Math.max(0, a.stress - SHORE.perch); hadBask(a, b.type);
+    },
   },
   wade: {   // a big land animal cools its feet in the shallows, and its herd with it
     score: (a, c) => (c.minds > 0 || !c.t || !c.t.shallow ? 0 : wantsWade(c.state, a)),
@@ -580,8 +597,10 @@ function choose(c, a) {
   a.act = "idle"; a.t = 10;
 }
 
-// Is there a basking rock in its pen?
-const hasSlab = c => { for (const i of c.derived.slabs.keys()) if (c.t && c.derived.exOf[i] === c.t.id) return true; return false; };
+// Is there a basking rock in its pen? And one it fits on that hasn't got old? Or a wallow it fits in?
+const fitsOn = (c, b) => { const [from, to] = BUILDINGS[b.type].top; return c.s.body[0] <= to - from; }, mudFor = (c, b) => !!BUILDINGS[b.type].mud && fitsOn(c, b);
+const hasSlab = (c, ok = b => !BUILDINGS[b.type].mud) => { for (const [i, b] of c.derived.slabs) if (c.t && c.derived.exOf[i] === c.t.id && ok(b)) return true; return false; };
+const freshSlab = (c, a) => hasSlab(c, b => !BUILDINGS[b.type].mud && fitsOn(c, b) && !tiredOf(a, b.type));
 
 // Is it outside this species' waking hours right now?
 const offHours = (state, s) => ((s.active || "day") === "day") !== isDay(state);
@@ -598,7 +617,7 @@ export function animalTick(state, derived, bus, dt) {
       const rate = (100 / (ANIMAL.fullDays[k] * DAY_MIN)) * ((s.drain && s.drain[k]) || 1);
       a.need[k] = Math.min(100, a.need[k] + rate * dt);
     }
-    playTick(a, dt, 1 + effect(state, "fresh"));
+    playTick(a, dt, 1 + effect(state, "fresh")); mudTick(state, a, sky, dt);
     if (huntTick(state, derived, a, dt)) continue;
     if ((a.act === "rest" || a.act === "bask") && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt, wayOn(s))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
