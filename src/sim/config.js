@@ -113,16 +113,18 @@ export const SOCIAL = {
 // Hunts, fights and the piles they leave (hunts.js). Times in park minutes: two a real second at normal speed.
 // Animals that live in and out of the water (shore.js).
 export const SHORE = {
-  want: { bask: 24, dive: 32, lurk: 26, wade: 17 },   // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35), and up to 10 by how much land or deep it likes
-  every: { bask: 110, dive: 45, lurk: 200, wade: 160, refuge: 40 },   // park minutes before it does again, give or take a third (bask: over how much land it likes)
-  mins: { bask: [40, 80], dive: [20, 45], lurk: [30, 60], wade: [15, 35], refuge: [60, 120] },
+  want: { bask: 24, dive: 32, lurk: 26, wade: 17, wallow: 20 },   // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35), and up to 10 by how much land or deep it likes
+  every: { bask: 110, dive: 45, lurk: 200, wade: 160, wallow: 240, refuge: 40 },   // park minutes before it does again, give or take a third (bask: over how much land it likes)
+  mins: { bask: [40, 80], dive: [20, 45], lurk: [30, 60], wade: [15, 35], wallow: [50, 90], refuge: [60, 120] },
   ashore: [0.3, 0.8],    // how much of its share of land it picks for itself, with a feeder on land and without: food and basking take it there too
   bank: 3,               // tiles from the water it still basks
   cold: 0.3,             // warmth (weather.js, 0 to 1) under which it doesn't, and land animals stay out of the water
   heat: 0.6,             // how much more it's in the water on the hottest day, and less on the coldest
   hot: 1.2,              // the same for a land animal's wish to wade
   slog: 3,               // times the effort of a step through shallow water, for a land animal choosing its way
-  calm: 6, perch: 12,    // stress a bask or a wade takes off, and a bask up on a rock
+  calm: 6, perch: 12,    // stress a bask or a wade takes off, and a bask up on a rock or a lie in the mud
+  shake: 4,              // park minutes it stands shaking the mud off after a wallow
+  coat: { soaks: 30, lasts: 300, rain: 5 },   // park minutes for the mud to cover it and to wear off, and how much sooner in the rain (water takes it off at once)
   ambush: 7, eager: 40,  // tiles from which a lurker goes for its prey, and the urge it takes (HUNT.from otherwise)
   refuge: 60, cover: 8,  // steps a loose one goes to hide in a pond, and how much further than the nearest of it its spot can be
   unseen: 2,             // tiles from which guests notice one that's hiding (STAFF.panicTiles otherwise)

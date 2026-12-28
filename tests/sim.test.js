@@ -3279,6 +3279,26 @@ test("a semi-aquatic animal climbs a basking rock by its ramp and lies whole on 
   }
 });
 
+test("a big plant eater wallows, one at a time, and comes out muddy; a hunter and one too long for it keep off", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = DAY_MIN / 2;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.place("wallow", ex - 28, 10), "");
+  const b = s.buildings.at(-1), at = idx(g, b.x + 6, b.y + 2); assert.equal(w.buildingOn(at), b);
+  assert.equal(w.placeProblem("ball", b.x + 5, b.y + 2), "Something is in the way."); assert.equal(w.paint("path", [[b.x + 5, b.y + 2]]), "Something is built there.");
+  const herd = [w.spawn("mamm", e.id), w.spawn("mamm", e.id)], others = [w.spawn("trex", e.id), w.spawn("dipl", e.id)], muddy = new Set();
+  for (let k = 0; k < 1500; k++) {
+    s.clock = DAY_MIN / 2; for (const a of [...herd, ...others]) { for (const n in a.need) a.need[n] = 0; a.shore = {}; a.health = 100; a.stress = 0; if (a.act !== "wallow") a.t = Math.min(a.t, 2); }
+    herd[0].need.enrich = herd[1].need.enrich = 60; w.advance(0.5);
+    const down = herd.filter(a => a.act === "wallow" && !a.path.length); assert.ok(down.length < 2, "one at a time");
+    for (const a of down) { assert.equal(Math.floor(a.y), b.y + 2); assert.ok(a.x - 3.5 >= b.x + 1.5 && a.x + 3.5 <= b.x + 10.5, "all of it in the mud"); }
+    for (const a of herd) if (a.mud === 1) muddy.add(a);
+    assert.ok(others.every(a => a.act !== "wallow" && !a.mud));
+  }
+  assert.ok(muddy.size > 0, "one came out muddy");
+  const a = [...muddy][0]; Object.assign(a, { mud: 1, act: "idle", t: 100, path: [] }); w.advance(30); assert.ok(a.mud < 0.95 && a.mud > 0.3, "it wears off: " + a.mud);
+  assert.equal(w.paint("water:shallow", line(ex - 38, 4, ex - 32, 6)), ""); Object.assign(a, { x: ex - 35.5, y: 5.5, act: "idle", t: 100, path: [] }); w.advance(0.5); assert.equal(a.mud, 0, "water washes it off at once");
+  assert.equal(w.bulldoze([[b.x + 6, b.y + 2]]), ""); assert.ok(!s.buildings.includes(b));
+});
 test("a bask up on the rock eases boredom, less each time until it's had a rest from it", () => {
   const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
   assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
