@@ -219,8 +219,11 @@ export const ROSTER = {
           body: [3, 1], group: [2, 5], foodType: "greens", toys: ["forage", "fruitice"], food: 10, appeal: 8, price: 13000, moves: "land", color: "#4b7a6d",
           tall: 1.2, provisional: ALL },
   puru: { name: "Purussaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Neogene", stars: 4, len: 10.5, danger: 5, biomes: ["wetland", "tropical"], water: 0.5, weather: { rain: -1 },
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 44, appeal: 20, price: 58000, moves: "both", color: "#4c5a34",
-          tall: 0.2, provisional: ALL },
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 44, appeal: 20, price: 58000, moves: "both", color: "#34332f",
+          provisional: ALL.filter(k => k !== "tall"),
+          sprite: { name: "purussaurus", frame: [240, 96], frames: 16, anchor: [120, 85], cycle: 2.9, swim: { frames: 16, cycle: 2.6 },   // box: standing
+                    idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 15, s: 1.8 },
+                    box: { east: [36, 44, 204, 86], west: [36, 44, 204, 86] } } },
   stet: { name: "Stethacanthus", size: 1, active: "day", rests: false, period: "Carboniferous", stars: 1, len: 0.7, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], group: [2, 5], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 5, price: 6000, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["thread", "nose"], cruise: true, color: "#6c8791",
           tall: 0.5, provisional: BUT_V1 },
