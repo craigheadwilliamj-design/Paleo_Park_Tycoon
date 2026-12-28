@@ -6,7 +6,7 @@ import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholde
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS } from "../sim/config.js";
-import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES } from "../sim/data.js";
+import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, BIOMES } from "../sim/data.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
@@ -156,7 +156,10 @@ export function draw(ctx, world, cam, ui) {
     if (k === "l") { drawLamp(ctx, b, sx(b.x), sy(b.y), z, lit); return; }
     if (k === "d") { ctx.globalAlpha = plantFade(state, ui, b, standDef(own.type, own.look)); drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
     if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return; }
-    if (k === "p") { ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return; }
+    if (k === "p") {
+      const wade = BUILDINGS[b.type].water === "edge" && wading(world, b);
+      ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, wade ? 0 : b.rot, wade || undefined); ctx.globalAlpha = 1; return;
+    }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); return; }
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
@@ -377,11 +380,36 @@ function inside(def, b, sx, sy, z) {
   return [x, foot - up, sx(b.x + def.gap[def.gap.length - 1] + 1) - x, up];
 }
 // A plant at its own size, its middle over its footprint's and its foot just above the bottom edge. Odd turns flip it.
-function drawPlant(ctx, def, px, py, T, z, rot = 0) {
-  const im = spriteImg(def.sprite), fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T - 2 * z);
+function drawPlant(ctx, def, px, py, T, z, rot = 0, im = spriteImg(def.sprite)) {
+  const fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T - 2 * z);
   if (!im) { ctx.fillStyle = def.color; ctx.fillRect(px, py, def.w * T, def.h * T); return; }
-  const w = im.naturalWidth * z, h = im.naturalHeight * z;
+  const w = (im.naturalWidth || im.width) * z, h = (im.naturalHeight || im.height) * z;
   ctx.save(); ctx.translate(fx, fy - h); if (rot & 1) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, 0, w, h); ctx.restore();
+}
+
+// A plant with its feet in the water (water: "edge"): its picture, turned already, with the end of each root that comes down on a wet tile
+// under the surface and a light line where it goes in. null: it's all on land.
+const waders = new Map(), WADE = { deep: 3, reach: 8 };   // px of each foot under water; how far off the bottom of the picture a foot may end
+function wading({ state: { grid: g, exhibits }, derived }, b) {
+  const def = BUILDINGS[b.type], im = spriteImg(def.sprite); if (!im) return null;
+  const at = b.y * g.w + b.x, wet = Array.from({ length: def.w }, (_, n) => g.water[at + n] !== W_NONE); if (!wet.includes(true)) return null;
+  const biome = exhibits.find(e => e.id === derived.exOf[at])?.biome || "none", key = [def.sprite, b.rot & 1, wet, biome].join();
+  if (!waders.has(key)) {
+    const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
+    const q = c.getContext("2d"); if (b.rot & 1) { q.translate(w, 0); q.scale(-1, 1); } q.drawImage(im, 0, 0); q.setTransform(1, 0, 0, 1, 0, 0);
+    const px = q.getImageData(0, 0, w, h).data, solid = (x, y) => x >= 0 && x < w && px[(y * w + x) * 4 + 3] > 0, off = (def.w * TILE - w) / 2, blue = BIOMES[biome].water[0];
+    const dips = x => wet[Math.max(0, Math.min(def.w - 1, Math.floor((x + off) / TILE)))];   // one a little past the footprint goes by the tile it's nearest
+    const foot = x => { for (let y = h - 1; x < w && y >= h - WADE.reach; y--) if (solid(x, y)) return y; return -1; };
+    for (let x = 0, to; x < w; x = to + 1) {   // one root at a time: level right across, from its lowest point
+      let low = -1; for (to = x; foot(to) >= 0; to++) low = Math.max(low, foot(to));
+      if (low < 0 || !dips((x + to - 1) >> 1)) continue;
+      const line = low - WADE.deep, ends = [...Array(to - x).keys()].map(n => n + x).filter(u => solid(u, line + 1));
+      q.save(); q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.72; q.fillStyle = blue; q.fillRect(x, line + 1, to - x, WADE.deep); q.restore();
+      q.fillStyle = shade(blue, 0.32); q.fillRect(ends[0] - 1, line, ends.at(-1) - ends[0] + 3, 1);
+    }
+    waders.set(key, c);
+  }
+  return waders.get(key);
 }
 
 // Water plants: clutter with its own sprite, drawn like a plant one tile wide. A flat one lies centred on its tile.

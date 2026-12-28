@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "942347933867bd04d542968f95972b0fae3d21f0eda53c09d6f754a86df31174";
+export const MADE_FROM = "8a3551185ef9865577bdee6f051653380c820991a2c9b118affc18c9f75b4c37";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -177,7 +177,7 @@ export const CUTS = {
   "art/plants/archaeopteris.png": ["nature", 256, 0, 104, 123],
   "art/plants/arcticpoppy.png": ["nature", 830, 354, 38, 19],
   "art/plants/baldcypress.png": ["nature", 360, 0, 104, 121],
-  "art/plants/bamboo.png": ["nature", 632, 164, 70, 86],
+  "art/plants/bamboo.png": ["nature", 646, 164, 70, 86],
   "art/plants/banana.png": ["nature", 352, 276, 66, 72],
   "art/plants/banyan.png": ["nature", 762, 0, 148, 112],
   "art/plants/baobab.png": ["nature", 464, 0, 110, 120],
@@ -195,7 +195,7 @@ export const CUTS = {
   "art/plants/dwarfwillow.png": ["nature", 562, 354, 58, 28],
   "art/plants/elephantear.png": ["nature", 782, 276, 46, 46],
   "art/plants/ginkgo.png": ["nature", 438, 164, 110, 90],
-  "art/plants/glossopteris.png": ["nature", 702, 164, 82, 84],
+  "art/plants/glossopteris.png": ["nature", 716, 164, 82, 84],
   "art/plants/grasstree.png": ["nature", 536, 276, 42, 64],
   "art/plants/heliconia.png": ["nature", 0, 354, 42, 39],
   "art/plants/hibiscus.png": ["nature", 164, 354, 38, 34],
@@ -205,8 +205,8 @@ export const CUTS = {
   "art/plants/kelp.png": ["nature", 656, 276, 24, 48],
   "art/plants/lilypads-1.png": ["nature", 704, 354, 29, 24],
   "art/plants/lilypads-2.png": ["nature", 801, 354, 29, 20],
-  "art/plants/magnolia.png": ["nature", 868, 164, 82, 78],
-  "art/plants/mangrove.png": ["nature", 548, 164, 84, 88],
+  "art/plants/magnolia.png": ["nature", 882, 164, 82, 78],
+  "art/plants/mangrove.png": ["nature", 548, 164, 98, 88],
   "art/plants/monstera.png": ["nature", 828, 276, 50, 46],
   "art/plants/oak.png": ["nature", 0, 164, 126, 112],
   "art/plants/pampasgrass.png": ["nature", 680, 276, 38, 48],
@@ -220,7 +220,7 @@ export const CUTS = {
   "art/plants/sea-lilies.png": ["nature", 878, 276, 28, 46],
   "art/plants/sequoia.png": ["nature", 112, 0, 56, 144],
   "art/plants/sunflower.png": ["nature", 906, 276, 40, 44],
-  "art/plants/treefern.png": ["nature", 784, 164, 84, 82],
+  "art/plants/treefern.png": ["nature", 798, 164, 84, 82],
   "art/plants/welwitschia.png": ["nature", 759, 354, 42, 21],
   "art/plants/wildtulip.png": ["nature", 733, 354, 26, 23],
   "art/plants/williamsonia.png": ["nature", 0, 276, 114, 78],
