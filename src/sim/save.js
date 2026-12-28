@@ -142,7 +142,9 @@ export function migrate(s) {
     s.bell.unshift({ text: `${s.version < 12 ? "Most shops, the" : "The"} Fossil Dig and the fancier enrichment are researched now. The kinds you've built stay open.`, day: s.day, clock: s.clock });
   }
   if (s.version < 14) shrinkRocks(s);
-  if (s.version === 15) growCypress(s);
+  if (s.version === 15) widenPlant(s, "baldcypress");   // only version 15 had it at three tiles
+  if (s.version < 17) narrowPlant(s, "sequoia", 4);
+  if (s.version < 17) for (const type of ["mangrove", "sunflower", "magnolia"]) widenPlant(s, type);
   s.version = SAVE_VERSION;
   return s;
 }
@@ -160,13 +162,22 @@ function shrinkRocks(s) {
     for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
   }
 }
-// v15 -> v16: the Bald Cypress is four tiles wide again; only version 15 had it at three. It takes the free tile on its
-// right, or moves one left into the free tile there. With neither, it stands on the three it has.
-function growCypress(s) {
-  const g = s.grid, derived = {}, { w } = BUILDINGS.baldcypress; rebuildExhibits(s, derived);
+// v16 -> v17: the Sequoia is three tiles wide, not four. It stays put and frees the tiles on its right.
+function narrowPlant(s, type, was) {
+  const g = s.grid;
+  for (const b of s.buildings || []) if (b.type === type) for (let x = b.x + BUILDINGS[type].w; x < b.x + was; x++) {
+    const i = idx(g, x, b.y); if (g.bld[i] === b.id) { g.struct[i] = 0; g.bld[i] = 0; }
+  }
+}
+// v15 -> v16: the Bald Cypress is four tiles wide again. v16 -> v17: so is the Mangrove, and the
+// Sunflower and the Magnolia are two. Each planted one was a tile narrower:
+// it takes the free tile on its right, or moves one left into the free tile there. With neither, it stands on what it has.
+function widenPlant(s, type) {
+  const g = s.grid, derived = {}, { w } = BUILDINGS[type]; if (!(s.buildings || []).some(b => b.type === type)) return;
+  rebuildExhibits(s, derived);
   const busy = new Set([...s.animals, ...s.staff, ...s.guests].filter(m => !m.carried).map(m => idx(g, Math.floor(m.x), Math.floor(m.y))));
   for (const b of s.buildings) {
-    if (b.type !== "baldcypress") continue;
+    if (b.type !== type) continue;
     const own = idx(g, b.x, b.y), free = x => { const i = idx(g, x, b.y); return x >= 0 && x < g.w && !g.struct[i] && !busy.has(i) && g.water[i] === g.water[own] && derived.exOf[i] === derived.exOf[own]; };
     const x = free(b.x + w - 1) ? b.x : free(b.x - 1) ? b.x - 1 : -1; if (x < 0) continue;
     const i = idx(g, x === b.x ? b.x + w - 1 : x, b.y); b.x = x; clearTile(g, i); g.struct[i] = S_BUILDING; g.bld[i] = b.id;
