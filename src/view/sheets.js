@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "0bc68e7e8a247d41e87f1121eb05212c83e09bbe6dad44dd4fc2ae0d71b19935";
+export const MADE_FROM = "10e84f745b120b02a0aada130edd652be28a049851ef52a425d21fab9769ceec";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/ambulocetus-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -197,6 +197,7 @@ export const CUTS = {
   "art/plants/cottongrass.png": ["nature", 912, 354, 28, 28],
   "art/plants/creosote.png": ["nature", 748, 354, 40, 32],
   "art/plants/cycad.png": ["nature", 588, 354, 44, 36],
+  "art/plants/dicroidium.png": ["nature", 911, 0, 96, 116],
   "art/plants/dwarfbirch.png": ["nature", 190, 401, 36, 24],
   "art/plants/dwarfwillow.png": ["nature", 940, 354, 58, 28],
   "art/plants/elephantear.png": ["nature", 198, 354, 46, 46],
