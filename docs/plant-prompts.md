@@ -13,7 +13,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-Three arctic poppies growing together. Each has one very large, plain pale yellow cup-shaped flower with a darker yellow centre on a short, very thick green stem. Two large, wide green leaves at the bottom. Very few details. No snow, no rocks.
+Three arctic poppies growing together, side by side, low and wide. Each has one very large, plain yellow flower, wide open and facing the viewer, with four big petals and one plain orange centre, on a very short, very thick green stem. The flowers do not touch each other. Two large, wide green leaves at the bottom. Very few details. No snow, no rocks.
 ```
 
 ### Reindeer Moss
