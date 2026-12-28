@@ -47,6 +47,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   habitat.js          habitat score, fitProblem (sea vs land)
   animals.js          needs, ACTIONS utility table, wellbeing, crates
   staff.js            job board: planJobs, claiming, feed/repair/catch/haul jobs, what staff do when free
+  shore.js            animals of land and water: where they spend their time, basking, diving, lurking
   play.js             enrichment items: favorites, and getting tired of them
   quirks.js           who an animal is: its name and traits
   social.js           herds, friends, rivals and missing someone
@@ -67,6 +68,7 @@ src/view/             drawing and UI. Reads the sim; changes it only through Wor
   placeholder.js      the labelled block a species without art is drawn as (spriteOf)
   ball.js             a ball rolling on land and floating in water
   shadows.js          the shadows everything throws on the ground
+  swim.js             animals half in and half out of fresh water, and diving
   sea.js              sea pens as tanks full of water, with the animals inside it
   display.js          TILE size and the size curve displayPx(meters)
   ui.js               top bar, tools, input, what's open on the right

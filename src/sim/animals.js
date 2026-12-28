@@ -2,7 +2,7 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay } from "./day.js";
-import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
+import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
@@ -17,6 +17,7 @@ import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
+import { haunt, deepOf, bankOf, did, wantsBask, wantsDive, wantsLurk } from "./shore.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -279,6 +280,8 @@ function trip(state, derived, a, stops) {
   return out;
 }
 
+const diveTo = (a, c) => { const spots = deepOf(c.state, a, idleSpots(c.state, c.derived, a)); return spots.length > 1 && goTo(c.state, c.derived, a, [pick(c.state, spots)]); };
+
 // What an animal can do. score: how much it wants to (0 = not at all); start: head off, false if it can't;
 // or "wait" if it stands by for a turn; finish: what doing it changes, once its time runs out at the spot. ctx: { state, derived, bus, s, t, ex }.
 const ACTIONS = {
@@ -316,6 +319,7 @@ const ACTIONS = {
   drink: {
     score: (a, c) => (c.s.moves === "swim" ? 0 : a.need.thirst),
     start(a, c) {
+      if (c.s.life && c.state.grid.water[tileOf(c.state.grid, a)] !== W_NONE && !crowding(c.state, a)(tileOf(c.state.grid, a))) { a.path = []; a.t = 5; return true; }   // it's in it already
       const [spots, wet] = drinkSpots(c.state, c.derived, a);
       const go = squeeze => {
         const went = headTo(c.state, c.derived, a, wet, { squeeze, spots }), all = went ? [] : waterSpots(c.state, c.derived, a);
@@ -348,7 +352,7 @@ const ACTIONS = {
     start(a, c) {   // under a roof for the night, or where it is, or the nearest spot that's free, out of the way and by its company
       const roofs = offHours(c.state, c.s) || c.minds > 0 ? roofSpots(c.state, c.derived, a) : [];
       if (roofs.length && claim(c.state, c.derived, a, roofs) === true) { a.t = range(c.state, ...ANIMAL.lie.nap); return true; }
-      const spots = company(c.state, a, idleSpots(c.state, c.derived, a));
+      const spots = company(c.state, a, haunt(c.state, a, idleSpots(c.state, c.derived, a), c.t ? c.t.feeders : []));
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
       a.t = range(c.state, ...ANIMAL.lie.nap); return true;
     },
@@ -411,7 +415,7 @@ const ACTIONS = {
   wander: {
     score: (a, c) => 25 + rand(c.state) * 10,
     start(a, c) {
-      const spots = company(c.state, a, idleSpots(c.state, c.derived, a));
+      const spots = company(c.state, a, haunt(c.state, a, idleSpots(c.state, c.derived, a), c.t ? c.t.feeders : []));
       if (spots.length) goTo(c.state, c.derived, a, [pick(c.state, spots)]);
       a.t = range(c.state, 5, 20); return true;
     },
@@ -420,6 +424,38 @@ const ACTIONS = {
       if (!c.s.cruise || a.escaped) return;
       const spots = company(c.state, a, idleSpots(c.state, c.derived, a));
       if (spots.length > 1) goTo(c.state, c.derived, a, [pick(c.state, spots)]);
+    },
+    finish() {},
+  },
+  bask: {   // out on the bank in the sun
+    score: (a, c) => (c.minds > 0 ? 0 : wantsBask(c.state, a)),
+    start(a, c) {
+      const spots = bankOf(c.state, idleSpots(c.state, c.derived, a)); did(c.state, a, "bask");
+      if (!spots.length || !goTo(c.state, c.derived, a, [pick(c.state, spots)])) return false;
+      a.t = range(c.state, ...SHORE.mins.bask); return true;
+    },
+    finish(a) { a.stress = Math.max(0, a.stress - SHORE.calm); },
+  },
+  dive: {   // all the way under for a while, from one deep spot to the next
+    score: (a, c) => wantsDive(c.state, a),
+    start(a, c) {
+      did(c.state, a, "dive");
+      if (!diveTo(a, c)) return false;
+      a.t = range(c.state, ...SHORE.mins.dive); return true;
+    },
+    clockMoving: () => true,
+    arrived(a, c) { diveTo(a, c); },
+    finish() {},
+  },
+  lurk: {   // still in the water with only its eyes and back out, and off after whatever comes too close
+    score: (a, c) => wantsLurk(c.state, a),
+    start(a, c) {
+      const all = idleSpots(c.state, c.derived, a), deep = deepOf(c.state, a, all), spots = deep.length ? deep : all.filter(i => c.state.grid.water[i] !== W_NONE); did(c.state, a, "lurk");
+      if (!spots.length || !goTo(c.state, c.derived, a, [pick(c.state, spots)])) return false;
+      a.t = range(c.state, ...SHORE.mins.lurk); return true;
+    },
+    arrived(a, c) {
+      if (huntScore(c.state, c.derived, a, c.ex ? c.ex.food[c.s.foodType] || 0 : 0, SHORE.eager) && startHunt(c.state, c.derived, c.bus, a, SHORE.ambush)) a.act = "hunt";
     },
     finish() {},
   },
@@ -524,7 +560,7 @@ export function animalTick(state, derived, bus, dt) {
     }
     playTick(a, dt, 1 + effect(state, "fresh"));
     if (huntTick(state, derived, a, dt)) continue;
-    if (a.act === "rest" && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
+    if ((a.act === "rest" || a.act === "bask") && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt, wayOn(s))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
     if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for
     if (a.act === "test") testFence(state, derived, bus, a, dt);

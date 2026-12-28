@@ -1,7 +1,7 @@
 // How well an exhibit suits a species: one meter per need (0 to 1) and an overall score.
 import { SPECIES, FENCES, BIOMES } from "./data.js";
 import { fenceId } from "./grid.js";
-import { ANIMAL } from "./config.js";
+import { ANIMAL, SHORE } from "./config.js";
 
 // Which sea water a sea exhibit's walls can hold: "deep" if every wall is lagoon, "shallow" if every wall holds sea water.
 export function seaHeld(state, t) {
@@ -31,6 +31,11 @@ export function habitatScore(state, sp, t, count) {
     const held = seaHeld(state, t), deepOk = held === "deep", shallowOk = held === "shallow" || deepOk;
     const usable = s.waterKind === "deep" ? (deepOk ? t.deep : 0) : (shallowOk ? t.shallow + t.deep : 0);
     out.water = room ? Math.min(1, usable / room / s.water) : 0;
+  } else if (s.life) {   // enough water, and of the right depths: what's missing of one is half made up by the other
+    const { shallow, deep } = s.life, all = shallow + deep, met = (have, want) => (want ? Math.min(1, have / room / (want / all * s.water)) : 1);
+    const [a, b] = room ? [met(t.shallow, shallow), met(t.deep, deep)] : [0, 0], right = (shallow * a + deep * b) / all;
+    out.water = right + (Math.min(1, wet / s.water) - right) * SHORE.wrong;
+    out.depth = wet >= s.water * 0.9 && out.water < 0.85 ? (b < a ? "Too shallow." : "Too deep.") : "";
   } else {
     out.water = s.water ? Math.min(1, wet / s.water) : 1 - Math.max(0, wet - 0.5);   // land animals mind a pen that's mostly water
   }
