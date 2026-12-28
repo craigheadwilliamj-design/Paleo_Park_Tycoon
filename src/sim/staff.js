@@ -13,6 +13,7 @@ import { canPlay, tiredOf } from "./play.js";
 import { called } from "./quirks.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { waterJobs } from "./water.js";
+import { banksOf } from "./shore.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
 
 // ---- jobs ----
@@ -132,6 +133,7 @@ function goals(state, derived, stage, job) {
     const a = state.animals.find(a => a.id === job.animal);
     if (!a || !a.escaped) return [];
     const i = tileOf(g, a);
+    if (g.water[i]) return banksOf(state, derived, i);   // in the water: darted from the bank
     return [i, ...neighbours(g, i)].filter(j => walkable(g, j, "staff"));
   }
   return [];
@@ -291,7 +293,7 @@ function arrive(state, derived, bus, s, job) {
   if (job.kind === "catch") {
     const a = state.animals.find(a => a.id === job.animal);
     if (!a || !a.escaped) { s.job = 0; dropJob(state, job); return; }
-    if (Math.hypot(a.x - s.x, a.y - s.y) > 1.6) { s.stage = "go"; return startStage(state, derived, s, job); }   // it moved: follow
+    if (g.water[tileOf(g, a)] ? !banksOf(state, derived, tileOf(g, a)).includes(tileOf(g, s)) : Math.hypot(a.x - s.x, a.y - s.y) > 1.6) { s.stage = "go"; return startStage(state, derived, s, job); }   // it moved: follow
     if (s.stage !== "dart") { s.stage = "dart"; s.t = takes(state, s, job, STAFF.dartMin); a.act = "held"; a.t = s.t + 1; a.path = []; return; }
     bus.emit("caught", { animal: a.id }); finish(state, bus, s, job); return;
   }

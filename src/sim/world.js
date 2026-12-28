@@ -18,7 +18,7 @@ import { upkeepOf } from "./upkeep.js";
 import { protestHour, fineEscape, fineDeath } from "./protests.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
-import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates } from "./animals.js";
+import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates, ashore } from "./animals.js";
 import { meltTick } from "./play.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces, newFaces } from "./people.js";
@@ -467,11 +467,11 @@ export class World {
     sc.reports = sc.reports.filter(r => r.id !== id); return "";
   }
 
-  // A darted animal goes into a crate where it was caught, to wait until it's sent somewhere.
+  // A darted animal goes into a crate where it was caught (or on the bank), to wait until it's sent somewhere.
   caught(id) {
     const a = this.state.animals.find(a => a.id === id);
     if (!a) return;
-    crateUp(this.state, this.derived, a);
+    ashore(this.state, a); crateUp(this.state, this.derived, a);
     this.note(`${called(a)} is in a crate.`);
   }
   // An animal whose health ran out, or that another (by) killed: gone, with any job about it, leaving a pile.
