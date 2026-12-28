@@ -551,7 +551,7 @@ export const DECOR = {
   bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "modern", biome: "wetland", tip: "Shallow water or land.", color: "#5f7f3a" },
   lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "modern", biome: "wetland", tip: "Open water, shallow or deep.", color: "#677642" },
   kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
-  coral:    { name: "Coral", sprites: ["art/plants/coral.png"], use: "nose", looks: [0, 1], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
+  coral:    { name: "Coral", sprites: ["art/plants/coral.png", "art/plants/coral-pink.png", "art/plants/coral-yellow.png"], use: "nose", looks: [0, 1, 2, 3, 4, 5], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
   sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", cleans: 0.5, use: "nose", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
