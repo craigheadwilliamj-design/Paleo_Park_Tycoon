@@ -50,6 +50,7 @@ const FLORA = {
   glossopteris: [298 * M, 252 * M, 1, "tree"], walchia: [310 * M, 252 * M, 1, "tree"],
   pleuromeia: [252 * M, 237 * M, 1, "small"], dicroidium: [251 * M, 201 * M, 1, "tree"], bjuvia: [247 * M, 201 * M, 2, "tree"],
   cycad: [201 * M, 66 * M, 1, "small"], treefern: [201 * M, 66 * M, 1, "tree"], puzzle: [199 * M, 66 * M, 2, "tree"], williamsonia: [201 * M, 100 * M, 3, "small"],
+  dawnredwood: [100 * M, 66 * M, 2, "tree"],
 };
 // Sold from the start, their genomes whole, so a new park has something prehistoric to plant.
 export const START_PLANTS = ["horsetail", "cycad"];
