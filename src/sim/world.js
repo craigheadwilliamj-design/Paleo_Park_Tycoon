@@ -2,7 +2,7 @@
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
 import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
-import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS } from "./data.js";
+import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.js";
 import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
@@ -187,7 +187,7 @@ export class World {
     const s = this.state, g = s.grid, hit = new Set(changed);
     const stale = (m, who) => m.path && m.path.some(i => hit.has(i) && !walkable(g, i, who));
     for (const gst of s.guests) if (stale(gst, "guest")) { gst.path = []; gst.plan = ""; gst.t = 0; }
-    for (const a of s.animals) if (!a.crated && stale(a, SPECIES[a.sp].moves)) { a.path = []; a.act = "idle"; a.t = 0; }
+    for (const a of s.animals) if (!a.crated && stale(a, gaitOf(a.sp))) { a.path = []; a.act = "idle"; a.t = 0; }
     for (const st of s.staff) if (stale(st, "staff")) reroute(s, this.derived, st);
   }
 
@@ -526,7 +526,7 @@ export class World {
     if (!d.ex.get(ex).gates.length) return "No keeper gate.";
     const misfit = penProblem(s, d, a.sp, ex);
     if (misfit) return misfit;
-    if (!walkable(g, i, SPECIES[a.sp].moves)) return SPECIES[a.sp].moves === "swim" ? "Needs water." : "Can't stand there.";
+    if (!walkable(g, i, gaitOf(a.sp))) return SPECIES[a.sp].moves === "swim" ? "Needs water." : "Can't stand there.";
     return "";
   }
   // Send a keeper to take it to tile x, y. A new spot replaces an order not yet picked up.

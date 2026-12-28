@@ -106,6 +106,7 @@ export function walkable(g, i, who) {
   if (who === "staff") return g.water[i] !== W_DEEP;
   if (who === "swim") return g.water[i] !== W_NONE;
   if (who === "both") return true;
+  if (who === "wade") return g.water[i] !== W_DEEP;   // a land animal big enough to walk through the shallows
   return g.water[i] === W_NONE;   // "land"
 }
 export { S_NONE, S_PATH, S_FENCE, S_BUILDING, S_STAFF };
