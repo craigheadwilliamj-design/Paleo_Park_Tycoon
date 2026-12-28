@@ -5,7 +5,7 @@ Nothing here is final. These are Claude's first values, written down so the user
 ## Needs your decision
 What's in the game now is only a stand-in for each.
 1. **Starting periods:** Permian, Jurassic, Quaternary. One from each era, with cheap land animals and few that need a tank.
-2. **Species' stars:** settled by the user: drones find an animal at the same stars it takes to clone it. 36 animals moved to more stars, from a list Claude proposed. Every price came down 15% at the user's word (3 Styracosaurus took them 20 days). They still don't follow the new stars: Stegosaurus (3.5 stars) is $18,700, Styracosaurus (3) $27,200.
+2. **Species' stars:** settled by the user: drones find an animal at the same stars it takes to clone it. 36 animals moved to more stars, from a list Claude proposed. Every price came down 15% at the user's word (3 Styracosaurus took them 20 days). The user wants no price raised, and none changed until they've played with the new upkeep. They don't follow the new stars: Stegosaurus (3.5 stars) is $18,700, Styracosaurus (3) $27,200.
 3. **The Research Lab:** off the build menu. One in an older park stays, costs nothing a day and opens the Research board. Remove it or give it a new job.
 4. **Failed trips:** kept from before: 5% plus the period's own risk, so 8% to 13%. The trip's cost is lost. No technology lowers it.
 5. **Tank waters:** the samples used to come with scouting a site. Now the first discovery of an animal from such a site brings one.
