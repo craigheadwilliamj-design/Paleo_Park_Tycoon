@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "88f195f4c959d7846e02c28495e2a9b80755343fc3493483237f0b708e80bd3d";
+export const MADE_FROM = "f37f77ec05c52ab8932a755fbd994bdb474f6143d86abf1500cef8cd9f90ec5f";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -175,7 +175,7 @@ export const CUTS = {
   "art/buildings/timetravel.png": ["buildings", 736, 341, 112, 108],
   "art/plants/acacia.png": ["nature", 370, 316, 154, 74],
   "art/plants/archaeopteris.png": ["nature", 648, 0, 104, 123],
-  "art/plants/arcticpoppy.png": ["nature", 888, 396, 24, 18],
+  "art/plants/arcticpoppy.png": ["nature", 914, 396, 24, 18],
   "art/plants/baldcypress.png": ["nature", 752, 0, 112, 121],
   "art/plants/bamboo.png": ["nature", 434, 200, 76, 96],
   "art/plants/banana.png": ["nature", 0, 316, 90, 80],
@@ -204,7 +204,7 @@ export const CUTS = {
   "art/plants/kelp-young.png": ["nature", 560, 396, 28, 29],
   "art/plants/kelp.png": ["nature", 762, 316, 24, 48],
   "art/plants/lilypads-1.png": ["nature", 788, 396, 29, 24],
-  "art/plants/lilypads-2.png": ["nature", 859, 396, 29, 20],
+  "art/plants/lilypads-2.png": ["nature", 885, 396, 29, 20],
   "art/plants/magnolia.png": ["nature", 90, 316, 82, 78],
   "art/plants/mangrove.png": ["nature", 732, 200, 84, 88],
   "art/plants/monstera.png": ["nature", 242, 396, 40, 36],
@@ -213,7 +213,7 @@ export const CUTS = {
   "art/plants/puzzle.png": ["nature", 560, 200, 62, 93],
   "art/plants/redbud.png": ["nature", 286, 316, 84, 76],
   "art/plants/reeds.png": ["nature", 282, 396, 30, 33],
-  "art/plants/reindeermoss.png": ["nature", 926, 396, 30, 14],
+  "art/plants/reindeermoss.png": ["nature", 938, 396, 30, 14],
   "art/plants/saguaro.png": ["nature", 510, 200, 50, 96],
   "art/plants/scaletree.png": ["nature", 68, 200, 120, 116],
   "art/plants/sea-lilies-young.png": ["nature", 588, 396, 28, 29],
@@ -221,8 +221,8 @@ export const CUTS = {
   "art/plants/sequoia.png": ["nature", 180, 0, 56, 144],
   "art/plants/sunflower.png": ["nature", 958, 316, 40, 44],
   "art/plants/treefern.png": ["nature", 898, 200, 84, 82],
-  "art/plants/welwitschia.png": ["nature", 817, 396, 42, 21],
-  "art/plants/wildtulip.png": ["nature", 912, 396, 14, 18],
+  "art/plants/welwitschia.png": ["nature", 843, 396, 42, 21],
+  "art/plants/wildtulip.png": ["nature", 817, 396, 26, 23],
   "art/plants/williamsonia.png": ["nature", 172, 316, 114, 78],
   "art/rocks/arch.png": ["nature", 314, 200, 120, 108],
   "art/rocks/basalt.png": ["nature", 684, 316, 78, 63],
