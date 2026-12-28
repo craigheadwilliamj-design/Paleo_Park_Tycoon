@@ -3,7 +3,7 @@
 // Built from data, so names and prices follow data.js and config.js. Select is always on underneath: a tool from a shelf stays picked
 // while its shelf and tab are showing, and closing them (Esc, the dock button again, another tab) goes back to Select.
 import { artUrl } from "./art.js";
-import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES } from "../sim/data.js";
+import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES, PERIODS } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
 import { hasStars, needsStars, buildProblem, starProblem, unlearned, knownAs, genomeOf } from "../sim/science.js";
 import { afford } from "../sim/money.js";
@@ -43,16 +43,16 @@ const ICON = {
 };
 const svg = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
 
-// Cards. A tool: {tool, label, cost, unit, icon or img, tip}. The Animals and Staff shelves have their own.
+// Cards. A tool: {tool, label, cost, unit, icon or img, tip, tag (a biome, named on the card)}. The Animals and Staff shelves have their own.
 const fenceTools = () => Object.entries(FENCES).map(([id, f]) => ({ tool: `fence:${id}`, label: f.name, cost: f.price, unit: " a tile", icon: ICON.fence(f),
   tip: `Security tier ${f.tier}${f.power ? ", needs power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}.` }));
 const buildingTools = (group, biome) => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed && (!biome || b.biome === biome))
-  .map(([id, b]) => ({ tool: `place:${id}`, label: b.short || b.name, cost: b.price, icon: ICON.building(b), img: b.card || b.sprite, tip: b.tip }));
+  .map(([id, b]) => ({ tool: `place:${id}`, label: b.short || b.name, cost: b.price, icon: ICON.building(b), img: b.card || b.sprite, tip: b.tip, period: b.period, biome: b.biome }));
 const decorTools = (group, biome) => Object.entries(DECOR).filter(([, d]) => d.menu === group && (!biome || d.biome === biome))
   .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: d.price ?? PRICE.decor, icon: ICON.decor(d), img: d.sprites && d.sprites[0], tip: d.tip || "Looks only. Goes on bare ground, in a pen or out." }));
 
 const price = (cost, unit = "") => `<span class="price" data-cost="${cost}">${ico("coin")}${money(cost)}${unit}</span>`;
-const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${artUrl(t.img)}" alt="">`}</span><b>${esc(t.label)}</b>${price(t.cost, t.unit)}</button>`;
+const toolCard = t => `<button class="scard" data-tool="${esc(t.tool)}" aria-pressed="false"${t.tip ? ` title="${esc(t.tip)}" data-tip="${esc(t.tip)}"` : ""}><span class="art">${t.icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>` : `<img src="${artUrl(t.img)}" alt="">`}</span><b>${esc(t.label)}</b>${t.tag ? `<span class="biotag" style="--at:${BIOMES[t.tag].ground}">${BIOMES[t.tag].name}</span>` : ""}${price(t.cost, t.unit)}</button>`;
 const sold = s => (!s.starter ? 0 : s.stars ? 1 : 2);
 const animalCard = ([id, s]) => sold(s)
   ? `<button class="scard" data-tool="buy:${id}" aria-pressed="false">${ico("alert", 24, "risk")}<span class="art">${animalPic(id, 108, 76)}</span><b>${esc(s.name)}</b>${price(s.price)}</button>`
@@ -62,6 +62,8 @@ const hireCard = a => `<div class="app"><span class="mug ${a.role}">${person(a, 
 
 // The dock, left to right, and each shelf's tabs: [name, its cards], or [name, tabs of its own] (one level down, no deeper).
 const cards = list => list.map(toolCard).join("");
+// A tab for each period with plants, oldest first. Their cards carry the biome the plant suits.
+const periodTabs = group => PERIODS.map(p => [p.id, cards(buildingTools(group).filter(t => t.period === p.id).map(t => ({ ...t, tag: t.biome })))]).filter(([, html]) => html);
 // A tab for each biome with something of this menu group growing in it, in the order pens list them.
 const biomeTabs = group => Object.entries(BIOMES).map(([id, b]) => [b.name, cards([...buildingTools(group, id), ...decorTools(group, id)])]).filter(([, html]) => html);
 const HIRES = Object.keys(STAFF.hire);
@@ -71,7 +73,7 @@ const shelves = () => [
     { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside. Goes on a fence." },
     ...buildingTools("exhibits")])], ["Enrichment", cards(buildingTools("enrich"))], ["Shelters", cards(buildingTools("shelter"))]] },
   { id: "build", label: "Buildings", icon: "hammer", tabs: [["Shops", cards(buildingTools("shop"))], ["Guests", cards(buildingTools("guest"))], ["Staff", cards(buildingTools("staff"))], ["Science", cards(buildingTools("science"))]] },
-  { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", cards(buildingTools("plants"))], ["Modern", biomeTabs("modern")], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
+  { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", periodTabs("plants")], ["Modern", biomeTabs("modern")], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
     { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: " a tile", icon: ICON.shallow, tip: "Animals wade and drink." },
     { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: " a tile", icon: ICON.deep, tip: "Swimmers only. Staff can't cross it." },
     ...decorTools("water"), ...buildingTools("sea")])], ["Grasses", cards(decorTools("grass"))], ["Ferns", cards(decorTools("leaves"))], ["Pebbles & Sticks", cards(decorTools("rocks"))]] },

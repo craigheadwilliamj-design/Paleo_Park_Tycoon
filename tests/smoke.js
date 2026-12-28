@@ -220,7 +220,9 @@ const menu = await page.evaluate(() => {
   q('[data-cat="paths"]').click();
   q('[data-cat="build"]').click(); const shopPrice = q('[data-tray="build"]').textContent.includes("$1,500");
   q('[data-cat="build"]').click();
-  return { shelf, gateBefore, picked, pressed, afterEsc1, shelfStill, closed, shopPrice, gateOn, crossCursor, dropOnTab, dropOnClose, dropOnSwitch };
+  q('[data-cat="land"]').click(); [...document.querySelectorAll('[data-tray="land"] [data-shelf]')].find(b => b.textContent === "Jurassic").click();
+  const periods = shown(q('[data-tool="place:williamsonia"]')) && !shown(q('[data-tool="place:scaletree"]')) && /Grassland/.test(q('[data-tool="place:williamsonia"]').textContent); q('[data-cat="land"]').click();
+  return { periods, shelf, gateBefore, picked, pressed, afterEsc1, shelfStill, closed, shopPrice, gateOn, crossCursor, dropOnTab, dropOnClose, dropOnSwitch };
 });
 // The boards: hire and let go through the Staff shelf and board, set the ticket, buy an animal both ways, flip a switch; a face per member of staff.
 const boards = await page.evaluate(() => {
@@ -335,7 +337,7 @@ if (labs.out !== 1 || !labs.droneCard) fails.push(`send button sent ${labs.out} 
 if (labs.reports !== 1 || !labs.reportShown || labs.reportsAfter !== 0) fails.push(`trip reports: ${labs.reports} made, shown ${labs.reportShown}, ${labs.reportsAfter} after Done`);
 if (!labs.closed) fails.push("the lab panel's close button left it open");
 if (!labs.stoneLocked) fails.push("locked fences not greyed out in the menu");
-const okMenu = menu.shelf && !menu.gateBefore && menu.picked === "fence:stone" && menu.pressed === "true" && menu.afterEsc1 === "select" && menu.shelfStill && menu.closed && menu.shopPrice && menu.gateOn && menu.crossCursor && menu.dropOnTab && menu.dropOnClose && menu.dropOnSwitch;
+const okMenu = menu.periods && menu.shelf && !menu.gateBefore && menu.picked === "fence:stone" && menu.pressed === "true" && menu.afterEsc1 === "select" && menu.shelfStill && menu.closed && menu.shopPrice && menu.gateOn && menu.crossCursor && menu.dropOnTab && menu.dropOnClose && menu.dropOnSwitch;
 if (!okMenu) fails.push("build menu: " + JSON.stringify(menu));
 const panel = await page.textContent("#side");
 if (!/Exhibit/.test(panel || "")) fails.push("exhibit panel did not open: " + (panel || "").slice(0, 200));
