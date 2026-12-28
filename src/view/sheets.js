@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "e3b6e758bc1d073df7d39a88158a84d61233215591bb5db47bf525c4e246193e";
+export const MADE_FROM = "942347933867bd04d542968f95972b0fae3d21f0eda53c09d6f754a86df31174";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -176,13 +176,13 @@ export const CUTS = {
   "art/plants/acacia.png": ["nature", 198, 276, 154, 74],
   "art/plants/archaeopteris.png": ["nature", 256, 0, 104, 123],
   "art/plants/arcticpoppy.png": ["nature", 830, 354, 38, 19],
-  "art/plants/baldcypress.png": ["nature", 360, 0, 112, 121],
+  "art/plants/baldcypress.png": ["nature", 360, 0, 104, 121],
   "art/plants/bamboo.png": ["nature", 632, 164, 70, 86],
   "art/plants/banana.png": ["nature", 352, 276, 66, 72],
-  "art/plants/banyan.png": ["nature", 770, 0, 148, 112],
-  "art/plants/baobab.png": ["nature", 472, 0, 110, 120],
+  "art/plants/banyan.png": ["nature", 762, 0, 148, 112],
+  "art/plants/baobab.png": ["nature", 464, 0, 110, 120],
   "art/plants/birdofparadise.png": ["nature", 202, 354, 32, 33],
-  "art/plants/blackspruce.png": ["nature", 582, 0, 68, 116],
+  "art/plants/blackspruce.png": ["nature", 574, 0, 68, 116],
   "art/plants/calamites.png": ["nature", 168, 0, 88, 126],
   "art/plants/cattails.png": ["nature", 310, 354, 32, 32],
   "art/plants/coconut.png": ["nature", 246, 164, 80, 98],
@@ -215,7 +215,7 @@ export const CUTS = {
   "art/plants/reeds.png": ["nature", 234, 354, 30, 33],
   "art/plants/reindeermoss.png": ["nature", 868, 354, 38, 17],
   "art/plants/saguaro.png": ["nature", 326, 164, 50, 96],
-  "art/plants/scaletree.png": ["nature", 650, 0, 120, 116],
+  "art/plants/scaletree.png": ["nature", 642, 0, 120, 116],
   "art/plants/sea-lilies-young.png": ["nature", 506, 354, 28, 29],
   "art/plants/sea-lilies.png": ["nature", 878, 276, 28, 46],
   "art/plants/sequoia.png": ["nature", 112, 0, 56, 144],
