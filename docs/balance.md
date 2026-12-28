@@ -30,18 +30,18 @@ Measured in the real game over three days: 3 species at 1 star, 61 points a day;
 |---|---|---|---|---|---|
 | Cambrian | 3 | 90 | $720 | 0.5 | 10% |
 | Ordovician | 2 | 60 | $720 | 0.5 | 10% |
-| Silurian | 3 | 60 | $780 | 0.5 | 10% |
-| Devonian | 6 | 90 | $840 | 0.5 | 10% |
-| Carboniferous | 6 | 90 | $960 | 0.5 | 10% |
-| Permian | 13 | open | $1,080 | 0.5 | 11% |
-| Triassic | 9 | 130 | $1,200 | 0.75 | 11% |
-| Jurassic | 14 | open | $1,680 | 0.75 | 13% |
+| Silurian | 2 | 60 | $780 | 0.5 | 10% |
+| Devonian | 4 | 90 | $840 | 0.5 | 10% |
+| Carboniferous | 5 | 90 | $960 | 0.5 | 10% |
+| Permian | 10 | open | $1,080 | 0.5 | 11% |
+| Triassic | 8 | 130 | $1,200 | 0.75 | 11% |
+| Jurassic | 13 | open | $1,680 | 0.75 | 13% |
 | Cretaceous | 24 | 220 | $1,800 | 0.75 | 13% |
 | Paleogene | 7 | 130 | $1,080 | 0.5 | 10% |
-| Neogene | 8 | 140 | $840 | 0.5 | 9% |
+| Neogene | 7 | 140 | $840 | 0.5 | 9% |
 | Quaternary | 15 | open | $720 | 0.5 | 8% |
 
-An animal that lived in two periods counts in both. The three starters are counted, but their genomes are whole from the start, so drones never bring back their DNA.
+Every animal and plant belongs to one period (the user's rule), even if it really lived into another. The three starters are counted, but their genomes are whole from the start, so drones never bring back their DNA.
 
 ## Expeditions
 | What | Start | Upgraded |
