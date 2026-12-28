@@ -1,20 +1,10 @@
 # Plant prompts
 
-The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass, Coneflower, Wild Tulip, Kapok, Banyan, Coconut Palm, Banana, Bamboo, Monstera, Hibiscus, Bird of Paradise, Heliconia, Elephant Ear, Dwarf Willow, Dwarf Birch, Cotton Grass. The old Welwitschia matches them, so it stays (the user's call). Left: 12. The tiny plants (under about 35 px) need a few big parts and hardly any detail. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
+The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass, Coneflower, Wild Tulip, Kapok, Banyan, Coconut Palm, Banana, Bamboo, Monstera, Hibiscus, Bird of Paradise, Heliconia, Elephant Ear, Dwarf Willow, Dwarf Birch, Cotton Grass, Arctic Poppy. The old Welwitschia matches them, so it stays (the user's call). Left: 11. The tiny plants (under about 35 px) need a few big parts and hardly any detail. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
 
 Attach the big Oak picture, then paste one whole block.
 
 ## Tundra
-
-### Arctic Poppy
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-Three arctic poppies growing together, side by side, low and wide. Each has one very large, plain yellow flower, wide open and facing the viewer, with four big petals and one plain orange centre, on a very short, very thick green stem. The flowers do not touch each other. Two large, wide green leaves at the bottom. Very few details. No snow, no rocks.
-```
 
 ### Reindeer Moss
 
@@ -23,7 +13,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single low, wide clump of reindeer moss made of three large, plain rounded pale grey-green cushions of different sizes. Very few details. No branches, no snow, no rocks.
+A single low, wide clump of reindeer moss made of three large, plain rounded pale grey-green cushions of different sizes. Each cushion has three or four large, dark, round dimples in it. Very few details. No branches, no snow, no rocks.
 ```
 
 ## Wetland

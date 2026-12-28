@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "ca23f061b782a795ebf32f903b29991b88602cbcc8d9f350b20563f06b75c417";
+export const MADE_FROM = "a7146804e8fcdc10fb5aff5a5c3afede881314fd06be7fc9e7394e8311462049";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -175,7 +175,7 @@ export const CUTS = {
   "art/buildings/timetravel.png": ["buildings", 736, 341, 112, 108],
   "art/plants/acacia.png": ["nature", 198, 276, 154, 74],
   "art/plants/archaeopteris.png": ["nature", 256, 0, 104, 123],
-  "art/plants/arcticpoppy.png": ["nature", 830, 354, 24, 18],
+  "art/plants/arcticpoppy.png": ["nature", 830, 354, 38, 19],
   "art/plants/baldcypress.png": ["nature", 360, 0, 112, 121],
   "art/plants/bamboo.png": ["nature", 632, 164, 70, 86],
   "art/plants/banana.png": ["nature", 352, 276, 66, 72],
@@ -213,7 +213,7 @@ export const CUTS = {
   "art/plants/puzzle.png": ["nature", 376, 164, 62, 93],
   "art/plants/redbud.png": ["nature", 114, 276, 84, 76],
   "art/plants/reeds.png": ["nature", 234, 354, 30, 33],
-  "art/plants/reindeermoss.png": ["nature", 854, 354, 30, 14],
+  "art/plants/reindeermoss.png": ["nature", 868, 354, 30, 14],
   "art/plants/saguaro.png": ["nature", 326, 164, 50, 96],
   "art/plants/scaletree.png": ["nature", 650, 0, 120, 116],
   "art/plants/sea-lilies-young.png": ["nature", 506, 354, 28, 29],
