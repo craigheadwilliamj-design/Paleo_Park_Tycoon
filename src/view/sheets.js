@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "80e27bb19c806579ba4ca42117d27af01615106514fbd0b2b66b290cee3a0d0a";
+export const MADE_FROM = "11f3d5d3bf0ffb3470ec8e1edc9cf3df02724aee3ee1062ece8e88c3c8fe9e00";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -196,7 +196,7 @@ export const CUTS = {
   "art/plants/elephantear.png": ["nature", 850, 316, 42, 46],
   "art/plants/ginkgo.png": ["nature", 622, 200, 110, 90],
   "art/plants/glossopteris.png": ["nature", 816, 200, 82, 84],
-  "art/plants/grasstree.png": ["nature", 720, 316, 42, 60],
+  "art/plants/grasstree.png": ["nature", 642, 316, 42, 64],
   "art/plants/heliconia.png": ["nature", 76, 396, 36, 38],
   "art/plants/hibiscus.png": ["nature", 456, 396, 34, 30],
   "art/plants/horsetail.png": ["nature", 112, 396, 32, 38],
@@ -225,7 +225,7 @@ export const CUTS = {
   "art/plants/wildtulip.png": ["nature", 896, 396, 14, 18],
   "art/plants/williamsonia.png": ["nature", 172, 316, 114, 78],
   "art/rocks/arch.png": ["nature", 314, 200, 120, 108],
-  "art/rocks/basalt.png": ["nature", 642, 316, 78, 63],
+  "art/rocks/basalt.png": ["nature", 684, 316, 78, 63],
   "art/rocks/baskingrock.png": ["nature", 646, 396, 48, 25],
   "art/rocks/boulder.png": ["nature", 144, 396, 46, 38],
   "art/rocks/fossilrock.png": ["nature", 422, 396, 34, 31],
