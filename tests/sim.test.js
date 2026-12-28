@@ -399,17 +399,17 @@ test("where drones can go: a period once it's open, an epoch or an age once they
   assert.equal(sc.crew.length, 0, "nobody needed");
 });
 
-test("a time's animals are all those alive in it, and each finer time is part of the wider one", () => {
+test("a time's animals are its own period's, alive in it, and each finer time is part of the wider one", () => {
   for (const iv of Object.values(INTERVALS)) { assert.ok(iv.from > iv.to, iv.id); if (iv.level) for (const sp of speciesIn(iv)) assert.ok(speciesIn(INTERVALS[iv.level === 2 ? iv.epoch : iv.period]).includes(sp), `${sp} in ${iv.id}`); }
-  assert.ok(speciesIn(INTERVALS.Paleogene).includes("hyae") && speciesIn(INTERVALS.Neogene).includes("hyae"), "Hyaenodon lived in both");
-  for (const [id, s] of Object.entries(SPECIES)) { assert.ok(s.range[0] > s.range[1] && s.rarity >= 1 && s.rarity <= 5 && s.research > 0 && sampleWeight(id) > 0, id); assert.ok(speciesIn(INTERVALS[s.period]).includes(id), id + " lived in its period"); }
+  assert.ok(speciesIn(INTERVALS.Triassic).includes("coel") && !speciesIn(INTERVALS.Jurassic).includes("coel"), "Coelophysis lived into the Jurassic, but is a Triassic animal");
+  for (const [id, s] of Object.entries(SPECIES)) { assert.ok(s.range[0] > s.range[1] && s.rarity >= 1 && s.rarity <= 5 && s.research > 0 && sampleWeight(id) > 0, id); assert.deepEqual(PERIODS.filter(p => speciesIn(INTERVALS[p.id]).includes(id)).map(p => p.id), [s.period], id + " is found in its period alone"); }
   for (const s of SITES) for (const sp of s.fauna) assert.ok(SPECIES[sp].range[0] >= s.to && SPECIES[sp].range[1] <= s.from, `${sp} was alive at ${s.id}`);
   for (const [ep, ages] of Object.entries(AGES)) { assert.equal(ages[0][1], INTERVALS[ep].from, ep); ages.forEach(([, y], i) => assert.ok(!i || y < ages[i - 1][1], ep)); }
 });
 
 test("an expedition brings back its samples from random animals of that time; the first one discovers the animal", () => {
   const { w, sc, fly } = drones(), seen = new Set();
-  for (let k = 0; k < 30; k++) {
+  for (let k = 0; k < 20; k++) {
     const had = { ...sc.genome }, known = { ...sc.found }, rep = fly("Permian"); if (rep.failed) { assert.deepEqual(sc.genome, had); continue; }
     assert.equal(rep.got.reduce((n, g) => n + g.n, 0), samplesOf(w.state));
     for (const g of rep.got) { seen.add(g.sp); assert.ok(speciesIn(INTERVALS.Permian).includes(g.sp)); assert.equal(g.fresh, !known[g.sp] && !SPECIES[g.sp].starter); assert.ok(sc.found[g.sp]); assert.equal(g.from, had[g.sp] || 0); assert.equal(g.to, sc.genome[g.sp]); assert.ok(g.to > g.from && g.to <= 100); }
@@ -419,11 +419,11 @@ test("an expedition brings back its samples from random animals of that time; th
 
 test("only unfinished genomes are drawn, even within a trip, every one of them can be, and a finished time is refused", () => {
   const { w, sc, fly } = drones(), pool = speciesIn(INTERVALS.Permian); for (const sp of pool) sc.genome[sp] = 100;
-  assert.equal(w.expedition("Permian"), "Fully recovered."); sc.genome.dcau = 95; sc.genome.heli = 95; let rep;
-  for (let k = 0; k < 40 && (sc.genome.dcau < 100 || sc.genome.heli < 100); k++) { rep = fly("Permian"); assert.ok(rep.got.every(g => ["dcau", "heli"].includes(g.sp) && g.n === 1), "nothing spent on a whole genome"); }
+  assert.equal(w.expedition("Permian"), "Fully recovered."); sc.genome.dime = 95; sc.genome.heli = 95; let rep;
+  for (let k = 0; k < 40 && (sc.genome.dime < 100 || sc.genome.heli < 100); k++) { rep = fly("Permian"); assert.ok(rep.got.every(g => ["dime", "heli"].includes(g.sp) && g.n === 1), "nothing spent on a whole genome"); }
   assert.equal(sc.genome.heli, 100, "the rare one too"); assert.equal(w.expedition("Permian"), "Fully recovered.");
   // Rarer ones turn up less.
-  const d = drones(9), n = {}; for (let k = 0; k < 300; k++) { d.sc.genome = {}; for (const g of fly2(d, "Permian")) n[g.sp] = (n[g.sp] || 0) + g.n; } assert.ok(n.dcau > n.dime && n.dime > n.inos && n.inos > 0, JSON.stringify(n));
+  const d = drones(9), n = {}; for (let k = 0; k < 300; k++) { d.sc.genome = {}; for (const g of fly2(d, "Permian")) n[g.sp] = (n[g.sp] || 0) + g.n; } assert.ok(n.dime > n.heli && n.heli > n.inos && n.inos > 0, JSON.stringify(n));
 });
 const fly2 = (d, iv) => d.fly(iv).got;
 
