@@ -49,6 +49,8 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // biomes: preferred first; the rest are acceptable. water: share of the pen it wants as water, and which kind.
 // space: tiles per animal. group: [min, max]. food: units a day of foodType. appeal: guest draw.
 // moves: "land", "swim" or "both". sea: lives in sea water (needs a sea exhibit). cruise: keeps swimming while it wanders instead of stopping at each spot.
+// life (moves "both"): how it splits its time between land, shallow and deep water, adding up to 1; the pen's water has to match (shore.js, habitat.js).
+// lurks (optional, with life): it lies in the water with only its eyes and back showing, and hunts from there.
 // seabed (optional): it crawls on the bottom of its tank instead of swimming up in the water (view/sea.js).
 // backward (optional): it swims backward, facing away from where it's going, except on a hunt; it turns round to eat, play or attack.
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
@@ -61,7 +63,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // bounds, for the selection outline; the facings it has: without the others it walks every way in profile), cycle (tiles walked per walk cycle),
 // scale (optional: drawn this much smaller than its pixels, for a drawing too big for the size curve; the Lystrosaurus, Tiktaalik, Dodo and Smilodon are 0.5, the Anomalocaris and Sacabambaspis 0.25).
 // swim (optional): moving through water it plays <name>-swim-<facing>.png instead of the walk (frames, cycle: tiles a stroke).
-// float (optional, with swim): the row of a frame the water crosses when it floats: swimming, staying put and lying down (view/swim.js). Left out: halfway up.
+// float (optional, with swim): the row of a frame the water crosses when it floats: swimming, staying put, lying down and lurking (view/swim.js). Left out: halfway up.
 // Optional, same script: idle (standing loop: frames, s a cycle), lie (lying down, played backwards to get up: frames, min park
 // minutes), rest (lying loop: frames, s) and eat (at the feeder: frames, s; drinking uses it too unless there is a drink), from
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
@@ -113,7 +115,7 @@ export const SPECIES = survey({
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 15, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [17, 16, 143, 71], west: [17, 16, 143, 71] } } },
-  tikt: { name: "Tiktaalik", herd: true, size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5, weather: { rain: -1 },
+  tikt: { name: "Tiktaalik", herd: true, size: 2, active: "day", period: "Devonian", stars: 0.5, len: 2.7, danger: 1, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.15, shallow: 0.6, deep: 0.25 }, weather: { rain: -1 },
           body: [4, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 5, appeal: 5, price: 4500, moves: "both", color: "#6b7a4a",
           sprite: { name: "tiktaalik", frame: [192, 80], frames: 16, anchor: [96, 57], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 }, float: { swim: 42, still: 42, rest: 52 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 14, s: 2.4 }, attack: { frames: 16, s: 1.5 },
@@ -148,7 +150,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.4 },
                     box: { east: [26, 24, 132, 80], west: [28, 24, 134, 80] } } },
-  spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical"], water: 0.5,
+  spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.4, shallow: 0.4, deep: 0.2 },
           body: [11, 2], group: [1, 2], foodType: "fish", toys: ["jet", "scratcher"], food: 45, appeal: 24, price: 75000, moves: "both", color: "#5f5e33",
           sprite: { name: "spinosaurus", frame: [256, 112], frames: 16, anchor: [128, 100], cycle: 4.6, swim: { frames: 16, cycle: 5 }, float: { swim: 76, still: 72, rest: 94 },   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 10, min: 7 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },
@@ -220,7 +222,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 14, s: 1.5 },
                     box: { east: [28, 40, 172, 136], west: [28, 40, 172, 136] } } },
-  eryo: { name: "Eryops", size: 2, active: "day", period: "Carboniferous", stars: 1, len: 2, danger: 2, biomes: ["wetland", "tropical"], water: 0.4, weather: { rain: -1 },
+  eryo: { name: "Eryops", size: 2, active: "day", period: "Carboniferous", stars: 1, len: 2, danger: 2, biomes: ["wetland", "tropical"], water: 0.4, life: { land: 0.5, shallow: 0.35, deep: 0.15 }, weather: { rain: -1 },
           body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 7, appeal: 7, price: 9000, moves: "both", color: "#6a5c43",
           sprite: { name: "eryops", frame: [208, 96], frames: 16, anchor: [104, 85], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 }, float: { swim: 56, still: 57, rest: 75 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.4 }, attack: { frames: 11, s: 1.6 },
@@ -281,7 +283,7 @@ export const BUILDINGS = {
   entrance: { name: "Entrance", lit: true, natural: true, still: true, sprite: "art/buildings/entrance.png", vendor: 2, windows: { apart: 78, w: 16, up: [14, 31] }, gate: [2, 3], w: 7, h: 2, price: 0, fixed: true, color: "#c9a16a" },
   shed:     { name: "Food Shed", lit: true, sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 4, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
   feeder:   { name: "Feeder", sprite: "art/buildings/feeder.png", spriteBack: "art/buildings/feeder.png", spriteSide: "art/buildings/feeder.png", frames: 7, high: 18, w: 1, h: 1, price: 300, inside: true, anySide: true, feeds: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
-  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 7, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: true, water: "sea", menu: "exhibits", tip: "Stands on the bottom of a sea exhibit. Keepers fill it.", color: "#f2bb8f" },
+  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 7, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: true, water: "on", menu: "exhibits", tip: "Stands on the bottom, in fresh water or a sea exhibit. Keepers fill it.", color: "#f2bb8f" },
   filter:   { name: "Water Filter", sprite: "art/buildings/filter.png", still: true, w: 2, h: 2, price: 800, upkeep: 20, anySide: true, cleans: 30, against: "tank", menu: "exhibits", tip: "Cleans a tank. Goes outside, against its wall. Mechanics unclog it.", color: "#8fa3ad" },
   log:      { name: "Enrichment Log", sprite: "art/buildings/log.png", spriteBack: "art/buildings/log.png", spriteSide: "art/buildings/log-side.png", w: 2, h: 1, price: 200, inside: true, anySide: true, enrich: 1, menu: "enrich", tip: "Goes inside an exhibit. Animals play with it when they're bored.", color: "#7a5a3a" },
   forage:   { name: "Forage Box", sprite: "art/buildings/forage.png", still: true, clip: "eat", crumbs: ["#4a2a1c", "#6b3d26", "#6b3d26", "#d8731c", "#cf4224", "#f0ad36"], w: 5, h: 1, price: 150, inside: true, anySide: true, enrich: 1, fits: { size: [1, 3] }, menu: "enrich", tip: "Soil and leaves with snacks buried in them. For animals up to medium size.", color: "#8a6238" },

@@ -111,6 +111,20 @@ export const SOCIAL = {
 };
 
 // Hunts, fights and the piles they leave (hunts.js). Times in park minutes: two a real second at normal speed.
+// Animals that live in and out of the water (shore.js).
+export const SHORE = {
+  want: { bask: 24, dive: 32, lurk: 26 },        // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35), and up to 10 by how much land or deep it likes
+  every: { bask: 110, dive: 45, lurk: 200 },     // park minutes before it does again, give or take a third (bask: over how much land it likes)
+  mins: { bask: [40, 80], dive: [20, 45], lurk: [30, 60] },
+  ashore: [0.3, 0.8],    // how much of its share of land it picks for itself, with a feeder on land and without: food and basking take it there too
+  bank: 3,               // tiles from the water it still basks
+  cold: 0.3,             // warmth (weather.js, 0 to 1) under which it doesn't
+  heat: 0.6,             // how much more it's in the water on the hottest day, and less on the coldest
+  calm: 6,               // stress a bask takes off
+  ambush: 7, eager: 40,  // tiles from which a lurker goes for its prey, and the urge it takes (HUNT.from otherwise)
+  wrong: 0.5,            // what water of the wrong depth is worth to the Water meter
+};
+
 export const HUNT = {
   hunger: 0.6, from: 65,           // how much of the urge is hunger (the rest is boredom), and the urge (0 to 100) from which it hunts
   want: 60,                        // how much it wants to, plus half the urge (wander scores 25 to 35, a need up to 100)

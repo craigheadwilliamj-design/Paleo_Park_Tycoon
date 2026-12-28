@@ -17,7 +17,8 @@ import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
-import { settle, sunkOf, swimming, drawSwimmer } from "./swim.js";
+import { isUnder } from "../sim/shore.js";
+import { settle, sunkOf, swimming, drawSwimmer, drawSunk } from "./swim.js";
 import { underRoof, seasonOn } from "../sim/weather.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
 import { momentOf, tossOf } from "./moments.js";
@@ -63,9 +64,9 @@ export function draw(ctx, world, cam, ui) {
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE;
   // The water stops a little short of a beach: what stands on the bottom right beside one is drawn that much further in, tiles.
   const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
-  const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea") && seas.has(derived.exOf[b.y * g.w + b.x]);
+  const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea" || BUILDINGS[b.type].feeds) && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
-  for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0);
+  for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a));
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
   for (const b of state.buildings) {
@@ -170,6 +171,10 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
     if (k === "b" && BUILDINGS[m.type].cleans) { drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m)); return; }
+    if (k === "b" && BUILDINGS[m.type].feeds && BUILDINGS[m.type].water) {   // standing on the bottom of a pond
+      const def = BUILDINGS[m.type], f = feederFrame(state, derived, m);
+      drawSunk(ctx, world, m.y * g.w + m.x, sx(m.x + def.w / 2), sy(m.y + def.h), def.w * TILE + 8, def.high + 4, z, animT, (q, x, y) => drawBuilding(q, def, x - def.w * T / 2, y - def.h * T, T, z, m.rot, f)); return;
+    }
     if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
@@ -598,7 +603,7 @@ const clipAt = b => { const def = BUILDINGS[b.type]; return def.smashed && !(b.l
 function stillFrame(a, sp, w) {
   const loop = (k, off) => Math.floor(((animT / sp[k].s + off) % 1) * sp[k].frames);
   const off = (a.id * 0.618) % 1;
-  if (a.act === "rest" && sp.rest) {
+  if ((a.act === "rest" || a.act === "bask") && sp.rest) {
     if (w.restFrom === undefined) w.restFrom = w.fresh ? Infinity : a.t;   // a park loaded mid-nap is already down
     const p = Math.min(1, (w.restFrom - a.t) / sp.lie.min, a.t / sp.lie.min);
     return p < 1 ? ["lie", Math.max(0, Math.round(p * (sp.lie.frames - 1)))] : ["rest", loop("rest", off)];
