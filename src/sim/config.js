@@ -309,7 +309,7 @@ export const SCIENCE = {
   quality: 12,           // (P) % of a genome a sample fills in
   spread: 0.35,          // a sample is worth this share more or less than that
   rarity: [10, 6, 3.5, 2, 1],   // (P) how likely a sample is to be from a species of rarity 1 to 5, against the others there
-  plants: { small: [25, 45], tree: [16.7, 33], quality: 0.06 },   // % of a plant's genome a sample fills in, least and most: 3 to 4 samples for a small one, 4 to 6 for a tree. Each point of better quality closes this share of the gap to the most
+  plants: { small: [25, 45], tree: [16.7, 33], quality: 0.15 },   // % of a plant's genome a sample fills in, least and most: 3 to 4 samples for a small one, 4 to 6 for a tree. Each point of better quality closes this share of the gap to the most
   lock: [0, 0.6, 1],     // (P) chance each sample is the animal the drone was sent after, by level of Signature Lock
   tripCost: 0.6,         // (P) an expedition's price as a share of the period's trip (PERIODS in data.js)
   fail: 0.05,            // (P) chance an expedition comes back empty, before the period's risk

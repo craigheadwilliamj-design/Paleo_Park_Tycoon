@@ -23,7 +23,7 @@ What's in the game now is only a stand-in for each.
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 13,270 points (9,360 before fences and Research Storage).
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 13,110 points (9,360 before fences and Research Storage).
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -47,13 +47,13 @@ Every animal and plant belongs to one period (the user's rule), even if it reall
 | What | Start | Upgraded |
 |---|---|---|
 | Samples a trip | 3 | 4, 5, 6 |
-| Genome a sample, give or take 35% | 12% | 15%, 18%, 22% |
-| Time | full | 20%, 35%, 50% less |
+| Genome a sample, give or take 35% | 12% | 14%, 15%, 16% |
+| Time | full | 15%, 25%, 35% less |
 | Signature Lock: a sample is the animal picked | no | 60%, 100% |
 | How likely a sample is from rarity 1 to 5 | 10, 6, 3.5, 2, 1 | |
 | Samples a plant takes: small, tree (the user's numbers) | 3 to 4, 4 to 6 | nearer the fewest with Clean Samples |
 
-Simulated 40 times with made-up points and money no object, buying Signature Lock first: first genome on day 4 (8 trips), 10 by day 10, 25 by day 16, 50 by day 20, all 100 by day 24. Trips a genome fall from 8 to about 1. Opening periods before Signature Lock puts the first genome at day 11. A real park is slower: clones cost money and stars. All the trips together cost about $160,000, which is little next to the animals.
+Simulated 40 times with made-up points and money no object, buying Signature Lock first: first genome on day 4 (8 trips), 10 by day 10, 25 by day 17, 50 by day 22, all 100 by day 30. Four fully upgraded drones finish the Cretaceous in 32 trips, 8 each, over 4 days; it was 24 over 2.3 days before the user found the upgrades too good and they were turned down. Trips a genome fall from 8 to about 1. Opening periods before Signature Lock puts the first genome at day 11. A real park is slower: clones cost money and stars. All the trips together cost about $196,000, which is little next to the animals.
 
 ## Technologies
 
@@ -63,13 +63,13 @@ Simulated 40 times with made-up points and money no object, buying Signature Loc
 | Sample Bay | 60 |  | A drone comes back with more samples. (+1) |
 | Sample Bay II | 160 | Sample Bay | A drone comes back with more samples. (+1) |
 | Sample Bay III | 380 | Sample Bay II | A drone comes back with more samples. (+1) |
-| Faster Trips | 60 |  | Expeditions are back sooner. (20%) |
-| Faster Trips II | 150 | Faster Trips | Expeditions are back sooner. (15%) |
-| Faster Trips III | 340 | Faster Trips II | Expeditions are back sooner. (15%) |
+| Faster Trips | 60 |  | Expeditions are back sooner. (15%) |
+| Faster Trips II | 150 | Faster Trips | Expeditions are back sooner. (10%) |
+| Faster Trips III | 340 | Faster Trips II | Expeditions are back sooner. (10%) |
 | Autopilot | 800 | Faster Trips II | A drone can be told to keep going back. Off until switched on for a trip. |
-| Clean Samples | 50 |  | Each sample fills in more of a genome. (+3 points of %) |
-| Clean Samples II | 140 | Clean Samples | Each sample fills in more of a genome. (+3 points of %) |
-| Clean Samples III | 340 | Clean Samples II | Each sample fills in more of a genome. (+4 points of %) |
+| Clean Samples | 50 |  | Each sample fills in more of a genome. (+2 points of %) |
+| Clean Samples II | 100 | Clean Samples | Each sample fills in more of a genome. (+1 point of %) |
+| Clean Samples III | 220 | Clean Samples II | Each sample fills in more of a genome. (+1 point of %) |
 | Signature Lock | 120 | Clean Samples | Send a drone after one animal whose DNA you already have some of. |
 | Signature Lock II | 300 | Signature Lock | The animal you're after is what you get. |
 | Life Signs | 30 |  | See how many kinds of animals a time holds. |

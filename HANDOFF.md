@@ -37,6 +37,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - The user, on day 106 with 18,668 points and nothing left to buy, asked for both: fences tied to research, and a limit on points that research raises. How it works: `docs/architecture.md` "The labs". Save version 20.
 - Fences no longer need stars. Hedge and palisade are open; Glass 60, Stone 150, Electric 400, Concrete 500, Aquarium 200, Lagoon 900. Room for 300 points, then 600, 1,200 and 2,000 for 200, 500 and 1,000. ❓ Every number, and the order, is Claude's guess.
 - An older park keeps the fences it had and all its points, but earns no more until it's under the limit.
+- Drone upgrades turned down at the user's word (a maxed fleet finished the Cretaceous in a few trips; they don't want new animals to be hard to unlock). Four maxed drones: 8 fleet trips and 4 days, was 6 and 2.3; the first 10 genomes take about as long as before. ❓ The numbers are Claude's: `docs/balance.md`.
 - ❓ Still open: a big park runs out of research again eventually. Offered: something repeatable to spend points on.
 - ❓ Noticed, not measured: upkeep is capped at 35% of the day's income under 3 stars and not at all from 3.
 

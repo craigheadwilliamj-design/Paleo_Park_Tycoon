@@ -542,14 +542,14 @@ test("Signature Lock goes after an animal whose DNA is in hand, from its own tim
   assert.equal(w.expedition("Permian", "dime"), "Needs Signature Lock."); sc.done = [...sc.done, "quality1", "lock1"];
   assert.equal(w.expedition("Permian", "dime"), "No DNA to go by."); sc.genome.dime = 10; sc.found.dime = true; assert.equal(w.expedition("Jurassic", "dime"), "Not from this time."); assert.equal(w.expedition("Permian", "x"), "Not from this time.");
   let hits = 0, all = 0; for (let k = 0; k < 120; k++) { sc.genome = { dime: 10 }; for (const g of fly("Permian", "dime").got) { all += g.n; if (g.sp === "dime") hits += g.n; } } assert.ok(hits / all > 0.55 && hits / all < 0.8, hits / all);
-  sc.done = [...sc.done, "lock2"]; sc.genome = { dime: 10 }; for (let k = 0; k < 10 && sc.genome.dime < 85; k++) { const r = fly("Permian", "dime"); assert.ok(r.got.every(g => g.sp === "dime")); }
+  sc.done = [...sc.done, "lock2"]; for (let k = 0; k < 10; k++) { sc.genome = { dime: 10 }; const r = fly("Permian", "dime"); assert.ok(r.got.every(g => g.sp === "dime")); }
   sc.genome.dime = 95; let r; do r = fly("Permian", "dime"); while (r.failed); assert.ok(r.got.length > 1 && r.got[0].to === 100, "what's left goes to the others"); assert.equal(w.expedition("Permian", "dime"), "Genome complete.");
 });
 
 test("drone technologies work on the whole fleet at once, and the fiftieth genome is far less work than the fifth", () => {
   const { w, sc } = drones(), s = w.state, iv = INTERVALS.Permian, per = () => samplesOf(s) * qualityOf(s) / tripDays(s, iv), first = per(), days = tripDays(s, iv);
   sc.done = ["capacity1", "capacity2", "capacity3", "fasttrips", "speed2", "speed3", "quality1", "quality2", "quality3"];
-  assert.ok(samplesOf(s) === 6 && qualityOf(s) === 22 && Math.abs(tripDays(s, iv) - days / 2) < 1e-9); assert.ok(per() > first * 5, `${per() / first} times as fast`);
+  assert.ok(samplesOf(s) === 6 && qualityOf(s) === 16 && Math.abs(tripDays(s, iv) - days * 0.65) < 1e-9); assert.ok(per() > first * 4 && per() < first * 4.5, `${per() / first} times as fast`);
 });
 
 test("time travel to cloning: a complete genome, a geneticist, a crate, one animal", () => {
