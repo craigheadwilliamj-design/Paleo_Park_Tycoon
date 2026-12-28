@@ -1,0 +1,116 @@
+// Animals in fresh water, half in and half out: the picture is lowered until the water crosses it at its own line (`float`,
+// data.js), and what's under takes the water's color and bends. A species that only swims is all the way under.
+// Looks only: the sim knows nothing of it. Sea pens have their own water (sea.js).
+import { TILE } from "./display.js";
+import { S_FENCE, W_NONE, W_DEEP } from "../sim/config.js";
+import { BIOMES, SPECIES } from "../sim/data.js";
+import { tileOf } from "../sim/movers.js";
+import { spriteOf } from "./placeholder.js";
+
+const SHALLOW = 11;   // how far down shallow water lets them, px: past the knees of a big one, and a small one floats
+const AFLOAT = 0.6;   // this much of the way down to its line it swims; under it, it wades
+const UNDER = 6;      // how far down a fish is drawn, px
+const DIP = 5;        // how much lower one goes as it dives, px
+const PAD = 48;       // room round it for what an animal does at a toy, px
+const INK = [9, 38, 66], FOAM = [226, 244, 240];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
+
+const sinks = new WeakMap();   // animal -> { d: how far down it's drawn (map px), on: it's afloat, u: how far under it is, 0 afloat to 1 with nothing showing, t }
+const fish = a => SPECIES[a.sp].moves === "swim";
+// How far down it's drawn when it floats, by what it's doing: its feet's row less the one the water crosses.
+function floatAt(a, strip) {
+  const sp = spriteOf(a.sp), b = sp.box.east, f = sp.float, half = b[1] + (b[3] - b[1]) * (strip === "lurk" ? 0.3 : 0.5);
+  return (sp.anchor[1] - (!f ? half : strip === "swim" ? f.swim : strip === "rest" ? f.rest : strip === "lurk" ? f.lurk : f.still)) * (sp.scale || 1);
+}
+// Once a frame for each animal that's drawn, eased so it walks in off the bank. t: seconds on the view's clock.
+export function settle(g, a, t, moving, dives = false) {
+  const level = g.water[tileOf(g, a)]; let s = sinks.get(a);
+  if (level === W_NONE && !s) return;
+  const still = floatAt(a, "still"), deep = level === W_DEEP || SHALLOW >= still * AFLOAT, strip = moving && s && s.on ? "swim" : moving ? "still" : a.act === "rest" || a.act === "bask" ? "rest" : a.act === "lurk" ? "lurk" : "still";
+  const to = level === W_NONE ? 0 : fish(a) ? UNDER : deep ? floatAt(a, strip) : SHALLOW;
+  if (!s) sinks.set(a, s = { d: to, u: fish(a) || dives ? 1 : 0, t });
+  s.d += (to - s.d) * Math.min(1, Math.max(0, t - s.t) * 5); s.u += Math.sign((fish(a) || dives ? 1 : 0) - s.u) * Math.min(Math.abs((fish(a) || dives ? 1 : 0) - s.u), Math.max(0, t - s.t) * 0.9); s.t = t;
+  s.on = to && deep ? s.d >= to * AFLOAT : !!s.on && s.d >= still * AFLOAT;
+  if (!to && s.d < 0.5) sinks.delete(a);
+}
+export const sunkOf = a => (sinks.has(a) ? sinks.get(a).d : 0);
+export const swimming = a => sinks.has(a) && (fish(a) || sinks.get(a).on);
+
+const waterAt = ({ state, derived }, i) => { const b = BIOMES[(state.exhibits.find(e => e.id === derived.exOf[i]) || {}).biome || "none"], deep = state.grid.water[i] === W_DEEP; return [rgb(b.water[deep ? 1 : 0]), deep]; };
+let one = null, foam = null;
+const sized = (c, w, h) => { c = c || document.createElement("canvas"); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } return c; };
+// Draw one that's in the water. fx, fy: its spot on screen. body(q, x, y): draws it with its feet there.
+export function drawSwimmer(ctx, world, a, fx, fy, cam, t, moving, body) {
+  const g = world.state.grid, z = cam.zoom, sp = spriteOf(a.sp), k = sp.scale || 1, [fw, fh] = Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame];
+  const afloat = swimming(a), { u } = sinks.get(a), down = sunkOf(a) + DIP * u * (fish(a) ? 0 : 1) + (afloat ? Math.sin(t * 1.5 + a.id * 2.4) * 0.8 : 0);
+  // Only as much of the sheet as it can fill: standing or swimming that's its box and a little over; at anything else, the whole frame.
+  const calm = moving || a.act === "idle" || ["rest", "bask", "wander", "dive", "lurk"].includes(a.act), pad = a.act === "play" ? PAD : 0, [b0, b1, b2, b3] = sp.box[(a.face || 1) > 0 ? "east" : "west"], e = 12 / k;
+  const [l, u0, r, v] = calm ? [Math.max(0, b0 - e), Math.max(0, b1 - e), Math.min(fw, b2 + e), Math.min(fh, b3 + 2)] : [0, 0, fw, fh];
+  const ax = Math.round((sp.anchor[0] - l) * k + pad) * z, ay = Math.round((sp.anchor[1] - u0) * k + pad) * z, w = ax + Math.ceil((r - sp.anchor[0]) * k + pad) * z, h = ay + Math.ceil((v - sp.anchor[1]) * k + Math.max(0, down) + 1 + pad) * z, left = fx - ax, top = fy - ay;
+  one = sized(one, w, h); const o = one.getContext("2d"); o.clearRect(0, 0, w, h); o.imageSmoothingEnabled = false;
+  body(o, ax, ay + Math.round(down) * z);
+  const line = Math.max(0, ay - Math.round(u * ((sp.anchor[1] - b1) * k - down + 3)) * z);   // the row of the surface: up its body and over it as it goes under
+
+  // Which columns have water under them (the rest of it is still on the bank), and how far toward us the water goes there.
+  const row = Math.floor(a.y), x0 = Math.floor((left / z + cam.x) / TILE), x1 = Math.floor(((left + w) / z + cam.x) / TILE), sx = x => Math.round((x * TILE - cam.x) * z), sy = y => Math.round((y * TILE - cam.y) * z);
+  const at = (x, y) => (x < 0 || y < 0 || x >= g.w || y >= g.h ? -1 : y * g.w + x), wet = (x, y) => { const i = at(x, y); return i >= 0 && (g.struct[i] === S_FENCE || g.water[i] !== W_NONE); };
+  const pool = new Path2D(), bank = new Path2D(); let ashore = false, cut = false;
+  for (let x = x0; x <= x1; x++) {
+    const X = sx(x), wide = sx(x + 1) - X; if (!wet(x, row)) { bank.rect(X, top, wide, h); ashore = true; continue; }
+    let y = row; while (sy(y + 1) < top + h && wet(x, y + 1)) y++;
+    if (sy(y + 1) < top + h) cut = true;
+    pool.rect(X, top, wide, sy(y + 1) - top);
+  }
+  if (ashore) { ctx.save(); ctx.clip(bank); ctx.drawImage(one, 0, 0, w, h, left, top, w, h); ctx.restore(); }
+
+  const [water, deep] = waterAt(world, tileOf(g, a));
+  ctx.save(); if (ashore || cut) ctx.clip(pool);
+  if (line) ctx.drawImage(one, 0, 0, w, line, left, top, w, line);
+  // The surface, wherever it crosses the body: that row of the picture on its own, in white.
+  if (line) {
+    foam = sized(foam, w, z); const f = foam.getContext("2d"); f.globalCompositeOperation = "source-over"; f.clearRect(0, 0, w, z); f.imageSmoothingEnabled = false;
+    for (const dx of [-z, z]) f.drawImage(one, 0, line, w, 1, dx, 0, w, z); f.globalCompositeOperation = "source-in"; f.fillStyle = css(mix(water, FOAM, 0.62)); f.fillRect(0, 0, w, z);
+  }
+  // What's under: more of the water's color the further down it is, its rows sliding a pixel either way.
+  const low = Math.max(line, ay + Math.round(down) * z), tint = mix(water, INK, 0.12), grad = o.createLinearGradient(0, line, 0, low);
+  grad.addColorStop(0, css(tint, (deep ? 0.5 : 0.38) + 0.14 * u)); grad.addColorStop(1, css(tint, (deep ? 0.88 : 0.62) - 0.12 * u));
+  o.globalCompositeOperation = "source-atop"; o.fillStyle = grad; o.fillRect(0, line, w, h - line); o.globalCompositeOperation = "source-over";
+  for (let v = line; v < h; v += 2 * z) {
+    const n = Math.min(2 * z, h - v), bend = Math.round(Math.sin(v / z * 0.7 + t * 2.2 + a.id) * 0.8) * z;
+    ctx.drawImage(one, 0, v, w, n, left + bend, top + v, w, n);
+  }
+  if (line && u < 1) {
+    const bit = 7 * z;   // in short pieces that rise, fall and fade on their own, so it laps
+    for (let u = 0, n = 0; u < w; u += bit, n++) {
+      const lap = Math.sin(n * 1.6 + t * 2.2 + a.id) + Math.sin(n * 4 - t * 1.4), wide = Math.min(bit, w - u), y = top + line + (lap > 0.9 ? -z : lap < -1.1 ? z : 0);
+      ctx.globalAlpha = 0.62 + 0.18 * lap; ctx.drawImage(foam, u, 0, wide, z, left + u, y, wide, z);
+      if (lap > 0.4) { ctx.globalAlpha = 0.3; ctx.drawImage(foam, u, 0, wide, z, left + u, y + 2 * z, wide, z); }
+    }
+    // Swimming, it leaves a wake: dashes that part and fade behind it.
+    if (moving && afloat) {
+      const dir = (a.face || 1) > 0 ? 1 : -1, b = sp.box[dir > 0 ? "east" : "west"], len = (b[2] - b[0]) * k, tail = ((dir > 0 ? b[0] : b[2]) - sp.anchor[0]) * k + dir * len * 0.18;
+      ctx.fillStyle = css(mix(water, FOAM, 0.5));
+      for (let n = 0; n < 8; n++) {
+        const p = (t * 0.7 + n / 8) % 1, side = n % 2 ? 1 : -1, long = 3 + Math.round(p * 3); ctx.globalAlpha = 0.8 * (1 - p);
+        ctx.fillRect(fx + Math.round(tail - dir * p * (10 + len * 0.18) - long / 2) * z, fy + (side > 0 ? 2 : 0) * z + side * Math.round(p * 5) * z, long * z, z);
+      }
+    }
+  }
+  // Down there, a breath now and then from its nose.
+  if (u === 1 && !fish(a)) for (let n = 0; n < 4; n++) {
+    const T = t * 0.55 + a.id * 0.37 + n * 0.05, p = (T % 1) * 2.2; if (p >= 1) continue;
+    const dir = (a.face || 1) > 0 ? 1 : -1, nose = ((dir > 0 ? b2 : b0) - sp.anchor[0]) * k - dir * 5, up = Math.round(p * (6 + n * 3)); ctx.globalAlpha = 0.85 * (1 - p); ctx.fillStyle = css(mix(water, FOAM, 0.75));
+    ctx.fillRect(fx + Math.round(nose + Math.sin(T * 9 + n * 2) * 2 + n % 2 * 3) * z, fy + (Math.round(down - (sp.anchor[1] - (b1 + b3) / 2) * k) - up) * z, (n ? 1 : 2) * z, (n ? 1 : 2) * z);
+  }
+  ctx.restore();
+}
+// Something standing on the bottom of a pond, on tile i: its foot at fx, fy on screen, w by h px. Shallow water comes partway up it, deep covers it. paint(q, x, y): draws it with its foot there.
+export function drawSunk(ctx, world, i, fx, fy, w, h, z, t, paint) {
+  const [water, deep] = waterAt(world, i), W = w * z, H = h * z, X = W >> 1, line = deep ? 0 : H - SHALLOW * z; one = sized(one, W, H);
+  const o = one.getContext("2d"); o.clearRect(0, 0, W, H); o.imageSmoothingEnabled = false; paint(o, X, H);
+  o.globalCompositeOperation = "source-atop"; o.fillStyle = css(mix(water, INK, 0.12), deep ? 0.6 : 0.45); o.fillRect(0, line, W, H - line);
+  if (!deep) { o.fillStyle = css(mix(water, FOAM, 0.62), 0.7 + 0.2 * Math.sin(t * 2.2 + i)); o.fillRect(0, line, W, z); }
+  o.globalCompositeOperation = "source-over"; if (line) ctx.drawImage(one, 0, 0, W, line, fx - X, fy - H, W, line);
+  for (let v = line; v < H; v += 2 * z) { const n = Math.min(2 * z, H - v); ctx.drawImage(one, 0, v, W, n, fx - X + Math.round(Math.sin(v / z * 0.7 + t * 1.9 + i) * 0.7) * z, fy - H + v, W, n); }
+}

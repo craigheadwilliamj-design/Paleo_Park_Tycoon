@@ -20,6 +20,7 @@ import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
+import { isUnder } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
@@ -2224,9 +2225,9 @@ test("a Dunkleosteus in a tank that's all deep water is fed through the chute", 
   assert.ok(ate && a.health > 90 && a.need.hunger < 90, "fed: " + JSON.stringify([a.health, a.need.hunger, w.state.jobs.map(j => [j.kind, j.why])]));
 });
 
-test("a clam feeder goes only in a sea exhibit's water, a plain one never in water", () => {
+test("a clam feeder goes in any exhibit's water, a plain one never in water", () => {
   const { w, ex } = buildPark();
-  assert.equal(w.placeProblem("clam", ex - 16, 31), "Goes in a sea exhibit.", "not in a land pen's pond");
+  assert.equal(w.placeProblem("clam", ex - 16, 31), "", "a land pen's pond");
   assert.equal(w.placeProblem("clam", ex - 10, 32), "Needs water."); assert.equal(w.placeProblem("feeder", ex - 15, 31), "Something is in the way.");
 });
 
@@ -3062,4 +3063,53 @@ test("a harmless animal in deep water is fed from the gate", () => {
   const { w, e } = pen("stel", 16, 9, { feeder: [30, 25] }); assert.equal(w.paint("gate", [[24, 30]]), ""); w.paint("staffpath", line(24, 31, 48, 31)); w.paint("path", line(48, 32, 48, w.state.grid.h - 3));
   assert.equal(w.place("shed", 50, 42), ""); w.hire("keeper"); w.spawn("stel", e.id); w.advance(360);
   assert.ok(e.food.greens > 0, "fed: " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
+});
+
+// ---- in and out of the water (shore.js) ----
+// A wetland pen 40 x 18: land on the left, then `shallow` columns, then `deep` ones.
+function shorePark(shallow, deep) {
+  const w = newPark(7), s = w.state; researchAll(w); s.sandbox = true;
+  assert.equal(w.paint("fence:concrete", ring(10, 10, 51, 29)), "");
+  const e = s.exhibits[0]; w.setBiome(e.id, "wetland"); const x = 51 - shallow - deep;
+  if (shallow) assert.equal(w.paint("water:shallow", line(x, 11, x + shallow - 1, 28)), "");
+  if (deep) assert.equal(w.paint("water:deep", line(x + shallow, 11, 50, 28)), "");
+  return { w, s, e, t: () => w.derived.ex.get(e.id), level: a => s.grid.water[idx(s.grid, Math.floor(a.x), Math.floor(a.y))] };
+}
+test("every animal that goes both on land and in water says how it splits its time, and its pen's depths have to match", () => {
+  for (const [id, s] of Object.entries(SPECIES)) {
+    assert.equal(!!s.life, s.moves === "both", id); if (!s.life) continue;
+    assert.ok(Math.abs(s.life.land + s.life.shallow + s.life.deep - 1) < 1e-9, id);
+    if (s.lurks) assert.ok(s.life.deep > 0 && ["meat", "fish"].includes(s.foodType), id);
+  }
+  const score = (shallow, deep, sp) => { const p = shorePark(shallow, deep); return habitatScore(p.s, sp, p.t(), 2); };
+  const right = score(6, 14, "puru"), puddle = score(20, 0, "puru"), pit = score(0, 20, "tikt"), dry = score(2, 0, "puru");
+  assert.ok(right.water > 0.95 && !right.depth); assert.ok(puddle.water < 0.75 && puddle.water > dry.water); assert.equal(puddle.depth, "Too shallow."); assert.equal(pit.depth, "Too deep.");
+  assert.equal(score(20, 0, "lyst").depth, undefined);
+});
+test("a Purussaurus takes to the deep, dives, basks and lurks; an Eryops keeps more to the bank", () => {
+  const spend = sp => {
+    const p = shorePark(8, 14); for (let n = 0; n < 2; n++) p.w.spawn(sp, p.e.id); const at = [0, 0, 0], did = new Set();
+    for (let k = 0; k < 720; k++) { p.w.advance(4); p.e.food.fish = 500; for (const a of p.s.animals) { a.need.enrich = 20; at[p.level(a)]++; did.add(a.act); if (isUnder(p.s, a)) { did.add("under"); assert.equal(p.level(a), W_DEEP); } } }
+    return { land: at[0] / (at[0] + at[1] + at[2]), did };
+  };
+  const puru = spend("puru"), eryo = spend("eryo");
+  for (const act of ["dive", "under", "bask", "lurk"]) assert.ok(puru.did.has(act), act);
+  assert.ok(eryo.did.has("bask") && !eryo.did.has("lurk")); assert.ok(puru.land < 0.45 && puru.land < eryo.land, `${puru.land} ${eryo.land}`);
+});
+test("a lurking Purussaurus goes for what comes to the water's edge, unless it's fed and busy", () => {
+  const go = need => {
+    const p = shorePark(6, 14); p.w.spawn("puru", p.e.id); p.w.spawn("lyst", p.e.id); const [a, b] = p.s.animals;
+    Object.assign(a, { x: 41.5, y: 20.5, path: [], act: "lurk", t: 50 }); a.need.hunger = a.need.enrich = need; Object.assign(b, { x: 29.5, y: 20.5, path: [], act: "idle", t: 50 });
+    p.w.advance(2); return a;
+  };
+  const a = go(55); assert.equal(a.act, "hunt"); assert.ok(a.hunt.run); assert.equal(go(10).act, "lurk");
+});
+test("a keeper fills a clam feeder in a pond from the bank, or down the chute of a dangerous pen, and Tiktaalik eats there without going ashore", () => {
+  for (const [sp, deep] of [["tikt", 0], ["tikt", 6], ["puru", 14]]) {
+    const { w, s, e } = shorePark(8, deep), x = 51 - 8 - deep;
+    for (const why of [w.place("clam", deep ? 47 : x + 3, 20), w.paint("gate", [[20, 29]]), w.paint("chute", [[24, 29]]), w.place("shed", 14, 32), w.hire("keeper")]) assert.equal(why, "");
+    w.spawn(sp, e.id); const a = s.animals[0]; let ate = 0, wet = 0; a.need.hunger = 60;
+    for (let k = 0; k < 360; k++) { w.advance(4); a.need.enrich = 20; if (a.act === "eat" && !a.path.length) { ate++; if (s.grid.water[idx(s.grid, Math.floor(a.x), Math.floor(a.y))]) wet++; } }
+    assert.ok(e.food.fish > 0, `${sp} ${deep} filled`); assert.ok(ate > 0, `${sp} eats`); assert.ok(wet / ate > 0.7, `${sp} in the water: ${wet} of ${ate}`); assert.ok(a.health > 90);
+  }
 });

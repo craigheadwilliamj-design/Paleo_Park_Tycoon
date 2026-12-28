@@ -39,7 +39,7 @@ const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", hide: "Hiding", nose: "Poking around", thread: "Swimming through", play: "Playing",
-  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", huddle: "Huddling", wait: "Waiting for a turn", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
+  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", huddle: "Huddling", wait: "Waiting for a turn", bask: "Basking", dive: "Diving", lurk: "Lurking", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
 const OUT = { rain: "Soaked", storm: "Soaked", snow: "Cold" };   // caught out in it
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
 // What's wrong with an animal, worst first, a word each.
@@ -103,7 +103,7 @@ export function exhibitPanel(ui, e) {
     body = `<div class="in">${row("Size", `${t.tiles.length} tiles`)}${row("Water", `${Math.round(100 * (t.shallow + t.deep) / Math.max(1, t.tiles.length))}%`)}${row("Security", `Tier ${t.security}${weak && weak !== "good" ? ", " + weak : ""}`)}${tankRows(s, w.derived, e)}${row("Food", food)}</div>`
       + [...new Set(here.map(a => a.sp))].map(sp => {
         const h = habitatScore(s, sp, t, here.filter(a => a.sp === sp).length);
-        return `<div class="in"><h3>${esc(SPECIES[sp].name)}</h3>${need("Biome", "leaf", h.biome)}${need("Space", "fence", h.space)}${need("Water", "drop", h.water)}${need("Group", "paw", h.group)}</div>`;
+        return `<div class="in"><h3>${esc(SPECIES[sp].name)}</h3>${need("Biome", "leaf", h.biome)}${need("Space", "fence", h.space)}${need("Water", "drop", h.water)}${h.depth ? flag(h.depth) : ""}${need("Group", "paw", h.group)}</div>`;
       }).join("");
   } else {
     body = (isTank(e) ? `<div class="in"><h3>${esc(SEAS[e.water.sea].name)}</h3>${e.water.turn > 0 ? row("Changing", `${Math.round(100 * (1 - e.water.turn / (WATER.turnDays * DAY_MIN)))}%`) : ""}${need(MURK[murkStage(e)], "drop", 1 - e.water.murk / 100)}${SEAS[e.water.sea].trouble === "crash" ? need("Oxygen", "heart", e.water.air / 100) : ""}</div>` : "") + (here.length + crates.length ? `<div class="tiles">${here.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === a}" aria-label="${esc(x.name)}, ${mood(x)}">${animalPic(x.sp, 80, 44)}${ico(moodIcon(x), 24, "mood")}</button>`).join("")}${crates.map(x => `<button class="card" data-pick-animal="${x.id}" aria-pressed="${x === ui.selected}" aria-label="${esc(x.name)} in a crate">${animalPic(x.sp, 80, 44)}${ico("crate", 24, "mood")}</button>`).join("")}</div>` : "")

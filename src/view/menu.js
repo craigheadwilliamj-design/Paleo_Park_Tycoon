@@ -78,7 +78,7 @@ const shelves = () => [
   { id: "build", label: "Buildings", icon: "hammer", tabs: [["Shops", cards(buildingTools("shop"))], ["Guests", cards(buildingTools("guest"))], ["Staff", cards(buildingTools("staff"))], ["Science", cards(buildingTools("science"))]] },
   { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", periodTabs("plants")], ["Modern", biomeTabs("modern")], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
     { tool: "water:shallow", label: "Shallow", cost: PRICE.water, unit: " a tile", icon: ICON.shallow, tip: "Animals wade and drink." },
-    { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: " a tile", icon: ICON.deep, tip: "Swimmers only. Staff can't cross it." },
+    { tool: "water:deep", label: "Deep", cost: PRICE.water, unit: " a tile", icon: ICON.deep, tip: "For swimmers and divers. Staff can't cross it." },
     ...decorTools("water"), ...buildingTools("sea")])], ["Grasses", cards(decorTools("grass"))], ["Ferns", cards(decorTools("leaves"))], ["Pebbles & Sticks", cards(decorTools("rocks"))]] },
   { id: "paths", label: "Paths", icon: "path", tabs: [["Paths", cards([
     { tool: "path", label: "Guest Path", cost: PRICE.path, unit: " a tile", icon: ICON.path, tip: "Guests only walk on paths." },

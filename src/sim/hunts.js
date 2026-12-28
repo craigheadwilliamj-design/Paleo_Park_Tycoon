@@ -53,8 +53,8 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const preyOf = (state, a) => state.animals.filter(b => b !== a && b.ex === a.ex && free(b) && preysOn(a.sp, b.sp));
 // Hunger and boredom together: a fed, busy hunter leaves its pen-mates alone.
 const desire = a => a.need.hunger * HUNT.hunger + a.need.enrich * (1 - HUNT.hunger);
-export function huntScore(state, derived, a, food) {
-  if (a.escaped || !a.ex || !eatsMeat(a.sp) || desire(a) < HUNT.from || (a.noHunt || 0) > now(state)) return 0;
+export function huntScore(state, derived, a, food, from = HUNT.from) {
+  if (a.escaped || !a.ex || !eatsMeat(a.sp) || desire(a) < from || (a.noHunt || 0) > now(state)) return 0;
   if (food > 0 && a.need.hunger >= a.need.enrich) return 0;   // plain hungry with a full feeder: it eats
   if (!preyOf(state, a).length || pilesIn(state, derived, a.ex).length) return 0;
   return HUNT.want + desire(a) / 2;
@@ -70,13 +70,13 @@ function wayAt(state, derived, a, b) {
   }
   return at.length ? wayTo(state, derived, a, at) : null;
 }
-// Off after the easiest one it can get to: near, sick or on its own.
-export function startHunt(state, derived, bus, a) {
-  const all = preyOf(state, a), alone = b => (animalsIn(state, b.ex).some(o => o !== b && o.sp === b.sp && gap(o, b) < HUNT.alone) ? 0 : HUNT.easy);
+// Off after the easiest one it can get to: near, sick or on its own. within: only one that close, tiles, and it's running from the start.
+export function startHunt(state, derived, bus, a, within = 0) {
+  const all = preyOf(state, a).filter(b => !within || gap(a, b) <= lunge(a, b) + within), alone = b => (animalsIn(state, b.ex).some(o => o !== b && o.sp === b.sp && gap(o, b) < HUNT.alone) ? 0 : HUNT.easy);
   const ease = b => gap(a, b) + b.health / 100 * HUNT.easy - alone(b);
   for (const b of all.map(b => [ease(b), b]).sort((p, q) => p[0] - q[0]).map(p => p[1])) {
     const path = wayAt(state, derived, a, b); if (!path) continue;
-    a.path = path; a.t = HUNT.stalk; a.hunt = { prey: b.id, run: false, wind: HUNT.wind, look: HUNT.look };
+    a.path = path; a.t = HUNT.stalk; a.hunt = { prey: b.id, run: within > 0, wind: HUNT.wind, look: HUNT.look };
     bus.emit("notify", { text: `${called(a)} is hunting ${called(b)}.`, urgent: true });
     return true;
   }
