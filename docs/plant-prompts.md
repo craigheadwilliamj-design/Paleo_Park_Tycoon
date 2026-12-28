@@ -1,20 +1,10 @@
 # Plant prompts
 
-The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass, Coneflower, Wild Tulip, Kapok, Banyan, Coconut Palm, Banana, Bamboo. The old Welwitschia matches them, so it stays (the user's call). Left: 20. The tiny plants (under about 35 px) need a few big parts and hardly any detail. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
+The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass, Coneflower, Wild Tulip, Kapok, Banyan, Coconut Palm, Banana, Bamboo, Monstera. The old Welwitschia matches them, so it stays (the user's call). Left: 19. The tiny plants (under about 35 px) need a few big parts and hardly any detail. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
 
 Attach the big Oak picture, then paste one whole block.
 
 ## Tropical
-
-### Monstera
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-A single small monstera plant with only three very large, wide, heart-shaped leaves on short thick stems. Each leaf is one flat shape with two wide cuts in each side and one light line down the middle. The leaves do not touch each other. The leaves are bright medium green, not dark green. No other leaves, no holes in the leaves, no flowers, no pot.
-```
 
 ### Hibiscus
 
@@ -23,7 +13,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single small hibiscus bush with a rounded shape, large dark green leaves, and three very large red-pink flowers with yellow centres. The flowers are deep red-pink, not neon. No pot, no grass.
+A single small, rounded hibiscus bush made of three large, plain clumps of medium green leaves, with three very large, simple five-petal red-pink flowers with yellow centres. Very few details. The flowers do not touch each other. The flowers are deep red-pink, not neon. No other flowers, no pot, no grass.
 ```
 
 ### Bird of Paradise
@@ -33,7 +23,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single bird of paradise plant with five wide, upright blue-green leaves and two large orange and blue flowers on thick stems. The leaves are blue-green, not yellow-green. No pot, no grass.
+A single small bird of paradise plant with four very wide, plain upright blue-green leaves and two very large orange and blue flowers on thick stems. Very few details. The leaves are blue-green, not yellow-green. No pot, no grass.
 ```
 
 ### Heliconia
@@ -43,7 +33,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single heliconia plant with five wide, upright green leaves and two large hanging red flowers with yellow tips. The leaves are medium green, not yellow-green. No pot, no grass.
+A single small heliconia plant with four very wide, plain upright green leaves and two very large hanging red flowers with yellow tips. Very few details. The leaves are medium green, not yellow-green. No pot, no grass.
 ```
 
 ### Elephant Ear
@@ -53,7 +43,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single elephant ear plant with five very large heart-shaped green leaves on short thick green stems. The leaves are blue-green, not yellow-green, with a few pale lines. No flowers, no pot.
+A single small elephant ear plant with only four very large, plain heart-shaped leaves on short thick green stems. Each leaf has one pale line down the middle. Very few details. The leaves are blue-green, not yellow-green. No flowers, no pot.
 ```
 
 ## Tundra
