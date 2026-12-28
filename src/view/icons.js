@@ -1,6 +1,6 @@
 // Pictures for the UI as HTML: icons from art/ui/icons.png (tools/sprites/icons.py), and animals and people cut from the
 // game's own sheets. Sizes are CSS px; whole multiples of the art keep it crisp.
-import { SPECIES, TRAITS, ANIMAL_TRAITS } from "../sim/data.js";
+import { SPECIES, BUILDINGS, TRAITS, ANIMAL_TRAITS } from "../sim/data.js";
 import { staffRow, STAFF_SHEET, guestLook, GUEST_ROWS, KID_SHORT } from "./display.js";
 import { artUrl } from "./art.js";
 import { spriteOf, isPlaceholder, placeholderSvg } from "./placeholder.js";
@@ -32,6 +32,12 @@ export function animalPic(sp, w, h, k = 2, exact = false) {
 // A species as its genome fills in: a shadow, colored from the feet up as far as the genome (0 to 100) goes.
 export const genomePic = (sp, w, h, g, k = 2) => g >= 100 ? animalPic(sp, w, h, k)
   : `<span class="genome"><span class="shade">${animalPic(sp, w, h, k)}</span>${g > 0 ? `<span class="known" style="clip-path:inset(${100 - g}% 0 0 0)">${animalPic(sp, w, h, k)}</span>` : ""}</span>`;
+
+// The same for a plant, shrunk to stand in a w x h box.
+export function plantPic(id, w, h, g) {
+  const img = `<img src="${artUrl(BUILDINGS[id].sprite)}" alt="" style="display:block;width:${w}px;height:${h}px;object-fit:contain;object-position:bottom">`;
+  return g >= 100 ? img : `<span class="genome"><span class="shade">${img}</span>${g > 0 ? `<span class="known" style="clip-path:inset(${100 - g}% 0 0 0)">${img}</span>` : ""}</span>`;
+}
 
 // Staff, front on, from art/people/staff.png (24 x 36 cells, 27 across): the whole person, or head and shoulders. who: a member of
 // staff or an applicant ({role, look}).

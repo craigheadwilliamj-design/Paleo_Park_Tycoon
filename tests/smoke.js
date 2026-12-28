@@ -222,7 +222,9 @@ const menu = await page.evaluate(() => {
   q('[data-cat="build"]').click();
   q('[data-cat="land"]').click(); [...document.querySelectorAll('[data-tray="land"] [data-shelf]')].find(b => b.textContent === "Jurassic").click();
   const periods = shown(q('[data-tool="place:williamsonia"]')) && !shown(q('[data-tool="place:scaletree"]')) && /Grassland/.test(q('[data-tool="place:williamsonia"]').textContent); q('[data-cat="land"]').click();
-  return { periods, shelf, gateBefore, picked, pressed, afterEsc1, shelfStill, closed, shopPrice, gateOn, crossCursor, dropOnTab, dropOnClose, dropOnSwitch };
+  const sc = window.__ppt.world.state.science, card = id => { ui.menu.refresh(window.__ppt.world.state); const x = q(`[data-tool="place:${id}"]`); return [x.classList.contains("locked"), x.querySelector("b").textContent, x.querySelector(".price").textContent].join(" "); };
+  const plants = [card("cycad")]; plants.push(card("puzzle")); sc.plants.puzzle = 40; plants.push(card("puzzle")); sc.plants.puzzle = 100; plants.push(card("puzzle")); delete sc.plants.puzzle; card("puzzle");
+  return { plants: plants.join("|"), periods, shelf, gateBefore, picked, pressed, afterEsc1, shelfStill, closed, shopPrice, gateOn, crossCursor, dropOnTab, dropOnClose, dropOnSwitch };
 });
 // The boards: hire and let go through the Staff shelf and board, set the ticket, buy an animal both ways, flip a switch; a face per member of staff.
 const boards = await page.evaluate(() => {
@@ -337,7 +339,7 @@ if (labs.out !== 1 || !labs.droneCard) fails.push(`send button sent ${labs.out} 
 if (labs.reports !== 1 || !labs.reportShown || labs.reportsAfter !== 0) fails.push(`trip reports: ${labs.reports} made, shown ${labs.reportShown}, ${labs.reportsAfter} after Done`);
 if (!labs.closed) fails.push("the lab panel's close button left it open");
 if (!labs.stoneLocked) fails.push("locked fences not greyed out in the menu");
-const okMenu = menu.periods && menu.shelf && !menu.gateBefore && menu.picked === "fence:stone" && menu.pressed === "true" && menu.afterEsc1 === "select" && menu.shelfStill && menu.closed && menu.shopPrice && menu.gateOn && menu.crossCursor && menu.dropOnTab && menu.dropOnClose && menu.dropOnSwitch;
+const okMenu = menu.plants === "false Cycad $90|true ??? |true Monkey Puzzle 40%|false Monkey Puzzle $200" && menu.periods && menu.shelf && !menu.gateBefore && menu.picked === "fence:stone" && menu.pressed === "true" && menu.afterEsc1 === "select" && menu.shelfStill && menu.closed && menu.shopPrice && menu.gateOn && menu.crossCursor && menu.dropOnTab && menu.dropOnClose && menu.dropOnSwitch;
 if (!okMenu) fails.push("build menu: " + JSON.stringify(menu));
 const panel = await page.textContent("#side");
 if (!/Exhibit/.test(panel || "")) fails.push("exhibit panel did not open: " + (panel || "").slice(0, 200));

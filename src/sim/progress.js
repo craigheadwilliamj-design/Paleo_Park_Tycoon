@@ -40,6 +40,20 @@ export function survey(species) {
   return species;
 }
 
+// ---- plants ----
+// The prehistoric plants (data.js, menu "plants"), found by drones like the animals and then sold in the Nature menu.
+// [from, to, rarity, size]: when it lived and how rare its DNA is, as for species; size: "small" or "tree", for how many samples it takes (SCIENCE.plants).
+const FLORA = {
+  cooksonia: [433 * M, 393 * M, 1, "small"], prototaxites: [425 * M, 370 * M, 4, "tree"],
+  wattieza: [388 * M, 383 * M, 3, "tree"], archaeopteris: [385 * M, 359 * M, 2, "tree"],
+  horsetail: [323 * M, 252 * M, 1, "small"], calamites: [323 * M, 290 * M, 1, "tree"], scaletree: [340 * M, 299 * M, 2, "tree"], cordaites: [323 * M, 252 * M, 2, "tree"],
+  glossopteris: [298 * M, 252 * M, 1, "tree"],
+  cycad: [201 * M, 66 * M, 1, "small"], treefern: [201 * M, 66 * M, 1, "tree"], puzzle: [199 * M, 66 * M, 2, "tree"], williamsonia: [201 * M, 100 * M, 3, "small"],
+};
+// Sold from the start, their genomes whole, so a new park has something prehistoric to plant.
+export const START_PLANTS = ["horsetail", "cycad"];
+export const PLANTS = Object.fromEntries(Object.entries(FLORA).map(([id, [from, to, rarity, size]]) => [id, { range: [from, to], rarity, size, starter: START_PLANTS.includes(id) }]));
+
 // ---- periods ----
 // Open from the start: one from each era, with cheap, easy land animals in each. ❓ Waiting for the user's approval.
 export const START_PERIODS = ["Permian", "Jurassic", "Quaternary"];
@@ -65,7 +79,7 @@ export const CATEGORIES = {
 // Each: name, cat (its category), cost (research points), needs (technologies it comes after), level (its place in a line of upgrades, if it's in one), about, and
 // effect: numbers that add up over everything bought (effect() in science.js); what each does is said by EFFECT in view/research.js.
 export const TECHS = {
-  // Six drone branches. Quality opens the way to Signature Lock and Scouting to Precision; the others stand alone.
+  // Seven drone branches. Quality opens the way to Signature Lock and Scouting to Precision; the others stand alone.
   capacity1: { name: "Sample Bay", line: "Sample Capacity", cat: "timetravel", level: 1, cost: 60, needs: [], effect: { samples: 1 }, about: "A drone comes back with more samples." },
   capacity2: { name: "Sample Bay II", line: "Sample Capacity", cat: "timetravel", level: 2, cost: 160, needs: ["capacity1"], effect: { samples: 1 }, about: "A drone comes back with more samples." },
   capacity3: { name: "Sample Bay III", line: "Sample Capacity", cat: "timetravel", level: 3, cost: 380, needs: ["capacity2"], effect: { samples: 1 }, about: "A drone comes back with more samples." },
@@ -83,6 +97,9 @@ export const TECHS = {
   scouting3: { name: "Field Guide", line: "Scouting", cat: "timetravel", level: 3, cost: 200, needs: ["scouting2"], effect: { scouting: 1 }, about: "Know what every animal is before you have its DNA." },
   precision1: { name: "Epoch Targeting", line: "Temporal Precision", cat: "timetravel", level: 1, cost: 100, needs: ["scouting1"], effect: { precision: 1 }, about: "Send drones to one epoch of a period." },
   precision2: { name: "Age Targeting", line: "Temporal Precision", cat: "timetravel", level: 2, cost: 260, needs: ["precision1"], effect: { precision: 1 }, about: "Send drones to one age of an epoch, where there are enough animals to split it." },
+
+  plants1: { name: "Plant Samples", line: "Plant Samples", cat: "timetravel", level: 1, cost: 60, needs: [], effect: { plants: 1 }, about: "Drones bring back plant DNA too." },
+  plants2: { name: "Plant Samples II", line: "Plant Samples", cat: "timetravel", level: 2, cost: 160, needs: ["plants1"], effect: { plants: 1 }, about: "Drones bring back more plant DNA." },
 
   tough: { name: "Hardwearing Fences", cat: "habitats", level: 1, cost: 60, needs: [], effect: { wearCut: 0.25 }, about: "Fences last longer." },
   tough2: { name: "Hardwearing Fences II", cat: "habitats", level: 2, cost: 160, needs: ["tough"], effect: { wearCut: 0.25 }, about: "Fences last longer." },

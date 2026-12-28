@@ -6,9 +6,9 @@ import { SPECIES, PERIODS, BUILDINGS, PERIOD_COLOR, TIMELINE_MAP_SIZE } from "..
 import { SCIENCE, DAY_MIN } from "../sim/config.js";
 import { TECHS } from "../sim/progress.js";
 import { afford } from "../sim/money.js";
-import { crewOf, tripProblem, canRepeat, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, incomplete, speciesIn,
+import { crewOf, tripProblem, canRepeat, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, recovered, speciesIn, plantsIn, plantSamples, plantGenome, plantKnown,
          nextDronePrice, genomeOf, cloneProblem, cloneMinutes, incubators, nowMin, sitesIn, INTERVALS, agesOf, EPOCHS, epochsOf, yearsAt, uAt } from "../sim/science.js";
-import { esc, fmtMoney as money, ico, animalPic, genomePic } from "./icons.js";
+import { esc, fmtMoney as money, ico, animalPic, genomePic, plantPic } from "./icons.js";
 import { researchHtml } from "./research.js";
 
 const btn = (label, data, why = "", cls = "o", icon = "") => `<button class="${cls}" ${data}${why ? ` disabled title="${esc(why)}"` : ""}>${icon && ico(icon, 24)}${esc(label)}</button>`;
@@ -37,7 +37,7 @@ const span2 = iv => iv.to >= 1e6 ? `${+(iv.from / 1e6).toFixed(1)} to ${+(iv.to 
 const middle = iv => uAt(Math.sqrt(iv.from * iv.to));
 const epochU = e => (e.pi + (e.ej + 0.5) / PERIODS[e.pi].epochs.length) / PERIODS.length;
 // Where the ribbon opens: on the newest open period with a genome left to finish.
-const ttStart = state => { const p = PERIODS.filter(p => periodOpen(state, p.id)).reverse(), at = p.find(p => incomplete(state, INTERVALS[p.id]).length) || p[0]; return at ? periodU(at.id) : 0.5; };
+const ttStart = state => { const p = PERIODS.filter(p => periodOpen(state, p.id)).reverse(), at = p.find(p => !recovered(state, INTERVALS[p.id])) || p[0]; return at ? periodU(at.id) : 0.5; };
 // A period's first epoch with anything living in it.
 const periodU = id => epochU(epochsOf(id).find(e => speciesIn(INTERVALS[e.name]).length) || epochsOf(id)[0]);
 // Where a drone would go: the whole period the ribbon is in, or its epoch or age, as finely as was picked (ui.ttFine) and Temporal Precision allows.
@@ -59,7 +59,7 @@ function ttMapHtml(ui, state) {
 function ttTrackHtml(ui, state) {
   const now = yearsAt(ui.ttU), p = now.epoch.period;
   return `<div class="gt-track" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="${Math.round(ui.ttU * 1000)}" aria-valuetext="${esc(now.epoch.name + ", " + yearsAgo(now.years))}">
-    ${PERIODS.map(x => { const open = periodOpen(state, x.id); return `<span class="gt-bar${x.id === p ? " on" : ""}${open ? "" : " shut"}" data-period="${x.id}" title="${esc(x.id)}${open ? "" : ", not calibrated"}" style="background-color:${PERIOD_COLOR[x.id]};color:${x.id === "Triassic" ? "#fff" : "#1c130e"}">${open ? "" : ico("lock", 20)}<b>${esc(x.id.slice(0, 3))}</b>${open && !incomplete(state, INTERVALS[x.id]).length ? ico("check", 20) : ""}</span>`; }).join("")}</div>`;
+    ${PERIODS.map(x => { const open = periodOpen(state, x.id); return `<span class="gt-bar${x.id === p ? " on" : ""}${open ? "" : " shut"}" data-period="${x.id}" title="${esc(x.id)}${open ? "" : ", not calibrated"}" style="background-color:${PERIOD_COLOR[x.id]};color:${x.id === "Triassic" ? "#fff" : "#1c130e"}">${open ? "" : ico("lock", 20)}<b>${esc(x.id.slice(0, 3))}</b>${open && recovered(state, INTERVALS[x.id]) ? ico("check", 20) : ""}</span>`; }).join("")}</div>`;
 }
 // The period's epochs, and the epoch's ages once drones can be that precise. Without precision they still move the map, and drones go to the whole period.
 function ttEpochsHtml(ui, state) {
@@ -73,15 +73,19 @@ function ttPool(ui, state, iv) {
   const all = speciesIn(iv), known = all.filter(sp => knownAs(state, sp) === 2), shapes = all.filter(sp => knownAs(state, sp) === 1), have = all.filter(sp => genomeOf(state, sp) >= 100).length;
   const tile = sp => { const g = genomeOf(state, sp), aim = canTarget(state, iv, sp), on = ui.ttPick === sp, inner = `<span class="art">${genomePic(sp, 76, 40, g, 2)}</span><b>${esc(SPECIES[sp].name)}</b><span class="foot">${g >= 100 ? `${ico("check", 18)}Complete` : g > 0 ? `${bar("", g / 100, "dna")}${Math.floor(g)}%` : "No DNA"}</span>`;
     return aim ? `<button class="kind" data-aim="${sp}" aria-pressed="${on}" title="${on ? "Any animal" : "Look for this one"}">${inner}</button>` : `<div class="kind">${inner}</div>`; };
-  const count = scouting(state) >= 1 ? `${all.filter(sp => isFound(state, sp)).length} of ${all.length} found` : `${all.filter(sp => isFound(state, sp)).length} found`;
+  const found = plantSamples(state) ? "animals" : "found";
+  const count = scouting(state) >= 1 ? `${all.filter(sp => isFound(state, sp)).length} of ${all.length} ${found}` : `${all.filter(sp => isFound(state, sp)).length} ${found}`;
   const rest = all.length > known.length + shapes.length ? `<div class="kind dark"><span class="art">${ico("ask", 36)}</span><b>${scouting(state) >= 1 ? `${all.length - known.length} more` : "Unknown"}</b></div>` : "";
-  return `<div class="row"><span>${count}</span><span>${ico("dna", 20)}${have} complete</span></div><div class="kinds" data-keep="kinds">${known.sort((a, b) => genomeOf(state, b) % 100 - genomeOf(state, a) % 100).map(tile).join("")}${shapes.map(sp => `<div class="kind dark"><span class="art">${SPECIES[sp].sprite ? `<span class="genome"><span class="shade">${animalPic(sp, 76, 40)}</span></span>` : ico("ask", 36)}</span><b>?</b></div>`).join("")}${rest}</div>`;
+  return `<div class="row"><span>${count}</span><span>${ico("dna", 20)}${have} complete</span></div><div class="kinds" data-keep="kinds">${known.sort((a, b) => genomeOf(state, b) % 100 - genomeOf(state, a) % 100).map(tile).join("")}${shapes.map(sp => `<div class="kind dark"><span class="art">${SPECIES[sp].sprite ? `<span class="genome"><span class="shade">${animalPic(sp, 76, 40)}</span></span>` : ico("ask", 36)}</span><b>?</b></div>`).join("")}${rest}${plantTiles(state, iv)}</div>`;
 }
+// The plants there, once drones bring their DNA back.
+const plantTiles = (state, iv) => !plantSamples(state) ? "" : plantsIn(iv).map(id => { const g = plantGenome(state, id), known = plantKnown(state, id);
+  return `<div class="kind plant${g ? "" : " dark"}"><span class="art">${plantPic(id, 76, 44, g)}</span><b>${known ? esc(BUILDINGS[id].short || BUILDINGS[id].name) : "?"}</b>${known ? `<span class="foot">${g >= 100 ? `${ico("check", 18)}Complete` : g > 0 ? `${bar("", g / 100, "dna")}${Math.floor(g)}%` : "No DNA"}</span>` : ""}</div>`; }).join("");
 // A drone's button: its price, or why it can't go.
 const sendBtn = (label, price, data, why) => btn(why && why !== "Not enough money." ? why.replace(/\.$/, "") : `${label} ${money(price)}`, data, why, "o send", "drone");
 function ttCardHtml(ui, state) {
   const iv = ttAim(ui, state), open = periodOpen(state, iv.period), top = `<div><h3>${esc(iv.id)}</h3><small>${span2(iv)}</small></div>`;
-  if (!speciesIn(iv).length) return `${top}<div class="scene sand"><span class="none">No animals known</span></div>`;
+  if (!speciesIn(iv).length && !(plantSamples(state) && plantsIn(iv).length)) return `${top}<div class="scene sand"><span class="none">No animals known</span></div>`;
   if (!open) {
     const id = `cal:${iv.period}`, why = researchProblem(state, id);
     return `${top}<div class="scene sand shut">${ico("lock", 72)}</div><div class="big">Not calibrated</div>${scouting(state) >= 1 ? ttPool(ui, state, iv) : ""}${why ? flag(why) : ""}${btn(`Calibrate ${TECHS[id].cost}`, `data-research="${id}"`, why, "o send", "flask")}`;
@@ -89,7 +93,7 @@ function ttCardHtml(ui, state) {
   const why = tripProblem(state, iv, ui.ttPick), done = why === "Fully recovered.", odds = lockOdds(state);
   let h = top + ttPool(ui, state, iv);
   if (done) return `${h}<div class="big">${ico("check", 28)}Fully recovered</div>`;
-  h += `<div class="facts"><span title="Expedition time">${ico("sun", 22)}${span(tripDays(state, iv))}</span><span title="Chance it brings anything back">${ico("star", 22)}${Math.round(tripOdds(iv) * 100)}%</span><span title="Samples a trip, and how much of a genome each is worth">${ico("dna", 22)}${samplesOf(state)} x ${qualityOf(state)}%</span></div>`;
+  h += `<div class="facts"><span title="Expedition time">${ico("sun", 22)}${span(tripDays(state, iv))}</span><span title="Chance it brings anything back">${ico("star", 22)}${Math.round(tripOdds(iv) * 100)}%</span><span title="Samples a trip, and how much of a genome each is worth">${ico("dna", 22)}${samplesOf(state)} x ${qualityOf(state)}%</span>${plantSamples(state) ? `<span title="Plant samples a trip">${ico("leaf", 22)}${plantSamples(state)}</span>` : ""}</div>`;
   if (odds) h += `<div class="row"><span>Looking for</span><b>${ui.ttPick ? `${esc(SPECIES[ui.ttPick].name)} ${Math.round(odds * 100)}%` : "Any animal"}</b>${ui.ttPick ? `<button data-aim="" aria-label="Any animal">X</button>` : ""}</div>`;
   return h + (why === "Not enough money." ? flag(why) : "") + sendBtn("Send a drone", tripCost(iv), `data-send="${esc(iv.id)}"`, why);
 }
@@ -98,7 +102,7 @@ function droneCard(state, i) {
   return `<div class="in drone${t ? " out" : ""}">${ico("drone", 40)}<span>Drone ${i + 1}<small${t ? ` title="${esc(t.iv)}${t.sp ? ", " + esc(SPECIES[t.sp].name) : ""}"` : ""}>${t ? esc(t.sp ? SPECIES[t.sp].name : t.iv) : "Ready"}</small>${t ? `${bar(`trip:${t.id}`)}<small data-left="trip:${t.id}"></small>${canRepeat(state) ? `<button class="t" data-again="${t.id}" data-on="${t.again ? "" : 1}">${t.again ? "Stop repeating" : "Repeat"}</button>` : ""}` : ""}</span></div>`;
 }
 function reportHtml(r) {
-  return `<div class="in report${r.got.some(g => g.fresh) ? " new" : ""}" role="status"><small>Day ${r.day}, Drone ${r.slot + 1}${r.sp ? `, after ${esc(SPECIES[r.sp].name)}` : ""}</small><h3>${esc(r.iv)}</h3>${r.failed ? `<span>Came back empty handed.</span>` : ""}${r.got.map(g => `<div class="got"><span class="art">${genomePic(g.sp, 84, 48, g.to, 2)}</span><span>${g.fresh ? `<em>Discovered</em>` : ""}${g.to >= 100 ? `<em class="whole">Genome complete</em>` : ""}<b>${esc(SPECIES[g.sp].name)}</b><small>${count(g.n, "sample")}, ${Math.floor(g.from)}% to ${Math.floor(g.to)}%</small></span></div>`).join("")}<button data-report="${r.id}">Done</button></div>`;
+  return `<div class="in report${[...r.got, ...(r.plants || [])].some(g => g.fresh) ? " new" : ""}" role="status"><small>Day ${r.day}, Drone ${r.slot + 1}${r.sp ? `, after ${esc(SPECIES[r.sp].name)}` : ""}</small><h3>${esc(r.iv)}</h3>${r.failed ? `<span>Came back empty handed.</span>` : ""}${r.got.map(g => `<div class="got"><span class="art">${genomePic(g.sp, 84, 48, g.to, 2)}</span><span>${g.fresh ? `<em>Discovered</em>` : ""}${g.to >= 100 ? `<em class="whole">Genome complete</em>` : ""}<b>${esc(SPECIES[g.sp].name)}</b><small>${count(g.n, "sample")}, ${Math.floor(g.from)}% to ${Math.floor(g.to)}%</small></span></div>`).join("")}${(r.plants || []).map(g => `<div class="got"><span class="art">${plantPic(g.id, 84, 64, g.to)}</span><span>${g.fresh ? `<em>Discovered</em>` : ""}${g.to >= 100 ? `<em class="whole">Genome complete</em>` : ""}<b>${esc(BUILDINGS[g.id].name)}</b><small>${count(g.n, "sample")}, ${Math.floor(g.from)}% to ${Math.floor(g.to)}%</small></span></div>`).join("")}<button data-report="${r.id}">Done</button></div>`;
 }
 // The timeline's moving parts, redrawn in place while the ribbon is dragged so it keeps the pointer.
 export function ttRefresh(ui, side) {

@@ -51,6 +51,7 @@ An animal that lived in two periods counts in both. The three starters are count
 | Time | full | 20%, 35%, 50% less |
 | Signature Lock: a sample is the animal picked | no | 60%, 100% |
 | How likely a sample is from rarity 1 to 5 | 10, 6, 3.5, 2, 1 | |
+| Samples a plant takes: small, tree (the user's numbers) | 3 to 4, 4 to 6 | nearer the fewest with Clean Samples |
 
 Simulated 40 times with made-up points and money no object, buying Signature Lock first: first genome on day 4 (8 trips), 10 by day 10, 25 by day 16, 50 by day 20, all 100 by day 24. Trips a genome fall from 8 to about 1. Opening periods before Signature Lock puts the first genome at day 11. A real park is slower: clones cost money and stars. All the trips together cost about $160,000, which is little next to the animals.
 
@@ -76,6 +77,8 @@ Simulated 40 times with made-up points and money no object, buying Signature Loc
 | Field Guide | 200 | Silhouettes | Know what every animal is before you have its DNA. |
 | Epoch Targeting | 100 | Life Signs | Send drones to one epoch of a period. |
 | Age Targeting | 260 | Epoch Targeting | Send drones to one age of an epoch, where there are enough animals to split it. |
+| Plant Samples | 60 |  | Drones bring back plant DNA too. (1 a trip, on top of the animals') |
+| Plant Samples II | 160 | Plant Samples | Drones bring back more plant DNA. (+1) |
 
 ### Habitats
 | Technology | Points | After | Effect |

@@ -24,14 +24,15 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight } from "../src/sim/science.js";
-import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH } from "../src/sim/progress.js";
+import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome } from "../src/sim/science.js";
+import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
 import { picketing, wordOfMouth } from "../src/sim/protests.js";
 import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim/prestige.js";
 
 // Every research step done, so tests can build any fence.
+const allPlants = s => { for (const id of Object.keys(PLANTS)) s.science.plants[id] = 100; };
 const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH)]; w.state.science.kept = Object.keys(FENCES); };   // every fence open, and the everyday park technologies
 
 // A rectangle's outline as [x, y] tiles.
@@ -426,6 +427,44 @@ test("only unfinished genomes are drawn, even within a trip, every one of them c
 });
 const fly2 = (d, iv) => d.fly(iv).got;
 
+test("every prehistoric plant can be found in its own period, and only those", () => {
+  assert.deepEqual(Object.keys(PLANTS).sort(), Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === "plants").sort());
+  for (const [id, p] of Object.entries(PLANTS)) assert.ok(p.range[0] > p.range[1] && sampleWeight(id) > 0 && plantsIn(INTERVALS[BUILDINGS[id].period]).includes(id), id);
+});
+
+test("Plant Samples: drones bring plant DNA on top of the animals', and a whole genome puts the plant on sale", () => {
+  const { w, sc, fly } = drones(), s = w.state; s.money = 1e9;
+  for (const id of START_PLANTS) assert.equal(plantGenome(s, id), 100);
+  assert.equal(w.place("puzzle", 20, 20), "Not discovered yet.");
+  for (let k = 0; k < 10; k++) assert.deepEqual(fly("Jurassic").plants, []); assert.deepEqual(sc.plants, {}, "none before it's researched");
+  sc.done = ["plants1"]; let rep; do rep = fly("Jurassic"); while (rep.failed);
+  assert.equal(rep.plants.length, 1); assert.equal(rep.plants[0].n, 1); assert.ok(rep.plants[0].fresh); assert.equal(rep.got.reduce((n, g) => n + g.n, 0), samplesOf(s), "none of the animals' samples");
+  const id = rep.plants[0].id; sc.plants[id] = 60; assert.equal(w.place(id, 20, 20), "Genome incomplete."); sc.plants[id] = 100; assert.equal(w.place(id, 20, 20), "");
+  assert.ok(!START_PLANTS.includes(id)); sc.done = ["plants1", "plants2"]; sc.plants = {}; do rep = fly("Jurassic"); while (rep.failed); assert.equal(rep.plants.reduce((n, g) => n + g.n, 0), 2);
+  const back = new World(deserialize(serialize(s))); assert.deepEqual(back.state.science.plants, sc.plants);
+});
+
+test("a small plant takes 3 or 4 samples and a tree 4 to 6, however good the samples", () => {
+  for (const done of [[], ["quality1", "quality2", "quality3"]]) {
+    const { w, sc, fly } = drones(5), took = { small: new Set(), tree: new Set() }; w.state.money = 1e9; sc.done = ["plants1", ...done];
+    for (let round = 0; round < 25; round++) { sc.plants = {}; const n = {}; for (let k = 0; k < 60 && ["treefern", "puzzle", "williamsonia"].some(id => plantGenome(w.state, id) < 100); k++) for (const g of fly("Jurassic").plants) n[g.id] = (n[g.id] || 0) + g.n;
+      for (const [id, k] of Object.entries(n)) if (sc.plants[id] >= 100) took[PLANTS[id].size].add(k); }
+    assert.ok([...took.small].every(k => k >= 3 && k <= 4) && [...took.tree].every(k => k >= 4 && k <= 6) && took.small.size && took.tree.size, JSON.stringify([[...took.small], [...took.tree]]));
+  }
+});
+
+test("a time with only plants left can still be visited, once drones look for them", () => {
+  const { w, sc } = drones(), s = w.state; for (const sp of speciesIn(INTERVALS.Permian)) sc.genome[sp] = 100;
+  assert.equal(w.expedition("Permian"), "Fully recovered."); sc.done = ["plants1"]; assert.equal(w.expedition("Permian"), "");
+  for (const id of plantsIn(INTERVALS.Permian)) sc.plants[id] = 100; sc.trips = []; assert.equal(w.expedition("Permian"), "Fully recovered.");
+});
+
+test("version 18 saves: the prehistoric plants a park has stay for sale, the rest have to be found", () => {
+  const { w } = buildPark(), s = w.state; w.setSandbox(true); assert.equal(w.place("puzzle", 6, 4), ""); w.setSandbox(false); s.money = 1e5;
+  s.version = 18; delete s.science.plants; const back = new World(deserialize(serialize(s)));
+  assert.equal(plantGenome(back.state, "puzzle"), 100); assert.equal(back.place("puzzle", 9, 4), ""); assert.equal(back.place("cycad", 12, 4), ""); assert.equal(back.place("treefern", 14, 4), "Not discovered yet.");
+});
+
 test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
   const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
   assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["dig"]);
@@ -576,7 +615,7 @@ test("drones and incubators keep their numbers, and every trip leaves a report",
 });
 
 test("plants go in a pen or on park ground, block their tiles, flip when turned and survive a save", () => {
-  const { w, ex, e } = buildPark(), g = w.state.grid, money = w.state.money;
+  const { w, ex, e } = buildPark(), g = w.state.grid, money = w.state.money; allPlants(w.state);
   assert.equal(w.place("cycad", ex - 9, 33), "", "in a pen");
   assert.equal(w.place("scaletree", 6, 6), "", "on park ground");
   assert.equal(w.state.money, money - BUILDINGS.cycad.price - BUILDINGS.scaletree.price);
@@ -2629,6 +2668,7 @@ function zoo(pens, { happy = 90, stars = 4.7, visits = 200, plants = 0 } = {}) {
     for (const [sp, n] of Object.entries(who)) for (let i = 0; i < n; i++) w.spawn(sp, e.id);
   });
   const kinds = Object.keys(BUILDINGS).filter(k => ["plants", "modern", "rock"].includes(BUILDINGS[k].menu)).slice(0, plants);
+  if (plants) allPlants(s);
   if (plants) for (let y = 10, k = 0; y < 60; y++) for (let x = 2; x < 90; x += 5) if (!w.place(kinds[k % kinds.length], x, y)) k++;
   for (const a of s.animals) a.happy = happy;
   Object.assign(s.opinion.today, { happy: visits, stars: visits * stars });

@@ -5,7 +5,8 @@
 import { artUrl } from "./art.js";
 import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES, PERIODS } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
-import { hasStars, needsStars, buildProblem, starProblem, unlearned, knownAs, genomeOf } from "../sim/science.js";
+import { PLANTS } from "../sim/progress.js";
+import { hasStars, needsStars, buildProblem, starProblem, unlearned, knownAs, genomeOf, plantGenome, plantKnown, plantProblem } from "../sim/science.js";
 import { afford } from "../sim/money.js";
 import { stars, roleOpen } from "../sim/people.js";
 import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
@@ -147,7 +148,7 @@ export class BuildMenu {
     const apps = state.hr.applicants, ids = apps.map(a => a.id).join();
     if (ids !== this.lastApps) { this.lastApps = ids; HIRES.forEach((r, k) => { this.el.querySelector(`[data-page="staff-${k}"]`).innerHTML = roleOpen(state, r) ? apps.filter(a => a.role === r).map(hireCard).join("") : `<div class="in none">Not researched yet</div>`; }); }
     this.el.querySelectorAll("[data-cost]").forEach(x => x.classList.toggle("poor", !afford(state, Number(x.dataset.cost))));
-    const key = [state.science.done, state.science.kept, state.buildings.map(b => b.type), JSON.stringify(state.science.genome), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
+    const key = [state.science.done, state.science.kept, state.buildings.map(b => b.type), JSON.stringify([state.science.genome, state.science.plants]), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.el.querySelectorAll("[data-tool]").forEach(x => {
@@ -156,6 +157,14 @@ export class BuildMenu {
       x.classList.toggle("locked", !!(early || built)); x.classList.toggle("unlearned", !!d && unlearned(state, t.slice(6)));
       if (early || built || x.dataset.tip) x.title = early || (built ? "Already built." : x.dataset.tip);
     });
+    // A prehistoric plant is a shape until it's found, then its genome, then its price.
+    for (const id of Object.keys(PLANTS)) {
+      const x = this.el.querySelector(`[data-tool="place:${id}"]`), left = plantProblem(state, id), known = !left || plantKnown(state, id), b = BUILDINGS[id];
+      x.classList.toggle("unknown", !known); x.querySelector("b").textContent = known ? b.short || b.name : "???";
+      const tag = x.querySelector(".price"); tag.classList.toggle("poor", !left && !afford(state, b.price));
+      if (left) delete tag.dataset.cost; else tag.dataset.cost = b.price;
+      tag.innerHTML = left ? plantGenome(state, id) ? `${ico("dna")}${Math.floor(plantGenome(state, id))}%` : ico("lock") : `${ico("coin")}${money(b.price)}`;
+    }
     this.el.querySelectorAll("[data-genome]").forEach(x => {
       const sp = x.dataset.genome, as = knownAs(state, sp), known = as === 2, g = Math.floor(genomeOf(state, sp));
       x.classList.toggle("unknown", !known); x.classList.toggle("dark", !as || as === 1 && !SPECIES[sp].sprite); x.classList.toggle("ready", g >= 100);
