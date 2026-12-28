@@ -20,7 +20,7 @@ import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
-import { isUnder } from "../src/sim/shore.js";
+import { isUnder, isHiding } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
@@ -3132,4 +3132,31 @@ test("a big animal crosses the shallows to get to its food, but goes round if th
     const way = wayTo(s, w.derived, a, [idx(s.grid, 42, 23)]); return way && way.some(i => s.grid.water[i]) ? "through" : way ? "round" : "no";
   };
   assert.equal(go("shallow", false), "through"); assert.equal(go("shallow", true), "round"); assert.equal(go("deep", false), "no");
+});
+
+// A Purussaurus loose from a pen with a pond in it; pond: one outside too.
+function looseCroc(pond = true) {
+  const { w, e: old, ex } = buildPark(), s = w.state, box = (x0, y0, x1, y1) => { const o = []; for (let y = y0; y <= y1; y++) o.push(...line(x0, y, x1, y)); return o; };
+  s.sandbox = true;
+  assert.equal(w.paint("fence:palisade", ring(ex - 34, 4, ex - 14, 20)), ""); assert.equal(w.paint("water:deep", box(ex - 32, 6, ex - 19, 10)), "");
+  if (pond) assert.equal(w.paint("water:deep", box(ex + 3, 8, ex + 20, 18)), "");
+  const e = s.exhibits.find(e => e.id !== old.id), a = w.spawn("puru", e.id);
+  assert.equal(w.bulldoze(line(ex - 14, 10, ex - 14, 14)), ""); assert.ok(a.escaped, "it's loose");
+  return { w, s, a, ex, wet: () => s.grid.water[Math.floor(a.y) * s.grid.w + Math.floor(a.x)] };
+}
+test("a loose one that lives in water hides in a pond outside its old pen, and a guard darts it from the bank", () => {
+  const { w, s, a, ex, wet } = looseCroc();
+  for (let k = 0; k < 300 && !isHiding(s, a); k++) w.advance(1);
+  assert.ok(isHiding(s, a) && a.x > ex, "it's in the pond outside, not its own"); assert.equal(wet(), W_DEEP);
+  w.hire("guard"); const guard = s.staff.at(-1); let darted = null;
+  for (let k = 0; k < 600 && a.escaped; k++) { w.advance(1); if (guard.stage === "dart") darted = [guard.x, guard.y, a.x, a.y]; }
+  assert.ok(a.crated, "caught"); assert.equal(wet(), 0, "its crate is on dry ground");
+  const [x, y, ax, ay] = darted; assert.equal(s.grid.water[Math.floor(y) * s.grid.w + Math.floor(x)], 0, "the guard stayed on the bank"); assert.ok(Math.hypot(x - ax, y - ay) < 6);
+});
+test("a loose one hides in its old pen's pond if there's no other, and comes up when that's filled in", () => {
+  const { w, s, a, ex } = looseCroc(false);
+  for (let k = 0; k < 300 && !isHiding(s, a); k++) w.advance(1);
+  assert.ok(isHiding(s, a) && a.x < ex - 14);
+  s.grid.water.fill(0); w.advance(5);
+  assert.ok(!isHiding(s, a) && a.escaped && a.act !== "refuge");
 });

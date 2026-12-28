@@ -1,7 +1,7 @@
 // Guests: arrive at the entrance, pay, walk the paths to exhibits they haven't seen, watch, eat, and leave.
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
-import { SPEED, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
+import { SPEED, SHORE, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
 import { benches, freeSeats, benchOf } from "./seats.js";
 import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted, hasUmbrella, eating } from "./shops.js";
@@ -10,6 +10,7 @@ import { tileOf } from "./movers.js";
 import { neighbours } from "./grid.js";
 import { crowdMap, amble, goWatch, goTo, goStroll, fidget, picket } from "./crowd.js";
 import { animalsIn } from "./animals.js";
+import { isHiding } from "./shore.js";
 import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
 import { comfort } from "./prestige.js";
@@ -179,9 +180,9 @@ export function guestTick(state, derived, bus, dt) {
   const rain = pouring(state), easy = 1 - effect(state, "tiredCut");
   if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
   tidyLines(state);
-  const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3);
+  const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3).map(a => [a, isHiding(state, a) ? SHORE.unseen : STAFF.panicTiles]);
   for (const party of parties(state)) {
-    if (party.some(m => !m.panic) && loose.some(a => party.some(m => Math.hypot(a.x - m.x, a.y - m.y) < STAFF.panicTiles)))
+    if (party.some(m => !m.panic) && loose.some(([a, near]) => party.some(m => Math.hypot(a.x - m.x, a.y - m.y) < near)))
       for (const m of party) { m.panic = true; m.until = 0; goHome(state, m); }   // nobody gets left behind
     if (party[0].plan !== "protest") for (const m of party) {   // protesters brought sandwiches
       m.hunger = Math.min(100, m.hunger + dt * 100 / 300);

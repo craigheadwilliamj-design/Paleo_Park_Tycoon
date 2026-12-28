@@ -114,8 +114,8 @@ export const SOCIAL = {
 // Animals that live in and out of the water (shore.js).
 export const SHORE = {
   want: { bask: 24, dive: 32, lurk: 26, wade: 17 },   // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35), and up to 10 by how much land or deep it likes
-  every: { bask: 110, dive: 45, lurk: 200, wade: 160 },   // park minutes before it does again, give or take a third (bask: over how much land it likes)
-  mins: { bask: [40, 80], dive: [20, 45], lurk: [30, 60], wade: [15, 35] },
+  every: { bask: 110, dive: 45, lurk: 200, wade: 160, refuge: 40 },   // park minutes before it does again, give or take a third (bask: over how much land it likes)
+  mins: { bask: [40, 80], dive: [20, 45], lurk: [30, 60], wade: [15, 35], refuge: [60, 120] },
   ashore: [0.3, 0.8],    // how much of its share of land it picks for itself, with a feeder on land and without: food and basking take it there too
   bank: 3,               // tiles from the water it still basks
   cold: 0.3,             // warmth (weather.js, 0 to 1) under which it doesn't, and land animals stay out of the water
@@ -124,6 +124,8 @@ export const SHORE = {
   slog: 3,               // times the effort of a step through shallow water, for a land animal choosing its way
   calm: 6,               // stress a bask or a wade takes off
   ambush: 7, eager: 40,  // tiles from which a lurker goes for its prey, and the urge it takes (HUNT.from otherwise)
+  refuge: 60, cover: 8,  // steps a loose one goes to hide in a pond, and how much further than the nearest of it its spot can be
+  unseen: 2,             // tiles from which guests notice one that's hiding (STAFF.panicTiles otherwise)
   wrong: 0.5,            // what water of the wrong depth is worth to the Water meter
 };
 
@@ -335,6 +337,7 @@ export const STAFF = {
   studyMin: [18, 30],    // minutes a scientist takes to observe a pen (provisional)
   hungryFrom: 70,        // an animal this hungry at an empty feeder makes the news
   dartMin: 8,            // minutes a guard takes to dart an escaped animal
+  dartReach: 5,          // tiles from the bank a guard can dart one that's in the water
   loadMin: 6,            // minutes a keeper takes to crate an animal and pick it up, or to set a crate down
   panicTiles: 5,         // guests this close to a loose animal of danger 3 or more run for the exit
 };
