@@ -15,7 +15,7 @@ import { tileTier } from "../src/sim/exhibits.js";
 import { FOOD, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
-import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES } from "../src/sim/data.js";
+import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
 import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
@@ -587,7 +587,7 @@ test("plants go in a pen or on park ground, block their tiles, flip when turned 
   const tree = w.state.buildings.find(b => b.type === "scaletree"), id = tree.id;
   assert.equal(w.rotateBuilding(id, 1), "");
   assert.deepEqual([tree.x, tree.y, tree.rot], [6, 6, 1]);
-  assert.deepEqual([6, 7, 8].map(x => g.bld[idx(g, x, 6)]), [id, id, id], "same three tiles after a flip");
+  assert.deepEqual([6, 7, 8].map(x => g.bld[idx(g, x, 6)]), [id, id, 0], "same two tiles after a flip");
   assert.equal(w.moveBuilding(id, 10, 8), "");
   assert.equal(g.struct[idx(g, 6, 6)], 0);
   const back = new World(deserialize(serialize(w.state)));
@@ -2878,10 +2878,18 @@ test("version 16 saves: a sequoia stays put and frees its fourth tile", () => {
   assert.deepEqual([...t.grid.bld.keys()].filter(j => t.grid.bld[j] === b.id).map(j => j % g.w), [6, 7, 8]);
   assert.equal(back.place("cycad", 9, 4), "", "the ground it left is free");
 });
+test("version 17 saves: a scale tree stays put and frees its third tile", () => {
+  const { w } = buildPark(), s = w.state, g = s.grid; w.setSandbox(true);
+  assert.equal(w.place("scaletree", 6, 4), ""); const b = s.buildings.at(-1), i = idx(g, 8, 4); g.struct[i] = S_BUILDING; g.bld[i] = b.id;   // as it used to stand
+  assert.equal(w.place("cycad", 9, 4), ""); s.version = 17; const back = new World(deserialize(serialize(s))), t = back.state;
+  assert.deepEqual([...t.grid.bld.keys()].filter(j => t.grid.bld[j] === b.id).map(j => j % g.w), [6, 7]);
+  assert.equal(back.place("cycad", 8, 4), "", "the ground it left is free");
+});
 
 test("every plant and rock from the Nature menu makes a park look better", () => {
   const nature = Object.values(BUILDINGS).filter(b => b.plant && b.anywhere); assert.ok(nature.length > 30);
   for (const b of nature) if (b.menu === "modern") assert.ok(BIOMES[b.biome], b.name + " is under a biome's tab");
+    else if (b.menu === "plants") assert.ok(BIOMES[b.biome] && PERIODS.some(p => p.id === b.period), b.name + " is under a period's tab, with its biome");
   for (const d of Object.values(DECOR)) if (d.menu === "modern") assert.ok(BIOMES[d.biome], d.name + " is under a biome's tab");
   for (const b of nature) assert.ok(PRESTIGE.looks.menus.includes(b.menu), b.name);
 });

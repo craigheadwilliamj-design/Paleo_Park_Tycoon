@@ -145,6 +145,7 @@ export function migrate(s) {
   if (s.version === 15) widenPlant(s, "baldcypress");   // only version 15 had it at three tiles
   if (s.version < 17) narrowPlant(s, "sequoia", 4);
   if (s.version < 17) for (const type of ["mangrove", "sunflower", "magnolia"]) widenPlant(s, type);
+  if (s.version < 18) narrowPlant(s, "scaletree", 3);
   s.version = SAVE_VERSION;
   return s;
 }
@@ -162,7 +163,7 @@ function shrinkRocks(s) {
     for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
   }
 }
-// v16 -> v17: the Sequoia is three tiles wide, not four. It stays put and frees the tiles on its right.
+// v16 -> v17: the Sequoia is three tiles wide, not four. v17 -> v18: the Scale Tree is two, not three. Each stays put and frees the tiles on its right.
 function narrowPlant(s, type, was) {
   const g = s.grid;
   for (const b of s.buildings || []) if (b.type === type) for (let x = b.x + BUILDINGS[type].w; x < b.x + was; x++) {
