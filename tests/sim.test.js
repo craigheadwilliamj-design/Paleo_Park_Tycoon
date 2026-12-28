@@ -2886,6 +2886,14 @@ test("version 17 saves: a scale tree stays put and frees its third tile", () => 
   assert.equal(back.place("cycad", 8, 4), "", "the ground it left is free");
 });
 
+test("version 17 saves: an archaeopteris keeps its middle tile and frees the ones either side", () => {
+  const { w } = buildPark(), s = w.state, g = s.grid; w.setSandbox(true);
+  assert.equal(w.place("archaeopteris", 6, 4), ""); const b = s.buildings.at(-1); for (const x of [7, 8]) { const i = idx(g, x, 4); g.struct[i] = S_BUILDING; g.bld[i] = b.id; }   // as it used to stand
+  s.version = 17; const back = new World(deserialize(serialize(s))), t = back.state;
+  assert.deepEqual([...t.grid.bld.keys()].filter(j => t.grid.bld[j] === b.id).map(j => j % g.w), [7]); assert.equal(t.buildings.find(x => x.id === b.id).x, 7);
+  for (const x of [6, 8]) assert.equal(back.place("cycad", x, 4), "", "the ground it left is free");
+});
+
 test("every plant and rock from the Nature menu makes a park look better", () => {
   const nature = Object.values(BUILDINGS).filter(b => b.plant && b.anywhere); assert.ok(nature.length > 30);
   for (const b of nature) if (b.menu === "modern") assert.ok(BIOMES[b.biome], b.name + " is under a biome's tab");

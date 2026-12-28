@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "df7e57cc618d95a6e2179726f3032ef50bcc1e63dd377e7c79d5e9d3b717f02b";
+export const MADE_FROM = "bc006e38fe6d73a1416882d758f0586e4b30c9691ad9a7855af3d4d22d4a8c60";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/anomalocaris-stand-east.png": ["stands", 176, 496, 224, 96],
@@ -174,15 +174,15 @@ export const CUTS = {
   "art/buildings/timetravel-side.png": ["buildings", 640, 201, 80, 128],
   "art/buildings/timetravel.png": ["buildings", 736, 341, 112, 108],
   "art/plants/acacia.png": ["nature", 84, 276, 154, 74],
-  "art/plants/archaeopteris.png": ["nature", 342, 0, 104, 123],
+  "art/plants/archaeopteris.png": ["nature", 342, 0, 72, 122],
   "art/plants/arcticpoppy.png": ["nature", 896, 352, 38, 19],
-  "art/plants/baldcypress.png": ["nature", 446, 0, 104, 121],
+  "art/plants/baldcypress.png": ["nature", 414, 0, 104, 121],
   "art/plants/bamboo.png": ["nature", 624, 164, 70, 86],
   "art/plants/banana.png": ["nature", 238, 276, 66, 72],
-  "art/plants/banyan.png": ["nature", 810, 0, 148, 112],
-  "art/plants/baobab.png": ["nature", 550, 0, 110, 120],
+  "art/plants/banyan.png": ["nature", 778, 0, 148, 112],
+  "art/plants/baobab.png": ["nature", 518, 0, 110, 120],
   "art/plants/birdofparadise.png": ["nature", 242, 352, 32, 33],
-  "art/plants/blackspruce.png": ["nature", 742, 0, 68, 116],
+  "art/plants/blackspruce.png": ["nature", 710, 0, 68, 116],
   "art/plants/calamites.png": ["nature", 254, 0, 88, 126],
   "art/plants/cattails.png": ["nature", 0, 352, 37, 40],
   "art/plants/coconut.png": ["nature", 246, 164, 80, 98],
@@ -214,7 +214,7 @@ export const CUTS = {
   "art/plants/oak.png": ["nature", 0, 164, 126, 112],
   "art/plants/pampasgrass.png": ["nature", 678, 276, 38, 48],
   "art/plants/prototaxites.png": ["nature", 326, 164, 40, 96],
-  "art/plants/puzzle.png": ["nature", 660, 0, 82, 118],
+  "art/plants/puzzle.png": ["nature", 628, 0, 82, 118],
   "art/plants/redbud.png": ["nature", 0, 276, 84, 76],
   "art/plants/reeds.png": ["nature", 37, 352, 35, 40],
   "art/plants/reindeermoss.png": ["nature", 964, 352, 38, 17],
