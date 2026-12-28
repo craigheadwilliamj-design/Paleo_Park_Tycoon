@@ -2828,6 +2828,20 @@ test("version 13 saves: the smaller rocks shrink where they stand and free the g
   t.version = SAVE_VERSION; const again = new World(deserialize(serialize(t))).state; assert.deepEqual(again.buildings.map(b => [b.x, b.y]), t.buildings.map(b => [b.x, b.y]), "only once");
 });
 
+test("version 14 saves: the Bald Cypress stays put and frees its fourth tile", () => {
+  const { w } = buildPark(), s = w.state, g = s.grid; w.setSandbox(true);
+  assert.equal(w.place("baldcypress", 6, 4), ""); assert.equal(w.place("baldcypress", 6, 7, 1), ""); assert.equal(w.place("boulder", 12, 4), "");
+  const trees = s.buildings.filter(b => b.type === "baldcypress"), rock = s.buildings.at(-1);
+  for (const b of trees) { const i = idx(g, b.x + 3, b.y); g.struct[i] = S_BUILDING; g.bld[i] = b.id; }   // as they used to stand
+  s.version = 14; const back = new World(deserialize(serialize(s))), t = back.state;
+  for (const b of trees) {
+    const n = t.buildings.find(x => x.id === b.id); assert.deepEqual([n.x, n.y, n.rot], [b.x, b.y, b.rot]);
+    assert.deepEqual([...t.grid.bld.keys()].filter(i => t.grid.bld[i] === b.id), [0, 1, 2].map(u => idx(g, b.x + u, b.y))); assert.equal(t.grid.struct[idx(g, b.x + 3, b.y)], 0);
+  }
+  const r = t.buildings.find(x => x.id === rock.id); assert.deepEqual([r.x, r.y], [rock.x, rock.y], "a rock that has shrunk already stays put");
+  assert.equal(back.place("cycad", 9, 4), "", "the ground it left is free");
+});
+
 test("every plant and rock from the Nature menu makes a park look better", () => {
   const nature = Object.values(BUILDINGS).filter(b => b.plant && b.anywhere); assert.ok(nature.length > 30);
   for (const b of nature) if (b.menu === "modern") assert.ok(BIOMES[b.biome], b.name + " is under a biome's tab");
