@@ -174,7 +174,7 @@ const herd = await page.evaluate(async () => {
   const [l, t, e, b] = bodyBox(a), nose = at((a.face > 0 ? e - 2 : l + 2) / 16 - 0.5, (t + b) / 32 - 0.5);   // tapped on its nose, away from its feet
   c.dispatchEvent(new PointerEvent("pointerdown", nose)); c.dispatchEvent(new PointerEvent("pointerup", nose)); ui.lastPanel = ""; ui.refresh();
   out.panel = ui.selected === a && /Lystrosaurus/.test(document.querySelector('#side [data-pick-animal][aria-pressed="true"]').getAttribute("aria-label"));
-  out.info = press("[data-info]") && /Permian|Triassic/.test(document.getElementById("side").textContent); press("[data-info]");
+  out.info = press("[data-info]") && /(Permian|Triassic)Favorite biome\s*\w/.test(document.getElementById("side").textContent); press("[data-info]");
   out.sell = press("[data-sell]") && /Sell for \$1,500/.test(document.getElementById("ring").textContent) && press("[data-sell-no]") && w.state.animals.includes(a);
   out.crated = press("[data-crate]") && a.crated; ui.refresh();
   out.uncrated = press("[data-uncrate]") && !a.crated; ui.refresh();
@@ -260,7 +260,9 @@ const boards = await page.evaluate(() => {
     out.preyWarning = r.every(Boolean); if (!out.preyWarning) console.log("prey warning", r.join());
     for (const a of s.animals.filter(a => a === d || a.sp === "lyst" && a.ex === pen.id)) w.sellAnimal(a.id); for (const a of herd) a.ex = pen.id; w.setBiome(pen.id, was); s.sandbox = rich; ui.menu.open(null); ui.closePanel(); q('[data-tool="buy:lyst"]').click(); ui.setTool("select"); }
   q('[data-cat="animals"]').click();
-  ui.selectedEx = pen.id; ui.refresh(); q('[data-view="biome"]').click(); q('[data-biome="temperate"]').click(); out.biome = pen.biome === "temperate"; w.setBiome(pen.id, "grassland"); ui.closePanel();
+  ui.selectedEx = pen.id; ui.refresh(); q('[data-view="biome"]').click(); q('[data-biome="temperate"]').click(); out.biome = pen.biome === "temperate" && !!q('[data-view="biome"][aria-selected="true"]'); q('[data-view=""]').click(); out.biome &&= /Security/.test(q("#side").textContent); q('[data-view="animals"]').click(); out.biome &&= !/Security/.test(q("#side").textContent);
+  { const i = w.derived.ex.get(pen.id).tiles[0]; ui.click([i % s.grid.w, (i / s.grid.w) | 0], "click"); out.biome &&= ui.selectedEx === pen.id && /Security/.test(q("#side").textContent); const m = s.animals.find(m => m.ex === pen.id && !m.crated); if (m) { ui.click([Math.floor(m.x), Math.floor(m.y)], "click", m); out.biome &&= !!q('[data-view="animals"][aria-selected="true"]'); } }   // a tap on the pen opens on the pen, on an animal on its animals
+  w.setBiome(pen.id, "grassland"); ui.closePanel();
   { const kept = s.animals; s.animals = kept.filter(a => a.ex !== pen.id); const waters = s.science.waters; s.science.waters = { ...waters, dark: true }; w.setBiome(pen.id, "sea");   // a tank's panel: its water, and the seas to fill it with
     ui.selectedEx = pen.id; ui.refresh(); const r = [/Modern Sea/.test(q("#side").textContent)]; q('[data-view="sea"]').click(); r.push(document.querySelectorAll("[data-sea]").length === 5, /No sample yet/.test(q('[data-sea="chalk"]').textContent)); q('[data-sea="chalk"]').click(); r.push(pen.water.sea === "modern");
     ui.selectedEx = pen.id; ui.refresh(); if (!q('[data-sea="dark"]')) q('[data-view="sea"]').click(); q('[data-sea="dark"]').click(); r.push(pen.water.sea === "dark"); out.seas = r.every(Boolean); if (!out.seas) console.log("seas", r.join());
@@ -285,6 +287,9 @@ const labs = await page.evaluate(async () => {
   const genes = () => { const s = document.getElementById("side"); return [s.querySelector('[data-gene-tab][aria-selected="true"]').textContent, s.querySelectorAll(".gene-card").length, s.querySelector(".tally").textContent].join(" "); };
   out.genes = [genes()]; document.querySelector('[data-gene-tab="Triassic"]').click(); ui.lastPanel = ""; ui.refresh(); out.genes.push(genes());
   document.querySelector('[data-gene-tab=""]').click(); ui.refresh(); out.genes.push(genes()); out.genes = out.genes.join("|");
+  // Its two tabs: to the park's crates and back.
+  const page = k => { document.querySelector(`#side [data-tab="gn"][data-k="${k}"]`).click(); ui.refresh(); const s = document.getElementById("side"); return [s.querySelector(".pages [aria-selected=true]").textContent.replace(/ \d+$/, ""), s.querySelectorAll(".gene-card").length].join(" "); };
+  out.pages = [page("storage"), page("genomes")].join("|");
   // Research: opened from the top bar with no lab; a category, a locked technology that says why, one bought there and then, and a period calibrated.
   const side = document.getElementById("side"), q = x => side.querySelector(x), sc = w.state.science, had = sc.points; ui.closePanel(); sc.points = 200; sc.found.dime = true;
   document.querySelector('#hud [data-board="research"]').click(); ui.refresh();
@@ -340,7 +345,7 @@ if (!/Time Travel/.test(labs.research) || !/Habitats/.test(labs.research)) fails
 for (const k of ["earns", "locked", "about", "bought", "calibrated", "fromLabs", "shut", "once"]) if (!labs[k]) fails.push("research and time travel: " + k);
 if (!/[\d.,]+ (million )?years ago/.test(labs.timetravel) || !/Drone 1/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
 if (!/^All 100 \d+ of 100\|Triassic 8 \d+ of 8\|All 100 /.test(labs.genes)) fails.push("genome tabs: " + labs.genes);
-if (!/Geneticists/.test(labs.genetics) || !/Genome collection/.test(labs.genetics)) fails.push("genetics panel: " + labs.genetics.slice(0, 120));
+if (!/Geneticists/.test(labs.genetics) || !/Genomes/.test(labs.genetics) || labs.pages !== "Storage 0|Genomes 100") fails.push(`genetics panel: ${labs.pages} ` + labs.genetics.slice(0, 120));
 if (labs.epoch !== "Cisuralian" || !midDrag || !labs.stillFocused) fails.push(`time ribbon: at ${labs.epoch}, focused mid-drag ${midDrag}, after ${labs.stillFocused}`);
 if (!labs.mapOk || !labs.marks) fails.push(`time travel map: loaded ${labs.mapOk}, ${labs.marks} dots in the Cisuralian (Dimetrodon's)`);
 if (labs.out !== 1 || !labs.droneCard) fails.push(`send button sent ${labs.out} drones, drone card ${labs.droneCard}`);

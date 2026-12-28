@@ -371,7 +371,7 @@ export class UI {
     this.selected = a || null;
     this.selectedBld = b ? b.id : 0;
     const ex = a ? (a.crated || a.escaped || this.small ? 0 : a.ex) : b ? 0 : on ? w.derived.exOf[y * g.w + x] : 0;   // on a phone the board would cover the animal: just its ring
-    if (ex !== this.selectedEx) this.exView = "";
+    if (a) this.exView = "animals"; else if (ex !== this.selectedEx || this.exView === "animals") this.exView = "";   // a tap on the pen itself is about the pen
     this.selectedEx = ex;
     this.refresh();
   }
@@ -469,12 +469,12 @@ export class UI {
       const b = ev.target.closest("button"); if (!b || b.disabled) return;
       const w = this.world, d = b.dataset;
       if (d.close !== undefined) { if (this.info && !this.board) this.info = false; else { this.closePanel(); return; } }
-      else if (d.pickAnimal) { const a = w.state.animals.find(a => a.id === Number(d.pickAnimal)); this.selected = a || null; this.sellAsk = 0; this.exView = ""; if (a) this.hooks.show(a.x * TILE, a.y * TILE); }
+      else if (d.pickAnimal) { const a = w.state.animals.find(a => a.id === Number(d.pickAnimal)); this.selected = a || null; this.sellAsk = 0; this.exView = "animals"; if (a) this.hooks.show(a.x * TILE, a.y * TILE); }
       else if (d.name) { this.naming = Number(d.name); this.lastPanel = null; this.pressing = false; this.refresh(); const box = $("name-box"); if (box) { box.focus(); box.select(); } return; }
       else if (d.nameOk !== undefined) { done(true); return; }
-      else if (d.view) this.exView = d.now === d.view ? "" : d.view;
-      else if (d.biome) { this.say(w.setBiome(Number(d.ex), d.biome)); this.exView = ""; }
-      else if (d.sea) { this.say(w.setSea(Number(d.ex), d.sea)); this.exView = ""; }
+      else if (d.view !== undefined) this.exView = d.view;
+      else if (d.biome) this.say(w.setBiome(Number(d.ex), d.biome));
+      else if (d.sea) this.say(w.setSea(Number(d.ex), d.sea));
       else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }
       else if (d.person) { this.openPerson(Number(d.person)); return; }
       else if (d.guest) { const m = w.state.guests.find(m => m.id === Number(d.guest)); if (m) { this.openGuest(m.id); this.hooks.show(m.x * TILE, m.y * TILE); } return; }

@@ -46,6 +46,12 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
 - Measured, 10 pens and 8 shops, happy animals: about $12,400 a day at 2.5 stars, $13,900 at 3, $16,300 at 3.5 at the fair ticket; $11,300 at 3 with the $20 a ticket starts at (was $5,800). The ticket never follows the stars by itself.
 
+## Clearer boards, from a playtester (on `claude/zen-dijkstra-tuz2kw`; not on `main` or in the preview yet)
+- Boards whose views were behind a button with no clear way back now have tabs: Genomes and Storage (the park's crates) in the Genetics Lab; Exhibit, Animals, Biome and, for a tank, Sea on an exhibit. A tap on a pen opens Exhibit, on an animal Animals.
+- An animal's page lists its favorite biome and the other it likes. The user turned down marking favorites on the Biome tab.
+- The Time Travel Lab's Reports button still works the old way; tabs were offered, no answer yet.
+- ✅ `npm test`'s two parts pass (340 sim and roster tests, and the smoke test).
+
 ## In progress: the Semi-Aquatic Update (swimming and behavior on `main` and in the preview; the rest is still to come)
 - **Swimming half under, half out: done, approved from the GIFs.** All by code, no PixelLab (`src/view/swim.js`, `docs/architecture.md`). The user loves that the bigger animals wade and don't swim until they're in deep water: keep that. ✅ 24 swimmers cost about what 24 in a sea tank do, in a browser without a graphics card. ❓ Not tried on a phone.
 - **Behavior: done, approved from the GIFs (diving, an ambush, the clam feeder in a pond).** Choosing land, shallow or deep, basking, diving, lurking and ambushes, and a Water meter that counts depth (`src/sim/shore.js`). ❓ Every species' split (`life`), who lurks and all of `SHORE` are Claude's guesses. Measured over 8 days in a pen with the right water: Purussaurus 31/15/54 land/shallow/deep (wants 20/25/55), Eryops 53/36/11 (50/35/15), Tiktaalik 42/43/14 (15/60/25; its feeder was on land; with a clam feeder it keeps close to its split). The clam feeder now goes in fresh water too, at the user's pointing out: drawn half under in the shallows, and eating at one in deep water they duck right under. Pens built before this with only shallow water score lower for deep-water animals.
