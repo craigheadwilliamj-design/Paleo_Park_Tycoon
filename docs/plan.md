@@ -152,7 +152,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 65. Trilobite (Silurian, the user's choice; built early, at the user's request)
 66. Velociraptor (built early, at the user's request)
 67. Triceratops
-68. Ambulocetus
+68. Ambulocetus (built early, at the user's request)
 69. Andrewsarchus
 70. Aepycamelus
 71. Kelenken

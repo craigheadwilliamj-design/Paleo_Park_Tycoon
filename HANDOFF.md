@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log (use `git log` and the PRs for history). Protocol: `AGENTS.md` section 0.
 
-**Last updated:** 2026-12-27. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-28. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 ## Goal: a beta
@@ -10,8 +10,8 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 
 | Piece | State |
 |---|---|
-| 30 animals, all animations | ✅ done, all in the look that matches the plants |
-| The other 70 of the roster | ✅ playable as labelled blocks, on `main` and in the preview; art to come |
+| 31 animals, all animations | ✅ done, all in the look that matches the plants (the Ambulocetus is on `claude/cool-planck-pslbdp`, not merged yet) |
+| The other 69 of the roster | ✅ playable as labelled blocks, on `main` and in the preview; art to come |
 | 8 fences, all buildings, labs, people, feeder, log, crates, keeper's cart | ✅ done |
 | Plants (5 for the beta, 19 now, plus 3 water plants) | ✅ done (looks only) |
 | Ground, paths and water | ✅ built in the look the user picked ("storybook"), with moving water |
@@ -78,6 +78,7 @@ The user: the plants' art went in "a wonderful direction and the animals look cr
 - **Cameroceras: merged and in the preview.** From the user's picture; the user picked 168 px and asked that he "shoot backwards, we want accurate movements". All four clips approved (swim, idle, eat, attack), 10 generations; the first attack flared into a star over his face and was redone. Id `came`: deep water, Lime then Dark Sea, fish, 1 or 2 to a tank, danger 4, $30,000, 2.5 stars, from the Trenton Limestone, Middleville, New York. New species field `backward` (`docs/architecture.md`): shell first when he travels, arms first to eat, play, attack and hunt. The user wants 30 animals, and the Basilosaurus made it 30.
 - **Basilosaurus: merged and in the preview.** The 30th animal. From the user's picture; the user picked 224 px. All six clips approved (swim, idle, eat, attack, settle, sleep), 14 generations. The user found the first picture's fluke lopsided and redrew it edge-on; the body matched, so only the tail end was swapped, with no new generations. Id `basi`: deep water, Modern Sea only, fish, 1 or 2 to a tank, danger 5, $75,000, 4.5 stars, `breathes`, and he sleeps (a mammal), from the Jackson Group, Alabama, 35 to 34 million years ago: the first Paleogene animal, so every period now has one. Food 48, appeal 23, body 11 x 2, length 18 m and the favorite items (Giant Ball and Bubble Jet) are Claude's guesses. The user spotted a sea lily's rock drawn over his back at the front window: fixed for every swimmer (`at` in `fillTanks`, sea.js).
 - **Mosasaurus redrawn: merged and in the preview.** The user hated the old one's back ("tetris blocks") and sent a new picture. Same size (184 px), id, price and behavior; jaws shut except to eat and attack. All six clips approved (swim, idle, eat, attack, settle, sleep), 12 generations. The swim is 12 frames: four where the tail fin turned edge-on into a stick were cut.
+- **Ambulocetus: in the game on branch `claude/cool-planck-pslbdp`, not merged or in the preview yet.** The 31st animal, and the first of the roster's blocks to get its art. The user picked 80 px and sent three pictures: "its legs arent underneath it in its standing poses" (first), "im not happy with the legs" (second, pillar legs), and the third, bent legs under him and warmer browns, is the one in the game. All seven clips approved (walk, swim, idle, eat, attack, settle, sleep); the redo took 4 generations by reusing the first version's bodies (`docs/architecture.md`). Check a new picture's stance before animating it. Id `ambu`; his numbers are still the roster's guesses. Test pens over six days: 3 broke out of a Palisade on day 0 even with food and his favorite items; stone, glass, electric and concrete all held them at health 100, and he lived fine with an Eryops and a Tiktaalik. Unfed for six days, 2 of them ate 3 Dodos.
 - Watch for: eye flashes (the user spots them at once), specks under a lying body, shimmer in the shading. Check frames up close and measure; stills side by side hid it once. Tell the user the share of PixelLab usage left after every clip (12.5% on 2026-12-27).
 - The Pixel Editor's pack still has the old frames of all ten: rebuild and republish it before the user edits the new ones.
 
@@ -141,7 +142,7 @@ The user: 4x was "not nearly fast enough" (they want 2x to be at least that), an
 - **Placeable clutter: merged and in the preview.** 27 pieces from the ground details art in three Landscaping lists, $10 each, tapped down like plants; R, right click or the Look button changes the picture. The clutter that grows by itself stays, and Bulldoze now clears it (`docs/architecture.md` "Drawing", `src/sim/decor.js`).
 - **14 more plants: merged and in the preview** (picked by the user from candidates), in two Landscaping lists, Prehistoric Plants and Modern Plants. Prices and footprints are guesses the user hasn't commented on. Prototaxites was drawn twice and cut: the user hated it (lumps or tree stumps). Do not redraw it unless they ask.
 - **Reeds, cattails and lily pads: merged and in the preview.** Under Nature > Modern > Wetland (the Water tab keeps the water and the sea plants); they block nothing, by the user's choice (`docs/architecture.md` "Drawing"). Kelp and other sea plants could go the same way. The Move tool doesn't pick up clutter or water plants.
-- PixelLab: 1 generation a take with `animate.py` (animate-pixminimax, measured on the mammoth walk), so 9 to 22 an animal; 681 of 5,458 (12.5%) left on 2026-12-27. The plan resets on January 6 (2027), per the user.
+- PixelLab: 1 generation a take with `animate.py` (animate-pixminimax, measured on the mammoth walk), so 9 to 22 an animal; 405 of 5,458 (7.4%) left on 2026-12-28. The plan resets on January 6 (2027), per the user.
 - **Bushes at about half size: merged and in the preview.** The user found the bush-sized plants "way too big" (the trees are fine) and approved redraws of the cycad, cattails, reeds, lily pads, horsetails, creosote and welwitschia (`SMALL`, `tools/sprites/plants.py`). Footprints and prices are unchanged. Lily pads cover far less of a pond now, so $50 may be steep; the user hasn't said.
 - **Five smaller rocks: merged and in the preview.** Boulder, mossy and snowy boulders, fossil rock and basking rock at about 60%, approved by the user; the arch, ledge, basalt and sea arch stay big as landmarks. Footprints shrank too (save version 14, `shrinkRocks`). Prices are unchanged.
 - **Big rocks: 8 merged and in the preview.** Picked by the user from candidates (prompts in `ROCKS`, `tools/sprites/plants.py`), in a Rocks list in Landscaping. They work like plants (solid, looks only); the arch has a gap that animals up to size 3 walk through. Animals lying on the basking rock would be a nice follow-up. Prices are guesses.

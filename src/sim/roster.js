@@ -1,6 +1,6 @@
-// The rest of the 100 species in docs/plan.md's roster: the ones with no art yet. The fields are explained above SPECIES in data.js, which takes
-// these in. Everything about them works; only the picture is a labelled block (view/placeholder.js).
-// To give one its art: add its `sprite` (the format is above SPECIES) and its strips in art/animals/. Nothing else has to change. Draw it as long as its
+// The rest of the 100 species in docs/plan.md's roster: written before they had any art (the ones with a `sprite` have it now). The fields are explained above SPECIES in data.js, which takes
+// these in. Everything about them works; only the picture of those with no `sprite` is a labelled block (view/placeholder.js).
+// To give one its art: add its `sprite` (the format is above SPECIES) and its strips in art/animals/, and drop `tall`. Nothing else has to change. Draw it as long as its
 // body: body[0] tiles, 16 px each.
 // tall: the block's height as a share of its length, for the placeholder only.
 //
@@ -11,6 +11,7 @@
 const ALL = ["size", "active", "len", "danger", "biomes", "water", "body", "foodType", "toys", "food", "moves", "color", "tall", "price", "stars", "appeal", "group",
   "plush", "legs", "herd", "rests", "drain", "speed", "weather", "waterKind", "sea", "seas", "seabed", "breathes", "scenery", "cruise"];
 const BUT_V1 = ALL.filter(k => !["price", "stars", "appeal", "group"].includes(k));
+const DRAWN = BUT_V1.filter(k => k !== "tall");   // BUT_V1, for a species that has its art
 
 export const ROSTER = {
   plhy: { name: "Platyhystrix", plush: "sail", size: 1, active: "day", period: "Permian", stars: 0.5, len: 1, danger: 1, biomes: ["desert", "grassland"], water: 0.15, weather: { rain: -1 },
@@ -140,8 +141,11 @@ export const ROSTER = {
           body: [8, 2], group: [1, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 48, appeal: 16, price: 35000, moves: "land", color: "#7c5e4c",
           tall: 0.4, provisional: BUT_V1 },
   ambu: { name: "Ambulocetus", plush: "furry", size: 3, active: "day", period: "Paleogene", stars: 2, len: 3, danger: 3, biomes: ["wetland", "tropical"], water: 0.5, weather: { rain: -1 },
-          body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 8, price: 12000, moves: "both", color: "#5a5148",
-          tall: 0.3, provisional: BUT_V1 },
+          body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 8, price: 12000, moves: "both", color: "#7a5639",
+          provisional: DRAWN,
+          sprite: { name: "ambulocetus", frame: [224, 96], frames: 16, anchor: [112, 85], scale: 0.5, cycle: 1.5, swim: { frames: 16, cycle: 1.6 },   // box: standing
+                    idle: { frames: 16, s: 3.6 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 17, s: 3.0 }, attack: { frames: 15, s: 1.6 },
+                    box: { east: [32, 49, 192, 86], west: [32, 49, 192, 86] } } },
   andr: { name: "Andrewsarchus", plush: "furry", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 2.5, len: 3.7, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
           body: [5, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "scratcher"], food: 22, appeal: 11, price: 20000, moves: "land", color: "#73553b",
           tall: 0.5, provisional: BUT_V1 },
