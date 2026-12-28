@@ -228,6 +228,10 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - PR #45 (`claude/awesome-gates-n27lta`, ground art and moving water) is merged into `main` and in the preview. `claude/lucid-dijkstra-v3c23f` is merged into `main`.
 - ✅ `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead per the user; don't revive it. Every other branch on the remote is merged and safe to ignore.
 
+## Mechanics across water (branch `claude/sharp-heisenberg-x799c7`, not on `main` or in the preview yet)
+- Tank walls nobody could stand beside (map edge, shared by two tanks, a moat behind, inside corners) were never mended. Now a mechanic works from the nearest tile they can walk to across the water (`acrossWater`, staff.js).
+- ❓ Land pens have the same gap: a wall on the map edge or shared by two dangerous pens can't be mended. Left alone; the user hasn't been asked to decide yet.
+
 ## Tests
-- ✅ 2026-12-27, on `main`: `tests/sim.test.js` 200/200, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-28, on the branch above: `tests/sim.test.js` and `tests/roster/` 326/326 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

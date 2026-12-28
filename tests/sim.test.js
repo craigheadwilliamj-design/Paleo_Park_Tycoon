@@ -2301,6 +2301,28 @@ test("a tank fouls with nothing to clean it, filters keep it clear, and a mechan
   f.clog = 80; w.advance(DAY_MIN); assert.ok(f.clog < 50, "unclogged");
 });
 
+test("mechanics mend every wall of a tank, from across the water where there's nowhere to stand beside it", () => {
+  const both = (a, b) => [...new Map([...a, ...b].map(p => [String(p), p])).values()];
+  const mend = (walls, depth, sp, moat = []) => {
+    const w = newPark(3), g = w.state.grid; researchAll(w); w.state.sandbox = true;
+    assert.equal(w.paint(depth === "deep" ? "fence:lagoon" : "fence:aquarium", walls), "");
+    for (const e of w.state.exhibits) { assert.equal(w.setBiome(e.id, "sea"), ""); assert.equal(w.paint(`water:${depth}`, w.derived.ex.get(e.id).tiles.map(i => [i % g.w, Math.floor(i / g.w)])), ""); if (sp) w.spawn(sp, e.id); }
+    if (moat.length) assert.equal(w.paint("water:deep", moat), "");
+    for (const [x, y] of walls) g.cond[idx(g, x, y)] = 40;
+    for (let k = 0; k < 4; k++) w.hire("mechanic");
+    w.advance(DAY_MIN * 4);
+    assert.deepEqual(walls.filter(([x, y]) => g.cond[idx(g, x, y)] < 50), []);
+  };
+  mend(ring(0, 0, 16, 10), "deep", "");   // in the corner of the map
+  mend(both(ring(20, 20, 30, 30), ring(30, 20, 40, 30)), "shallow", "anom");   // two tanks with a wall between them
+  mend(ring(20, 20, 36, 30), "deep", "", line(18, 17, 38, 19));   // a moat behind it
+  // A land pen's wall still needs somewhere to stand.
+  const w = newPark(3), g = w.state.grid; researchAll(w); w.state.sandbox = true;
+  w.paint("fence:concrete", ring(20, 0, 36, 10)); w.spawn("trex", w.state.exhibits[0].id); g.cond[idx(g, 28, 0)] = 40;
+  w.hire("mechanic"); w.advance(DAY_MIN);
+  assert.equal(w.state.jobs.find(j => j.kind === "repair").why, "Can't reach it.");
+});
+
 test("a pair of Megalodon lives in deep Modern Sea water: fed from the gate, never lying down, healthy and home", () => {
   const { w, e, ex, top } = tank(), g = w.state.grid, acts = new Set();
   for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
