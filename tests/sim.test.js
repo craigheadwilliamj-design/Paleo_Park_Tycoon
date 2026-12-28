@@ -7,7 +7,7 @@ import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
-import { warmth } from "../src/sim/weather.js";
+import { warmth, seasonOn } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
@@ -20,7 +20,7 @@ import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
 import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
-import { isUnder } from "../src/sim/shore.js";
+import { isUnder, isHiding } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
@@ -3112,4 +3112,51 @@ test("a keeper fills a clam feeder in a pond from the bank, or down the chute of
     for (let k = 0; k < 360; k++) { w.advance(4); a.need.enrich = 20; if (a.act === "eat" && !a.path.length) { ate++; if (s.grid.water[idx(s.grid, Math.floor(a.x), Math.floor(a.y))]) wet++; } }
     assert.ok(e.food.fish > 0, `${sp} ${deep} filled`); assert.ok(ate > 0, `${sp} eats`); assert.ok(wet / ate > 0.7, `${sp} in the water: ${wet} of ${ate}`); assert.ok(a.health > 90);
   }
+});
+test("big land animals cool off in the shallows on a hot day, their herd with them; small ones stay out, and nobody goes in the cold or the deep", () => {
+  const spend = (sp, day, n = 3) => {
+    const p = shorePark(14, 6), { w, s, e } = p; s.day = day; for (let k = 0; k < n; k++) w.spawn(sp, e.id); let wet = 0, all = 0, together = 0;
+    for (let k = 0; k < 540; k++) {
+      w.advance(4); for (const a of s.animals) { Object.assign(a.need, { hunger: 10, enrich: 10 }); all++; const l = p.level(a); assert.notEqual(l, W_DEEP, sp); if (l) wet++; }
+      if (s.animals.filter(a => a.act === "wade" && !a.path.length).length > 1) together++;
+    }
+    return { wet: wet / all, together };
+  };
+  const day = name => { let d = 1; while (seasonOn(d).name !== name) d++; return d; };
+  const hot = spend("mamm", day("Summer")), cold = spend("mamm", day("Winter")), small = spend("lyst", day("Summer"));
+  assert.ok(hot.wet > 0.04 && hot.wet < 0.4, `${hot.wet}`); assert.ok(hot.together > 0); assert.equal(cold.wet, 0); assert.equal(small.wet, 0);
+});
+test("a big animal crosses the shallows to get to its food, but goes round if that's near enough; deep water stops it", () => {
+  const go = (level, gap) => {
+    const { w, s, e } = shorePark(0, 0); w.paint("water:" + level, line(28, 11, 31, gap ? 25 : 28)); w.spawn("mamm", e.id); const a = s.animals[0]; a.x = 18.5; a.y = 23.5;
+    const way = wayTo(s, w.derived, a, [idx(s.grid, 42, 23)]); return way && way.some(i => s.grid.water[i]) ? "through" : way ? "round" : "no";
+  };
+  assert.equal(go("shallow", false), "through"); assert.equal(go("shallow", true), "round"); assert.equal(go("deep", false), "no");
+});
+
+// A Purussaurus loose from a pen with a pond in it; pond: one outside too.
+function looseCroc(pond = true) {
+  const { w, e: old, ex } = buildPark(), s = w.state, box = (x0, y0, x1, y1) => { const o = []; for (let y = y0; y <= y1; y++) o.push(...line(x0, y, x1, y)); return o; };
+  s.sandbox = true;
+  assert.equal(w.paint("fence:palisade", ring(ex - 34, 4, ex - 14, 20)), ""); assert.equal(w.paint("water:deep", box(ex - 32, 6, ex - 19, 10)), "");
+  if (pond) assert.equal(w.paint("water:deep", box(ex + 3, 8, ex + 20, 18)), "");
+  const e = s.exhibits.find(e => e.id !== old.id), a = w.spawn("puru", e.id);
+  assert.equal(w.bulldoze(line(ex - 14, 10, ex - 14, 14)), ""); assert.ok(a.escaped, "it's loose");
+  return { w, s, a, ex, wet: () => s.grid.water[Math.floor(a.y) * s.grid.w + Math.floor(a.x)] };
+}
+test("a loose one that lives in water hides in a pond outside its old pen, and a guard darts it from the bank", () => {
+  const { w, s, a, ex, wet } = looseCroc();
+  for (let k = 0; k < 300 && !isHiding(s, a); k++) w.advance(1);
+  assert.ok(isHiding(s, a) && a.x > ex, "it's in the pond outside, not its own"); assert.equal(wet(), W_DEEP);
+  w.hire("guard"); const guard = s.staff.at(-1); let darted = null;
+  for (let k = 0; k < 600 && a.escaped; k++) { w.advance(1); if (guard.stage === "dart") darted = [guard.x, guard.y, a.x, a.y]; }
+  assert.ok(a.crated, "caught"); assert.equal(wet(), 0, "its crate is on dry ground");
+  const [x, y, ax, ay] = darted; assert.equal(s.grid.water[Math.floor(y) * s.grid.w + Math.floor(x)], 0, "the guard stayed on the bank"); assert.ok(Math.hypot(x - ax, y - ay) < 6);
+});
+test("a loose one hides in its old pen's pond if there's no other, and comes up when that's filled in", () => {
+  const { w, s, a, ex } = looseCroc(false);
+  for (let k = 0; k < 300 && !isHiding(s, a); k++) w.advance(1);
+  assert.ok(isHiding(s, a) && a.x < ex - 14);
+  s.grid.water.fill(0); w.advance(5);
+  assert.ok(!isHiding(s, a) && a.escaped && a.act !== "refuge");
 });

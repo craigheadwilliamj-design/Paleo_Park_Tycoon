@@ -17,18 +17,20 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, 
 const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
 
 const sinks = new WeakMap();   // animal -> { d: how far down it's drawn (map px), on: it's afloat, u: how far under it is, 0 afloat to 1 with nothing showing, t }
+const LEGS = 0.3;     // how much of a land animal's height shallow water covers at most
 const fish = a => SPECIES[a.sp].moves === "swim";
 // How far down it's drawn when it floats, by what it's doing: its feet's row less the one the water crosses.
 function floatAt(a, strip) {
   const sp = spriteOf(a.sp), b = sp.box.east, f = sp.float, half = b[1] + (b[3] - b[1]) * (strip === "lurk" ? 0.3 : 0.5);
   return (sp.anchor[1] - (!f ? half : strip === "swim" ? f.swim : strip === "rest" ? f.rest : strip === "lurk" ? f.lurk : f.still)) * (sp.scale || 1);
 }
+const wadeAt = a => { const sp = spriteOf(a.sp), b = sp.box.east; return Math.min(SHALLOW, (sp.anchor[1] - b[1]) * (sp.scale || 1) * LEGS); };   // a land animal only ever wades
 // Once a frame for each animal that's drawn, eased so it walks in off the bank. t: seconds on the view's clock.
 export function settle(g, a, t, moving, dives = false) {
   const level = g.water[tileOf(g, a)]; let s = sinks.get(a);
   if (level === W_NONE && !s) return;
-  const still = floatAt(a, "still"), deep = level === W_DEEP || SHALLOW >= still * AFLOAT, strip = moving && s && s.on ? "swim" : moving ? "still" : a.act === "rest" || a.act === "bask" ? "rest" : a.act === "lurk" ? "lurk" : "still";
-  const to = level === W_NONE ? 0 : fish(a) ? UNDER : deep ? floatAt(a, strip) : SHALLOW;
+  const walks = SPECIES[a.sp].moves === "land", still = floatAt(a, "still"), deep = !walks && (level === W_DEEP || SHALLOW >= still * AFLOAT), strip = moving && s && s.on ? "swim" : moving ? "still" : a.act === "rest" || a.act === "bask" ? "rest" : a.act === "lurk" || a.act === "refuge" ? "lurk" : "still";
+  const to = level === W_NONE ? 0 : fish(a) ? UNDER : walks ? wadeAt(a) : deep ? floatAt(a, strip) : SHALLOW;
   if (!s) sinks.set(a, s = { d: to, u: fish(a) || dives ? 1 : 0, t });
   s.d += (to - s.d) * Math.min(1, Math.max(0, t - s.t) * 5); s.u += Math.sign((fish(a) || dives ? 1 : 0) - s.u) * Math.min(Math.abs((fish(a) || dives ? 1 : 0) - s.u), Math.max(0, t - s.t) * 0.9); s.t = t;
   s.on = to && deep ? s.d >= to * AFLOAT : !!s.on && s.d >= still * AFLOAT;
@@ -45,7 +47,7 @@ export function drawSwimmer(ctx, world, a, fx, fy, cam, t, moving, body) {
   const g = world.state.grid, z = cam.zoom, sp = spriteOf(a.sp), k = sp.scale || 1, [fw, fh] = Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame];
   const afloat = swimming(a), { u } = sinks.get(a), down = sunkOf(a) + DIP * u * (fish(a) ? 0 : 1) + (afloat ? Math.sin(t * 1.5 + a.id * 2.4) * 0.8 : 0);
   // Only as much of the sheet as it can fill: standing or swimming that's its box and a little over; at anything else, the whole frame.
-  const calm = moving || a.act === "idle" || ["rest", "bask", "wander", "dive", "lurk"].includes(a.act), pad = a.act === "play" ? PAD : 0, [b0, b1, b2, b3] = sp.box[(a.face || 1) > 0 ? "east" : "west"], e = 12 / k;
+  const calm = moving || a.act === "idle" || ["rest", "bask", "wander", "dive", "lurk", "refuge", "wade"].includes(a.act), pad = a.act === "play" ? PAD : 0, [b0, b1, b2, b3] = sp.box[(a.face || 1) > 0 ? "east" : "west"], e = 12 / k;
   const [l, u0, r, v] = calm ? [Math.max(0, b0 - e), Math.max(0, b1 - e), Math.min(fw, b2 + e), Math.min(fh, b3 + 2)] : [0, 0, fw, fh];
   const ax = Math.round((sp.anchor[0] - l) * k + pad) * z, ay = Math.round((sp.anchor[1] - u0) * k + pad) * z, w = ax + Math.ceil((r - sp.anchor[0]) * k + pad) * z, h = ay + Math.ceil((v - sp.anchor[1]) * k + Math.max(0, down) + 1 + pad) * z, left = fx - ax, top = fy - ay;
   one = sized(one, w, h); const o = one.getContext("2d"); o.clearRect(0, 0, w, h); o.imageSmoothingEnabled = false;

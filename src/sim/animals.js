@@ -3,7 +3,7 @@
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay } from "./day.js";
 import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
-import { SPECIES, BUILDINGS, DANGEROUS } from "./data.js";
+import { SPECIES, BUILDINGS, DANGEROUS, gaitOf } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
@@ -17,7 +17,7 @@ import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
-import { haunt, deepOf, bankOf, did, wantsBask, wantsDive, wantsLurk } from "./shore.js";
+import { haunt, deepOf, bankOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf } from "./shore.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -76,6 +76,17 @@ export function freeCrates(state) {
   for (const a of out) { const i = tileOf(g, a); if (![i, ...neighbours(g, i)].some(j => reach.has(j))) crateBeside(state, a); }
 }
 
+// One caught in the water comes out onto the nearest dry ground a keeper can get to.
+export function ashore(state, a) {
+  const g = state.grid; if (g.water[tileOf(g, a)] === W_NONE) return;
+  let to = -1, least = Infinity;
+  for (const i of keeperReach(state)) {
+    const d = Math.hypot(i % g.w + 0.5 - a.x, ((i / g.w) | 0) + 0.5 - a.y);
+    if (d < least && g.water[i] === W_NONE && g.struct[i] !== S_FENCE && !g.ex[i] && !crateOn(state, i, a)) { least = d; to = i; }
+  }
+  if (to >= 0) placeAt(g, a, to); else crateBeside(state, a);
+}
+
 // Into a crate where it stands.
 export function crateUp(state, derived, a) {
   a.crated = true; a.out = ""; a.escaped = false; a.path = []; a.act = "idle"; a.t = 0; delete a.home; delete a.fence; delete a.waits;
@@ -93,7 +104,7 @@ export function uncrateProblem(state, derived, a) {
   if (!e) return "Not in an exhibit.";
   const misfit = penProblem(state, derived, a.sp, e.id);
   if (misfit) return misfit;
-  if (!walkable(g, i, SPECIES[a.sp].moves)) return SPECIES[a.sp].moves === "swim" ? "Needs water." : "Can't stand there.";
+  if (!walkable(g, i, gaitOf(a.sp))) return SPECIES[a.sp].moves === "swim" ? "Needs water." : "Can't stand there.";
   return "";
 }
 export function letOut(state, derived, a) {
@@ -103,7 +114,7 @@ export { crateOn };
 
 // Tiles of exhibit exId this species can stand on.
 export function standable(state, derived, a) {
-  const g = state.grid, t = derived.ex.get(a.ex), mv = SPECIES[a.sp].moves;
+  const g = state.grid, t = derived.ex.get(a.ex), mv = gaitOf(a.sp);
   return t ? t.tiles.filter(i => walkable(g, i, mv)).filter(fits(derived, a)) : [];
 }
 
@@ -115,7 +126,7 @@ function roomy(derived, a, spots) {
 }
 
 export function dropIn(state, derived, a) {
-  const spots = emptiest(state, a, roomy(derived, a, standable(state, derived, a)));
+  const spots = emptiest(state, a, dryOf(state, a, roomy(derived, a, standable(state, derived, a))));
   if (spots.length) placeAt(state.grid, a, pick(state, spots));
 }
 
@@ -136,7 +147,7 @@ function emptiest(state, a, spots) {
 function idleSpots(state, derived, a) {
   if (a.escaped) return emptiest(state, a, roamSpots(state, a));
   const g = state.grid, t = derived.ex.get(a.ex), crowd = crowding(state, a);
-  const free = roomy(derived, a, standable(state, derived, a)).filter(i => !crowd(i));
+  const free = dryOf(state, a, roomy(derived, a, standable(state, derived, a))).filter(i => !crowd(i));
   if (!t) return free;
   const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, [...tilesOf(state, [...t.feeders, ...t.props]), ...pilesIn(state, derived, a.ex).map(p => tileOf(g, p))]).keys()].filter(i => body.has(i));
   const clear = free.filter(i => !used.some(j => overlap(g, a.sp, i, a.sp, j)));
@@ -188,16 +199,16 @@ function roofSpots(state, derived, a) {
   });
 }
 
-// The way to the nearest of these tiles, or null.
-export function wayTo(state, derived, a, goals) {
-  const g = state.grid, mv = SPECIES[a.sp].moves;
-  if (a.escaped) return route(g, tileOf(g, a), goals, "land", fits(derived, a), true);
+// The way to the nearest of these tiles, or null. A wader goes round shallow water if that's not far, unless it's after a paddle (splash).
+export function wayTo(state, derived, a, goals, splash = false) {
+  const g = state.grid, mv = gaitOf(a.sp);
+  if (a.escaped) return route(g, tileOf(g, a), goals, SPECIES[a.sp].life ? "both" : "land", fits(derived, a), true);
   // Keeping its whole body in the pen all the way; else (an odd shaped pen) squeezing past the fence.
-  const here = stayIn(derived, a), body = bodyTiles(derived.ex.get(a.ex), a.sp), good = goals.filter(i => body.has(i));
-  return route(g, tileOf(g, a), good, mv, i => here(i) && body.has(i), true) || route(g, tileOf(g, a), good, mv, here, true) || route(g, tileOf(g, a), goals, mv, here, true);
+  const here = stayIn(derived, a), body = bodyTiles(derived.ex.get(a.ex), a.sp), good = goals.filter(i => body.has(i)), slog = mv === "wade" && !splash ? i => (g.water[i] !== W_NONE ? SHORE.slog : 1) : null;
+  return route(g, tileOf(g, a), good, mv, i => here(i) && body.has(i), true, slog) || route(g, tileOf(g, a), good, mv, here, true, slog) || route(g, tileOf(g, a), goals, mv, here, true, slog);
 }
-function goTo(state, derived, a, goals) {
-  const p = wayTo(state, derived, a, goals);
+function goTo(state, derived, a, goals, splash) {
+  const p = wayTo(state, derived, a, goals, splash);
   if (p) a.path = p;
   return !!p;
 }
@@ -213,7 +224,7 @@ function claim(state, derived, a, goals, squeeze) {
 // True if it's on its way, "taken" if others have every spot (squeeze: it goes anyway), false if there's no way there.
 // spots: feet tile -> the tile it's there for, which it turns to (a.look).
 function headTo(state, derived, a, targets, { squeeze = false, beside = true, spots = headSpots(state.grid, a.sp, targets) } = {}) {
-  const g = state.grid, t = derived.ex.get(a.ex), body = t && bodyTiles(t, a.sp), here = stayIn(derived, a), open = j => here(j) && walkable(g, j, SPECIES[a.sp].moves);
+  const g = state.grid, t = derived.ex.get(a.ex), body = t && bodyTiles(t, a.sp), here = stayIn(derived, a), open = j => here(j) && walkable(g, j, gaitOf(a.sp));
   if (!t) return false;
   const next = new Map(targets.flatMap(i => neighbours(g, i).map(j => [j, i])));
   for (const [map, whole] of beside ? [[spots, true], [next, false]] : [[spots, true]]) {
@@ -244,7 +255,7 @@ const heartOf = (state, b, tiles) => { const mid = b.x + (BUILDINGS[b.type].w - 
 function waterSpots(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex);
   if (!t) return [];
-  return t.tiles.filter(i => walkable(g, i, SPECIES[a.sp].moves) && (g.water[i] !== W_NONE || neighbours(g, i).some(j => g.water[j] !== W_NONE)));
+  return t.tiles.filter(i => walkable(g, i, gaitOf(a.sp)) && (g.water[i] !== W_NONE || neighbours(g, i).some(j => g.water[j] !== W_NONE)));
 }
 
 // Its head over the edge of the water, its feet still on the bank: water at the head and none just before it.
@@ -319,7 +330,7 @@ const ACTIONS = {
   drink: {
     score: (a, c) => (c.s.moves === "swim" ? 0 : a.need.thirst),
     start(a, c) {
-      if (c.s.life && c.state.grid.water[tileOf(c.state.grid, a)] !== W_NONE && !crowding(c.state, a)(tileOf(c.state.grid, a))) { a.path = []; a.t = 5; return true; }   // it's in it already
+      if ((c.s.life || c.s.wades) && c.state.grid.water[tileOf(c.state.grid, a)] !== W_NONE && !crowding(c.state, a)(tileOf(c.state.grid, a))) { a.path = []; a.t = 5; return true; }   // it's in it already
       const [spots, wet] = drinkSpots(c.state, c.derived, a);
       const go = squeeze => {
         const went = headTo(c.state, c.derived, a, wet, { squeeze, spots }), all = went ? [] : waterSpots(c.state, c.derived, a);
@@ -436,6 +447,20 @@ const ACTIONS = {
     },
     finish(a) { a.stress = Math.max(0, a.stress - SHORE.calm); },
   },
+  wade: {   // a big land animal cools its feet in the shallows, and its herd with it
+    score: (a, c) => (c.minds > 0 || !c.t || !c.t.shallow ? 0 : wantsWade(c.state, a)),
+    start(a, c) {
+      const go = b => {
+        const crowd = crowding(c.state, b), spots = fordOf(c.state, b, roomy(c.derived, b, standable(c.state, c.derived, b))).filter(i => !crowd(i)); did(c.state, b, "wade");
+        if (!spots.length || !goTo(c.state, c.derived, b, [pick(c.state, spots)], true)) return false;
+        b.t = range(c.state, ...SHORE.mins.wade); return true;
+      };
+      if (!go(a)) return false;
+      for (const b of schoolOf(c.state, a)) if (go(b)) { b.act = "wade"; delete b.look; delete b.waits; }
+      return true;
+    },
+    finish(a) { a.stress = Math.max(0, a.stress - SHORE.calm); },
+  },
   dive: {   // all the way under for a while, from one deep spot to the next
     score: (a, c) => wantsDive(c.state, a),
     start(a, c) {
@@ -458,6 +483,16 @@ const ACTIONS = {
       if (huntScore(c.state, c.derived, a, c.ex ? c.ex.food[c.s.foodType] || 0 : 0, SHORE.eager) && startHunt(c.state, c.derived, c.bus, a, SHORE.ambush)) a.act = "hunt";
     },
     finish() {},
+  },
+  refuge: {   // loose: to the nearest pond, to lie low in it, and off to another spot after a while
+    score: (a, c) => wantsRefuge(c.state, a),
+    start(a, c) {
+      const spots = emptiest(c.state, a, refugeOf(c.state, c.derived, a, fits(c.derived, a))); did(c.state, a, "refuge");
+      if (!spots.length || !goTo(c.state, c.derived, a, [pick(c.state, spots)])) return false;
+      a.t = range(c.state, ...SHORE.mins.refuge); return true;
+    },
+    arrived(a, c) { if (!isHiding(c.state, a)) a.t = 0; },   // it never got there, or the pond's been filled in
+    finish(a, c) { if (isHiding(c.state, a)) { a.need.thirst = 0; if (chance(c.state, 0.5)) did(c.state, a, "refuge"); else delete a.shore.refuge; } },
   },
   hide: {   // a small one shelters among the fronds, and its herd with it
     score: drawn("hide"),

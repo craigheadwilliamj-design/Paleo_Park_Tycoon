@@ -1,9 +1,11 @@
 // Animals that live both in the water and out of it (a species' `life`, data.js: how it splits its time between land, shallow and
-// deep water). Where they spend it, and basking, diving and lurking. Tuned by SHORE (config.js).
-import { SHORE, DAY_MIN, W_NONE, W_SHALLOW, W_DEEP } from "./config.js";
+// deep water). Where they spend it, and basking, diving and lurking. Big land animals (`wades`) cool off in the shallows. Tuned by SHORE (config.js).
+import { SHORE, STAFF, DAY_MIN, W_NONE, W_SHALLOW, W_DEEP } from "./config.js";
 import { SPECIES } from "./data.js";
 import { rand } from "./rng.js";
 import { tileOf } from "./movers.js";
+import { walkable } from "./grid.js";
+import { flood } from "./paths.js";
 import { isDay } from "./day.js";
 import { warmth, skyNow } from "./weather.js";
 
@@ -25,9 +27,9 @@ export function haunt(state, a, spots, feeders = []) {
 
 // Is it deep under it from nose to tail, or near enough, with its middle on tile i?
 const reach = sp => Math.floor(SPECIES[sp].body[0] * 0.35);
-function deepAt(g, sp, i) {
-  const n = reach(sp), x = i % g.w; if (x < n || x + n >= g.w) return false;
-  for (let u = -n; u <= n; u++) if (g.water[i + u] !== W_DEEP) return false;
+function deepAt(g, sp, i, level = W_DEEP, n = reach(sp)) {
+  const x = i % g.w; if (x < n || x + n >= g.w) return false;
+  for (let u = -n; u <= n; u++) if (g.water[i + u] !== level) return false;
   return true;
 }
 export const deepOf = (state, a, spots) => spots.filter(i => deepAt(state.grid, a.sp, i));
@@ -61,4 +63,47 @@ export function wantsDive(state, a) {
 export function wantsLurk(state, a) {
   if (!SPECIES[a.sp].lurks || a.escaped || !due(state, a, "lurk") || state.grid.water[tileOf(state.grid, a)] === W_NONE) return 0;
   return roll(state, SHORE.want.lurk);
+}
+
+// ---- loose, and hiding in a pond ----
+// Dry ground outside the pens within a dart's reach of tile i: where a guard can get one in the water from.
+export function banksOf(state, derived, i) {
+  const g = state.grid, r = STAFF.dartReach, cx = i % g.w, cy = (i / g.w) | 0, out = [];
+  for (let y = Math.max(0, cy - r); y <= Math.min(g.h - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(g.w - 1, cx + r); x++) {
+    const j = y * g.w + x;
+    if (Math.hypot(x - cx, y - cy) <= r && !derived.exOf[j] && g.water[j] === W_NONE && walkable(g, j, "staff")) out.push(j);
+  }
+  return out;
+}
+// Where a loose one goes to ground: water outside the pens that takes its whole body, deep if there is any, in the nearest pond it can
+// get to (its old pen's own water only if nothing else is near), and in reach of a bank.
+export function refugeOf(state, derived, a, allow) {
+  const g = state.grid, dist = flood(g, tileOf(g, a), "both", allow), n = reach(a.sp), near = [];
+  const covers = i => { const x = i % g.w; if (x < n || x + n >= g.w) return false; for (let u = -n; u <= n; u++) if (g.water[i + u] === W_NONE || dist[i + u] < 0) return false; return true; };
+  let least = Infinity;
+  for (let i = 0; i < dist.length; i++) if (dist[i] >= 0 && g.water[i] !== W_NONE && !derived.exOf[i]) {
+    const far = dist[i] + (a.home && g.ex[i] === a.home ? SHORE.refuge : 0);
+    if (dist[i] <= SHORE.refuge && covers(i) && banksOf(state, derived, i).length) { near.push([far, i]); least = Math.min(least, far); }
+  }
+  const spots = near.filter(([d]) => d <= least + SHORE.cover).map(([, i]) => i), deep = spots.filter(i => deepAt(g, a.sp, i));
+  return deep.length ? deep : spots;
+}
+export const wantsRefuge = (state, a) => (a.escaped && SPECIES[a.sp].life && due(state, a, "refuge") ? 90 : 0);
+// Lying low in the water just now, out of sight.
+export const isHiding = (state, a) => a.act === "refuge" && a.escaped && !a.path.length && state.grid.water[tileOf(state.grid, a)] !== W_NONE;
+
+// ---- land animals in the shallows ----
+// Where it stops with nothing to do there: a land animal that wades keeps to dry ground.
+export function dryOf(state, a, spots) {
+  if (!SPECIES[a.sp].wades) return spots;
+  const dry = spots.filter(i => state.grid.water[i] === W_NONE); return dry.length ? dry : spots;
+}
+// Where it can stand in shallow water with all of its body in it, or near enough, or at least its feet.
+export function fordOf(state, a, spots) {
+  const at = n => spots.filter(i => deepAt(state.grid, a.sp, i, W_SHALLOW, n)), all = at(reach(a.sp));
+  return all.length ? all : at(Math.floor(SPECIES[a.sp].body[0] * 0.2));
+}
+export function wantsWade(state, a) {
+  if (!SPECIES[a.sp].wades || a.escaped || !due(state, a, "wade") || warmth(state) < SHORE.cold) return 0;
+  return roll(state, SHORE.want.wade * warmBy(state, SHORE.hot));
 }
