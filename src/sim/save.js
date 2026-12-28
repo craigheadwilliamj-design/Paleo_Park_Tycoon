@@ -143,6 +143,7 @@ export function migrate(s) {
   }
   if (s.version < 14) shrinkRocks(s);
   if (s.version === 15) widenPlant(s, "baldcypress");   // only version 15 had it at three tiles
+  if (s.version < 17) narrowPlant(s, "sequoia", 4);
   if (s.version < 17) for (const type of ["mangrove", "sunflower", "magnolia"]) widenPlant(s, type);
   s.version = SAVE_VERSION;
   return s;
@@ -159,6 +160,13 @@ function shrinkRocks(s) {
     for (const i of bldTiles(g, b.x, b.y, { w: old.was[0], h: old.was[1], plant: true })) if (g.bld[i] === b.id) { g.struct[i] = 0; g.bld[i] = 0; }
     b.x += old.from[0]; b.y += old.from[1];
     for (const i of bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot)) { g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
+  }
+}
+// v16 -> v17: the Sequoia is three tiles wide, not four. It stays put and frees the tiles on its right.
+function narrowPlant(s, type, was) {
+  const g = s.grid;
+  for (const b of s.buildings || []) if (b.type === type) for (let x = b.x + BUILDINGS[type].w; x < b.x + was; x++) {
+    const i = idx(g, x, b.y); if (g.bld[i] === b.id) { g.struct[i] = 0; g.bld[i] = 0; }
   }
 }
 // v15 -> v16: the Bald Cypress is four tiles wide again. v16 -> v17: so is the Mangrove, and the

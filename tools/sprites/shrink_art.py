@@ -97,7 +97,7 @@ def leaf(im,to):
     return Image.fromarray(a)
 def bark(im,hue,sat,val):   # only big joined-up patches that reach the lower part, so flower centres keep their colour
     a=np.asarray(im).copy();H,W=a.shape[:2];hs=np.array([[colorsys.rgb_to_hsv(*(p/255)) for p in r] for r in a[...,:3]]);h=hs[...,0]*360
-    m=(a[...,3]>0)&((h<32)|(h>345))&(hs[...,1]>.36)&(hs[...,2]<.78)&(hs[...,2]>.12)
+    m=(a[...,3]>0)&((h<32)|(h>345))&(hs[...,1]>.36)&((hs[...,2]<.78)|(h<20)&(hs[...,1]>.55))&(hs[...,2]>.12)
     for y,x in zip(*np.where(m)):
         if not m[y,x]:continue
         q=deque([(y,x)]);m[y,x]=0;c=[]
