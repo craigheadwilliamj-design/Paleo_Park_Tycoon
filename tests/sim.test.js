@@ -1536,7 +1536,7 @@ test("water plants: lily pads on open water, reeds on the edge, nothing blocked"
   for (const d of Object.values(DECOR)) for (const f of [...d.sprites || [], ...d.shallow ? [d.shallow] : []]) assert.ok(existsSync(new URL("../" + f, import.meta.url)), f);
 });
 
-test("a mangrove stands on land, in the shallows or on the bank, and leaves the water when it goes", () => {
+test("a mangrove or a bald cypress stands on land, in the shallows or on the bank, and leaves the water when it goes", () => {
   const w = newPark(7), g = w.state.grid, at = (x, y) => y * g.w + x, trees = () => w.state.buildings.filter(b => b.type === "mangrove");
   w.setSandbox(true);
   w.paint("water:shallow", line(10, 10, 19, 14)); w.paint("water:deep", line(14, 13, 15, 13));
@@ -1545,6 +1545,7 @@ test("a mangrove stands on land, in the shallows or on the bank, and leaves the 
   assert.equal(w.place("mangrove", 11, 11), "", "in the shallows");
   assert.equal(w.place("mangrove", 8, 12), "", "half on the bank");
   assert.equal(w.place("mangrove", 4, 12), "", "on land");
+  assert.equal(w.place("baldcypress", 12, 14), "", "a swamp tree too"); assert.equal(w.place("baldcypress", 13, 13), "Too deep.");
   assert.equal(g.water[at(12, 11)], W_SHALLOW, "still standing in it");
   assert.equal(w.moveBuilding(trees()[2].id, 16, 11), "", "and can be moved in");
   assert.equal(w.moveBuilding(trees()[2].id, 13, 13), "Too deep.");

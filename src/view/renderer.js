@@ -389,7 +389,7 @@ function drawPlant(ctx, def, px, py, T, z, rot = 0, im = spriteImg(def.sprite)) 
 
 // A plant with its feet in the water (water: "edge"): its picture, turned already, with the end of each root that comes down on a wet tile
 // under the surface and a light line where it goes in. null: it's all on land.
-const waders = new Map(), WADE = { deep: 3, reach: 8 };   // px of each foot under water; how far off the bottom of the picture a foot may end
+const waders = new Map(), WADE = { deep: 3, reach: 8, round: [0.45, 0.7, 0.88] };   // px of each foot under water; how far off the bottom of the picture a foot may end; how far out from a trunk's middle the line steps up
 function wading({ state: { grid: g, exhibits }, derived }, b) {
   const def = BUILDINGS[b.type], im = spriteImg(def.sprite); if (!im) return null;
   const at = b.y * g.w + b.x, wet = Array.from({ length: def.w }, (_, n) => g.water[at + n] !== W_NONE); if (!wet.includes(true)) return null;
@@ -400,12 +400,15 @@ function wading({ state: { grid: g, exhibits }, derived }, b) {
     const px = q.getImageData(0, 0, w, h).data, solid = (x, y) => x >= 0 && x < w && px[(y * w + x) * 4 + 3] > 0, off = (def.w * TILE - w) / 2, blue = BIOMES[biome].water[0];
     const dips = x => wet[Math.max(0, Math.min(def.w - 1, Math.floor((x + off) / TILE)))];   // one a little past the footprint goes by the tile it's nearest
     const foot = x => { for (let y = h - 1; x < w && y >= h - WADE.reach; y--) if (solid(x, y)) return y; return -1; };
-    for (let x = 0, to; x < w; x = to + 1) {   // one root at a time: level right across, from its lowest point
+    for (let x = 0, to; x < w; x = to + 1) {   // one root (or a whole trunk) at a time: the line is level across a root, and curves up round the sides of a wide trunk
       let low = -1; for (to = x; foot(to) >= 0; to++) low = Math.max(low, foot(to));
-      if (low < 0 || !dips((x + to - 1) >> 1)) continue;
-      const line = low - WADE.deep, ends = [...Array(to - x).keys()].map(n => n + x).filter(u => solid(u, line + 1));
-      q.save(); q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.72; q.fillStyle = blue; q.fillRect(x, line + 1, to - x, WADE.deep); q.restore();
-      q.fillStyle = shade(blue, 0.32); q.fillRect(ends[0] - 1, line, ends.at(-1) - ends[0] + 3, 1);
+      if (low < 0) continue;
+      const mid = (x + to - 1) / 2, half = (to - x) / 2, up = u => (half < 10 ? 0 : WADE.round.filter(n => Math.abs(u - mid) / half > n).length);
+      for (let u = x - 1; u <= to; u++) {
+        const line = low - WADE.deep - up(u); if (!dips(u) || ![u - 1, u, u + 1].some(v => solid(v, line))) continue;
+        q.save(); q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.72; q.fillStyle = blue; q.fillRect(u, line + 1, 1, h - line); q.restore();
+        q.fillStyle = shade(blue, 0.32); q.fillRect(u, line, 1, 1);
+      }
     }
     waders.set(key, c);
   }
