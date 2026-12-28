@@ -139,6 +139,21 @@ function goals(state, derived, stage, job) {
   return [];
 }
 
+// A wall nobody can stand beside (on the map's edge, between two tanks or two dangerous pens, behind a moat) is mended from a way off:
+// the nearest tiles they can walk to (dist, from flood), going out from the wall over fences, water and the pens.
+function reachOver(g, derived, tile, dist) {
+  const seen = new Set([tile]);
+  let edge = [tile];
+  while (edge.length) {
+    const next = [];
+    for (const i of edge) for (const j of neighbours(g, i)) if (!seen.has(j)) { seen.add(j); next.push(j); }
+    const stand = next.filter(j => dist[j] >= 0);
+    if (stand.length) return stand;
+    edge = next.filter(j => g.water[j] || isFence(g, j) || derived.exOf[j]);
+  }
+  return [];
+}
+
 function whyNot(state, derived, stage, job) {
   if (bringsFood(job) && stage === "fetch") {
     const sheds = state.buildings.filter(b => b.type === "shed");
@@ -167,8 +182,9 @@ function giveUp(state, derived, s, job, why) {
 }
 
 function startStage(state, derived, s, job) {
-  const g = state.grid, gl = goals(state, derived, s.stage, job);
-  const p = gl.length ? route(g, tileOf(g, s), gl, "staff", staffAllow(state, derived, s)) : null;
+  const g = state.grid, here = tileOf(g, s), allow = staffAllow(state, derived, s);
+  let p = route(g, here, goals(state, derived, s.stage, job), "staff", allow);
+  if (!p && job.kind === "repair") p = route(g, here, reachOver(g, derived, job.tile, flood(g, here, "staff", allow)), "staff", allow);
   if (!p) { giveUp(state, derived, s, job, whyNot(state, derived, s.stage, job)); return false; }
   job.why = ""; s.path = p; return true;
 }
@@ -183,7 +199,9 @@ function claim(state, derived, s) {
   for (const job of open) {
     let walk = -1, bad = "";
     for (const leg of legs(job)) {
-      let near = Infinity; for (const i of goals(state, derived, leg, job)) if (dist[i] >= 0 && dist[i] < near) near = dist[i];
+      const nearest = list => list.reduce((n, i) => (dist[i] >= 0 && dist[i] < n ? dist[i] : n), Infinity);
+      let near = nearest(goals(state, derived, leg, job));
+      if (near === Infinity && job.kind === "repair") near = nearest(reachOver(g, derived, job.tile, dist));
       if (near === Infinity) { bad = leg; continue; }   // the last one wins: no gate matters more than an empty shed
       if (walk < 0) walk = near;
     }
