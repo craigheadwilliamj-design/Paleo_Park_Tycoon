@@ -27,7 +27,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Waiting for the user:** every number, and the open decisions, in `docs/balance.md`: starting periods, whether species keep their stars (now asked for at cloning), the Research Lab's fate, failed trips, sea samples, scientists. Don't settle these without them.
 - From the user playing it: no drone automation from the start; it's an expensive upgrade instead (Autopilot, 800 points, ❓ Claude's number), off until switched on for a trip, and the three starters' genomes start whole.
 - Most shops moved into the research tree at the user's ask ("to start": expect more buildings to follow): Burger Stand, Soda Cart and Plushie Stand are open, the other 16 cost 20 to 90 points each (❓ which three, the order and the costs are Claude's). Then the Fossil Dig (80) and seven enrichment items (35 to 90, under Habitats); the log, forage box and ball stay open (❓ same). Save versions 12 and 13 keep the kinds a park has built.
-- Each animal and plant is found only in its assigned period (the user's rule), the one it's shelved under. That leaves the Cretaceous with no plants to find. ❓ Not in the preview yet.
+- Each animal and plant is found only in its assigned period (the user's rule), the one it's shelved under. That leaves the Cretaceous with no plants to find. In the preview; not on `main` yet (branch `claude/nifty-davinci-hykzam`).
 - Measured with `tools/balance/progress.mjs`; not played by hand. Clone prices and stars weren't in that measurement.
 - Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
 - The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.
