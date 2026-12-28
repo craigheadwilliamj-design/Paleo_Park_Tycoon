@@ -48,6 +48,7 @@ const FLORA = {
   wattieza: [388 * M, 383 * M, 3, "tree"], archaeopteris: [385 * M, 359 * M, 2, "tree"],
   horsetail: [323 * M, 252 * M, 1, "small"], calamites: [323 * M, 290 * M, 1, "tree"], scaletree: [340 * M, 299 * M, 2, "tree"], cordaites: [323 * M, 252 * M, 2, "tree"],
   glossopteris: [298 * M, 252 * M, 1, "tree"], walchia: [310 * M, 252 * M, 1, "tree"],
+  pleuromeia: [252 * M, 237 * M, 1, "small"],
   cycad: [201 * M, 66 * M, 1, "small"], treefern: [201 * M, 66 * M, 1, "tree"], puzzle: [199 * M, 66 * M, 2, "tree"], williamsonia: [201 * M, 100 * M, 3, "small"],
 };
 // Sold from the start, their genomes whole, so a new park has something prehistoric to plant.
