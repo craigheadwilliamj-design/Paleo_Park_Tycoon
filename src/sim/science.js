@@ -246,6 +246,8 @@ function goAgain(state, bus, t) {
 // ---- the Genetics Lab ----
 export const incubators = state => labBuilt(state, "genetics") ? crewOf(state, "geneticist").length : 0;
 export const cloneMinutes = (state, sp) => state.sandbox ? 0 : lerp(...SCIENCE.cloneDays, sizeOf(sp)) * (1 - effect(state, "cloneTime")) * DAY_MIN;
+// What a clone costs now. It has to stay over what one sells for (ANIMAL.sell).
+export const clonePrice = (state, sp) => Math.round(SPECIES[sp].price * (1 - effect(state, "cloneCut")) / 10) * 10;
 export function cloneProblem(state, sp) {
   const s = SPECIES[sp];
   if (!s) return "No such animal.";
@@ -253,7 +255,7 @@ export function cloneProblem(state, sp) {
   if (genomeOf(state, sp) < 100) return "Genome incomplete.";
   if (SCIENCE.cloneStars && !hasStars(state, starsFor(state, sp))) return needsStars(starsFor(state, sp));
   if (state.science.clones.length >= incubators(state)) return crewOf(state, "geneticist").length ? "No free incubator." : "No geneticists.";
-  if (!afford(state, s.price)) return "Not enough money.";
+  if (!afford(state, clonePrice(state, sp))) return "Not enough money.";
   return "";
 }
 

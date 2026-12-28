@@ -175,7 +175,7 @@ const herd = await page.evaluate(async () => {
   c.dispatchEvent(new PointerEvent("pointerdown", nose)); c.dispatchEvent(new PointerEvent("pointerup", nose)); ui.lastPanel = ""; ui.refresh();
   out.panel = ui.selected === a && /Lystrosaurus/.test(document.querySelector('#side [data-pick-animal][aria-pressed="true"]').getAttribute("aria-label"));
   out.info = press("[data-info]") && /Permian|Triassic/.test(document.getElementById("side").textContent); press("[data-info]");
-  out.sell = press("[data-sell]") && /Sell for \$1,750/.test(document.getElementById("ring").textContent) && press("[data-sell-no]") && w.state.animals.includes(a);
+  out.sell = press("[data-sell]") && /Sell for \$1,500/.test(document.getElementById("ring").textContent) && press("[data-sell-no]") && w.state.animals.includes(a);
   out.crated = press("[data-crate]") && a.crated; ui.refresh();
   out.uncrated = press("[data-uncrate]") && !a.crated; ui.refresh();
   press("[data-drop]");

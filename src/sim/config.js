@@ -223,7 +223,7 @@ export const PRESTIGE = {
 export const UPKEEP = {
   exhibit: 600, freeExhibits: 2,    // for each exhibit with animals in it, past the first two
   visitor: 18, freeVisitors: 150,   // for each visitor, past the first of the day
-  most: [{ under: 1.5, share: 0 }, { under: 2, share: 0.1 }, { under: 2.5, share: 0.2 }, { under: 3, share: 0.35 }],   // the most it takes of a day's income in a park with fewer stars than this
+  most: [{ under: 1.5, share: 0 }, { under: 2, share: 0.1 }, { under: 2.5, share: 0.2 }, { under: 3, share: 0.35 }, { under: 3.5, share: 0.4 }, { under: Infinity, share: 0.45 }],   // the most it takes of a day's income in a park with fewer stars than this
 };
 
 // Protests at pens whose animals are in a bad way, and fines (protests.js). An hour is 60 park minutes, 12 a day.

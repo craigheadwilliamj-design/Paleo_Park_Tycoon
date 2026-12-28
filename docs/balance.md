@@ -5,7 +5,7 @@ Nothing here is final. These are Claude's first values, written down so the user
 ## Needs your decision
 What's in the game now is only a stand-in for each.
 1. **Starting periods:** Permian, Jurassic, Quaternary. One from each era, with cheap land animals and few that need a tank.
-2. **Species' stars:** settled by the user: drones find an animal at the same stars it takes to clone it. 36 animals moved to more stars, from a list Claude proposed. Prices haven't followed: Stegosaurus (3.5 stars) is $22,000, Styracosaurus (3) $32,000.
+2. **Species' stars:** settled by the user: drones find an animal at the same stars it takes to clone it. 36 animals moved to more stars, from a list Claude proposed. Every price came down 15% at the user's word (3 Styracosaurus took them 20 days). They still don't follow the new stars: Stegosaurus (3.5 stars) is $18,700, Styracosaurus (3) $27,200.
 3. **The Research Lab:** off the build menu. One in an older park stays, costs nothing a day and opens the Research board. Remove it or give it a new job.
 4. **Failed trips:** kept from before: 5% plus the period's own risk, so 8% to 13%. The trip's cost is lost. No technology lowers it.
 5. **Tank waters:** the samples used to come with scouting a site. Now the first discovery of an animal from such a site brings one.
@@ -23,7 +23,7 @@ What's in the game now is only a stand-in for each.
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 13,110 points (9,360 before fences and Research Storage).
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 14,560 points (9,360 before fences and Research Storage).
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -109,6 +109,9 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 | Feed Carts | 100 | Tall Shelves | Keepers bring more food at a time. (50%) |
 | Faster Incubators | 70 |  | Clones are ready sooner. (25%) |
 | Faster Incubators II | 180 | Faster Incubators | Clones are ready sooner. (25%) |
+| Cheaper Cloning | 150 |  | Clones cost less. (10%) |
+| Cheaper Cloning II | 400 | Cheaper Cloning | Clones cost less. (20% in all) |
+| Cheaper Cloning III | 900 | Cheaper Cloning II | Clones cost less. (30% in all) |
 | Staff Radios | 80 |  | Staff get where they're needed faster. (10%) |
 | Repair Kits | 140 | Staff Radios | Mechanics mend fences and filters faster. (25%) |
 | Scientists | 120 |  | Hire scientists, who walk the park and study the animals for extra research points. |

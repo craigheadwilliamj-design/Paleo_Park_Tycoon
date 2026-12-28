@@ -23,6 +23,7 @@ const EFFECT = {
   scouting: ["info", (v, was) => SCOUTS[was]],
   precision: ["path", (v, was) => was ? "Drones can be sent to one age of an epoch, like the Maastrichtian." : "Drones can be sent to one epoch, like the Late Cretaceous, in any period that's open."],
   cloneTime: ["dna", v => `Clones take ${pct(v)} less time.`],
+  cloneCut: ["coin", (v, was) => `Clones cost ${pct(was + v)} less than at first${was ? `, up from ${pct(was)}` : ""}.`],
   wearCut: ["fence", v => `Fences wear ${pct(v)} slower.`],
   filterPower: ["drop", v => `Water filters clean ${pct(v)} more.`],
   clogCut: ["drop", v => `Water filters clog ${pct(v)} slower.`],

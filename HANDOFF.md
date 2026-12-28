@@ -38,9 +38,10 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Fences no longer need stars. Hedge and palisade are open; Glass 60, Stone 150, Electric 400, Concrete 500, Aquarium 200, Lagoon 900. Room for 300 points, then 600, 1,200 and 2,000 for 200, 500 and 1,000. ❓ Every number, and the order, is Claude's guess.
 - An older park keeps the fences it had and all its points, but earns no more until it's under the limit.
 - Drone upgrades turned down at the user's word (a maxed fleet finished the Cretaceous in a few trips; they don't want new animals to be hard to unlock). Four maxed drones: 8 fleet trips and 4 days, was 6 and 2.3; the first 10 genomes take about as long as before. ❓ The numbers are Claude's: `docs/balance.md`.
-- **Drones find an animal at the same stars it takes to clone it** (the user's call, over finding it one star early: "Slows progress in a good way"), and 36 animals need more stars than before (Claude's list, shown to the user first). Save version 21: animals already found keep their old stars. At 1 star there's nothing to find in the Triassic, Paleogene or Neogene; the research board says so before you open one. ❓ Prices need a pass to match the new stars; offered.
+- **Drones find an animal at the same stars it takes to clone it** (the user's call, over finding it one star early: "Slows progress in a good way"), and 36 animals need more stars than before (Claude's list, shown to the user first). Save version 21: animals already found keep their old stars. At 1 star there's nothing to find in the Triassic, Paleogene or Neogene; the research board says so before you open one. ❓ Prices still don't follow the new stars; offered.
 - ❓ Still open: a big park runs out of research again eventually. Offered: something repeatable to spend points on.
-- ❓ Noticed, not measured: upkeep is capped at 35% of the day's income under 3 stars and not at all from 3.
+- **Money** (the user: 3 Styracosaurus took 20 days; "smooth out upkeep and lower the price of every animal by 15% and add cheaper cloning upgrades"). Upkeep never takes more than 40% of a day's income at 3 stars and 45% from 3.5 (it had no limit from 3, so the third star earned nothing). Prices are rounded to $50. Cheaper Cloning, three levels of 10%, is under Park Operations (❓ 150, 400, 900 points are Claude's). A half price for repeat clones was offered and not picked.
+- Measured, 10 pens and 8 shops, happy animals: about $12,400 a day at 2.5 stars, $13,900 at 3, $16,300 at 3.5 at the fair ticket; $11,300 at 3 with the $20 a ticket starts at (was $5,800). The ticket never follows the stars by itself.
 
 ## In progress: the Semi-Aquatic Update (swimming and behavior on `main` and in the preview; the rest is still to come)
 - **Swimming half under, half out: done, approved from the GIFs.** All by code, no PixelLab (`src/view/swim.js`, `docs/architecture.md`). The user loves that the bigger animals wade and don't swim until they're in deep water: keep that. ✅ 24 swimmers cost about what 24 in a sea tank do, in a browser without a graphics card. ❓ Not tried on a phone.
@@ -64,7 +65,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Parks start with $50,000 (the user's call, from tests of all 480 orders of buying the beginner park, one Dryosaurus): three species then labs takes 6 to 7 days, one species then all the labs 19 to 27, and Arthropleura plus three labs gets stuck, which the user wants left in. $40,000 was mostly waiting; a loan put back what the lower start took away, so there isn't one.
 - Parks can fail now: 3 days of debt and the bank closes them. Nothing is free (the user ruled that out). Balance daily costs against the user's beginner park: three labs, three species, a shed, a restroom and a shop or two. It clears about $3,300 a day.
 - ❓ Balance hasn't been played by hand. Not checked: how a phone copes with a five star park (about 815 guests at once, 650 before).
-- Prices changed: Time Travel Lab $8,000, Genetics Lab $4,000 with a geneticist, upkeep and wages down, Dryosaurus $5,000 each (the user's price; they turned down herds, for buying and for cloning).
+- Prices changed: Time Travel Lab $8,000, Genetics Lab $4,000 with a geneticist, upkeep and wages down, Dryosaurus $5,000 each, $4,250 since every price came down 15% (the user's price; they turned down herds, for buying and for cloning).
 
 ## In progress: the animals redrawn to match the plants
 The user: the plants' art went in "a wonderful direction and the animals look crazy next to it". They want the same animals, fine true-size pixels and clean shading, not realism. Turned down: shading added by script ("awful"), added markings ("extra shit"), realistic redraws. What works: the user makes the picture themselves from the current sprite, and it is snapped to game pixels and animated.
@@ -244,5 +245,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Walls nobody could stand beside (map edge, shared by two tanks or two dangerous pens, a moat behind, inside corners) were never mended. Now a mechanic works from the nearest tile they can walk to (`reachOver`, staff.js). The user asked for tanks first, then land pens too.
 
 ## Tests
-- ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 334/334 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 335/335 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

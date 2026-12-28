@@ -6,7 +6,7 @@ import { SPECIES, PERIODS, BUILDINGS, PERIOD_COLOR, TIMELINE_MAP_SIZE } from "..
 import { SCIENCE, DAY_MIN } from "../sim/config.js";
 import { TECHS } from "../sim/progress.js";
 import { afford } from "../sim/money.js";
-import { crewOf, tripProblem, canRepeat, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, recovered, nothingNow, waiting, findable, starsFor, nextFind, speciesIn, plantsIn, plantSamples, plantGenome, plantKnown,
+import { crewOf, tripProblem, canRepeat, researchProblem, tripCost, tripDays, tripOdds, samplesOf, qualityOf, lockOdds, precision, scouting, knownAs, isFound, periodOpen, canTarget, recovered, nothingNow, clonePrice, waiting, findable, starsFor, nextFind, speciesIn, plantsIn, plantSamples, plantGenome, plantKnown,
          nextDronePrice, genomeOf, cloneProblem, cloneMinutes, incubators, nowMin, sitesIn, INTERVALS, agesOf, EPOCHS, epochsOf, yearsAt, uAt } from "../sim/science.js";
 import { esc, fmtMoney as money, ico, animalPic, genomePic, plantPic } from "./icons.js";
 import { researchHtml } from "./research.js";
@@ -142,7 +142,7 @@ const tank = c => `<div class="tank"><i class="lid"></i><div class="glass">${c ?
 function genomeCard(state, sp) {
   const g = genomeOf(state, sp), as = knownAs(state, sp), known = as === 2, ready = g >= 100, why = ready ? cloneProblem(state, sp) : "";
   return `<div class="in gene-card${ready ? " ready" : ""}"><span class="art">${as && (known || SPECIES[sp].sprite) ? genomePic(sp, 168, 88, g, 8) : ico("ask", 56)}</span><span>${known ? esc(SPECIES[sp].name) : "?"}</span>${ready
-    ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${money(SPECIES[sp].price)}`, `data-clone="${sp}"`, why)}`
+    ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${money(clonePrice(state, sp))}`, `data-clone="${sp}"`, why)}`
     : `<span class="gene">${known ? `${ico("dna", 24)}${Math.floor(g)}%` : ico("lock", 24)}</span>`}</div>`;
 }
 // The collection's tabs: every animal, or one period's (ui.gnPeriod, "" for all), oldest first like the Animals shelf.

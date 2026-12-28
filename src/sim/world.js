@@ -6,7 +6,7 @@ import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.
 import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, fenceProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, canRepeat,
+import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, fenceProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, clonePrice, canRepeat,
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { TECHS } from "./progress.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
@@ -446,7 +446,7 @@ export class World {
   clone(sp) {
     const why = cloneProblem(this.state, sp);
     if (why) return why;
-    this.spend(SPECIES[sp].price, "animals");
+    this.spend(clonePrice(this.state, sp), "animals");
     const start = nowMin(this.state);
     const { clones } = this.state.science;
     clones.push({ id: this.state.nextId++, sp, slot: freeSlot(clones), start, end: start + cloneMinutes(this.state, sp) });

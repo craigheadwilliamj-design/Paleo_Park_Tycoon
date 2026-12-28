@@ -25,7 +25,7 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, waiting, nothingNow, recovered } from "../src/sim/science.js";
+import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, clonePrice, waiting, nothingNow, recovered } from "../src/sim/science.js";
 import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
@@ -571,6 +571,13 @@ test("a save from before finding animals took stars keeps the ones it found at t
   const { w, sc } = drones(), s = w.state; sc.found.tric = true; sc.genome.tric = 100; s.prestige.best = 3.5; w.place("genetics", 12, 5); assert.equal(w.clone("tric"), "Needs 4 stars.");
   const old = JSON.parse(serialize(s)); old.version = 19; delete old.science.early; const back = new World(deserialize(JSON.stringify(old)));
   assert.deepEqual(back.state.science.early, { tric: 3.5 }); assert.equal(back.clone("tric"), ""); assert.ok(waiting(back.state, INTERVALS.Cretaceous).includes("cnot"));
+});
+
+test("cheaper cloning takes money off every clone, never so much that selling one pays", () => {
+  const { w, sc } = drones(), s = w.state; w.place("genetics", 12, 5); sc.genome.styr = 100; sc.found.styr = true; const full = SPECIES.styr.price;
+  assert.equal(clonePrice(s, "styr"), full); sc.done = ["cheap1", "cheap2", "cheap3"]; assert.equal(clonePrice(s, "styr"), Math.round(full * 0.7 / 10) * 10);
+  const cash = s.money; assert.equal(w.clone("styr"), ""); assert.equal(cash - s.money, clonePrice(s, "styr"));
+  for (const sp of Object.keys(SPECIES)) assert.ok(clonePrice(s, sp) > sellPrice({ sp }), sp);
 });
 
 test("time travel to cloning: a complete genome, a geneticist, a crate, one animal", () => {
@@ -1166,8 +1173,8 @@ test("an animal can be crated where it stands, uncrated again, and sold", () => 
   assert.ok(!lyst.crated && lyst.ex === e.id);
   const money = w.state.money;
   assert.equal(w.sellAnimal(other.id), "");
-  assert.equal(w.state.money, money + 1750, "half of $3,500");
-  assert.equal(w.state.books.today.sold, 1750);
+  assert.equal(w.state.money, money + 1500, "half of $3,000");
+  assert.equal(w.state.books.today.sold, 1500);
   assert.ok(!w.state.animals.includes(other));
   assert.equal(w.crate(lyst.id), ""); assert.equal(w.sellAnimal(lyst.id), "", "a crate sells too");
   assert.equal(w.state.animals.length, 0);
@@ -1815,7 +1822,7 @@ test("animals are numbered by species as they arrive, take a name, and keep who 
   assert.equal(w.rename(a.id, " "), "No name.");
   const back = deserialize(serialize(s)), old = JSON.parse(serialize(s));
   assert.deepEqual(back.animals.map(x => [x.name, x.traits]), s.animals.map(x => [x.name, x.traits]));
-  w.died(a.id); assert.ok(s.bell.some(n => n.text === "Biscuit the Lystrosaurus has died. Fined $1,750."));
+  w.died(a.id); assert.ok(s.bell.some(n => n.text === "Biscuit the Lystrosaurus has died. Fined $1,500."));
   // A park from before names.
   delete old.named; delete old.bonds; for (const x of old.animals) { delete x.name; delete x.traits; delete x.pen; delete x.missing; }
   const was = deserialize(JSON.stringify(old));
@@ -2829,7 +2836,7 @@ test("saves from before prestige are rated on load and keep what they had unlock
 test("Dryosaurus is sold one at a time, from one star", () => {
   const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "temperate");
   assert.equal(w.buyAnimal("dryo", e.id), "Needs 1 star."); s.prestige.best = 1;
-  const cash = s.money; assert.equal(w.buyAnimal("dryo", e.id), ""); assert.equal(s.animals.length, 1); assert.equal(cash - s.money, 5000); assert.equal(sellPrice(s.animals[0]), 2500);
+  const cash = s.money; assert.equal(w.buyAnimal("dryo", e.id), ""); assert.equal(s.animals.length, 1); assert.equal(cash - s.money, 4250); assert.equal(sellPrice(s.animals[0]), 2125);
 });
 
 test("guests pay more for a park with more stars, and the gate takes the most near what it's worth to them", () => {
@@ -2845,7 +2852,7 @@ test("upkeep grows with the park, and goes easy on a young one", () => {
   for (const s of [small, big]) s.prestige.stars = 5;
   assert.equal(upkeepOf(small, day(100, 18)), 0, "two pens and a few guests cost nothing extra");
   assert.ok(upkeepOf(big, day(400, 50)) > upkeepOf(small, day(400, 50)) && upkeepOf(big, day(800, 50)) > upkeepOf(big, day(400, 50)));
-  let last = -1; for (const n of [1, 1.5, 2, 2.5]) { big.prestige.stars = n; const u = upkeepOf(big, day(400, 25)); assert.ok(u > last && u <= 3500, `${n} stars: ${u}`); last = u; }
+  let last = -1; for (const n of [1, 1.5, 2, 2.5, 3, 3.5]) { big.prestige.stars = n; const u = upkeepOf(big, day(400, 25)); assert.ok(u > last && u <= 4500, `${n} stars: ${u}`); last = u; }
   big.prestige.stars = 1; assert.equal(upkeepOf(big, day(400, 25)), 0); big.prestige.stars = 2; big.prestige.best = 5; assert.ok(upkeepOf(big, day(400, 25)) <= 2000, "a park that fell gets a break");
  
 });
@@ -2910,8 +2917,8 @@ test("an escape is fined once a pen a day, by how dangerous it was, and a death 
   for (const a of s.animals) { a.x = ex - 12.5; a.y = 36.5; a.path = []; }
   const cash = s.money; w.bulldoze(line(ex - 18, 39, ex - 6, 39)); assert.ok(s.animals.filter(a => a.escaped).length === 3);
   assert.equal(s.books.today.fines, 500); assert.ok(cash - s.money >= 500 - 1000);
-  w.died(s.animals[0].id); assert.equal(s.books.today.fines, 500 + 1750);
-  w.died(s.animals[0].id, s.animals[1].id); assert.equal(s.books.today.fines, 2250, "a kill isn't neglect");
+  w.died(s.animals[0].id); assert.equal(s.books.today.fines, 500 + 1500);
+  w.died(s.animals[0].id, s.animals[1].id); assert.equal(s.books.today.fines, 2000, "a kill isn't neglect");
   const old = JSON.parse(serialize(s)); delete old.books.today.fines; assert.equal(deserialize(JSON.stringify(old)).books.today.fines, 0);
 });
 
