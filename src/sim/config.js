@@ -122,7 +122,7 @@ export const SHORE = {
   heat: 0.6,             // how much more it's in the water on the hottest day, and less on the coldest
   hot: 1.2,              // the same for a land animal's wish to wade
   slog: 3,               // times the effort of a step through shallow water, for a land animal choosing its way
-  calm: 6,               // stress a bask or a wade takes off
+  calm: 6, perch: 12,    // stress a bask or a wade takes off, and a bask up on a rock
   ambush: 7, eager: 40,  // tiles from which a lurker goes for its prey, and the urge it takes (HUNT.from otherwise)
   refuge: 60, cover: 8,  // steps a loose one goes to hide in a pond, and how much further than the nearest of it its spot can be
   unseen: 2,             // tiles from which guests notice one that's hiding (STAFF.panicTiles otherwise)

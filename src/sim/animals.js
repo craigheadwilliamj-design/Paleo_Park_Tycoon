@@ -17,7 +17,7 @@ import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
-import { haunt, deepOf, bankOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf } from "./shore.js";
+import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf } from "./shore.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -147,7 +147,7 @@ function emptiest(state, a, spots) {
 function idleSpots(state, derived, a) {
   if (a.escaped) return emptiest(state, a, roamSpots(state, a));
   const g = state.grid, t = derived.ex.get(a.ex), crowd = crowding(state, a);
-  const free = dryOf(state, a, roomy(derived, a, standable(state, derived, a))).filter(i => !crowd(i));
+  const free = dryOf(state, a, roomy(derived, a, standable(state, derived, a))).filter(i => !crowd(i) && !derived.slabs.has(i));   // a basking rock is for basking
   if (!t) return free;
   const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, [...tilesOf(state, [...t.feeders, ...t.props]), ...pilesIn(state, derived, a.ex).map(p => tileOf(g, p))]).keys()].filter(i => body.has(i));
   const clear = free.filter(i => !used.some(j => overlap(g, a.sp, i, a.sp, j)));
@@ -438,14 +438,16 @@ const ACTIONS = {
     },
     finish() {},
   },
-  bask: {   // out on the bank in the sun
+  bask: {   // out on the bank in the sun, or up on a rock if there's one free
     score: (a, c) => (c.minds > 0 ? 0 : wantsBask(c.state, a)),
     start(a, c) {
-      const spots = bankOf(c.state, idleSpots(c.state, c.derived, a)); did(c.state, a, "bask");
+      const crowd = crowding(c.state, a), up = perchOf(c.state, c.derived, a, c.derived.slabs.size ? standable(c.state, c.derived, a) : []).filter(i => !crowd(i)); did(c.state, a, "bask");
+      if (up.length && goTo(c.state, c.derived, a, [pick(c.state, up)])) { a.t = range(c.state, ...SHORE.mins.bask); return true; }
+      const spots = bankOf(c.state, idleSpots(c.state, c.derived, a));
       if (!spots.length || !goTo(c.state, c.derived, a, [pick(c.state, spots)])) return false;
       a.t = range(c.state, ...SHORE.mins.bask); return true;
     },
-    finish(a) { a.stress = Math.max(0, a.stress - SHORE.calm); },
+    finish(a, c) { a.stress = Math.max(0, a.stress - (c.derived.slabs.has(tileOf(c.state.grid, a)) ? SHORE.perch : SHORE.calm)); },
   },
   wade: {   // a big land animal cools its feet in the shallows, and its herd with it
     score: (a, c) => (c.minds > 0 || !c.t || !c.t.shallow ? 0 : wantsWade(c.state, a)),
