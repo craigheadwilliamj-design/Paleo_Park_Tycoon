@@ -41,7 +41,7 @@ export const FACING = ["south", "west", "north", "east"];
 export const bldSize = (def, rot = 0) => (rot & 1 && !def.plant && !def.still ? [def.h, def.w] : [def.w, def.h]);
 // Is column u of its footprint a gap (def.gap)? A flipped one's gaps are flipped too.
 // v: the row, counted from the back: the back wall (def.back rows) has none.
-export const isGap = (def, rot, u, v = 0) => !!def.gap && v >= (def.back || 0) && def.gap.includes(rot & 1 ? def.w - 1 - u : u);
+export const isGap = (def, rot, u, v = 0) => def.open ? def.open[v][rot & 1 ? def.w - 1 - u : u] === "." : !!def.gap && v >= (def.back || 0) && def.gap.includes(rot & 1 ? def.w - 1 - u : u);
 // The tiles a building stands on, without its gaps, or (gaps) just those.
 export function bldTiles(g, x, y, def, rot = 0, gaps = false) {
   const [w, h] = bldSize(def, rot), out = [];

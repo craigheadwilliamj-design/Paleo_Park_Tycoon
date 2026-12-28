@@ -1,7 +1,7 @@
 // Animals that live both in the water and out of it (a species' `life`, data.js: how it splits its time between land, shallow and
 // deep water). Where they spend it, and basking, diving and lurking. Big land animals (`wades`) cool off in the shallows. Tuned by SHORE (config.js).
 import { SHORE, STAFF, DAY_MIN, W_NONE, W_SHALLOW, W_DEEP } from "./config.js";
-import { SPECIES } from "./data.js";
+import { SPECIES, BUILDINGS } from "./data.js";
 import { rand } from "./rng.js";
 import { tileOf } from "./movers.js";
 import { walkable } from "./grid.js";
@@ -44,6 +44,16 @@ export function bankOf(state, spots) {
     const x = i % g.w, y = (i / g.w) | 0;
     for (let d = 1; d <= r; d++) if (wet(x - d, y) || wet(x + d, y) || wet(x, y - d) || wet(x, y + d)) return true;
     return false;
+  });
+}
+
+// Where it can lie up on a basking rock in its pen with its whole body on the top. spots: where it can stand.
+export function perchOf(state, derived, a, spots) {
+  const g = state.grid, half = SPECIES[a.sp].body[0] / 2;
+  return spots.filter(i => {
+    const b = derived.slabs.get(i); if (!b || ((i / g.w) | 0) !== b.y + 1) return false;
+    const def = BUILDINGS[b.type], x = i % g.w - b.x + 0.5, u = b.rot & 1 ? def.w - x : x;
+    return u - half >= def.top[0] && u + half <= def.top[1];
   });
 }
 

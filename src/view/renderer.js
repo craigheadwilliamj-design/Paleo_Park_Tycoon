@@ -181,7 +181,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
     if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); return; }
     const fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z);
-    if (k === "a" && underRoof(state, derived, m)) { ctx.globalAlpha = dark; shadeAnimal(ctx, m, fx, fy, z, false); ctx.globalAlpha = 1; }   // the shelter's floor covered the first one
+    if (k === "a" && (underRoof(state, derived, m) || derived.slabs.has(tileOf(g, m)))) { ctx.globalAlpha = dark; shadeAnimal(ctx, m, fx, fy, z, false); ctx.globalAlpha = 1; }   // the shelter's floor, or the rock it's up on, covered the first one
     if (k === "a" && sunkOf(m)) {
       drawSwimmer(ctx, world, m, fx, fy, cam, animT, m.path.length > 0, (q, x, y) => drawAnimal(q, m, x, y, z, false, swimming(m)));
       if (ui.selected === m) { const [l, t, r, b] = bodyBox(m); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(Math.round((l - cam.x) * z) - 2, Math.round((t - cam.y) * z) - 2, (r - l) * z + 4, (b - t) * z + 4); }
@@ -373,7 +373,7 @@ const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
 function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
   const im = spriteImg(def.sprite); if (!im) return 1;
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
-  const behind = (x, y) => Math.abs(x - cx) < w && y < (def.roof ? b.y + def.back : foot - 0.1) && y > top + 0.4;
+  const behind = (x, y) => Math.abs(x - cx) < w && y < (def.roof || def.top ? b.y + def.back : foot - 0.1) && y > top + 0.4;
   const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
   const want = tool || state.animals.some(a => !a.carried && behind(a.x, a.y)) ? FADE.to : 1, now = fades.get(b) ?? want;
   const next = now < want ? Math.min(want, now + FADE.step) : Math.max(want, now - FADE.step);
