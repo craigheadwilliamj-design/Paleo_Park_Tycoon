@@ -451,7 +451,7 @@ const crowd = await page.evaluate(() => {
   c.dispatchEvent(new PointerEvent("pointerdown", at)); c.dispatchEvent(new PointerEvent("pointerup", at));
   out.page = ui.guest === m.id && /Visit so far/.test(side.textContent) && side.querySelectorAll("[data-see]").length > 0; out.text = side.textContent.slice(0, 80);
   side.querySelector("[data-see]").click(); out.sees = ui.selectedEx === m.saw[0].ex; [m.x, m.y] = was;
-  document.getElementById("h-stars").closest("button").click(); out.prestige = ["Score", "Welfare", "Guests' own rating", "For ", "Species"].every(t => side.textContent.includes(t)) && side.querySelectorAll(".part").length === 5;
+  document.getElementById("h-stars").closest("button").click(); out.prestige = ["Score", "Animal appeal", "Guests' own rating", "For "].every(t => side.textContent.includes(t)) && side.querySelectorAll(".part").length === 2;
   document.getElementById("h-guests").closest("button").click(); out.board = /Loved/.test(side.textContent) && /Yesterday/.test(side.textContent);
   ui.closePanel(); ui.openGuest(m.id); s.guests = s.guests.filter(x => x !== m); ui.refresh(); out.goneHome = side.innerHTML === "";
   const x = s.guests.find(q => q.plan !== "protest") || s.guests[0]; if (x.plan === "protest") x.plan = ""; x.kill = { how: "gasp", by: "dime", until: 1e9 }; cam.x = x.x * 16 - 300; cam.y = x.y * 16 - 200; ui.refresh(); out.bubbles = document.querySelectorAll("#bubbles .sm").length; x.kill = null; ui.speed = speed; return out;

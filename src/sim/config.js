@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
@@ -201,21 +201,14 @@ export const GUESTS = {
 
 // Zoo prestige (prestige.js): a score of 0 to 100 from five parts, and the stars it earns.
 export const PRESTIGE = {
-  weights: { collection: 30, welfare: 25, guests: 20, infrastructure: 15, looks: 10 },
-  // What each step needs: all three, and every step under it. Fixed numbers, never a share of the species there are, so new ones change nothing.
-  stars: [[0.5, 0, 1, 1], [1, 10, 1, 1], [1.5, 30, 3, 2], [2, 40, 5, 3], [2.5, 50, 7, 4], [3, 60, 10, 5], [3.5, 70, 14, 7], [4, 80, 18, 9], [4.5, 87, 20, 10], [5, 92, 25, 13]]
-    .map(([stars, score, species, exhibits]) => ({ stars, score, species, exhibits })),
-  days: 3,               // days that welfare, visits and jobs are averaged over, today included
-  slack: 3,              // how far under its score a park keeps its stars
-  sickly: 30,            // health under which an animal doesn't count toward the collection
-  collection: { species: 0.7, fullSpecies: 25, fullExhibits: 13 },   // the species' share of it, and how many make full marks
-  welfare: { marks: [30, 85], worst: 0.25, worstShare: 0.3 },   // happiness (or health, if lower) for none and for full marks; the worst off quarter of the groups counts for this much on its own
+  weights: { appeal: 70, guests: 30 },
+  // The score each step needs. Fixed numbers, never a share of the species there are, so new ones change nothing.
+  stars: [[0.5, 0], [1, 4], [1.5, 42], [2, 46], [2.5, 51], [3, 58], [3.5, 67], [4, 76], [4.5, 82], [5, 91]].map(([stars, score]) => ({ stars, score })),
+  appeal: { full: 450, again: 0.5, well: [20, 85] },   // appeal that is full marks (a quarter of it is half marks), what each next animal of a kind counts for against the one before, and the happiness (or health, if lower) at which one counts for nothing and in full
   guests: [1, 4.5],      // guests' own stars for none and for full marks
-  needs: ["hunger", "thirst", "bladder", "tired", "litter"],   // what the park should see to
-  served: 0.95,          // share of those met that is full marks
-  infrastructure: { met: 0.6, view: 0.2, staff: 0.2 },   // guests' needs met, animals they can get to see, and jobs not left waiting
-  staff: { late: 240, spare: 4, perPen: 2 },   // park minutes a job waits before it counts, and how many late ones, plus so many a pen, are the worst there is
-  looks: { tidy: 0.4, litter: 0.3, near: 3, lined: 0.6, kinds: 12, menus: ["plants", "modern", "rock"] },   // the clean paths' share, litter a visitor that is none of it, tiles from a path a plant shows, share of the path with some and kinds that make full marks
+  days: 3,               // days that visits are averaged over, today included
+  slack: 3,              // how far under its score a park keeps its stars
+  sickly: 30,            // health under which an animal doesn't count
   unhappy: 50, common: 0.15,   // what the board calls unhappy, and the share of guests who have to grumble before it's listed
 };
 

@@ -238,16 +238,16 @@ export function guestPage(ui, m) {
     + `<div class="in">${row("Loves", TASTES[tasteOf(m.id)].name)}${row("Doing", upTo(s, m))}${m.own ? row("Bought", Object.entries(m.own).map(([k, v]) => k === "plush" ? SPECIES[v].name + " plushie" : k).join(", ")) : ""}</div>`
     + `<footer class="one"><button data-goto="${m.id}">Go to</button></footer>`;
 }
-// How good a park this is: its stars, the score and the five parts of it, what the next half star needs, and what costs it the most.
-const PARTS = { collection: ["Animals", "paw"], welfare: ["Welfare", "heart"], guests: ["Guests", "happy"], infrastructure: ["Services", "toilet"], looks: ["Looks", "leaf"] };
+// How good a park this is: its stars, the score and the two parts of it, what the next half star needs, and what costs it the most.
+const PARTS = { appeal: ["Animals", "paw"], guests: ["Guests", "happy"] };
 export function prestigePanel(ui) {
   const s = ui.world.state, r = ui.world.derived.prestige, p = s.prestige, next = nextStars(s);
   const part = ([k, [name, icon]]) => { const most = PRESTIGE.weights[k], n = r.parts[k]; return `<div class="bar part">${ico(icon, 28)}<span>${name}</span><i class="fill up"><i style="width:${Math.round(100 * n / most)}%"></i></i><b>${Math.round(n)}/${most}</b></div>`; };
   const goal = (icon, name, n, want) => `<div class="line goal"><span class="p">${ico(n >= want ? "check" : icon, 28)}</span><span class="t">${name}</span><b>${n} of ${want}</b></div>`;
   return title("Prestige") + `<div class="big">${starRow(p.stars, 36)}<span>${p.stars.toFixed(1)}</span></div>
     <div class="in"><div class="row total"><span>Score</span><b>${Math.floor(r.score)} of 100</b></div>${Object.entries(PARTS).map(part).join("")}</div>
-    <div class="in"><div class="row"><span>Guests' own rating</span><b>${r.satisfaction === null ? "None yet" : r.satisfaction.toFixed(1)}</b></div></div>`
-    + (next ? `<div class="in"><h3>For ${next.stars.toFixed(1)} stars</h3>${next.score ? goal("star", "Score", Math.floor(r.score), next.score) : ""}${goal("paw", "Species", r.species, next.species)}${goal("fence", "Exhibits", r.exhibits, next.exhibits)}</div>` : "")
+    <div class="in"><div class="row"><span>Animal appeal</span><b>${Math.round(r.appeal)}</b></div><div class="row"><span>Guests' own rating</span><b>${r.satisfaction === null ? "None yet" : r.satisfaction.toFixed(1)}</b></div></div>`
+    + (next ? `<div class="in"><h3>For ${next.stars.toFixed(1)} stars</h3>${next.score ? goal("star", "Score", Math.floor(r.score), next.score) : ""}${r.exhibits ? "" : goal("fence", "Exhibits", 0, 1)}</div>` : "")
     + (r.wrong.length ? `<div class="in"><h3>Holding it back</h3>${r.wrong.map(w => `<div class="line"><span class="p">${ico(w.icon, 28)}</span><span class="t">${esc(w.text)}</span></div>`).join("")}</div>` : "");
 }
 // What guests think: their own rating, how those here and those gone home feel, the best loved animals, the grumbles and the latest reviews.

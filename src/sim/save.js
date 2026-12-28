@@ -87,7 +87,7 @@ export function migrate(s) {
   if (!s.prestige) {   // v8 -> v9: stars are prestige now, not what guests thought on the way out. Whatever those opened stays open.
     const o = s.opinion, tally = d => { d.stars = d.happy * 4.5 + d.fine * 3.2 + d.upset * 1.5; return { visits: d.happy + d.fine + d.upset, stars: d.stars, grumbles: { ...d.grumbles } }; };
     s.prestige = { ...newPrestige(), stars: -1, best: s.rating ?? 0 }; tally(o.today);
-    if (o.last) s.prestige.log.push({ hours: 0, welfare: 0, staffed: 0, litter: 0, ...tally(o.last) });
+    if (o.last) s.prestige.log.push(tally(o.last));
     delete s.rating;
     s.bell.unshift({ text: "Stars now rate the whole park, not just guests' visits. Nothing you've unlocked is lost.", day: s.day, clock: s.clock, urgent: true });
   }
@@ -163,6 +163,10 @@ export function migrate(s) {
   if (s.version < 21) {   // v20 -> v21: drones only find animals the park has the stars for, and many need more. The ones already found keep the stars they had
     for (const sp of Object.keys(OLD_SPECIES_STARS)) if (s.science.found[sp] || s.science.genome[sp] > 0 || (s.animals || []).some(a => a.sp === sp)) s.science.early[sp] = OLD_SPECIES_STARS[sp];
     s.bell.unshift({ text: "Drones only find animals the park has the stars for now, and some need more than before. The ones you've found haven't changed.", day: s.day, clock: s.clock });
+  }
+  if (s.version < 22) {   // v21 -> v22: stars come from the animals' appeal and what guests think, and nothing else
+    delete s.prestige.today; s.prestige.log = s.prestige.log.map(({ visits, stars, grumbles }) => ({ visits, stars, grumbles }));
+    s.bell.unshift({ text: "Stars now come from how much your animals appeal and what guests think of their visit. Nothing you've unlocked is lost.", day: s.day, clock: s.clock });
   }
   s.version = SAVE_VERSION;
   return s;
