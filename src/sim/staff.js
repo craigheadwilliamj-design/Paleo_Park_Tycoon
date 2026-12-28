@@ -139,18 +139,17 @@ function goals(state, derived, stage, job) {
   return [];
 }
 
-// A wall with water at it that nobody can stand beside (on the map's edge, between two tanks, behind a moat) is mended from across the water:
-// the nearest tiles they can walk to (dist, from flood), going out from the wall over water and fences.
-function acrossWater(g, tile, dist) {
-  const x = tile % g.w, y = (tile / g.w) | 0, seen = new Set([tile]);
-  let wet = false, edge = [tile];
-  for (let v = Math.max(0, y - 1); v <= Math.min(g.h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(g.w - 1, x + 1); u++) if (g.water[idx(g, u, v)]) wet = true;   // corners count
-  while (wet && edge.length) {
+// A wall nobody can stand beside (on the map's edge, between two tanks or two dangerous pens, behind a moat) is mended from a way off:
+// the nearest tiles they can walk to (dist, from flood), going out from the wall over fences, water and the pens.
+function reachOver(g, derived, tile, dist) {
+  const seen = new Set([tile]);
+  let edge = [tile];
+  while (edge.length) {
     const next = [];
     for (const i of edge) for (const j of neighbours(g, i)) if (!seen.has(j)) { seen.add(j); next.push(j); }
     const stand = next.filter(j => dist[j] >= 0);
     if (stand.length) return stand;
-    edge = next.filter(j => g.water[j] || isFence(g, j));
+    edge = next.filter(j => g.water[j] || isFence(g, j) || derived.exOf[j]);
   }
   return [];
 }
@@ -185,7 +184,7 @@ function giveUp(state, derived, s, job, why) {
 function startStage(state, derived, s, job) {
   const g = state.grid, here = tileOf(g, s), allow = staffAllow(state, derived, s);
   let p = route(g, here, goals(state, derived, s.stage, job), "staff", allow);
-  if (!p && job.kind === "repair") p = route(g, here, acrossWater(g, job.tile, flood(g, here, "staff", allow)), "staff", allow);
+  if (!p && job.kind === "repair") p = route(g, here, reachOver(g, derived, job.tile, flood(g, here, "staff", allow)), "staff", allow);
   if (!p) { giveUp(state, derived, s, job, whyNot(state, derived, s.stage, job)); return false; }
   job.why = ""; s.path = p; return true;
 }
@@ -202,7 +201,7 @@ function claim(state, derived, s) {
     for (const leg of legs(job)) {
       const nearest = list => list.reduce((n, i) => (dist[i] >= 0 && dist[i] < n ? dist[i] : n), Infinity);
       let near = nearest(goals(state, derived, leg, job));
-      if (near === Infinity && job.kind === "repair") near = nearest(acrossWater(g, job.tile, dist));
+      if (near === Infinity && job.kind === "repair") near = nearest(reachOver(g, derived, job.tile, dist));
       if (near === Infinity) { bad = leg; continue; }   // the last one wins: no gate matters more than an empty shed
       if (walk < 0) walk = near;
     }
