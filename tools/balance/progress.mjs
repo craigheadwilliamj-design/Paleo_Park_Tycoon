@@ -2,17 +2,17 @@
 //   node tools/balance/progress.mjs points     research points a day in parks of a few sizes, played by the real sim (add 0 to 5 for just one)
 //   node tools/balance/progress.mjs genomes    many playthroughs of the expedition and research rules alone: how many trips and days to each animal
 import { newPark } from "../../src/sim/world.js";
-import { SPECIES, FENCES, PERIODS } from "../../src/sim/data.js";
+import { SPECIES, PERIODS } from "../../src/sim/data.js";
 import { DAY_MIN } from "../../src/sim/config.js";
 import { newFaces } from "../../src/sim/people.js";
-import { TECHS } from "../../src/sim/progress.js";
+import { TECHS, FENCE_TECH } from "../../src/sim/progress.js";
 import { INTERVALS, incomplete, periodOpen, researchProblem, tripCost, tripProblem, genomeOf, canTarget, scienceTick } from "../../src/sim/science.js";
 
 const box = (x0, y0, x1, y1) => { const o = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
 const must = (why, what) => { if (why) throw new Error(`${what}: ${why}`); };
 // Pens of 9 x 8 along paths, one species each, kept content so only the visitors matter.
 function park(kinds, stars, scientists = 0) {
-  const w = newPark(3), s = w.state, g = s.grid, mid = g.w >> 1; s.money = 1e8; s.science.kept = Object.keys(FENCES); s.prestige.best = s.prestige.stars = stars; s.science.done = ["scientists"];
+  const w = newPark(3), s = w.state, g = s.grid, mid = g.w >> 1; s.money = 1e8; s.prestige.best = s.prestige.stars = stars; s.science.done = ["scientists", ...Object.values(FENCE_TECH), "hold1", "hold2", "hold3"];
   w.paint("path", box(mid, 9, mid, g.h - 3));
   kinds.forEach((sp, k) => { const x = 2 + (k % 8) * 11 + (k % 8 > 3 ? 4 : 0), y = 1 + (k >> 3) * 12, sea = SPECIES[sp].sea;
     w.paint("path", box(2, y + 9, 91, y + 9)); must(w.paint(sea ? "fence:lagoon" : "fence:concrete", box(x, y, x + 9, y + 8).filter(([a, b]) => a === x || a === x + 9 || b === y || b === y + 8)), "fence");

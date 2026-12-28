@@ -6,7 +6,7 @@ import { artUrl } from "./art.js";
 import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES, PERIODS } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
 import { PLANTS } from "../sim/progress.js";
-import { hasStars, needsStars, buildProblem, starProblem, unlearned, knownAs, genomeOf, plantGenome, plantKnown, plantProblem } from "../sim/science.js";
+import { hasStars, needsStars, buildProblem, fenceProblem, unlearned, knownAs, genomeOf, plantGenome, plantKnown, plantProblem } from "../sim/science.js";
 import { afford } from "../sim/money.js";
 import { stars, roleOpen } from "../sim/people.js";
 import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
@@ -153,12 +153,12 @@ export class BuildMenu {
     const apps = state.hr.applicants, ids = apps.map(a => a.id).join();
     if (ids !== this.lastApps) { this.lastApps = ids; HIRES.forEach((r, k) => { this.el.querySelector(`[data-page="staff-${k}"]`).innerHTML = roleOpen(state, r) ? apps.filter(a => a.role === r).map(hireCard).join("") : `<div class="in none">Not researched yet</div>`; }); }
     this.el.querySelectorAll("[data-cost]").forEach(x => x.classList.toggle("poor", !afford(state, Number(x.dataset.cost))));
-    const key = [state.science.done, state.science.kept, state.buildings.map(b => b.type), JSON.stringify([state.science.genome, state.science.plants]), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
+    const key = [state.science.done, state.buildings.map(b => b.type), JSON.stringify([state.science.genome, state.science.plants]), Object.keys(state.science.found), state.prestige.best, state.sandbox].join("|");
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.el.querySelectorAll("[data-tool]").forEach(x => {
       const t = x.dataset.tool, f = t.startsWith("fence:") && FENCES[t.slice(6)], d = t.startsWith("place:") && BUILDINGS[t.slice(6)];
-      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast ? hasStars(state, beast.stars) ? "" : needsStars(beast.stars) : d ? buildProblem(state, t.slice(6), d) : f ? starProblem(state, t.slice(6), f) : "", built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
+      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast ? hasStars(state, beast.stars) ? "" : needsStars(beast.stars) : d ? buildProblem(state, t.slice(6), d) : f ? fenceProblem(state, t.slice(6)) : "", built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
       x.classList.toggle("locked", !!(early || built)); x.classList.toggle("unlearned", !!d && unlearned(state, t.slice(6)));
       if (early || built || x.dataset.tip) x.title = early || (built ? "Already built." : x.dataset.tip);
     });

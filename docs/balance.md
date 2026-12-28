@@ -9,7 +9,7 @@ What's in the game now is only a stand-in for each.
 3. **The Research Lab:** off the build menu. One in an older park stays, costs nothing a day and opens the Research board. Remove it or give it a new job.
 4. **Failed trips:** kept from before: 5% plus the period's own risk, so 8% to 13%. The trip's cost is lost. No technology lowers it.
 5. **Tank waters:** the samples used to come with scouting a site. Now the first discovery of an animal from such a site brings one.
-6. **Stars that open fences:** Aquarium 2, Electric 2.5, Concrete 3 and Lagoon 4 are what research asked for before. Glass and Stone had none and are now 1.
+6. **Fences and Research Storage:** fences are researched now, not opened by stars, and points have a limit (both the user's design). The costs and limits below are Claude's.
 7. **Buildings behind stars:** guest facilities and other buildings can now have a star requirement, but none does. Which ones, if any?
 8. **Scientists:** the wages and rates below, and whether they get art (drawn as guards with a label for now).
 9. **Older parks:** finished drone research became the nearest technology (Mk II to Sample Bay, Mk III to Clean Samples, Mk IV to Sample Bay II). Fences already researched stay open. Any period with a scouted site or a known animal is open. Genomes are untouched. Researchers are let go without a refund.
@@ -23,7 +23,7 @@ What's in the game now is only a stand-in for each.
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 8,750 points.
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 13,270 points (9,360 before fences and Research Storage).
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -83,6 +83,12 @@ Simulated 40 times with made-up points and money no object, buying Signature Loc
 ### Habitats
 | Technology | Points | After | Effect |
 |---|---|---|---|
+| Glass Wall | 60 |  | Opens the fence. |
+| Stone Wall | 150 | Glass Wall | Opens the fence. |
+| Electric | 400 | Stone Wall | Opens the fence. |
+| Concrete | 500 | Stone Wall | Opens the fence. |
+| Aquarium Wall | 200 | Glass Wall | Opens the fence. |
+| Lagoon Wall | 900 | Aquarium Wall | Opens the fence. |
 | Hardwearing Fences | 60 |  | Fences last longer. (25%) |
 | Hardwearing Fences II | 160 | Hardwearing Fences | Fences last longer. (25%) |
 | Finer Filters | 80 |  | Water filters clean more. (25%) |
@@ -94,6 +100,9 @@ Simulated 40 times with made-up points and money no object, buying Signature Loc
 ### Park Operations
 | Technology | Points | After | Effect |
 |---|---|---|---|
+| Filing Cabinets | 200 |  | The park holds 600 research points, up from 300. |
+| Records Room | 500 | Filing Cabinets | 1,200 points. |
+| Data Center | 1,000 | Records Room | 2,000 points. |
 | Tall Shelves | 60 |  | More room in every food shed. (50%) |
 | Walk-In Cooler | 150 | Tall Shelves | More room in every food shed. (50%) |
 | Deep Freeze | 320 | Walk-In Cooler | More room in every food shed. (50%) |

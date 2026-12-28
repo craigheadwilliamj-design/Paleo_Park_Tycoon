@@ -6,7 +6,7 @@ import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.
 import { deliver, newStock } from "./stores.js";
 import { fitProblem } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
-import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, starProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, canRepeat,
+import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, fenceProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, canRepeat,
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { TECHS } from "./progress.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
@@ -104,7 +104,7 @@ export class World {
       else if (tool.startsWith("fence:")) {
         const id = tool.slice(6), f = FENCES[id];
         if (!f) return "No such fence.";
-        const early = starProblem(this.state, id, f); if (early) return early;
+        const early = fenceProblem(this.state, id); if (early) return early;
         if (g.water[i]) { why = "Not on water."; continue; }
         if (!(s === S_FENCE && g.fence[i] - 1 === Object.keys(FENCES).indexOf(id))) { ops.push(() => setFence(g, i, id)); cost += f.price; }
       }

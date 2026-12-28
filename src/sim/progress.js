@@ -121,6 +121,11 @@ export const TECHS = {
   notebooks: { name: "Field Notebooks", cat: "operations", cost: 120, needs: ["scientists"], effect: { studyCut: 0.25 }, about: "Scientists finish an observation sooner." },
   methods: { name: "Better Methods", cat: "operations", cost: 180, needs: ["scientists"], effect: { studyMore: 0.25 }, about: "Scientists learn more from each observation." },
 
+  // How many research points the park can hold. None costs more than what's held before it.
+  hold1: { name: "Filing Cabinets", line: "Research Storage", cat: "operations", level: 1, cost: 200, needs: [], effect: { hold: 300 }, about: "The park can hold more research points." },
+  hold2: { name: "Records Room", line: "Research Storage", cat: "operations", level: 2, cost: 500, needs: ["hold1"], effect: { hold: 600 }, about: "The park can hold more research points." },
+  hold3: { name: "Data Center", line: "Research Storage", cat: "operations", level: 3, cost: 1000, needs: ["hold2"], effect: { hold: 800 }, about: "The park can hold more research points." },
+
   signs: { name: "Information Boards", cat: "guests", level: 1, cost: 70, needs: [], effect: { learn: 0.1 }, about: "Guests learn more, and so do you." },
   talks: { name: "Recorded Talks", cat: "guests", level: 2, cost: 180, needs: ["signs"], effect: { learn: 0.15 }, about: "Guests learn more, and so do you." },
   maps: { name: "Park Maps", cat: "guests", cost: 90, needs: ["signs"], effect: { tiredCut: 0.15 }, about: "Guests waste fewer steps." },
@@ -163,5 +168,16 @@ const TOYS = [
 export const BUILD_TECH = {};   // building -> the technology that opens it
 for (const [kind, line, cat, list] of [["shop", "Shops", "guests", SHOPS], ["fun", "Attractions", "guests", ATTRACTIONS], ["toy", "Enrichment", "habitats", TOYS]])
   for (const [id, name, cost, after, about] of list) TECHS[BUILD_TECH[id] = `${kind}:${id}`] = { name, line, cat, cost, needs: after ? [`${kind}:${after}`] : [], builds: id, about };
+// Fences, the same way, `fence` being the one it opens. The hedge and the palisade are open from the start.
+const WALLS = [
+  ["glass", "Glass Wall", 60, "", "Guests see right through it."],
+  ["stone", "Stone Wall", 150, "glass", "Holds dangerous animals."],
+  ["electric", "Electric", 400, "stone", "The strongest there is, while the power is on."],
+  ["concrete", "Concrete", 500, "stone", "Holds almost anything, and lasts."],
+  ["aquarium", "Aquarium Wall", 200, "glass", "For small sea animals."],
+  ["lagoon", "Lagoon Wall", 900, "aquarium", "For the giants of the deep sea."],
+];
+export const FENCE_TECH = {};   // fence -> the technology that opens it
+for (const [id, name, cost, after, about] of WALLS) TECHS[FENCE_TECH[id] = `fence:${id}`] = { name, line: "Fences", cat: "habitats", cost, needs: after ? [`fence:${after}`] : [], fence: id, about };
 // One for every period: `opens` lets drones go there for good. None needs another.
 for (const [id, cost] of Object.entries(CALIBRATION)) TECHS[`cal:${id}`] = { name: `${id} Calibration`, line: "Temporal Calibration", cat: "timetravel", cost, needs: [], opens: id, about: `Tune the Time Travel Lab to the ${id}.` };

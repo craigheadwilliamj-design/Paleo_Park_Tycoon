@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 96, MAP_H = 64;     // tiles
@@ -297,6 +297,7 @@ export const FOOD = {
 export const SCIENCE = {
   crew: { geneticist: { lab: "genetics", hire: 3500, wage: 150 } },
   points: {              // (P) research points
+    hold: 300,           // the most a park can hold before research (`hold` in progress.js adds to it)
     view: 0.03,          // for a guest's look at a species, times its research value
     repeat: 0.25,        // share of that for the same guest seeing the same species again, and that share again for a third time
     observe: 0.5,        // for a scientist's finished observation, times the research value

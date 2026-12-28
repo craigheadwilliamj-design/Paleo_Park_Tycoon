@@ -33,6 +33,13 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Scientists have no art: they're drawn as guards with a label. The user hasn't been asked for any yet.
 - The spec mentions reproduction and lifespans, which the game doesn't have (cut from v2.0), so nothing was built for them.
 
+## Researched fences and a limit on points (on `claude/sleepy-einstein-tm8fgq`; not merged or in the preview)
+- The user, on day 106 with 18,668 points and nothing left to buy, asked for both: fences tied to research, and a limit on points that research raises. How it works: `docs/architecture.md` "The labs". Save version 20.
+- Fences no longer need stars. Hedge and palisade are open; Glass 60, Stone 150, Electric 400, Concrete 500, Aquarium 200, Lagoon 900. Room for 300 points, then 600, 1,200 and 2,000 for 200, 500 and 1,000. ❓ Every number, and the order, is Claude's guess.
+- An older park keeps the fences it had and all its points, but earns no more until it's under the limit.
+- ❓ Still open: a big park runs out of research again eventually. Offered: something repeatable to spend points on.
+- ❓ Noticed, not measured: upkeep is capped at 35% of the day's income under 3 stars and not at all from 3.
+
 ## In progress: the Semi-Aquatic Update (swimming and behavior on `main` and in the preview; the rest is still to come)
 - **Swimming half under, half out: done, approved from the GIFs.** All by code, no PixelLab (`src/view/swim.js`, `docs/architecture.md`). The user loves that the bigger animals wade and don't swim until they're in deep water: keep that. ✅ 24 swimmers cost about what 24 in a sea tank do, in a browser without a graphics card. ❓ Not tried on a phone.
 - **Behavior: done, approved from the GIFs (diving, an ambush, the clam feeder in a pond).** Choosing land, shallow or deep, basking, diving, lurking and ambushes, and a Water meter that counts depth (`src/sim/shore.js`). ❓ Every species' split (`life`), who lurks and all of `SHORE` are Claude's guesses. Measured over 8 days in a pen with the right water: Purussaurus 31/15/54 land/shallow/deep (wants 20/25/55), Eryops 53/36/11 (50/35/15), Tiktaalik 42/43/14 (15/60/25; its feeder was on land; with a clam feeder it keeps close to its split). The clam feeder now goes in fresh water too, at the user's pointing out: drawn half under in the shallows, and eating at one in deep water they duck right under. Pens built before this with only shallow water score lower for deep-water animals.
@@ -197,7 +204,7 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Every animation goes to the user as a GIF and waits for a yes before it is committed, pushed or published. A stop hook asks for uncommitted work to be committed; this rule wins.
 - Don't merge or publish without the user's say-so. Only a Claude Code session can update the Artifact (`CLAUDE.md` "Publish").
 - **Never regenerate animal frames** in `art/source/` with PixelLab or `rigclips.py`: all eleven species are hand-cleaned or cleaned pixel by pixel. The redraw above is the exception, one species at a time, on the user's approval. The user's own edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py` rebuilds. The strip builder drops repeated end frames, so edits to a dropped source frame (e.g. rest-7, rest-8) never reach the game. The editor's pack must be rebuilt (`pixelpack.py`) and republished after source frames change.
-- `SAVE_VERSION` is 10. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
+- `SAVE_VERSION` is 20. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
 - A building's footprint is `bldSize(def, b.rot)` / `bldTiles`, never `def.w` x `def.h`; who uses it from where is `frontTiles` (grid.js).
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.
 
@@ -235,5 +242,5 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 - Walls nobody could stand beside (map edge, shared by two tanks or two dangerous pens, a moat behind, inside corners) were never mended. Now a mechanic works from the nearest tile they can walk to (`reachOver`, staff.js). The user asked for tanks first, then land pens too.
 
 ## Tests
-- ✅ 2026-12-28, on the branch above: `tests/sim.test.js` and `tests/roster/` 327/327 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
+- ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 331/331 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.

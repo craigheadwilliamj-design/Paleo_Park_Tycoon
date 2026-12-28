@@ -30,7 +30,7 @@ catch { console.log(["the game never started", ...fails].join("\n")); await brow
 
 const result = await page.evaluate(() => {
   const w = window.__ppt.world, g = w.state.grid, ex = Math.floor(g.w / 2);
-  w.state.science.kept = ["stone", "glass", "concrete"];   // the fences it builds with, open early
+  w.state.science.done = ["fence:stone", "fence:glass", "fence:concrete"];   // the fences it builds with, open early
   const line = (x0, y0, x1, y1) => { const o = []; for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) o.push([x, y]); return o; };
   const ring = (x0, y0, x1, y1) => line(x0, y0, x1, y1).filter(([x, y]) => x === x0 || x === x1 || y === y0 || y === y1);
   const why = [

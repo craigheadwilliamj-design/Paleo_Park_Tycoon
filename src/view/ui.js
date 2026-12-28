@@ -13,6 +13,7 @@ import { bodyBox, personBox } from "./renderer.js";
 import { spotOf } from "../sim/seats.js";
 import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
+import { pointsFull } from "../sim/science.js";
 import { researchHtml, pointsText } from "./research.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
 import { priceOf } from "../sim/shops.js";
@@ -394,7 +395,7 @@ export class UI {
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").classList.toggle("debt", s.money < 0 && !s.sandbox); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
-    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-points", pointsText(s)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
+    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-points", pointsText(s)); $("h-points").classList.toggle("full", pointsFull(s)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
     const air = weatherAt(s), sky = air.kind || (isDay(s) ? "sun" : "moon"); $("h-sky").title = air.season; if ($("h-sky").dataset.is !== sky) { $("h-sky").dataset.is = sky; $("h-sky").innerHTML = ico(sky, 36, "sun"); }
     if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
     const at = s.bell.indexOf(this.seen.note), fresh = at < 0 ? s.bell.length : at;

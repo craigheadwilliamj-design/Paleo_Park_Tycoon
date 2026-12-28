@@ -9,8 +9,8 @@ import { newOpinion } from "./opinions.js";
 import { newHr, newPerson } from "./people.js";
 import { newSelf } from "./quirks.js";
 import { crateBeside } from "./animals.js";
-import { FENCES, FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES } from "./data.js";
-import { TECHS, BUILD_TECH, PLANTS } from "./progress.js";
+import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES } from "./data.js";
+import { TECHS, BUILD_TECH, FENCE_TECH, PLANTS } from "./progress.js";
 import { S_BUILDING, S_PATH } from "./config.js";
 import { rebuildExhibits } from "./exhibits.js";
 
@@ -41,14 +41,14 @@ export function deserialize(text) {
 }
 
 // v10 -> v11: research tracks, researchers and site scouting became research points, technologies and expeditions to a time. Nothing unlocked is lost: finished steps
-// become the technologies nearest to them, fences stay open whatever the stars, and any period with a scouted site or a known animal stays open. Genomes carry
+// become the technologies nearest to them, fences stay open, and any period with a scouted site or a known animal stays open. Genomes carry
 // over untouched. A drone that was out is on its way back from the same period; researchers are let go.
 const BECAME = { dronemk2: "capacity1", dronemk3: "quality1", dronemk4: "capacity2" };
 function pointsScience(s) {
   const old = s.science, seen = SITES.filter(x => (old.seen || {})[x.id]), known = Object.keys(SPECIES).filter(sp => (old.found || {})[sp] || (old.genome || {})[sp] > 0);
   const now = { ...newScience(), crew: (old.crew || []).filter(c => c.role === "geneticist").map(({ id, role }) => ({ id, role })), drones: old.drones || 0, found: { ...old.found }, genome: { ...old.genome }, clones: old.clones || [] };
   for (const sp of known) now.found[sp] = true;
-  for (const id of old.done || []) { const t = BECAME[id] || id; if (FENCES[id]) now.kept.push(id); else if (TECHS[t] && !now.done.includes(t)) now.done.push(t); }
+  for (const id of old.done || []) { const t = BECAME[id] || FENCE_TECH[id] || id; if (TECHS[t] && !now.done.includes(t)) now.done.push(t); }
   now.periods = PERIODS.map(p => p.id).filter(p => now.periods.includes(p) || seen.some(x => x.period === p) || known.some(sp => SPECIES[sp].period === p));
   for (const x of SITES) if (x.sea && (seen.includes(x) || x.fauna.some(sp => known.includes(sp)))) now.waters[x.sea] = true;
   now.trips = (old.trips || []).flatMap(({ id, site, slot, start, end }, i) => { const x = SITES.find(x => x.id === site); if (!x) return []; if (!now.periods.includes(x.period)) now.periods.push(x.period); return [{ id, iv: x.period, sp: "", slot: slot ?? i, start, end }]; });
@@ -56,6 +56,9 @@ function pointsScience(s) {
   s.bell.unshift({ text: "Research now runs on points that guests earn by looking at animals, and drones go to a time instead of a site. What you had carries over.", day: s.day, clock: s.clock, urgent: true });
   return now;
 }
+
+// The stars that opened each fence before version 20.
+const OLD_STARS = { glass: 1, stone: 1, aquarium: 2, electric: 2.5, concrete: 3, lagoon: 4 };
 
 // Older saves get their missing fields here. Add a step for each new SAVE_VERSION.
 export function migrate(s) {
@@ -86,10 +89,8 @@ export function migrate(s) {
     s.bell.unshift({ text: "Stars now rate the whole park, not just guests' visits. Nothing you've unlocked is lost.", day: s.day, clock: s.clock, urgent: true });
   }
   for (const b of [s.books.today, s.books.last]) if (b) { b.upkeep = b.upkeep || 0; b.fines = b.fines || 0; b.sold = b.sold || 0; b.science = b.science || 0; }
-  if (!s.science) {   // saves from before the labs keep the fences they already built
-    s.science = newScience();
-    for (const k of new Set(s.grid.fence)) { const id = k && FENCE_IDS[k - 1]; if (id && FENCES[id].stars) s.science.kept.push(id); }
-  } else if (s.version < 11) s.science = pointsScience(s);
+  if (!s.science) s.science = newScience();
+  else if (s.version < 11) s.science = pointsScience(s);
   s.science = { ...newScience(), ...s.science };
   for (const gst of s.guests || []) {   // guests from before restrooms and gift stands
     if (gst.bladder === undefined) gst.bladder = 0;
@@ -149,6 +150,12 @@ export function migrate(s) {
   if (s.version < 19) {   // v18 -> v19: drones find the prehistoric plants. The kinds a park has planted stay for sale
     for (const b of s.buildings || []) if (PLANTS[b.type]) s.science.plants[b.type] = 100;
     s.bell.unshift({ text: "Prehistoric plants are found by drones now, once Plant Samples is researched. The kinds you've planted stay.", day: s.day, clock: s.clock });
+  }
+  if (s.version < 20) {   // v19 -> v20: fences are researched, not opened by stars, and points have a limit. Fences a park's stars had opened, or that it has built, stay open; points it has are kept
+    const open = new Set([...(s.science.kept || []), ...Object.keys(OLD_STARS).filter(id => s.prestige.best + 1e-9 >= OLD_STARS[id]), ...[...new Set(s.grid.fence)].filter(k => k).map(k => FENCE_IDS[k - 1])]);
+    for (const id of open) { const t = FENCE_TECH[id]; if (t && !s.science.done.includes(t)) s.science.done.push(t); }
+    delete s.science.kept;
+    s.bell.unshift({ text: "Fences are researched now, and there's a limit to how many research points a park can hold. The fences and points you have stay.", day: s.day, clock: s.clock });
   }
   s.version = SAVE_VERSION;
   return s;

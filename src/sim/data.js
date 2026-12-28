@@ -5,17 +5,17 @@ import { survey } from "./progress.js";
 // Fence types. tier: security against an animal's danger (electric is the only 6).
 // wear: multiplier on WEAR.perDay. holds: what water the wall keeps (land fences keep fresh water painted inside).
 // tank: drawn as a raised tank this many px high, water up to its rim (sheet layout in tools/sprites/fences.py).
-// stars: the rating that opens it, for good (none: from the start). Glass and stone's are provisional.
+// All but the hedge and the palisade have to be researched first (FENCE_TECH, progress.js).
 // casts: how many px tall it is for its shadow (view/shadows.js); none for glass and wire, which let the light through.
 export const FENCES = {
   hedge:    { name: "Hedge", casts: 11, tier: 1, price: 20,  wear: 1.4, color: "#4f7a3a", sprite: "art/fences/hedge.png" },
   palisade: { name: "Log Palisade", casts: 14, tier: 2, price: 40,  wear: 1.2, color: "#7a5532", sprite: "art/fences/palisade.png" },
-  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, stars: 1, color: "#9cc9cf", sprite: "art/fences/glass.png" },
-  stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, stars: 1, color: "#8b8a82", sprite: "art/fences/stone.png" },
-  concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, stars: 3, color: "#b5b1a6", sprite: "art/fences/concrete.png" },
-  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, stars: 2.5, color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
-  aquarium: { name: "Aquarium Wall", casts: 28, tier: 3, price: 220, wear: 0.8, stars: 2, color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 36 },
-  lagoon:   { name: "Lagoon Wall", casts: 44, tier: 5, price: 500, wear: 0.6, stars: 4, color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 60 },
+  glass:    { name: "Glass Wall",   tier: 3, price: 120, wear: 1.0, color: "#9cc9cf", sprite: "art/fences/glass.png" },
+  stone:    { name: "Stone Wall", casts: 11, tier: 4, price: 150, wear: 0.8, color: "#8b8a82", sprite: "art/fences/stone.png" },
+  concrete: { name: "Concrete", casts: 13, tier: 5, price: 400, wear: 0.4, color: "#b5b1a6", sprite: "art/fences/concrete.png" },
+  electric: { name: "Electric",     tier: 6, price: 160, wear: 1.0, color: "#d9b84a", power: true, sprite: "art/fences/electric.png", spriteOff: "art/fences/electric-off.png" },
+  aquarium: { name: "Aquarium Wall", casts: 28, tier: 3, price: 220, wear: 0.8, color: "#6fb1c9", holds: "shallow", sprite: "art/fences/aquarium.png", tank: 36 },
+  lagoon:   { name: "Lagoon Wall", casts: 44, tier: 5, price: 500, wear: 0.6, color: "#3c7f9c", holds: "deep", sprite: "art/fences/lagoon.png", tank: 60 },
 };
 export const FENCE_IDS = Object.keys(FENCES);
 

@@ -25,8 +25,8 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
-import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome } from "../src/sim/science.js";
-import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
+import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull } from "../src/sim/science.js";
+import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
 import { picketing, wordOfMouth } from "../src/sim/protests.js";
@@ -34,7 +34,7 @@ import { rate, starsFor, satisfaction, comfort, prestigeNight } from "../src/sim
 
 // Every research step done, so tests can build any fence.
 const allPlants = s => { for (const id of Object.keys(PLANTS)) s.science.plants[id] = 100; };
-const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH)]; w.state.science.kept = Object.keys(FENCES); };   // every fence open, and the everyday park technologies
+const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH), ...Object.values(FENCE_TECH)]; };   // every fence open, and the everyday park technologies
 
 // A rectangle's outline as [x, y] tiles.
 const ring = (x0, y0, x1, y1) => {
@@ -330,19 +330,44 @@ test("placeProblem says why place would refuse, without changing anything", () =
   assert.equal(w.placeProblem("shed", 5, 5), "Something is in the way.");
 });
 
-test("stars open fences and walls by themselves, for good, with nothing to research", () => {
-  const w = newPark(11), s = w.state; s.money = 1e6;
-  assert.equal(w.paint("fence:concrete", [[5, 30]]), "Needs 3 stars."); s.prestige.best = 3;
-  const cash = s.money; assert.equal(w.paint("fence:concrete", [[5, 30]]), ""); assert.equal(cash - s.money, FENCES.concrete.price, "open, not free");
-  s.prestige.stars = 0; assert.equal(w.paint("fence:concrete", [[6, 30]]), "", "a park that falls keeps it");
-  assert.equal(w.paint("fence:lagoon", [[7, 30]]), "Needs 4 stars.");
+test("fences are researched, whatever the stars, and the first two are open from the start", () => {
+  const w = newPark(11), s = w.state; s.money = 1e6; s.prestige.best = 5;
+  assert.deepEqual(Object.keys(FENCES).filter(id => !FENCE_TECH[id]), ["hedge", "palisade"]);
+  for (const [id, t] of Object.entries(FENCE_TECH)) { assert.equal(TECHS[t].name, FENCES[id].name); assert.equal(TECHS[t].fence, id); assert.equal(FENCES[id].stars, undefined); assert.equal(w.paint("fence:" + id, [[5, 30]]), "Not researched yet.", id); }
+  assert.equal(w.paint("fence:palisade", [[4, 30]]), ""); s.prestige.best = 0; s.science.points = TECHS["fence:glass"].cost;
+  assert.equal(w.research("fence:stone"), "Needs Glass Wall."); assert.equal(w.research("fence:glass"), "");
+  const cash = s.money; assert.equal(w.paint("fence:glass", [[5, 30]]), ""); assert.equal(cash - s.money, FENCES.glass.price, "open, not free");
+  s.sandbox = true; assert.equal(w.paint("fence:lagoon", [[7, 30]]), "", "open in sandbox mode");
   assert.equal(w.place("research", 5, 5), "Can't build that.");
-  for (const [id, t] of Object.entries(TECHS)) assert.ok(!FENCES[id] && !BUILDINGS[id], t.name + " isn't something the stars open");
+});
+
+test("a park holds only so many research points, and research makes room for more", () => {
+  const w = newPark(11), s = w.state, sc = s.science, look = () => guestStudies(s, {}, [{ sp: "lyst" }]), hold = SCIENCE.points.hold, said = () => s.bell.filter(n => n.text === "No room for more research points.").length;
+  assert.equal(pointsRoom(s), hold); sc.points = hold - 0.01; const was = sc.earned.today.guests; look();
+  assert.ok(Math.abs(sc.points - hold) < 1e-9); assert.ok(sc.earned.today.guests - was < 0.011, "only what fits is counted"); assert.ok(pointsFull(s));
+  w.advance(5); assert.equal(said(), 1); w.advance(60); assert.equal(said(), 1, "said once");
+  sc.done = ["fence:glass", "fence:aquarium"]; assert.equal(w.research("fence:lagoon"), "Costs more points than the park can hold.");
+  assert.equal(w.research("hold1"), ""); assert.equal(pointsRoom(s), hold + TECHS.hold1.effect.hold); assert.ok(!pointsFull(s));
+  sc.points = 5000; look(); assert.equal(sc.points, 5000, "more than fits is kept, and doesn't grow"); assert.equal(w.research("fence:lagoon"), "", "and can be spent");
+  s.sandbox = true; assert.equal(pointsRoom(s), Infinity);
+});
+
+test("everything can be researched without ever holding more than the park has room for", () => {
+  const w = newPark(1), s = w.state, left = new Set(Object.keys(TECHS).filter(id => !START_PERIODS.includes(TECHS[id].opens)));
+  for (let k = 0; k < 20 && left.size; k++) for (const id of [...left]) { s.science.points = pointsRoom(s); if (!w.research(id)) left.delete(id); }
+  assert.deepEqual([...left], []);
+});
+
+test("a save from when stars opened the fences keeps the ones it had, and its points", () => {
+  const { w } = buildPark("lagoon"), s = w.state, old = JSON.parse(serialize(s)); old.version = 19; old.prestige.best = 2.5; old.science.done = ["tough"]; old.science.kept = ["concrete"]; old.science.points = 18668;
+  const back = new World(deserialize(JSON.stringify(old))), sc = back.state.science;
+  assert.deepEqual([...sc.done].sort(), ["fence:aquarium", "fence:concrete", "fence:electric", "fence:glass", "fence:lagoon", "fence:stone", "tough"]); assert.equal(sc.points, 18668); assert.ok(!("kept" in sc)); assert.equal(back.state.version, SAVE_VERSION);
+  old.prestige.best = 1; old.science.kept = []; assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.science.done.sort(), ["fence:glass", "fence:lagoon", "fence:stone", "tough"]);
 });
 
 test("the technologies: every one costs points, does something, and can be reached without another being given up", () => {
   const w = newPark(1), left = new Set(Object.keys(TECHS)); w.state.science.points = 1e6;
-  for (const [id, t] of Object.entries(TECHS)) { assert.ok(CATEGORIES[t.cat] && t.cost > 0 && t.about && (t.opens || BUILDINGS[t.builds] || Object.keys(t.effect).length), id); for (const n of t.needs) assert.ok(TECHS[n] && TECHS[n].cat === t.cat, id + " needs " + n); }
+  for (const [id, t] of Object.entries(TECHS)) { assert.ok(CATEGORIES[t.cat] && t.cost > 0 && t.about && (t.opens || BUILDINGS[t.builds] || FENCES[t.fence] || Object.keys(t.effect).length), id); for (const n of t.needs) assert.ok(TECHS[n] && TECHS[n].cat === t.cat, id + " needs " + n); }
   for (const p of START_PERIODS) { assert.equal(w.research("cal:" + p), "Already done."); left.delete("cal:" + p); }
   for (let k = 0; k < 10 && left.size; k++) for (const id of [...left]) if (!w.research(id)) left.delete(id);
   assert.deepEqual([...left], []); assert.equal(effect(w.state, "precision"), 2);
@@ -546,8 +571,8 @@ test("a save from the research tracks keeps everything it had opened", () => {
   old.science = { done: ["stone", "glass", "dronemk2", "fasttrips", "tough", "incub1"], tracks: { exhibits: { step: 2, t: 5 } }, crew: [{ id: 900, role: "researcher", track: "exhibits" }, { id: 901, role: "geneticist", track: "" }], drones: 2,
     seen: { texasred: true, burgess: true }, found: { dime: true }, genome: { dime: 64, trex: 100 }, trips: [{ id: 902, kind: "dig", site: "hellcreek", sp: "trex", slot: 0, start: 0, end: 1e9, again: true }], clones: [], reports: [{ id: 1 }] };
   const back = new World(deserialize(JSON.stringify(old))), sc = back.state.science;
-  assert.equal(sc.genome.dime, 64); assert.equal(sc.genome.trex, 100); assert.ok(sc.found.dime && sc.found.trex); assert.deepEqual(sc.kept.sort(), ["glass", "stone"]);
-  assert.deepEqual([...sc.done].sort(), ["capacity1", "fasttrips", "incub1", "tough"]); for (const p of [...START_PERIODS, "Cambrian", "Cretaceous"]) assert.ok(periodOpen(back.state, p), p); assert.ok(!periodOpen(back.state, "Triassic"));
+  assert.equal(sc.genome.dime, 64); assert.equal(sc.genome.trex, 100); assert.ok(sc.found.dime && sc.found.trex); 
+  assert.deepEqual([...sc.done].sort(), ["capacity1", "fasttrips", "fence:glass", "fence:stone", "incub1", "tough"]); for (const p of [...START_PERIODS, "Cambrian", "Cretaceous"]) assert.ok(periodOpen(back.state, p), p); assert.ok(!periodOpen(back.state, "Triassic"));
   assert.ok(sc.waters.slime); assert.deepEqual(sc.crew.map(c => c.role), ["geneticist"]); assert.equal(sc.trips[0].iv, "Cretaceous"); assert.equal(sc.reports.length, 0); assert.ok(!("tracks" in sc) && !("seen" in sc));
   back.advance(DAY_MIN); assert.equal(deserialize(serialize(back.state)).science.drones, 2);
 });
@@ -561,10 +586,10 @@ test("the labs bill wages and upkeep every night", () => {
 
 test("saves from before the labs keep the fences they built", () => {
   const { w } = buildPark("stone");
-  delete w.state.science;
+  delete w.state.science; w.state.version = 10;
   const w2 = new World(deserialize(serialize(w.state)));
-  assert.ok(w2.state.science.kept.includes("stone"));
-  assert.ok(!w2.state.science.kept.includes("glass"));
+  assert.ok(w2.state.science.done.includes("fence:stone"));
+  assert.ok(!w2.state.science.done.includes("fence:glass"));
 });
 
 test("every species has a site in its own period and, if it has art, all its pictures, at the size its data says", async () => {

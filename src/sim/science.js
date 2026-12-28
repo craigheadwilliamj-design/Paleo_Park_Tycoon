@@ -4,16 +4,16 @@
 // world.js wraps the commands. What there is to research, and when each species lived, is progress.js.
 import { DAY_MIN, SCIENCE } from "./config.js";
 import { SPECIES, SEAS, SITES, PERIODS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
-import { TECHS, AGES, START_PERIODS, BUILD_TECH, PLANTS } from "./progress.js";
+import { TECHS, AGES, START_PERIODS, BUILD_TECH, FENCE_TECH, PLANTS } from "./progress.js";
 import { newAnimal, crateBeside } from "./animals.js";
 import { rand, chance } from "./rng.js";
 import { afford, charge } from "./money.js";
 
 const noPoints = () => ({ guests: 0, scientists: 0 });
-// points: research points in hand; earned: { today, last } by who earned them; done: technologies bought; periods: open since the park began; kept: fences
-// open whatever the stars (from older saves); waters: seas sampled; found: species discovered; genome: species -> %; plants: the same for prehistoric plants (any at all: found); studied: when a scientist last looked at each.
+// points: research points in hand; earned: { today, last } by who earned them; done: technologies bought; periods: open since the park began; full: the bell has said there's no room for more points;
+// waters: seas sampled; found: species discovered; genome: species -> %; plants: the same for prehistoric plants (any at all: found); studied: when a scientist last looked at each.
 export const newScience = () => ({
-  points: 0, earned: { today: noPoints(), last: noPoints() }, done: [], periods: [...START_PERIODS], kept: [], waters: {}, studied: {},
+  points: 0, earned: { today: noPoints(), last: noPoints() }, done: [], periods: [...START_PERIODS], full: false, waters: {}, studied: {},
   crew: [], drones: 0, found: {}, genome: {}, plants: {}, trips: [], clones: [], reports: [],
 });
 const REPORTS_KEPT = 12;
@@ -59,14 +59,16 @@ export const sitesIn = ep => SITES.filter(s => s.from > ep.to && s.to < ep.from 
 // The park has, or has ever had, the stars for something (always, in sandbox mode).
 export const hasStars = (state, n) => !!state.sandbox || state.prestige.best + 1e-9 >= (n || 0);
 export const needsStars = n => `Needs ${n} ${n === 1 ? "star" : "stars"}.`;
-// Why something built (a fence or building with `stars`) is still locked, or "". Stars open it for good, with no research.
-export const starProblem = (state, id, def) => !def.stars || hasStars(state, def.stars) || state.science.kept.includes(id) ? "" : needsStars(def.stars);
+// Why a building with `stars` is still locked, or "". Stars open it for good, with no research.
+export const starProblem = (state, def) => hasStars(state, def.stars) ? "" : needsStars(def.stars);
 
 // ---- research ----
 export const hasTech = (state, id) => state.science.done.includes(id);
 // Whether a building still has to be researched (never in sandbox mode), and why one can't be built yet, or "".
 export const unlearned = (state, id) => !!BUILD_TECH[id] && !state.sandbox && !hasTech(state, BUILD_TECH[id]);
-export const buildProblem = (state, id, def) => unlearned(state, id) ? "Not researched yet." : plantProblem(state, id) || starProblem(state, id, def);
+export const buildProblem = (state, id, def) => unlearned(state, id) ? "Not researched yet." : plantProblem(state, id) || starProblem(state, def);
+// The same for a fence.
+export const fenceProblem = (state, id) => !FENCE_TECH[id] || state.sandbox || hasTech(state, FENCE_TECH[id]) ? "" : "Not researched yet.";
 // A prehistoric plant is sold once its genome is whole (always, in sandbox mode).
 export const plantGenome = (state, id) => PLANTS[id].starter ? 100 : state.science.plants[id] || 0;
 export const plantProblem = (state, id) => !Object.hasOwn(PLANTS, id) || state.sandbox || plantGenome(state, id) >= 100 ? "" : plantGenome(state, id) ? "Genome incomplete." : "Not discovered yet.";
@@ -79,6 +81,9 @@ export function effect(state, key) {
   sums.set(done, { n: done.length, all }); return all[key] || 0;
 }
 export const hasPoints = (state, n) => !!state.sandbox || state.science.points + 1e-9 >= n;
+// The most points the park can hold. Points already past it (from older saves) are kept, but no more come in until they're spent.
+export const pointsRoom = state => state.sandbox ? Infinity : SCIENCE.points.hold + effect(state, "hold");
+export const pointsFull = state => state.science.points + 1e-9 >= pointsRoom(state);
 // Why a technology can't be bought now, or "".
 export function researchProblem(state, id) {
   const t = Object.hasOwn(TECHS, id) && TECHS[id];
@@ -86,6 +91,7 @@ export function researchProblem(state, id) {
   if (hasTech(state, id) || t.opens && state.science.periods.includes(t.opens)) return "Already done.";
   const missing = t.needs.filter(n => !hasTech(state, n));
   if (missing.length) return `Needs ${missing.map(n => TECHS[n].name).join(" and ")}.`;
+  if (t.cost > pointsRoom(state) && !hasPoints(state, t.cost)) return "Costs more points than the park can hold.";
   return hasPoints(state, t.cost) ? "" : "Not enough research points.";
 }
 // Buy one: paid for and working at once, for good.
@@ -94,7 +100,8 @@ export function buyTech(state, id) {
   state.science.done = [...state.science.done, id];
 }
 export const researchValue = sp => SPECIES[sp].research;
-function earn(state, n, who) { state.science.points += n; state.science.earned.today[who] += n; }
+// Points past what the park can hold are lost.
+function earn(state, n, who) { n = Math.max(0, Math.min(n, pointsRoom(state) - state.science.points)); state.science.points += n; state.science.earned.today[who] += n; }
 // A guest has finished looking at these animals: each kind there counts once, however many of it there are, and for less each time this guest has seen it before today.
 export function guestStudies(state, gst, animals) {
   gst.studied = gst.studied || {};
@@ -246,7 +253,9 @@ export function cloneProblem(state, sp) {
 // ---- the tick ----
 // Runs every sim step: drones land, clones hatch into crates.
 export function scienceTick(state, bus) {
-  const sc = state.science, now = nowMin(state);
+  const sc = state.science, now = nowMin(state), full = pointsFull(state);
+  if (full && !sc.full) bus.emit("notify", { text: "No room for more research points." });
+  sc.full = full;
   for (const t of sc.trips.filter(t => t.end <= now)) { sc.trips = sc.trips.filter(x => x !== t); land(state, bus, t); goAgain(state, bus, t); }
   for (const c of sc.clones.filter(c => c.end <= now)) {
     sc.clones = sc.clones.filter(x => x !== c);
