@@ -137,7 +137,7 @@ The user: 4x was "not nearly fast enough" (they want 2x to be at least that), an
   - Boredom shows on the exhibit panel and in an early message (once a species a pen). How fast health drops is unchanged.
   - Stands, restrooms, benches, bins and the shed open a panel with what's wrong ("No path at the front.").
   - The build menu uses the game's own art, paths and water included.
-  - The Animals shelf has a tab per period, oldest first (2026-12-28, tests pass). In the preview; on `claude/magical-lamport-pazd8d`, not on `main` yet: merge it before the next publish from `main`, which would undo it.
+  - The Animals shelf has a tab per period, oldest first (2026-12-28, tests pass). Merged (PR #62) and in the preview.
   - Selected exhibits and buildings get corner marks instead of the white wash.
 - **Fences and hitboxes: built and approved from the GIF, merged (PR #47) and in the preview.** Bodies in tiles (`body`, data.js; `src/sim/body.js`), whole body inside the side fences, head to food and water, taps on the whole picture, minimum room 4x the body (sick below it) and a full Space meter at 8x. No minimum width rule: the user turned it down.
 - **Animals no longer stop on top of each other: merged (PR #48) and in the preview.** They take free spots, wait for a turn at a full feeder or bank, and squeeze in when close to starving (`docs/architecture.md` "Bodies"). On the same branch: overcrowding kills by disease and stress, as the user asked, thinning the pen until the rest have room.
