@@ -2894,9 +2894,9 @@ test("version 17 saves: an archaeopteris keeps its middle tile and frees the one
   for (const x of [6, 8]) assert.equal(back.place("cycad", x, 4), "", "the ground it left is free");
 });
 
-test("version 17 saves: a glossopteris keeps its left tile and frees the right one", () => {
+for (const type of ["glossopteris", "williamsonia"]) test(`version 17 saves: a ${type} keeps its left tile and frees the right one`, () => {
   const { w } = buildPark(), s = w.state, g = s.grid; w.setSandbox(true);
-  assert.equal(w.place("glossopteris", 6, 4), ""); const b = s.buildings.at(-1), i = idx(g, 7, 4); g.struct[i] = S_BUILDING; g.bld[i] = b.id;   // as it used to stand
+  assert.equal(w.place(type, 6, 4), ""); const b = s.buildings.at(-1), i = idx(g, 7, 4); g.struct[i] = S_BUILDING; g.bld[i] = b.id;   // as it used to stand
   s.version = 17; const back = new World(deserialize(serialize(s))), t = back.state;
   assert.deepEqual([...t.grid.bld.keys()].filter(j => t.grid.bld[j] === b.id).map(j => j % g.w), [6]);
   assert.equal(back.place("cycad", 7, 4), "", "the ground it left is free");
