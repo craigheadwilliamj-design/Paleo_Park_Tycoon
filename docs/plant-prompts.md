@@ -1,20 +1,10 @@
 # Plant prompts
 
-The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass. The old Welwitschia matches them, so it stays (the user's call). Left: 27. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
+The style the user settled on for redrawing every plant: the same AI, **the user's new Oak picture attached every time**, and the same two style paragraphs word for word. Only the plant line changes. Done already: Oak, Sunflower, Cycad, Magnolia, Sequoia, Ginkgo, Black Spruce, Saguaro, Creosote, Acacia, Baobab, Eastern Redbud, Grass Tree, Pampas Grass, Coneflower. The old Welwitschia matches them, so it stays (the user's call). Left: 26. The tiny plants (under about 35 px) need a few big parts and hardly any detail. If the leaves come out olive, that's fine: `shrink_art.py --leaf` sets the green afterwards.
 
 Attach the big Oak picture, then paste one whole block.
 
 ## Grassland
-
-### Coneflower
-
-```
-Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
-
-16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
-
-Three purple coneflowers growing together, with thick green stems, four large green leaves, wide pink-purple petals that hang down, and large rounded orange-brown centres. No pot, no grass.
-```
 
 ### Wild Tulip
 
@@ -23,7 +13,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-Three small wild tulips growing together, with short thick green stems, four wide grey-green leaves, and large red cup-shaped flowers. The red is deep, not neon. No pot, no grass.
+Three small wild tulips growing together. Each has one very large, plain red cup-shaped flower on a short, very thick green stem. Two large, wide grey-green leaves at the bottom. Very few details. The red is deep, not neon. No pot, no grass.
 ```
 
 ## Tropical
@@ -147,7 +137,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single small dwarf birch bush with a few short dark brown stems and four rounded clumps of deep orange-red leaves. The orange is muted, not neon. No green leaves, no snow, no rocks.
+A single small dwarf birch bush with three short, very thick dark brown stems and three large, plain rounded clumps of deep orange-red leaves. Very few details. The orange is muted, not neon. No green leaves, no snow, no rocks.
 ```
 
 ### Cotton Grass
@@ -157,7 +147,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single clump of cotton grass with a low base of wide green leaves and five thick stems, each with one large, round, white fluffy top. No snow, no water.
+A single clump of cotton grass with three very thick green stems, each with one very large, plain round white top, and two large, wide green leaves at the bottom. Very few details. No snow, no water.
 ```
 
 ### Arctic Poppy
@@ -167,7 +157,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-Three arctic poppies growing together, with thick green stems, a low base of green leaves, and large pale yellow cup-shaped flowers with darker yellow centres. No snow, no rocks.
+Three arctic poppies growing together. Each has one very large, plain pale yellow cup-shaped flower with a darker yellow centre on a short, very thick green stem. Two large, wide green leaves at the bottom. Very few details. No snow, no rocks.
 ```
 
 ### Reindeer Moss
@@ -177,7 +167,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left, dark shadow on the underside of each leaf clump. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole plant is visible, with clear empty space on all sides.
 
-A single low, wide clump of reindeer moss made of five rounded pale grey-green cushions of different sizes. A few simple dark marks for texture. No branches, no snow, no rocks.
+A single low, wide clump of reindeer moss made of three large, plain rounded pale grey-green cushions of different sizes. Very few details. No branches, no snow, no rocks.
 ```
 
 ## Wetland
