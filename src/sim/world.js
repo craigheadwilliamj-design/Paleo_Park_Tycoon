@@ -288,8 +288,11 @@ export class World {
       const paved = def.onPath && g.struct[i] === S_PATH;   // people on it step aside
       const gap = isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
       if (!own && !gap && !paved && g.struct[i] !== 0) return "Something is in the way.";
-      if (def.water && def.water !== "any" && !g.water[i]) return "Needs water.";
-      if (def.water ? (g.water[i] > 0) !== wet : !own && !gap && g.water[i]) return "Something is in the way.";
+      if (def.water === "edge") {   // its roots can straddle the bank
+        if (g.water[i] === W_DEEP) return "Too deep.";
+        if (g.water[i] && BIOMES[this.state.exhibits.find(e => e.id === d.exOf[i])?.biome]?.sea) return "Not in a tank.";
+      } else if (def.water && def.water !== "any" && !g.water[i]) return "Needs water.";
+      else if (def.water ? (g.water[i] > 0) !== wet : !own && !gap && g.water[i]) return "Something is in the way.";
       if ([...this.state.animals, ...(paved ? [] : [...this.state.staff, ...this.state.guests])].some(m => !m.carried && Math.floor(m.x) === xx && Math.floor(m.y) === yy)) return "Someone is standing there.";
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";

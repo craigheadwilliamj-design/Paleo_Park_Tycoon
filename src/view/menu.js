@@ -48,7 +48,7 @@ const fenceTools = () => Object.entries(FENCES).map(([id, f]) => ({ tool: `fence
   tip: `Security tier ${f.tier}${f.power ? ", needs power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}.` }));
 const buildingTools = (group, biome) => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed && (!biome || b.biome === biome))
   .map(([id, b]) => ({ tool: `place:${id}`, label: b.short || b.name, cost: b.price, icon: ICON.building(b), img: b.card || b.sprite, tip: b.tip }));
-const decorTools = group => Object.entries(DECOR).filter(([, d]) => d.menu === group)
+const decorTools = (group, biome) => Object.entries(DECOR).filter(([, d]) => d.menu === group && (!biome || d.biome === biome))
   .map(([id, d]) => ({ tool: `decor:${id}`, label: d.name, cost: d.price ?? PRICE.decor, icon: ICON.decor(d), img: d.sprites && d.sprites[0], tip: d.tip || "Looks only. Goes on bare ground, in a pen or out." }));
 
 const price = (cost, unit = "") => `<span class="price" data-cost="${cost}">${ico("coin")}${money(cost)}${unit}</span>`;
@@ -63,7 +63,7 @@ const hireCard = a => `<div class="app"><span class="mug ${a.role}">${person(a, 
 // The dock, left to right, and each shelf's tabs: [name, its cards], or [name, tabs of its own] (one level down, no deeper).
 const cards = list => list.map(toolCard).join("");
 // A tab for each biome with something of this menu group growing in it, in the order pens list them.
-const biomeTabs = group => Object.entries(BIOMES).map(([id, b]) => [b.name, cards(buildingTools(group, id))]).filter(([, html]) => html);
+const biomeTabs = group => Object.entries(BIOMES).map(([id, b]) => [b.name, cards([...buildingTools(group, id), ...decorTools(group, id)])]).filter(([, html]) => html);
 const HIRES = Object.keys(STAFF.hire);
 const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([

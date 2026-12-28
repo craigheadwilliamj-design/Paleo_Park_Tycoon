@@ -1536,6 +1536,26 @@ test("water plants: lily pads on open water, reeds on the edge, nothing blocked"
   for (const d of Object.values(DECOR)) for (const f of [...d.sprites || [], ...d.shallow ? [d.shallow] : []]) assert.ok(existsSync(new URL("../" + f, import.meta.url)), f);
 });
 
+test("a mangrove or a bald cypress stands on land, in the shallows or on the bank, and leaves the water when it goes", () => {
+  const w = newPark(7), g = w.state.grid, at = (x, y) => y * g.w + x, trees = () => w.state.buildings.filter(b => b.type === "mangrove");
+  w.setSandbox(true);
+  w.paint("water:shallow", line(10, 10, 19, 14)); w.paint("water:deep", line(14, 13, 15, 13));
+  assert.equal(w.place("oak", 11, 11), "Something is in the way.", "other trees keep to land");
+  assert.equal(w.place("mangrove", 12, 13), "Too deep.");
+  assert.equal(w.place("mangrove", 11, 11), "", "in the shallows");
+  assert.equal(w.place("mangrove", 8, 12), "", "half on the bank");
+  assert.equal(w.place("mangrove", 4, 12), "", "on land");
+  assert.equal(w.place("baldcypress", 12, 14), "", "a swamp tree too"); assert.equal(w.place("baldcypress", 13, 13), "Too deep.");
+  assert.equal(g.water[at(12, 11)], W_SHALLOW, "still standing in it");
+  assert.equal(w.moveBuilding(trees()[2].id, 16, 11), "", "and can be moved in");
+  assert.equal(w.moveBuilding(trees()[2].id, 13, 13), "Too deep.");
+  const again = new World(deserialize(serialize(w.state))), h = again.state.grid;
+  assert.equal(again.state.buildings.filter(b => b.type === "mangrove").length, 3);
+  assert.equal(h.water[at(12, 11)], W_SHALLOW);
+  assert.equal(w.bulldoze([[12, 11]]), "");
+  assert.equal(g.struct[at(12, 11)], 0); assert.equal(g.water[at(12, 11)], W_SHALLOW, "the pond's still there");
+});
+
 test("clutter goes on bare ground, blocks nothing, survives a save, and can be bulldozed", () => {
   const w = newPark(7), g = w.state.grid, at = (x, y) => y * g.w + x, money = w.state.money;
   assert.equal(w.decorate("fern", 10, 10, 1), "");
@@ -2862,6 +2882,7 @@ test("version 16 saves: a sequoia stays put and frees its fourth tile", () => {
 test("every plant and rock from the Nature menu makes a park look better", () => {
   const nature = Object.values(BUILDINGS).filter(b => b.plant && b.anywhere); assert.ok(nature.length > 30);
   for (const b of nature) if (b.menu === "modern") assert.ok(BIOMES[b.biome], b.name + " is under a biome's tab");
+  for (const d of Object.values(DECOR)) if (d.menu === "modern") assert.ok(BIOMES[d.biome], d.name + " is under a biome's tab");
   for (const b of nature) assert.ok(PRESTIGE.looks.menus.includes(b.menu), b.name);
 });
 

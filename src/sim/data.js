@@ -270,7 +270,7 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // heart: animals go for its middle, if there's room to.
 // rubs: whoever plays with it rocks against it. tall: it fades while something is behind it, like a tree.
 // still: it only has one side to show, so turning it does nothing.
-// hangs: food hung on it, its type and how much: only those who eat that use it, and keepers bring more (bite: share of a day's food in a go, left out, PLAY.bite; whole: the first go takes it all; melts: it dwindles by the season). show: times as long that guests enjoy whoever had a go. rolls: it ends up somewhere else after a go (plain: its picture without its marks, which turn as it goes). water: "on" goes only on water, "any" on water or land, "sea" only in a sea exhibit's water, where it stands on the bottom; left out, land.
+// hangs: food hung on it, its type and how much: only those who eat that use it, and keepers bring more (bite: share of a day's food in a go, left out, PLAY.bite; whole: the first go takes it all; melts: it dwindles by the season). show: times as long that guests enjoy whoever had a go. rolls: it ends up somewhere else after a go (plain: its picture without its marks, which turn as it goes). water: "on" goes only on water, "any" on water or land (all of it on one or the other), "edge" on land or shallow water or half and half, "sea" only in a sea exhibit's water, where it stands on the bottom; left out, land.
 // vendor: how many mind it while the park's open (looks only). windows: they each have their own, in px: how far apart, how wide, and from how far off the ground up to where. gate: people walk through it, by these of its columns: the first, and how many. share: how much hunger it takes off each of those they came with. goes: sells better near these.
 // pits: whoever's turn it is goes in, to one of these spots: px from its top left corner, and the way they face. fun: what a turn is worth to them, and to each of those they came with.
 // hand: what they walk off with, and its color (view/carry.js). drops: how easily a kid lets go of it.
@@ -349,8 +349,8 @@ export const BUILDINGS = {
   coconut:       { name: "Coconut Palm", sprite: "art/plants/coconut.png", plant: true, w: 1, h: 1, price: 200, anywhere: true, anySide: true, menu: "modern", biome: "tropical", tip: "Bends with the wind, heavy with coconuts.", color: "#a4bf1e" },
   bamboo:        { name: "Bamboo", sprite: "art/plants/bamboo.png", plant: true, w: 2, h: 1, price: 180, anywhere: true, anySide: true, menu: "modern", biome: "tropical", tip: "Thick golden canes in a tight clump.", color: "#b8a81a" },
   banana:        { name: "Banana", sprite: "art/plants/banana.png", plant: true, w: 1, h: 1, price: 150, anywhere: true, anySide: true, menu: "modern", biome: "tropical", tip: "Huge torn leaves over a ripe bunch.", color: "#6aa814" },
-  baldcypress:   { name: "Bald Cypress", sprite: "art/plants/baldcypress.png", plant: true, w: 4, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", biome: "wetland", tip: "A swamp tree with knees and hanging moss.", color: "#7f9a68" },
-  mangrove:      { name: "Mangrove", sprite: "art/plants/mangrove.png", plant: true, w: 4, h: 1, price: 180, anywhere: true, anySide: true, menu: "modern", biome: "wetland", tip: "A tree up on its own stilts.", color: "#6b9423" },
+  baldcypress:   { name: "Bald Cypress", sprite: "art/plants/baldcypress.png", plant: true, w: 4, h: 1, price: 300, anywhere: true, anySide: true, menu: "modern", biome: "wetland", water: "edge", tip: "Shallow water or land.", color: "#5b7f62" },
+  mangrove:      { name: "Mangrove", sprite: "art/plants/mangrove.png", plant: true, w: 4, h: 1, price: 180, anywhere: true, anySide: true, menu: "modern", biome: "wetland", water: "edge", tip: "Shallow water or land.", color: "#4b6d44" },
   acacia:        { name: "Acacia", sprite: "art/plants/acacia.png", plant: true, w: 1, h: 1, price: 220, anywhere: true, anySide: true, menu: "modern", biome: "grassland", tip: "The flat-topped tree of the savanna.", color: "#8a8a34" },
   baobab:        { name: "Baobab", sprite: "art/plants/baobab.png", plant: true, w: 3, h: 1, price: 350, anywhere: true, anySide: true, menu: "modern", biome: "grassland", tip: "A trunk as wide as a house.", color: "#8a6656" },
   redbud:        { name: "Eastern Redbud", sprite: "art/plants/redbud.png", plant: true, w: 1, h: 1, price: 200, anywhere: true, anySide: true, menu: "modern", biome: "grassland", tip: "Blossoms before it has a single leaf.", color: "#e83fa0" },
@@ -518,7 +518,7 @@ export const SITES = [
 // looks: which of them. One with sprites stands on its own instead, at its own size: its looks go through the sprites, then
 // through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it, "sea" on the bottom of a sea exhibit; left out,
 // land only. sways: how far its top swings in the water, px. shallow: its picture
-// in a tank that's only shallow, where the usual one would stick out of the water. flat: lies under everything that walks. price: PRICE.decor if left out. menu: its list in the build menu. Saves hold a piece by its place in this list and its look: only add at the end.
+// in a tank that's only shallow, where the usual one would stick out of the water. flat: lies under everything that walks. price: PRICE.decor if left out. menu: its list in the build menu, and biome its tab there if that list has one for each biome. Saves hold a piece by its place in this list and its look: only add at the end.
 export const DECOR = {
   lawn:      { name: "Lawn Tuft", from: "park", looks: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10], menu: "grass" },
   grass:     { name: "Green Grass", from: "temperate", looks: [0, 1], menu: "grass" },
@@ -547,9 +547,9 @@ export const DECOR = {
   stick:     { name: "Fallen Stick", from: "none", looks: [6, 7, 8], menu: "rocks" },
   pinecone:  { name: "Pinecone", from: "boreal", looks: [1, 0], menu: "rocks" },
   snow:      { name: "Snow Patch", from: "tundra", looks: [10, 11], menu: "rocks" },
-  reeds:     { name: "Common Reeds", sprites: ["art/plants/reeds.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#6f8f4a" },
-  bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "water", tip: "Shallow water or land.", color: "#5f7f3a" },
-  lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "water", tip: "Open water, shallow or deep.", color: "#2f8f3a" },
+  reeds:     { name: "Common Reeds", sprites: ["art/plants/reeds.png"], looks: [0, 1], water: "edge", price: 40, menu: "modern", biome: "wetland", tip: "Shallow water or land.", color: "#6f8f4a" },
+  bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "modern", biome: "wetland", tip: "Shallow water or land.", color: "#5f7f3a" },
+  lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "modern", biome: "wetland", tip: "Open water, shallow or deep.", color: "#677642" },
   kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
   coral:    { name: "Coral", sprites: ["art/plants/coral.png"], use: "nose", looks: [0, 1], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
   sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", cleans: 0.5, use: "nose", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
