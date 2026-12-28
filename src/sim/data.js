@@ -392,6 +392,10 @@ export const BUILDINGS = {
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
   sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a sea exhibit. Small and medium animals can swim through.", color: "#a07a60" },
 };
+// Land animals this size and up walk through shallow water (`wades: false` in an entry: not this one). gaitOf: how a species gets about, for walkable (grid.js).
+const WADES = 3;
+for (const s of Object.values(SPECIES)) if (s.moves === "land") s.wades = s.wades ?? s.size >= WADES;
+export const gaitOf = sp => (SPECIES[sp].wades ? "wade" : SPECIES[sp].moves);
 
 // ---- Science (science.js) ----
 

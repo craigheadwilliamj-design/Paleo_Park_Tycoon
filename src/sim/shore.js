@@ -1,5 +1,5 @@
 // Animals that live both in the water and out of it (a species' `life`, data.js: how it splits its time between land, shallow and
-// deep water). Where they spend it, and basking, diving and lurking. Tuned by SHORE (config.js).
+// deep water). Where they spend it, and basking, diving and lurking. Big land animals (`wades`) cool off in the shallows. Tuned by SHORE (config.js).
 import { SHORE, DAY_MIN, W_NONE, W_SHALLOW, W_DEEP } from "./config.js";
 import { SPECIES } from "./data.js";
 import { rand } from "./rng.js";
@@ -25,9 +25,9 @@ export function haunt(state, a, spots, feeders = []) {
 
 // Is it deep under it from nose to tail, or near enough, with its middle on tile i?
 const reach = sp => Math.floor(SPECIES[sp].body[0] * 0.35);
-function deepAt(g, sp, i) {
-  const n = reach(sp), x = i % g.w; if (x < n || x + n >= g.w) return false;
-  for (let u = -n; u <= n; u++) if (g.water[i + u] !== W_DEEP) return false;
+function deepAt(g, sp, i, level = W_DEEP, n = reach(sp)) {
+  const x = i % g.w; if (x < n || x + n >= g.w) return false;
+  for (let u = -n; u <= n; u++) if (g.water[i + u] !== level) return false;
   return true;
 }
 export const deepOf = (state, a, spots) => spots.filter(i => deepAt(state.grid, a.sp, i));
@@ -61,4 +61,20 @@ export function wantsDive(state, a) {
 export function wantsLurk(state, a) {
   if (!SPECIES[a.sp].lurks || a.escaped || !due(state, a, "lurk") || state.grid.water[tileOf(state.grid, a)] === W_NONE) return 0;
   return roll(state, SHORE.want.lurk);
+}
+
+// ---- land animals in the shallows ----
+// Where it stops with nothing to do there: a land animal that wades keeps to dry ground.
+export function dryOf(state, a, spots) {
+  if (!SPECIES[a.sp].wades) return spots;
+  const dry = spots.filter(i => state.grid.water[i] === W_NONE); return dry.length ? dry : spots;
+}
+// Where it can stand in shallow water with all of its body in it, or near enough, or at least its feet.
+export function fordOf(state, a, spots) {
+  const at = n => spots.filter(i => deepAt(state.grid, a.sp, i, W_SHALLOW, n)), all = at(reach(a.sp));
+  return all.length ? all : at(Math.floor(SPECIES[a.sp].body[0] * 0.2));
+}
+export function wantsWade(state, a) {
+  if (!SPECIES[a.sp].wades || a.escaped || !due(state, a, "wade") || warmth(state) < SHORE.cold) return 0;
+  return roll(state, SHORE.want.wade * warmBy(state, SHORE.hot));
 }

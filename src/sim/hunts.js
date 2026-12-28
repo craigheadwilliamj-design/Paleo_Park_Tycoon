@@ -2,7 +2,7 @@
 // state.scraps { id, a, b, x, y, t, kind: "hunt" or "fight", stage: "strike", "cloud" or "settle" }. Bitter rivals end up in one too (social.js).
 // Every dead animal leaves a pile in state.piles { id, x, y, size, sea, shell, n: meat left, full, until: when it rots }, food for whoever eats meat or fish.
 import { DAY_MIN, HUNT, SCRAP, PILE, SPEED } from "./config.js";
-import { SPECIES } from "./data.js";
+import { SPECIES, gaitOf } from "./data.js";
 import { idx, walkable } from "./grid.js";
 import { walk, tileOf } from "./movers.js";
 import { wayTo, standable, animalsIn, wayOn } from "./animals.js";
@@ -66,7 +66,7 @@ function wayAt(state, derived, a, b) {
   const g = state.grid, r = lunge(a, b), x = Math.floor(b.x), y = Math.floor(b.y), at = [];
   for (let v = -1; v <= 1; v++) for (let u = -r; u <= r; u++) {
     if (x + u < 0 || x + u >= g.w || y + v < 0 || y + v >= g.h) continue;
-    const i = idx(g, x + u, y + v); if (derived.exOf[i] === a.ex && walkable(g, i, SPECIES[a.sp].moves)) at.push(i);
+    const i = idx(g, x + u, y + v); if (derived.exOf[i] === a.ex && walkable(g, i, gaitOf(a.sp))) at.push(i);
   }
   return at.length ? wayTo(state, derived, a, at) : null;
 }
@@ -151,14 +151,14 @@ export function scrapsTick(state, bus, dt) {
 // The hunter leaps onto its prey, or two rivals at each other, so the cloud closes over both.
 function pounce(state, c, a, b, dt) {
   const g = state.grid, dx = b.x - a.x, step = Math.abs(dx) > 1 ? dx * (1 - SCRAP.close ** (Math.min(dt, c.t) / SCRAP.pounce)) : 0;
-  const move = (m, x) => { const i = tileOf(g, { x, y: m.y }); if (walkable(g, i, SPECIES[m.sp].moves)) m.x = x; };
+  const move = (m, x) => { const i = tileOf(g, { x, y: m.y }); if (walkable(g, i, gaitOf(m.sp))) m.x = x; };
   if (c.kind === "hunt") move(a, a.x + step); else { move(a, a.x + step / 2); move(b, b.x - step / 2); }
 }
 function kill(state, bus, a, b) {
   // What's left of it lies at the hunter's mouth, if that's still in the pen.
   const g = state.grid, mouth = Math.floor(a.x) + a.face * (Math.floor(SPECIES[a.sp].body[0] / 2) + 1) + 0.5, i = tileOf(g, { x: mouth, y: a.y }), from = tileOf(g, b);
   const step = Math.sign(i % g.w - from % g.w); let clear = Math.floor(a.y) === Math.floor(b.y);
-  for (let x = from % g.w; clear && x !== i % g.w; x += step) clear = walkable(g, from - from % g.w + x + step, SPECIES[a.sp].moves);
+  for (let x = from % g.w; clear && x !== i % g.w; x += step) clear = walkable(g, from - from % g.w + x + step, gaitOf(a.sp));
   if (clear) b.x = mouth;
   a.act = "idle"; a.t = 1; a.need.enrich = Math.max(0, a.need.enrich - HUNT.fun);
   bus.emit("animalDied", { animal: b.id, by: a.id });

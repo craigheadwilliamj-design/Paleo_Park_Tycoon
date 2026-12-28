@@ -7,7 +7,7 @@ import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
-import { warmth } from "../src/sim/weather.js";
+import { warmth, seasonOn } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
@@ -3112,4 +3112,24 @@ test("a keeper fills a clam feeder in a pond from the bank, or down the chute of
     for (let k = 0; k < 360; k++) { w.advance(4); a.need.enrich = 20; if (a.act === "eat" && !a.path.length) { ate++; if (s.grid.water[idx(s.grid, Math.floor(a.x), Math.floor(a.y))]) wet++; } }
     assert.ok(e.food.fish > 0, `${sp} ${deep} filled`); assert.ok(ate > 0, `${sp} eats`); assert.ok(wet / ate > 0.7, `${sp} in the water: ${wet} of ${ate}`); assert.ok(a.health > 90);
   }
+});
+test("big land animals cool off in the shallows on a hot day, their herd with them; small ones stay out, and nobody goes in the cold or the deep", () => {
+  const spend = (sp, day, n = 3) => {
+    const p = shorePark(14, 6), { w, s, e } = p; s.day = day; for (let k = 0; k < n; k++) w.spawn(sp, e.id); let wet = 0, all = 0, together = 0;
+    for (let k = 0; k < 540; k++) {
+      w.advance(4); for (const a of s.animals) { Object.assign(a.need, { hunger: 10, enrich: 10 }); all++; const l = p.level(a); assert.notEqual(l, W_DEEP, sp); if (l) wet++; }
+      if (s.animals.filter(a => a.act === "wade" && !a.path.length).length > 1) together++;
+    }
+    return { wet: wet / all, together };
+  };
+  const day = name => { let d = 1; while (seasonOn(d).name !== name) d++; return d; };
+  const hot = spend("mamm", day("Summer")), cold = spend("mamm", day("Winter")), small = spend("lyst", day("Summer"));
+  assert.ok(hot.wet > 0.04 && hot.wet < 0.4, `${hot.wet}`); assert.ok(hot.together > 0); assert.equal(cold.wet, 0); assert.equal(small.wet, 0);
+});
+test("a big animal crosses the shallows to get to its food, but goes round if that's near enough; deep water stops it", () => {
+  const go = (level, gap) => {
+    const { w, s, e } = shorePark(0, 0); w.paint("water:" + level, line(28, 11, 31, gap ? 25 : 28)); w.spawn("mamm", e.id); const a = s.animals[0]; a.x = 18.5; a.y = 23.5;
+    const way = wayTo(s, w.derived, a, [idx(s.grid, 42, 23)]); return way && way.some(i => s.grid.water[i]) ? "through" : way ? "round" : "no";
+  };
+  assert.equal(go("shallow", false), "through"); assert.equal(go("shallow", true), "round"); assert.equal(go("deep", false), "no");
 });
