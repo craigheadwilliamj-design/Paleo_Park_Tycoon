@@ -155,7 +155,7 @@ function paintSheet(m, world, img, skip) {
     const own = placedDecor(g, i), d = own && DECOR[own.type];
     if (!d || !d.sprites) continue;
     const path = d.sprites[own.look % d.sprites.length], flip = own.look >= d.sprites.length;
-    if (!d.flat) { if (g.water[i] === W_NONE) plant(path, x * TILE, (y + 1) * TILE - 2, 1, flip); continue; }
+    if (!d.flat) { if (g.water[i] === W_NONE || d.water === "edge") plant(path, x * TILE, (y + 1) * TILE - 2, 1, flip); continue; }
     const im = get(path); if (!im) continue;   // floating: its own outline, a little to the lower right
     const w = im.naturalWidth, h = im.naturalHeight;
     q.save(); q.translate(Math.round(x * TILE + 8 - w / 2) + 2, Math.round(y * TILE + 8 - h / 2) + 2); if (flip) { q.translate(w, 0); q.scale(-1, 1); }
