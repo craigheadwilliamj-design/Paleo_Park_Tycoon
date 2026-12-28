@@ -46,7 +46,7 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
 - Measured, 10 pens and 8 shops, happy animals: about $12,400 a day at 2.5 stars, $13,900 at 3, $16,300 at 3.5 at the fair ticket; $11,300 at 3 with the $20 a ticket starts at (was $5,800). The ticket never follows the stars by itself.
 
-## Clearer boards, from a playtester (on `claude/zen-dijkstra-tuz2kw`; not on `main` or in the preview yet)
+## Clearer boards, from a playtester (on `main` and in the preview)
 - Boards whose views were behind a button with no clear way back now have tabs: Genomes and Storage (the park's crates) in the Genetics Lab; Exhibit, Animals, Biome and, for a tank, Sea on an exhibit. A tap on a pen opens Exhibit, on an animal Animals.
 - An animal's page lists its favorite biome and the other it likes. The user turned down marking favorites on the Biome tab.
 - The Time Travel Lab's Reports button still works the old way; tabs were offered, no answer yet.
