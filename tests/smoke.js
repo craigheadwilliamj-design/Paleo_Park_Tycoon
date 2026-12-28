@@ -281,6 +281,10 @@ const labs = await page.evaluate(async () => {
     out[type] = document.getElementById("side").textContent;
     out[type + "Full"] = document.getElementById("side").classList.contains("full");
   }
+  // The genome collection: all of it, then a period's alone, still picked after a refresh.
+  const genes = () => { const s = document.getElementById("side"); return [s.querySelector('[data-gene-tab][aria-selected="true"]').textContent, s.querySelectorAll(".gene-card").length, s.querySelector(".tally").textContent].join(" "); };
+  out.genes = [genes()]; document.querySelector('[data-gene-tab="Triassic"]').click(); ui.lastPanel = ""; ui.refresh(); out.genes.push(genes());
+  document.querySelector('[data-gene-tab=""]').click(); ui.refresh(); out.genes.push(genes()); out.genes = out.genes.join("|");
   // Research: opened from the top bar with no lab; a category, a locked technology that says why, one bought there and then, and a period calibrated.
   const side = document.getElementById("side"), q = x => side.querySelector(x), sc = w.state.science, had = sc.points; ui.closePanel(); sc.points = 200; sc.found.dime = true;
   document.querySelector('#hud [data-board="research"]').click(); ui.refresh();
@@ -335,6 +339,7 @@ if (!labs.researchFull || !labs.timetravelFull || !labs.geneticsFull) fails.push
 if (!/Time Travel/.test(labs.research) || !/Habitats/.test(labs.research)) fails.push("research panel: " + labs.research.slice(0, 120));
 for (const k of ["earns", "locked", "about", "bought", "calibrated", "fromLabs", "shut", "once"]) if (!labs[k]) fails.push("research and time travel: " + k);
 if (!/[\d.,]+ (million )?years ago/.test(labs.timetravel) || !/Drone 1/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
+if (!/^All 100 \d+ of 100\|Triassic 8 \d+ of 8\|All 100 /.test(labs.genes)) fails.push("genome tabs: " + labs.genes);
 if (!/Geneticists/.test(labs.genetics) || !/Genome collection/.test(labs.genetics)) fails.push("genetics panel: " + labs.genetics.slice(0, 120));
 if (labs.epoch !== "Cisuralian" || !midDrag || !labs.stillFocused) fails.push(`time ribbon: at ${labs.epoch}, focused mid-drag ${midDrag}, after ${labs.stillFocused}`);
 if (!labs.mapOk || !labs.marks) fails.push(`time travel map: loaded ${labs.mapOk}, ${labs.marks} dots in the Cisuralian (Dimetrodon's)`);

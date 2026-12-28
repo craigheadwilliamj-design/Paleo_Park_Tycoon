@@ -91,7 +91,7 @@ export class World {
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
       const i = idx(g, x, y), s = g.struct[i];
-      if (s === S_BUILDING) { why = "Something is built there."; continue; }
+      if (s === S_BUILDING || this.derived.slabs.has(i)) { why = "Something is built there."; continue; }
       if (tool === "path" || tool === "staffpath") {
         const kind = tool === "path" ? S_PATH : S_STAFF;
         if (g.water[i]) why = "Not on water.";
@@ -286,7 +286,7 @@ export class World {
       if (!inside(g, xx, yy)) return "Off the map.";
       const i = idx(g, xx, yy), own = skip && g.bld[i] === skip;
       const paved = def.onPath && g.struct[i] === S_PATH;   // people on it step aside
-      const gap = isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
+      const gap = !def.top && isGap(def, this.facing(type, x, y, rot), xx - x, yy - y) && g.struct[i] !== S_BUILDING && g.struct[i] !== S_FENCE;   // a path or water can run through a gap
       if (!own && !gap && !paved && g.struct[i] !== 0) return "Something is in the way.";
       if (def.water === "edge") {   // its roots can straddle the bank
         if (g.water[i] === W_DEEP) return "Too deep.";

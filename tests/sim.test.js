@@ -3182,3 +3182,22 @@ test("a loose one hides in its old pen's pond if there's no other, and comes up 
   s.grid.water.fill(0); w.advance(5);
   assert.ok(!isHiding(s, a) && a.escaped && a.act !== "refuge");
 });
+
+test("a semi-aquatic animal climbs a basking rock by its ramp and lies whole on top; one too big for it keeps off", () => {
+  for (const rot of [0, 1]) {
+    const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
+    const box = (x0, y0, x1, y1) => { const o = []; for (let y = y0; y <= y1; y++) o.push(...line(x0, y, x1, y)); return o; };
+    assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), ""); assert.equal(w.paint("water:shallow", box(ex - 38, 4, ex - 28, 12)), "");
+    const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.place("baskingslab", ex - 22, 12, rot), "");
+    const b = s.buildings.at(-1), on = a => w.derived.slabs.has(idx(g, Math.floor(a.x), Math.floor(a.y)));
+    assert.match(w.paint("water:shallow", [[b.x + 4, b.y + 1]]), /built there/);
+    const a = w.spawn("ambu", e.id), big = w.spawn("puru", e.id); let basked = 0, steps = [];
+    for (let k = 0; k < 240; k++) {
+      s.clock = 540; for (const m of [a, big]) { for (const n in m.need) m.need[n] = 0; m.stress = 0; m.shore = {}; if (m.act !== "bask") m.t = 0; }
+      const was = on(a), from = [a.x, a.y]; w.advance(0.5); if (on(a) && !was) steps.push(from);
+      assert.ok(!on(big), "too big to go up");
+      if (a.act === "bask" && !a.path.length && on(a)) { basked++; assert.equal(Math.floor(a.y), b.y + 1); const u = a.x - b.x, at = rot ? 9 - u : u; assert.ok(at >= 4 && at <= 6, "all of it on the top"); }
+    }
+    assert.ok(basked > 0, "it basked up there"); assert.ok(steps.every(([, y]) => y > b.y + 1.9), "it went up by the ramp");
+  }
+});
