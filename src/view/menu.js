@@ -67,6 +67,8 @@ const cards = list => list.map(toolCard).join("");
 const periodTabs = group => PERIODS.map(p => [p.id, cards(buildingTools(group).filter(t => t.period === p.id).map(t => ({ ...t, tag: t.biome })))]).filter(([, html]) => html);
 // A tab for each biome with something of this menu group growing in it, in the order pens list them.
 const biomeTabs = group => Object.entries(BIOMES).map(([id, b]) => [b.name, cards([...buildingTools(group, id), ...decorTools(group, id)])]).filter(([, html]) => html);
+// The animals of each period, oldest period first, the ones for sale ahead of the rest. The shelf starts on the first period (first) that sells one from the start.
+const HERDS = PERIODS.map(p => [p.id, Object.entries(SPECIES).filter(([, s]) => s.period === p.id).sort(([, a], [, b]) => sold(b) - sold(a))]).filter(([, list]) => list.length);
 const HIRES = Object.keys(STAFF.hire);
 const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([
@@ -81,7 +83,7 @@ const shelves = () => [
   { id: "paths", label: "Paths", icon: "path", tabs: [["Paths", cards([
     { tool: "path", label: "Guest Path", cost: PRICE.path, unit: " a tile", icon: ICON.path, tip: "Guests only walk on paths." },
     { tool: "staffpath", label: "Staff Path", cost: PRICE.staffpath, unit: " a tile", icon: ICON.staffpath, tip: "Staff only. Guests never walk on it." }])]] },
-  { id: "animals", label: "Animals", icon: "paw", tabs: [["Animals", Object.entries(SPECIES).sort(([, a], [, b]) => sold(b) - sold(a)).map(animalCard).join("")]] },
+  { id: "animals", label: "Animals", icon: "paw", tabs: HERDS.map(([p, list]) => [p, list.map(animalCard).join("")]), first: Math.max(0, HERDS.findIndex(([, list]) => sold(list[0][1]) === 2)) },
   { id: "staff", label: "Staff", icon: "guest", tabs: HIRES.map(r => [r[0].toUpperCase() + r.slice(1) + "s", ""]), note: "New faces every morning" },
 ];
 
@@ -91,7 +93,7 @@ export class BuildMenu {
     this.el = el; this.on = on; this.cat = null; this.tool = "select"; this.tab = {}; this.inner = {};
     this.render();
     el.addEventListener("click", e => this.onClick(e));
-    el.addEventListener("wheel", e => { const bar = e.target.closest(".cards"); if (bar && !e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    el.addEventListener("wheel", e => { const bar = e.target.closest(".cards, .tabs"); if (bar && !e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
     // Pictures go on their card at a whole multiple of their pixels when they fit, else shrunk to fit.
     el.addEventListener("load", e => { const i = e.target; if (i.tagName !== "IMG") return; const w = i.naturalWidth, h = i.naturalHeight, k = Math.min(108 / w, 84 / h); const z = k >= 1.5 ? Math.min(2, k) : Math.min(1, k); i.style.width = Math.round(w * z) + "px"; i.style.height = Math.round(h * z) + "px"; }, true);
   }
@@ -101,9 +103,9 @@ export class BuildMenu {
         <button class="sq" data-tool="move" aria-pressed="false" title="Move: drag a building to a new spot; tap or right click it to turn it" aria-label="Move">${ico("move", 36)}</button>
         <button class="sq" data-tool="bulldoze" aria-pressed="false" title="Bulldoze: ${Math.round(REFUND * 100)}% back" aria-label="Bulldoze">${ico("dozer", 36)}</button></div>
       <nav class="dock">${all.map(c => `<button data-cat="${c.id}" aria-expanded="false">${ico(c.icon, 36)}<span>${c.label}</span></button>`).join("")}</nav>
-      ${all.map(c => `<section class="tray" data-tray="${c.id}" hidden>${c.tabs.length > 1 ? `<div class="tabs" role="tablist">${c.tabs.map(([n], k) => `<button role="tab" data-shelf="${c.id}-${k}">${esc(n)}</button>`).join("")}${c.note ? `<span class="tabnote">${c.note}</span>` : ""}</div>` : ""}
+      ${all.map(c => `<section class="tray" data-tray="${c.id}" hidden>${c.tabs.length > 1 ? `<div class="tabs${c.tabs.length > 8 ? " many" : ""}" role="tablist">${c.tabs.map(([n], k) => `<button role="tab" data-shelf="${c.id}-${k}">${esc(n)}</button>`).join("")}${c.note ? `<span class="tabnote">${c.note}</span>` : ""}</div>` : ""}
         ${c.tabs.map(([n, in_], k) => typeof in_ === "string" ? page(`${c.id}-${k}`, in_) : `<div class="tabs inner" role="tablist" aria-label="${esc(n)}" data-inner="${c.id}-${k}">${in_.map(([m], j) => `<button role="tab" data-shelf="${c.id}-${k}-${j}">${esc(m)}</button>`).join("")}</div>${in_.map(([, html], j) => page(`${c.id}-${k}-${j}`, html)).join("")}`).join("")}</section>`).join("")}`;
-    for (const c of all) this.showTab(c.id, 0);
+    for (const c of all) this.showTab(c.id, c.first || 0);
   }
   onClick(e) {
     const b = e.target.closest("button"); if (!b) return;
@@ -120,12 +122,15 @@ export class BuildMenu {
     for (const x of tray.querySelectorAll("[data-shelf]")) x.setAttribute("aria-selected", x.dataset.shelf === at || x.dataset.shelf === open);
     for (const x of tray.querySelectorAll("[data-inner]")) x.hidden = x.dataset.inner !== at;
     for (const x of tray.querySelectorAll("[data-page]")) x.hidden = x.dataset.page !== open;
+    this.reveal(tray);
   }
+  // Scroll a row of tabs too long for the shelf to the picked one.
+  reveal(tray) { for (const x of tray.querySelectorAll('.tabs [aria-selected="true"]')) { const bar = x.parentElement, a = x.getBoundingClientRect(), b = bar.getBoundingClientRect(); bar.scrollLeft += (a.left + a.right - b.left - b.right) / 2; } }
   open(cat) {
     this.cat = cat;
     this.el.classList.toggle("open", !!cat);
     this.el.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-expanded", x.dataset.cat === cat));
-    this.el.querySelectorAll(".tray").forEach(t => { t.hidden = t.dataset.tray !== cat; });
+    this.el.querySelectorAll(".tray").forEach(t => { t.hidden = t.dataset.tray !== cat; if (!t.hidden) this.reveal(t); });
     this.drop(); this.on.opened(cat);
   }
   // Put down a tool whose card went off screen (Move and Bulldoze are always on it).
