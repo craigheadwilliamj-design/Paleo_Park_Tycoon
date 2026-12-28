@@ -4,7 +4,7 @@
 
 // ---- species ----
 // [from, to, rarity, research]
-// from, to: when it lived, in years ago. An expedition can bring back any species whose range overlaps where it was sent.
+// from, to: when it lived, in years ago. An expedition brings back only species of the period it was sent to (`period`, data.js); the range says which of its epochs and ages.
 // rarity: 1 (its DNA turns up all the time) to 5 (hardly ever): SCIENCE.rarity turns it into odds.
 // research: what it's worth to science, 1 to 10. Nothing to do with how popular, dear or dangerous it is.
 const M = 1e6;
@@ -42,7 +42,7 @@ export function survey(species) {
 
 // ---- plants ----
 // The prehistoric plants (data.js, menu "plants"), found by drones like the animals and then sold in the Nature menu.
-// [from, to, rarity, size]: when it lived and how rare its DNA is, as for species; size: "small" or "tree", for how many samples it takes (SCIENCE.plants).
+// [from, to, rarity, size]: when it lived (within its `period`, data.js, the only one it is found in) and how rare its DNA is, as for species; size: "small" or "tree", for how many samples it takes (SCIENCE.plants).
 const FLORA = {
   cooksonia: [433 * M, 393 * M, 1, "small"], prototaxites: [425 * M, 370 * M, 4, "tree"],
   wattieza: [388 * M, 383 * M, 3, "tree"], archaeopteris: [385 * M, 359 * M, 2, "tree"],
