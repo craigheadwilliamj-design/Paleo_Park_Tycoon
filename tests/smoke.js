@@ -174,7 +174,7 @@ const herd = await page.evaluate(async () => {
   const [l, t, e, b] = bodyBox(a), nose = at((a.face > 0 ? e - 2 : l + 2) / 16 - 0.5, (t + b) / 32 - 0.5);   // tapped on its nose, away from its feet
   c.dispatchEvent(new PointerEvent("pointerdown", nose)); c.dispatchEvent(new PointerEvent("pointerup", nose)); ui.lastPanel = ""; ui.refresh();
   out.panel = ui.selected === a && /Lystrosaurus/.test(document.querySelector('#side [data-pick-animal][aria-pressed="true"]').getAttribute("aria-label"));
-  out.info = press("[data-info]") && /Permian|Triassic/.test(document.getElementById("side").textContent); press("[data-info]");
+  out.info = press("[data-info]") && /(Permian|Triassic)Favorite biome\s*\w/.test(document.getElementById("side").textContent); press("[data-info]");
   out.sell = press("[data-sell]") && /Sell for \$1,500/.test(document.getElementById("ring").textContent) && press("[data-sell-no]") && w.state.animals.includes(a);
   out.crated = press("[data-crate]") && a.crated; ui.refresh();
   out.uncrated = press("[data-uncrate]") && !a.crated; ui.refresh();
