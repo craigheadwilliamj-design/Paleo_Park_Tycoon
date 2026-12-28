@@ -11,6 +11,7 @@ fringe round the edge gives no colours. --rare 3 adds 3 more for small patches t
 --leaf 112 turns the leaf greens to that hue (the Oak's olive is 71, deep green 112, minty 128) and leaves flowers and bark alone.
 --bark 24,.72,.92 does the same for red-brown bark: a hue, then how much of its colour and brightness to keep (the Oak's warm brown; 28,.5,1.02 is the Magnolia's).
 Two more numbers say how colourful bark is before, .36 to 1 unless given: 36,.4,1,.12,.55 finds a dull trunk and skips the Ginkgo's brown-gold leaves.
+A last one says how far down a patch must reach, .42 unless given: 20,.42,.72,.36,1,.2 gets the Redbud's top branches, cut off from the trunk by a clump.
 """
 import colorsys,sys
 from collections import deque
@@ -96,7 +97,7 @@ def leaf(im,to):
     at={c:on&(a[...,:3]==c).all(2) for c,(h,s,v) in hs.items() if 50<h*360<170 and s>.25};mid=sum(hs[c][0]*360*m.sum() for c,m in at.items())/sum(m.sum() for m in at.values())
     for c,m in at.items(): h,s,v=hs[c];a[m,:3]=[round(x*255) for x in colorsys.hsv_to_rgb((h*360+to-mid)/360,s*.92,v*.95)]
     return Image.fromarray(a)
-def bark(im,hue,sat,val,lo=.36,hi=1):   # only big joined-up patches that reach the lower part, so flower centres keep their colour
+def bark(im,hue,sat,val,lo=.36,hi=1,top=.42):   # only big joined-up patches that reach the lower part, so flower centres keep their colour
     a=np.asarray(im).copy();H,W=a.shape[:2];hs=np.array([[colorsys.rgb_to_hsv(*(p/255)) for p in r] for r in a[...,:3]]);h=hs[...,0]*360
     m=(a[...,3]>0)&((h<32)|(h>345))&(hs[...,1]>lo)&(hs[...,1]<=hi)&((hs[...,2]<.78)|(h<20)&(hs[...,1]>.55))&(hs[...,2]>.12)
     for y,x in zip(*np.where(m)):
@@ -106,7 +107,7 @@ def bark(im,hue,sat,val,lo=.36,hi=1):   # only big joined-up patches that reach 
             v,u=q.popleft();c.append((v,u))
             for p,o in((v+1,u),(v-1,u),(v,u+1),(v,u-1)):
                 if 0<=p<H and 0<=o<W and m[p,o]:m[p,o]=0;q.append((p,o))
-        if len(c)>=14 and max(c)[0]>H*.42:
+        if len(c)>=14 and max(c)[0]>H*top:
             for v,u in c:a[v,u,:3]=[round(k*255) for k in colorsys.hsv_to_rgb(hue/360,min(1,hs[v,u,1]*sat),min(1,hs[v,u,2]*val))]
     return Image.fromarray(a)
 t=make(HIGH);t=line(t) if LINE else t;t=leaf(t,LEAF) if LEAF else t;t=bark(t,*BARK) if BARK else t;t=t.crop(t.getbbox());f=foot(np.asarray(t)[-1 if LEFT else -15:,:,3]>0);d=int(t.width-(f.min()+f.max()+1))-2*LEFT
