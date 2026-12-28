@@ -469,6 +469,17 @@ b.yyyy.b..
 ....yy...b
 .b.yy....b
 .b.y......""",
+    "fish": """
+..........
+....BB....
+...bbbb..b
+.bbbbbbbbb
+bkbbwbwbB.
+bbbwbwbbB.
+.wwwwwbbbb
+...wwww..B
+....BB....
+..........""",
 }
 
 

@@ -57,6 +57,7 @@ export function troubles(a) {
 }
 const mood = a => a.escaped ? "Escaped" : troubles(a)[0] || (a.happy >= 75 ? "Happy" : a.happy >= 40 ? "Content" : "Unhappy");
 const moodIcon = a => a.escaped ? "alert" : troubles(a).length || a.happy < 40 ? "meh" : "happy";
+const FOOD_ICON = { greens: "leaf", meat: "meat", fish: "fish" };
 const NEED = { hunger: ["Food", "meat"], thirst: ["Water", "drop"], enrich: ["Play", "ball"] };
 
 // A little view of a biome: its ground, and clutter from its row of the ground sheet.
@@ -165,7 +166,7 @@ export function buildingPanel(ui, b) {
   const slow = shop && !def.rain && def.warm && fancy(s, {}, def) < 0.6 ? def.warm > 0 ? "Too cold for it." : "Too warm for it." : "";
   const lost = b.lost || { price: 0, line: 0 };
   const body = b.stock
-    ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(k === "greens" ? "leaf" : "meat", n / shedRoom(s))}</div>`).join("")
+    ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(FOOD_ICON[k], n / shedRoom(s))}</div>`).join("")
     : (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
   return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
