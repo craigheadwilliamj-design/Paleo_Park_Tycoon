@@ -5,7 +5,7 @@ import { artUrl } from "./art.js";
 import { CATEGORIES, TECHS } from "../sim/progress.js";
 import { SCIENCE } from "../sim/config.js";
 import { PERIOD_COLOR, BUILDINGS, FENCES } from "../sim/data.js";
-import { effect, hasTech, hasPoints, periodOpen, researchProblem, speciesIn, INTERVALS, nothingNow, nextFind, scouting, samplesOf, qualityOf, pointsRoom, pointsFull } from "../sim/science.js";
+import { effect, hasTech, techReady, hasPoints, periodOpen, researchProblem, speciesIn, INTERVALS, nothingNow, nextFind, scouting, samplesOf, qualityOf, pointsRoom, pointsFull } from "../sim/science.js";
 import { esc, ico } from "./icons.js";
 import { fencePic } from "./menu.js";
 
@@ -27,6 +27,8 @@ const EFFECT = {
   wearCut: ["fence", v => `Fences wear ${pct(v)} slower.`],
   filterPower: ["drop", v => `Water filters clean ${pct(v)} more.`],
   clogCut: ["drop", v => `Water filters clog ${pct(v)} slower.`],
+  climateReach: ["sun", v => `Both reach ${v} tiles further.`],
+  runCut: ["coin", v => `Both cost ${pct(v)} less to run.`],
   fresh: ["ball", v => `Enrichment gets interesting again ${pct(v)} sooner.`],
   heal: ["health", v => `Animals recover health ${pct(v)} faster.`],
   foodTrip: ["leaf", v => `Keepers carry ${pct(v)} more food a trip.`],
@@ -44,7 +46,7 @@ const EFFECT = {
 const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
 // SHELF: where a building is built from, by its menu.
 const shot = b => b.sprite ? `<img src="${artUrl(b.card || b.sprite)}" alt="">` : ico("sun", 40);
-const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment" };
+const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment", climate: "Fences, Climate" };
 const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
@@ -61,18 +63,21 @@ export const pointsText = state => state.sandbox ? "∞" : num(state.science.poi
 const W = 168, GAP = 44, H = 132, ROW = 12;
 function layout(cat) {
   const all = Object.entries(TECHS).filter(([, t]) => t.cat === cat && !t.opens).map(([id]) => id);
-  return all.filter(id => !TECHS[id].needs.length).sort((a, b) => !!TECHS[b].fence - !!TECHS[a].fence).map(root => {   // the fences first
+  const joins = id => all.some(k => TECHS[k].any && TECHS[k].needs.indexOf(id) > 0);   // another root of the same tree
+  return all.filter(id => !TECHS[id].needs.length && !joins(id)).sort((a, b) => !!TECHS[b].fence - !!TECHS[a].fence).map(root => {   // the fences first
     const at = {}; let row = 0;
     const put = (id, col) => {
       const kids = all.filter(k => TECHS[k].needs[0] === id), next = k => !!TECHS[k].level && Object.keys(TECHS[k].effect)[0] === Object.keys(TECHS[id].effect)[0]; at[id] = { col, row };
       kids.sort((a, b) => next(b) - next(a)).forEach((k, i) => { if (i) row++; put(k, col + 1); });
     };
-    put(root, 0); return { root, at, rows: row + 1, cols: 1 + Math.max(...Object.values(at).map(p => p.col)) };
+    put(root, 0);
+    for (const k of Object.keys(at)) if (TECHS[k].any) for (const n of TECHS[k].needs) if (!at[n]) at[n] = { col: at[k].col - 1, row: ++row };
+    return { root, at, rows: row + 1, cols: 1 + Math.max(...Object.values(at).map(p => p.col)) };
   });
 }
 const LAYOUT = Object.fromEntries(Object.keys(CATEGORIES).map(c => [c, layout(c)]));
 const left = p => p.col * (W + GAP), top = p => p.row * (H + ROW);
-const status = (state, id) => { const t = TECHS[id]; return t.opens ? periodOpen(state, t.opens) ? "done" : "now" : hasTech(state, id) ? "done" : t.needs.every(n => hasTech(state, n)) ? "now" : "locked"; };
+const status = (state, id) => { const t = TECHS[id]; return t.opens ? periodOpen(state, t.opens) ? "done" : "now" : hasTech(state, id) ? "done" : techReady(state, t) ? "now" : "locked"; };
 const cost = (state, id) => `${ico("flask", 20)}<span class="${!hasPoints(state, TECHS[id].cost) ? "short" : ""}">${TECHS[id].cost}</span>`;
 function node(ui, state, id, p) {
   const t = TECHS[id], is = status(state, id);
@@ -95,6 +100,6 @@ export function researchHtml(ui) {
   return `<header>${ico("flask", 48)}<div class="lt"><h2>Research</h2><small title="${esc(from(e.today))}">+${sum(e.today)} today, +${sum(e.last)} yesterday</small></div><div class="in rp" title="Research points: guests earn them by looking at animals">${ico("flask", 32)}<b${pointsFull(state) ? ' class="short"' : ""}>${pointsText(state)}${state.sandbox ? "" : `<small> / ${num(pointsRoom(state))}</small>`}</b></div><button class="x" data-close aria-label="Close">X</button></header>
     <div class="cats" role="tablist">${Object.entries(CATEGORIES).map(([k, c]) => `<button role="tab" data-cat-tab="${k}" aria-selected="${k === cat}" aria-pressed="${k === cat}">${ico(c.icon, 24)}${c.name}</button>`).join("")}</div>
     <div class="trees"><div class="grove">${LAYOUT[cat].map(t => tree(ui, state, t)).join("")}</div>${cat === "timetravel" ? times(ui, state) : ""}</div>
-    <div class="in about"><div class="what"><h3>${esc(t.name)}</h3><small>${t.line ? esc(t.line) + (t.level ? `, level ${t.level}` : "") : CATEGORIES[t.cat].name}${t.needs.length ? `. After ${esc(t.needs.map(n => TECHS[n].name).join(" and "))}` : ""}</small><span>${esc(t.about)} <b>${esc(does(state, t))}</b></span></div>
+    <div class="in about"><div class="what"><h3>${esc(t.name)}</h3><small>${t.line ? esc(t.line) + (t.level ? `, level ${t.level}` : "") : CATEGORIES[t.cat].name}${t.needs.length ? `. After ${esc(t.needs.map(n => TECHS[n].name).join(t.any ? " or " : " and "))}` : ""}</small><span>${esc(t.about)} <b>${esc(does(state, t))}</b></span></div>
       ${done ? `<b class="own">${ico("check", 28)}${t.opens ? "Open" : "Done"}</b>` : `<div class="buy">${why ? `<span class="flag">${esc(why)}</span>` : ""}<button class="o" data-research="${id}"${why ? " disabled" : ""}>${ico("flask", 24)}${state.sandbox ? "Research" : `Research ${t.cost}`}</button></div>`}</div>`;
 }

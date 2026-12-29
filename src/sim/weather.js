@@ -121,8 +121,8 @@ export function airFor(state, a) {
   const off = f > hi ? f - hi : Math.min(0, f + sun - lo), n = Math.max(-1, Math.min(1, off / HEAT.full));
   return Math.abs(n) < HEAT.from ? 0 : n;
 }
-// The same where it is now: nothing under a roof or in the water, and no heat in the shade of a tree or with mud on.
+// The same where it is now: nothing under a roof or in the water, and or by a heat lamp or misting fan that's on (climate.js), and no heat in the shade of a tree or with mud on.
 export function feels(state, derived, a, air = airFor(state, a)) {
   const i = tileOf(state.grid, a);
-  return !air || derived.roofs.has(i) || state.grid.water[i] !== W_NONE || air > 0 && (derived.shade.has(i) || a.mud > 0) ? 0 : air;
+  return !air || derived.roofs.has(i) || state.grid.water[i] !== W_NONE || derived.eased[air < 0 ? "cold" : "hot"].has(i) || air > 0 && (derived.shade.has(i) || a.mud > 0) ? 0 : air;
 }

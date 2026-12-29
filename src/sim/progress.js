@@ -81,6 +81,7 @@ export const CATEGORIES = {
 // Each: name, cat (its category), cost (research points), needs (technologies it comes after), level (its place in a line of upgrades, if it's in one), about, and
 // effect: numbers that add up over everything bought (effect() in science.js); what each does is said by EFFECT in view/research.js.
 export const TECHS = {
+  // any: one of its needs is enough.
   // Seven drone branches. Quality opens the way to Signature Lock and Scouting to Precision; the others stand alone.
   capacity1: { name: "Sample Bay", line: "Sample Capacity", cat: "timetravel", level: 1, cost: 60, needs: [], effect: { samples: 1 }, about: "A drone comes back with more samples." },
   capacity2: { name: "Sample Bay II", line: "Sample Capacity", cat: "timetravel", level: 2, cost: 160, needs: ["capacity1"], effect: { samples: 1 }, about: "A drone comes back with more samples." },
@@ -109,6 +110,8 @@ export const TECHS = {
   filter2: { name: "Finer Filters II", cat: "habitats", level: 2, cost: 200, needs: ["filter1"], effect: { filterPower: 0.25 }, about: "Water filters clean more." },
   rinse: { name: "Self-Rinsing Filters", cat: "habitats", cost: 120, needs: ["filter1"], effect: { clogCut: 0.3 }, about: "Water filters clog more slowly." },
   rotation: { name: "Enrichment Rotation", cat: "habitats", cost: 80, needs: [], effect: { fresh: 0.25 }, about: "Things to play with get interesting again sooner." },
+  reach: { name: "Wider Reach", cat: "habitats", cost: 160, needs: ["air:heatlamp", "air:mistfan"], any: true, effect: { climateReach: 2 }, about: "Heat lamps and misting fans cover more ground." },
+  thermostats: { name: "Thermostats", cat: "habitats", cost: 200, needs: ["reach"], effect: { runCut: 0.4 }, about: "Heat lamps and misting fans cost less to run." },
   diets: { name: "Balanced Diets", cat: "habitats", cost: 140, needs: ["rotation"], effect: { heal: 0.5 }, about: "Animals get their health back faster." },
 
   stores1: { name: "Tall Shelves", cat: "operations", level: 1, cost: 60, needs: [], effect: { shedRoom: 0.5 }, about: "More room in every food shed." },
@@ -174,8 +177,12 @@ const TOYS = [
   ["fishice", "Frozen Fish", 50, "fruitice", "A cold treat for fish eaters, floating in their water."],
   ["jet", "Bubble Jet", 60, "", "For animals that swim."],
 ];
+const CLIMATE = [
+  ["heatlamp", "Heat Lamp", 80, "", "Warms the animals around it."],
+  ["mistfan", "Misting Fan", 80, "", "Cools the animals around it."],
+];
 export const BUILD_TECH = {};   // building -> the technology that opens it
-for (const [kind, line, cat, list] of [["shop", "Shops", "guests", SHOPS], ["fun", "Attractions", "guests", ATTRACTIONS], ["toy", "Enrichment", "habitats", TOYS]])
+for (const [kind, line, cat, list] of [["shop", "Shops", "guests", SHOPS], ["fun", "Attractions", "guests", ATTRACTIONS], ["toy", "Enrichment", "habitats", TOYS], ["air", "Climate", "habitats", CLIMATE]])
   for (const [id, name, cost, after, about] of list) TECHS[BUILD_TECH[id] = `${kind}:${id}`] = { name, line, cat, cost, needs: after ? [`${kind}:${after}`] : [], builds: id, about };
 // Fences, the same way, `fence` being the one it opens. The hedge and the palisade are open from the start.
 const WALLS = [

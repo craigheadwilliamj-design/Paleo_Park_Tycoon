@@ -199,8 +199,9 @@ function roofSpots(state, derived, a) {
   });
 }
 
-// Where it's out of the sun: by a tree, or under a roof its size.
-const shady = (c, a) => [...(c.derived.shade.size ? dryOf(c.state, a, standable(c.state, c.derived, a)).filter(i => c.derived.shade.has(i) && !c.derived.slabs.has(i)) : []), ...roofSpots(c.state, c.derived, a)];
+// Where it's out of the heat: by a fan, in the shade of a tree, or under a roof its size.
+const byOne = (c, a, eased) => eased.size ? dryOf(c.state, a, standable(c.state, c.derived, a)).filter(i => eased.has(i) && !c.derived.slabs.has(i)) : [];   // by a lamp or a fan that's on
+const shady = (c, a) => [...byOne(c, a, c.derived.eased.hot), ...(c.derived.shade.size ? dryOf(c.state, a, standable(c.state, c.derived, a)).filter(i => c.derived.shade.has(i) && !c.derived.slabs.has(i)) : []), ...roofSpots(c.state, c.derived, a)];
 
 // The way to the nearest of these tiles, or null. A wader goes round shallow water if that's not far, unless it's after a paddle (splash).
 export function wayTo(state, derived, a, goals, splash = false) {
@@ -367,7 +368,8 @@ const ACTIONS = {
     start(a, c) {   // under a roof for the night, or where it is, or the nearest spot that's free, out of the way and by its company
       const roofs = offHours(c.state, c.s) || c.minds > 0 || c.air < 0 ? roofSpots(c.state, c.derived, a) : [];
       if (roofs.length && claim(c.state, c.derived, a, roofs) === true) { a.t = range(c.state, ...ANIMAL.lie.nap); return true; }
-      if (c.air > 0 && !a.escaped && claim(c.state, c.derived, a, shady(c, a)) === true) { a.t = range(c.state, ...ANIMAL.lie.nap); return true; }
+      const easy = a.escaped ? [] : c.air > 0 ? shady(c, a) : c.air < 0 ? byOne(c, a, c.derived.eased.cold) : [];
+      if (easy.length && claim(c.state, c.derived, a, easy) === true) { a.t = range(c.state, ...ANIMAL.lie.nap); return true; }
       const spots = company(c.state, a, haunt(c.state, a, idleSpots(c.state, c.derived, a), c.t ? c.t.feeders : []));
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
       a.t = range(c.state, ...ANIMAL.lie.nap); return true;
@@ -383,7 +385,17 @@ const ACTIONS = {
     },
     finish() {},
   },
-  cool: {   // too hot: into the water if it goes in, or the shade of a tree or a roof, whichever it fancies
+  warm: {   // cold: over by a heat lamp that's on
+    score: (a, c) => (a.escaped || c.air >= 0 || !c.t || !c.derived.eased.cold.size ? 0 : (c.here < 0 ? HEAT.want : HEAT.stay) * -c.air + rand(c.state) * 10),
+    start(a, c) {
+      const spots = byOne(c, a, c.derived.eased.cold); if (!spots.length) return false;
+      if (spots.includes(tileOf(c.state.grid, a)) && !crowding(c.state, a)(tileOf(c.state.grid, a))) a.path = [];
+      else if (claim(c.state, c.derived, a, spots) !== true) return false;
+      a.t = range(c.state, ...HEAT.mins); return true;
+    },
+    finish() {},
+  },
+  cool: {   // too hot: into the water if it goes in, or the shade or the mist, whichever it fancies
     score: (a, c) => (a.escaped || c.air <= 0 || !c.t ? 0 : (c.here > 0 ? HEAT.want : HEAT.stay) * c.air + rand(c.state) * 10),
     start(a, c) {
       if (c.here <= 0 && !a.mud && !crowding(c.state, a)(tileOf(c.state.grid, a))) { a.path = []; a.t = range(c.state, ...HEAT.mins); return true; }   // it's cool where it is

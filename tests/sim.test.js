@@ -27,6 +27,7 @@ import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
 import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, clonePrice, waiting, nothingNow, recovered } from "../src/sim/science.js";
+import { climateBill } from "../src/sim/climate.js";
 import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
@@ -2050,6 +2051,31 @@ test("every species has a comfort range by its favorite biome or its own, and sw
   for (const sp of Object.keys(SPECIES)) { const [lo, hi] = comfortOf(sp); assert.ok(hi - lo >= 40, sp); assert.equal(air(sp, 62) === 0 || hi < 62, true, sp); }
   assert.equal(air("mamm", 10), 0); assert.ok(air("mamm", 88) > 0.8); assert.ok(air("spin", 10) < -0.6); assert.equal(air("mosa", 0), 0);
   assert.ok(air("spin", 25, "snow") < air("spin", 25), "the sun takes the edge off");
+});
+test("a heat lamp comes on for a cold animal, warms its own pen only, needs power and costs by the hour; a misting fan does the same in the heat", () => {
+  const p = stormPark("dime", 2, [["heatlamp", 30, 20], ["mistfan", 40, 20]], "desert"), [lamp, fan] = ["heatlamp", "mistfan"].map(id => p.s.buildings.find(b => b.type === id));
+  const g = p.s.grid, by = idx(g, 31, 23), far = idx(g, 48, 32), feel = i => { const a = p.s.animals[0]; a.x = i % g.w + 0.5; a.y = Math.floor(i / g.w) + 0.5; return feels(p.s, p.w.derived, a); };
+  p.s.day = 5; p.s.clock = 0; assert.match(p.w.placeProblem("heatlamp", 60, 20), /inside an exhibit/);
+  under({ kind: "", amount: 0, temp: 70 }, () => { p.fine(30); assert.ok(!lamp.on && !fan.on && !lamp.ran, "nobody needs it"); });
+  under({ kind: "", amount: 0, temp: 10 }, () => {
+    p.fine(30); assert.ok(lamp.on && !fan.on); assert.equal(feel(by), 0); assert.ok(feel(far) < 0); assert.ok(!p.w.derived.eased.cold.has(idx(g, 31, 9)));
+    p.w.setPower(false); assert.ok(!lamp.on && feel(by) < 0); p.w.setPower(true); assert.ok(lamp.on);
+    const n = p.w.derived.eased.cold.size, cost = climateBill(p.s); p.s.science.done.push("reach", "thermostats"); p.w.changed(); assert.ok(p.w.derived.eased.cold.size > n * 1.5);
+    lamp.ran = 720; assert.equal(climateBill(p.s), 24); lamp.ran = 0; assert.ok(cost <= 5);
+  });
+  under({ kind: "", amount: 0, temp: 125 }, () => { p.fine(30); assert.ok(fan.on && !lamp.on); assert.equal(feel(idx(g, 41, 23)), 0); });
+  p.s.sandbox = false; p.s.money = 1e5; lamp.ran = 720; fan.ran = 720; p.s.clock = 719; p.w.advance(2);
+  assert.ok(p.s.books.last.upkeep >= 48 && p.s.books.last.upkeep <= 50 && !(lamp.ran > 5), `${p.s.books.last.upkeep}`);
+});
+test("cold animals gather by a heat lamp and hot ones by a misting fan", () => {
+  const live = (sp, biome, kit, temp) => { const p = stormPark(sp, 3, kit, biome); let bad = 0, n = 0, at = 0; under({ kind: "", amount: 0, temp }, () => { p.s.day = 26; p.s.clock = 0; for (let k = 0; k < 90; k++) { p.fine(5); for (const a of p.s.animals) { n++; if (feels(p.s, p.w.derived, a)) bad++; if (["warm", "cool"].includes(a.act)) at++; } } }); return { bad: bad / n, at: at / n }; };
+  for (const [sp, biome, kit, temp] of [["dime", "desert", [["heatlamp", 28, 20], ["heatlamp", 36, 20]], 10], ["mamm", "tundra", [["mistfan", 24, 22], ["mistfan", 36, 22]], 88]]) {
+    const without = live(sp, biome, [], temp), with_ = live(sp, biome, kit, temp); assert.ok(with_.bad < without.bad * 0.6 && with_.at > 0.2, `${sp} ${without.bad} ${with_.bad} ${with_.at}`);
+  }
+});
+test("Wider Reach takes a heat lamp or a misting fan, not both", () => {
+  const w = newPark(3), sc = w.state.science; sc.points = 200; assert.equal(w.research("reach"), "Needs Heat Lamp or Misting Fan."); assert.match(w.placeProblem("heatlamp", 5, 5), /researched/);
+  sc.done.push("air:mistfan"); assert.equal(w.research("reach"), ""); assert.equal(w.research("thermostats"), "Not enough research points.");
 });
 test("the cold sends a Dimetrodon into a barn; the heat sends a mammoth to the water or the shade; neither makes them ill", () => {
   const live = (p, temp, mins) => { let bad = 0, n = 0, cool = 0; under({ kind: "", amount: 0, temp }, () => { for (let k = 0; k < mins / 5; k++) { p.fine(5); for (const a of p.s.animals) { n++; if (feels(p.s, p.w.derived, a)) bad++; if (a.act === "cool") cool++; } } }); return { bad: bad / n, cool }; };

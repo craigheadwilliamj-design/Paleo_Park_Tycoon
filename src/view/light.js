@@ -77,7 +77,7 @@ export function drawLamp(ctx, lamp, px, py, z, lit) { ctx.drawImage(lampArt()[li
 // ---- the light itself ----
 // A pool of light in steps, like the rest of the art: its color, see-through toward the edge.
 const pools = new Map();
-function pool(r, rgb, power) {
+export function pool(r, rgb, power) {
   const key = r + rgb.join() + power;
   if (pools.has(key)) return pools.get(key);
   const c = document.createElement("canvas"), h = Math.round(r / 1.35), im = new ImageData(2 * r, 2 * h);
@@ -106,7 +106,7 @@ export function drawLight(ctx, world, cam, t, running = true, glow = null) {
   if (lit) {
     for (const l of lampsOf(world)) if (lit > l.on) lights.push([l.x * TILE + 8, l.y * TILE + 4, LAMPS.reach]);
     for (const b of state.buildings) {
-      const def = BUILDINGS[b.type]; if (!def.lit) continue;
+      const def = BUILDINGS[b.type]; if (def.climate === "cold" && b.on) { lights.push([(b.x + def.w / 2) * TILE, (b.y + 0.5) * TILE, 100, 0.6]); continue; } if (!def.lit) continue;
       const [w, h] = bldSize(def, b.rot), [fx, fy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][def.still ? 0 : b.rot || 0];   // at its front
       lights.push([(b.x + w / 2 + fx * (w / 2 - 0.5)) * TILE, (b.y + h / 2 + fy * (h / 2 - 0.5)) * TILE, 48 + 5 * w]);
     }
@@ -114,7 +114,7 @@ export function drawLight(ctx, world, cam, t, running = true, glow = null) {
   const seen = lights.filter(([x, y, r]) => x + r > X0 && x - r < X0 + W && y + r > Y0 && y - r < Y0 + H);
   const each = (c, color, power, alpha, sx, sy, k) => {
     c.globalAlpha = alpha;
-    for (const [x, y, r] of seen) { const p = pool(r, color, power); c.drawImage(p, sx(Math.round(x) - r), sy(Math.round(y) - p.height / 2 | 0), p.width * k, p.height * k); }
+    for (const [x, y, r, k1 = 1] of seen) { c.globalAlpha = alpha * k1; const p = pool(r, color, power); c.drawImage(p, sx(Math.round(x) - r), sy(Math.round(y) - p.height / 2 | 0), p.width * k, p.height * k); }
     c.globalAlpha = 1;
   };
   each(q, WARM, 1, lit, x => x - X0, y => y - Y0, 1);

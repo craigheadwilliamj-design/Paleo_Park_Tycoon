@@ -23,6 +23,9 @@ import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass
 import { isUnder } from "../sim/shore.js";
 import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber } from "./swim.js";
 import { underRoof, thaw } from "../sim/weather.js";
+import { reachOf } from "../sim/climate.js";
+import { effect } from "../sim/science.js";
+import { drawWarmth, drawBulb, drawMist, spinAt } from "./climate.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
 import { momentOf, tossOf } from "./moments.js";
 import { spotOf } from "../sim/seats.js";
@@ -71,6 +74,7 @@ export function draw(ctx, world, cam, ui) {
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
   for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a), inMud(world, a), !!logOf(world, a), mudDepth(world, a));
   for (const b of state.buildings) if (BUILDINGS[b.type].floats) logTick(world, b, animT);
+  const reaches = b => { ctx.fillStyle = BUILDINGS[b.type].climate === "cold" ? "#ff9a3c40" : "#7fd0f540"; for (const i of reachOf(state, derived, b)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); };   // what a lamp or fan takes care of
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
   for (const b of state.buildings) {
@@ -87,6 +91,10 @@ export function draw(ctx, world, cam, ui) {
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
     for (const p of [...state.staff, ...state.guests]) if (near(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
+
+  const running = state.buildings.filter(b => b.on && BUILDINGS[b.type].climate && b.id !== movingId), further = effect(state, "climateReach");
+  for (const b of running) { const def = BUILDINGS[b.type]; if (def.bulb) drawWarmth(ctx, b, sx(b.x + def.w / 2), sy(b.y + 0.5), z, animT, def.reach + further, lit); }
+  for (const b of [ui.ghost, state.buildings.find(b => b.id === ui.selectedBld)]) if (b && b.type && BUILDINGS[b.type].climate) reaches(b);
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
@@ -190,7 +198,7 @@ export function draw(ctx, world, cam, ui) {
         drawPerson(ctx, p.m, x, y, z, "guests", guestLook(p.m.id, p.m.kid), look, has, animT);
       })) return;
     }
-    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].gear) carries.set(m, drawGear(ctx, BUILDINGS[m.type], m, sx(m.x), sy(m.y), z, animT, m.desks.map(id => { const who = id && state.guests.find(q => q.id === id), at = who && spotOf(state, who); return !!at && at.plays === "sit"; })));
+    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : m.on && BUILDINGS[m.type].spin ? 1 + spinAt(m, BUILDINGS[m.type].spin.n, animT) : m.on === false ? -1 : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].gear) carries.set(m, drawGear(ctx, BUILDINGS[m.type], m, sx(m.x), sy(m.y), z, animT, m.desks.map(id => { const who = id && state.guests.find(q => q.id === id), at = who && spotOf(state, who); return !!at && at.plays === "sit"; })));
       if (BUILDINGS[m.type].lookout) {   // whoever has gone up, behind the near rail
         const def = BUILDINGS[m.type], im = spriteImg(def.sprite), front = spriteImg(def.lookout.front);
         if (im && front) {
@@ -199,6 +207,7 @@ export function draw(ctx, world, cam, ui) {
           ctx.drawImage(front, X, Y, im.naturalWidth * z, im.naturalHeight * z);
         }
       }
+      if (BUILDINGS[m.type].bulb && m.on && b.id !== movingId) drawBulb(ctx, m, sx(m.x + 1), sy(m.y + 1), z, animT, BUILDINGS[m.type].bulb);
       if (BUILDINGS[m.type].loop) drawLoop(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, animT + m.id); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
@@ -246,6 +255,7 @@ export function draw(ctx, world, cam, ui) {
   for (const b of state.buildings) { const s = smashes.get(b), age = s ? animT - s.at : 9; if (age < BURST && b.id !== movingId) drawBurst(ctx, BUILDINGS[b.type].bursts, b.id, sx(b.x + BUILDINGS[b.type].w / 2), sy(b.y + BUILDINGS[b.type].h) - 11 * z, z, age, 10); }
   // Bubbles, over whoever's in them.
   for (const b of state.buildings) { const def = BUILDINGS[b.type]; if (def.bubbles && b.id !== movingId) drawBubbles(ctx, b.id, sx(b.x + def.w / 2), sy(b.y + def.h) - def.bubbles.up * z, z, animT, [...toys.values()].includes(b)); }
+  for (const b of running) { const def = BUILDINGS[b.type]; if (def.hub) drawMist(ctx, b, sx(b.x + def.w / 2), sy(b.y + 1), z, animT, def.hub, def.reach + further); }
   // Bits flying out of what they're rooting in, from the spot in it nearest each one's nose.
   for (const [a, b] of toys) {
     const def = BUILDINGS[b.type], sp = spriteOf(a.sp); if (!def.crumbs) continue;
@@ -537,7 +547,11 @@ function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
   if (def.still) rot = 0;
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
-  const path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;
+  if (def.spin && frame > 0) {
+    const im = spriteImg(def.spin.sprite), w = im && im.naturalWidth / def.spin.n;
+    if (im) { ctx.drawImage(im, (frame - 1) * w, 0, w, im.naturalHeight, px + Math.floor((bw * TILE - w) / 2) * z, py + h - im.naturalHeight * z, w * z, im.naturalHeight * z); return; }
+  }
+  const path = frame < 0 && def.off ? def.off : rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;
   const im = path && spriteImg(path);
   if (im && def.frames) {
     const sw = im.naturalWidth / def.frames, height = Math.round(w * im.naturalHeight / sw);

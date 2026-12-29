@@ -16,6 +16,7 @@ import { findRegions } from "./exhibits.js";
 import { newWater, fillWith, filterPen, waterTick } from "./water.js";
 import { newPrestige, prestigeHour, prestigeNight, prestigeUp, rate } from "./prestige.js";
 import { upkeepOf } from "./upkeep.js";
+import { climateTick, climateBill } from "./climate.js";
 import { protestHour, fineEscape, fineDeath } from "./protests.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
@@ -436,7 +437,7 @@ export class World {
   research(id) {
     const why = researchProblem(this.state, id);
     if (why) return why;
-    buyTech(this.state, id); newFaces(this.state);
+    buyTech(this.state, id); newFaces(this.state); climateTick(this.state, this.derived);
     this.note(TECHS[id].opens ? `The Time Travel Lab can reach the ${TECHS[id].opens}.` : `Researched: ${TECHS[id].name}.`); return "";
   }
   buyDrone() {
@@ -614,7 +615,7 @@ export class World {
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
-      if (Math.floor(s.clock / 15) !== quarter) { waterTick(s, this.derived, this.bus, 15); planJobs(s, this.derived, this.bus); }
+      if (Math.floor(s.clock / 15) !== quarter) { climateTick(s, this.derived, 15); waterTick(s, this.derived, this.bus, 15); planJobs(s, this.derived, this.bus); }
       if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); if (isClosed(s)) return; }
     }
   }
@@ -649,6 +650,7 @@ export class World {
     const pay = wages(s) + scienceBill(s); charge(s, pay); b.wages += pay;
     b.upkeep = upkeepOf(s); charge(s, b.upkeep);
     if (b.upkeep && !s.upkept) { s.upkept = true; this.note(`The park is big enough to need upkeep: $${b.upkeep.toLocaleString("en-US")} today.`); }
+    const ran = climateBill(s); charge(s, ran); b.upkeep += ran; for (const x of s.buildings) if (x.ran) x.ran = 0;
     const food = deliver(s, b.eaten); b.food += food.cost;
     if (food.cut) this.note("Food delivery short: not enough money.", true);
     for (let i = 0; i < g.cond.length; i++) if (isFence(g, i)) {

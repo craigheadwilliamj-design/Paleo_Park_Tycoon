@@ -83,6 +83,8 @@ export function effect(state, key) {
   const all = {}; for (const id of done) for (const [k, v] of Object.entries(TECHS[id]?.effect || {})) all[k] = (all[k] || 0) + v;
   sums.set(done, { n: done.length, all }); return all[key] || 0;
 }
+// Is what it comes after bought? `any`: one of them will do.
+export const techReady = (state, t) => t.needs[t.any ? "some" : "every"](n => hasTech(state, n)) || !t.needs.length;
 export const hasPoints = (state, n) => !!state.sandbox || state.science.points + 1e-9 >= n;
 // The most points the park can hold. Points already past it (from older saves) are kept, but no more come in until they're spent.
 export const pointsRoom = state => state.sandbox ? Infinity : SCIENCE.points.hold + effect(state, "hold");
@@ -92,8 +94,8 @@ export function researchProblem(state, id) {
   const t = Object.hasOwn(TECHS, id) && TECHS[id];
   if (!t) return "No such research.";
   if (hasTech(state, id) || t.opens && state.science.periods.includes(t.opens)) return "Already done.";
-  const missing = t.needs.filter(n => !hasTech(state, n));
-  if (missing.length) return `Needs ${missing.map(n => TECHS[n].name).join(" and ")}.`;
+  const missing = techReady(state, t) ? [] : t.needs.filter(n => !hasTech(state, n));
+  if (missing.length) return `Needs ${missing.map(n => TECHS[n].name).join(t.any ? " or " : " and ")}.`;
   if (t.cost > pointsRoom(state) && !hasPoints(state, t.cost)) return "Costs more points than the park can hold.";
   return hasPoints(state, t.cost) ? "" : "Not enough research points.";
 }

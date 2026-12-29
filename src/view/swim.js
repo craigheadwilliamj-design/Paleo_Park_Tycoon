@@ -49,7 +49,7 @@ export function drawSwimmer(ctx, world, a, fx, fy, cam, t, moving, body) {
   const g = world.state.grid, z = cam.zoom, sp = spriteOf(a.sp), k = sp.scale || 1, [fw, fh] = Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame];
   const afloat = swimming(a), { u } = sinks.get(a), down = sunkOf(a) + DIP * u * (fish(a) ? 0 : 1) + (afloat ? Math.sin(t * 1.5 + a.id * 2.4) * 0.8 : 0);
   // Only as much of the sheet as it can fill: standing or swimming that's its box and a little over; at anything else, the whole frame.
-  const calm = moving || a.act === "idle" || ["rest", "bask", "wander", "dive", "lurk", "refuge", "wade", "cool"].includes(a.act), pad = a.act === "play" ? PAD : 0, [b0, b1, b2, b3] = sp.box[(a.face || 1) > 0 ? "east" : "west"], e = 12 / k;
+  const calm = moving || a.act === "idle" || ["rest", "bask", "wander", "dive", "lurk", "refuge", "wade", "cool", "warm"].includes(a.act), pad = a.act === "play" ? PAD : 0, [b0, b1, b2, b3] = sp.box[(a.face || 1) > 0 ? "east" : "west"], e = 12 / k;
   const [l, u0, r, v] = calm ? [Math.max(0, b0 - e), Math.max(0, b1 - e), Math.min(fw, b2 + e), Math.min(fh, b3 + 2)] : [0, 0, fw, fh];
   const ax = Math.round((sp.anchor[0] - l) * k + pad) * z, ay = Math.round((sp.anchor[1] - u0) * k + pad) * z, w = ax + Math.ceil((r - sp.anchor[0]) * k + pad) * z, h = ay + Math.ceil((v - sp.anchor[1]) * k + Math.max(0, down) + 1 + pad) * z, left = fx - ax, top = fy - ay;
   one = sized(one, w, h); const o = one.getContext("2d"); o.clearRect(0, 0, w, h); o.imageSmoothingEnabled = false;

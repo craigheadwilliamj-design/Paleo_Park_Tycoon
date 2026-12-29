@@ -5,6 +5,7 @@ import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND, ANIMAL, HEAT } from "./con
 import { FENCES, BIOMES, BUILDINGS } from "./data.js";
 import { neighbours, fenceId, isFence, bldTiles, bldSize, gateTiles } from "./grid.js";
 import { newWater } from "./water.js";
+import { climateTick } from "./climate.js";
 
 export function findRegions(g) {
   const n = g.w * g.h, region = new Int32Array(n).fill(-1), list = [];
@@ -57,7 +58,7 @@ export function rebuildExhibits(state, derived) {
   const remembered = new Set(prev);
   state.openPens = [...old.values()].filter(e => !claimed.has(e.id) && !next.includes(e) && remembered.has(e.id));
   state.exhibits = next;
-  derived.exOf = exOf; derived.comfort = undefined;
+  derived.exOf = exOf; derived.comfort = undefined; climateTick(state, derived);
   derived.regionOf = region;
   derived.regions = list;
   derived.ex = new Map();

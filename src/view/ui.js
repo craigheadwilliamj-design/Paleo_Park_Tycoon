@@ -25,7 +25,7 @@ import { esc, fmtMoney, fmtTemp, ico } from "./icons.js";
 export { esc };
 
 const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel, research: researchHtml };
-const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || b.stock); };
+const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || d.climate || b.stock); };
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
 const UNIT_KEY = "ppt2-unit";   // which unit this browser shows the temperature in: a taste, not part of the park
 const savedUnit = () => { try { return localStorage.getItem(UNIT_KEY) === "C" ? "C" : "F"; } catch (e) { return "F"; } };

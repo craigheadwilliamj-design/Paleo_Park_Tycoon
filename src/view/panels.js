@@ -11,7 +11,8 @@ import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
 import { preysOn, preyFor } from "../sim/hunts.js";
 import { condition, worstFence } from "../sim/exhibits.js";
 import { tiredOf, canPlay } from "../sim/play.js";
-import { crewOf } from "../sim/science.js";
+import { crewOf, effect } from "../sim/science.js";
+import { runCost, ranToday, climateBill } from "../sim/climate.js";
 import { pointsText } from "./research.js";
 import { heldIn, shedRoom } from "../sim/stores.js";
 import { wages } from "../sim/staff.js";
@@ -41,7 +42,7 @@ const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", hide: "Hiding", nose: "Poking around", thread: "Swimming through", play: "Playing",
-  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", cool: "Cooling off", huddle: "Huddling", wait: "Waiting for a turn", bask: "Basking", wallow: "Wallowing", dive: "Diving", lurk: "Lurking", refuge: "Hiding", wade: "Wading", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
+  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", warm: "Warming up", cool: "Cooling off", huddle: "Huddling", wait: "Waiting for a turn", bask: "Basking", wallow: "Wallowing", dive: "Diving", lurk: "Lurking", refuge: "Hiding", wade: "Wading", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
 const OUT = { rain: "Soaked", storm: "Soaked", snow: "Cold" };   // caught out in it
 const FEEL = { cold: "Too cold", hot: "Too hot" };
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
@@ -161,10 +162,18 @@ function filterPanel(ui, b, def) {
     + `<div class="in">${row("Tank", e ? e.name : "None")}${need("Flow", "gear", 1 - (b.clog || 0) / 100)}${row("Cleans", `${Math.round(filterRate(s, b))} a day`)}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
 }
 
+// A heat lamp or misting fan: whether it's on, and what that costs.
+function climatePanel(ui, b, def) {
+  const s = ui.world.state, why = s.power.on ? "" : "No power.", tag = why ? "Off" : b.on ? "On" : "Standing by";
+  return title(def.name) + `<div class="scene shopfront" style="height:174px"><img src="${artUrl(b.on || !def.off ? def.sprite : def.off)}" alt="" style="width:${def.off ? 68 : 80}px"><span class="tag">${ico(why ? "meh" : "happy")}${tag}</span></div>` + (why ? `<div class="flags">${flag(why)}</div>` : "")
+    + `<div class="in">${row("Reach", `${def.reach + effect(s, "climateReach")} tiles`)}${row("Running cost", fmtMoney(runCost(s, b.type)) + " a day")}${row("Spent today", fmtMoney(ranToday(s, b)))}</div>`;
+}
+
 // A guest building's trade, or the food shed's stock.
 const priceRow = (label, data, price) => `<div class="row price">${label}<button ${data} data-by="-1" aria-label="Lower"${price <= 0 ? " disabled" : ""}>${ico("minus")}</button><b>${fmtMoney(price)}</b><button ${data} data-by="1" aria-label="Raise"${price >= SHOPS.most ? " disabled" : ""}>${ico("plus")}</button></div>`;
 export function buildingPanel(ui, b) {
   if (BUILDINGS[b.type].cleans) return filterPanel(ui, b, BUILDINGS[b.type]);
+  if (BUILDINGS[b.type].climate) return climatePanel(ui, b, BUILDINGS[b.type]);
   const s = ui.world.state, def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), shop = sells(def), k = shop && kindPrice(s, b.type), many = s.buildings.filter(x => x.type === b.type).length;
   const price = shop ? `<div class="in">${priceRow(`<span>Price</span>`, `data-price="${b.id}"`, priceOf(s, b))}
     <div class="row"><span>Same price at all${many > 1 ? " " + many : ""}</span><button data-sync="${b.type}" data-from="${b.id}" aria-pressed="${k.sync}">${k.sync ? "On" : "Off"}</button></div>${row("Costs you", fmtMoney(def.cost) + " each")}</div>` : "";
@@ -285,7 +294,7 @@ function priceList(s) {
 export function moneyPanel(ui) {
   const s = ui.world.state, last = ui.moneyDay === "last" && s.books.last, b = last || s.books.today;
   const lines = [["ticket", "Tickets", b.tickets, 1], ["bag", "Shops", b.shops, 1], ["crate", "Sold", b.sold],
-    ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["fence", "Upkeep", last ? b.upkeep : upkeepOf(s), 1], ["alert", "Fines", b.fines], ["leaf", "Food", b.food, 1]];
+    ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["fence", "Upkeep", last ? b.upkeep : upkeepOf(s) + climateBill(s), 1], ["alert", "Fines", b.fines], ["leaf", "Food", b.food, 1]];
   const side = (name, list, cls) => {
     const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
     return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
@@ -318,6 +327,6 @@ export const closedPanel = ui => { const s = ui.world.state;
 
 export function parkPanel(ui) {
   const s = ui.world.state, sw = (label, data, on) => `<div class="row"><span>${label}</span><button ${data} aria-pressed="${on}">${on ? "On" : "Off"}</button></div>`;
-  return title("Park") + `<div class="in">${sw("Fence power", "data-power", !!s.power.on)}${sw("Sandbox money", "data-sandbox", !!s.sandbox)}</div>
+  return title("Park") + `<div class="in">${sw("Power", "data-power", !!s.power.on)}${sw("Sandbox money", "data-sandbox", !!s.sandbox)}</div>
     ${ui.newArmed ? `<div class="in"><h3>Start over? This park is lost.</h3><div class="days"><button class="o" data-new-yes>Start over</button><button data-new-no>Keep it</button></div></div>` : `<button data-new>New park</button>`}`;
 }
