@@ -155,7 +155,7 @@ export const PILE = {
 
 // The weather and the animals (weather.js, animals.js).
 export const WEATHER = {
-  degrees: [10, 100],    // °F at the coldest and the hottest warmth() gets (weather.js); only the thermometer in the top bar reads it
+  degrees: [10, 100],    // °F at the coldest and the hottest warmth() gets (weather.js); only the reading in the top bar uses it
   from: 0.3,                       // how hard it has to come down (0 to 1) before they take notice
   minds: { rain: 0.3, storm: 1, snow: 0.8 },   // how much most animals mind being out in it (a species' own: weather, data.js)
   felt: 0.5,                       // minding it this much, one caught out gets stressed

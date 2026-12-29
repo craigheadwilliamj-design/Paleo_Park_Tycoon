@@ -19,7 +19,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
-| Thermometer beside the clock | ✅ built and tested on branch `claude/zen-brown-0vcaxv`; not on `main` or in the preview, the user hasn't seen it yet. Its range (`WEATHER.degrees`, 10 to 100 °F) is a guess. Rare winter rain can fall well below freezing: not asked |
+| Temperature in the top bar, °F or °C | ✅ built and tested on branch `claude/zen-brown-0vcaxv`; not on `main` or in the preview, the user hasn't seen it yet. Its range (`WEATHER.degrees`, 10 to 100 °F) is a guess. Rare winter rain can fall well below freezing: not asked |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 
 ## Next up

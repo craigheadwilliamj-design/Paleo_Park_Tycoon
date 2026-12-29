@@ -27,6 +27,9 @@ export { esc };
 const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel, research: researchHtml };
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || b.stock); };
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
+const UNIT_KEY = "ppt2-unit";   // which unit this browser shows the temperature in: a taste, not part of the park
+const savedUnit = () => { try { return localStorage.getItem(UNIT_KEY) === "C" ? "C" : "F"; } catch (e) { return "F"; } };
+const fmtTemp = (f, unit) => `${unit === "C" ? Math.round((f - 32) / 1.8) : f}°${unit}`;
 const $ = id => document.getElementById(id);
 const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((t % 1) * 6 + 1e-6) * 10; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
@@ -35,7 +38,7 @@ export class UI {
     this.world = world; this.canvas = canvas; this.cam = cam; this.hooks = hooks;
     this.tool = "select"; this.drag = null; this.hover = null; this.preview = null; this.previewOk = true; this.ghost = null;
     this.selected = null; this.person = 0; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
-    this.board = ""; this.info = false; this.exView = ""; this.sellAsk = 0; this.fireAsk = 0; this.buyInto = 0;
+    this.unit = savedUnit(); this.board = ""; this.info = false; this.exView = ""; this.sellAsk = 0; this.fireAsk = 0; this.buyInto = 0;
     this.buildTools(); this.bindInput();
     this.overlay = new Overlay(this, $("faces"), $("over"));
     for (const id of ["side", "over", "faces"]) $(id).addEventListener("pointerdown", () => { this.pressing = true; });
@@ -383,30 +386,23 @@ export class UI {
   buildHud() {
     const sq = (board, icon, label) => `<button class="sq" data-board="${board}" aria-label="${label}" title="${label}">${ico(icon, 36)}</button>`;
     $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><button class="plate" data-board="prestige" title="Prestige">${ico("star", 36)}<b id="h-stars"></b></button><button class="plate" data-board="guests" title="Guests">${ico("guest", 36)}<b id="h-guests"></b></button><button class="plate" data-board="research" title="Research">${ico("flask", 36)}<b id="h-points"></b></button></div>
-      <div class="now"><div class="plate mid"><span id="h-sky"></span><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${SPEEDS.map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div><div class="plate" id="h-temp"><span class="thermo">${ico("thermo", 36)}<i></i></span><b></b></div></div>
+      <div class="plate mid"><span id="h-sky"></span><button id="h-temp" title="Switch between °F and °C"></button><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${SPEEDS.map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
       <div class="right">${sq("labs", "dna", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
     $("hud").onclick = e => {
       const t = e.target.closest("button"); if (!t) return;
+      if (t.id === "h-temp") { this.unit = this.unit === "F" ? "C" : "F"; try { localStorage.setItem(UNIT_KEY, this.unit); } catch (e) { /* storage can be unavailable */ } }
       if (t.dataset.speed) this.speed = Number(t.dataset.speed);
       if (t.dataset.board) { if (this.board === t.dataset.board) this.closePanel(); else this.openBoard(t.dataset.board); }
       this.refresh();
     };
     this.badge = document.createElement("em"); $("hud").querySelector('[data-board="messages"]').append(this.badge);
   }
-  // The thermometer: its red climbs a pixel of the art at a time (five above the bulb), and the number turns blue at freezing and orange in the heat.
-  showTemp(f) {
-    const el = $("h-temp"); if (el.dataset.f === String(f)) return;
-    el.dataset.f = f; el.classList.toggle("cold", f <= 32); el.classList.toggle("hot", f >= 85); el.title = `${f}°F (${Math.round((f - 32) / 1.8)}°C)`;
-    el.querySelector("b").textContent = f + "°";
-    el.querySelector(".thermo > i:last-child").style.height = 3 * Math.max(0, Math.min(5, Math.round((f - 10) / 18))) + "px";
-  }
   refresh() {
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").classList.toggle("debt", s.money < 0 && !s.sandbox); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
-    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-points", pointsText(s)); $("h-points").classList.toggle("full", pointsFull(s)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
+    set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-points", pointsText(s)); $("h-points").classList.toggle("full", pointsFull(s)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock)); set("h-temp", fmtTemp(degrees(s), this.unit));
     const air = weatherAt(s), sky = air.kind || (isDay(s) ? "sun" : "moon"); $("h-sky").title = air.season; if ($("h-sky").dataset.is !== sky) { $("h-sky").dataset.is = sky; $("h-sky").innerHTML = ico(sky, 36, "sun"); }
-    this.showTemp(degrees(s));
     if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
     const at = s.bell.indexOf(this.seen.note), fresh = at < 0 ? s.bell.length : at;
     this.badge.hidden = !fresh; this.badge.textContent = fresh > 9 ? "9+" : fresh;
