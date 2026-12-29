@@ -1,6 +1,6 @@
 // Animals that live both in the water and out of it (a species' `life`, data.js: how it splits its time between land, shallow and
 // deep water). Where they spend it, and basking, diving and lurking. Big land animals (`wades`) cool off in the shallows. Tuned by SHORE (config.js).
-import { SHORE, STAFF, DAY_MIN, W_NONE, W_SHALLOW, W_DEEP } from "./config.js";
+import { SHORE, HEAT, STAFF, DAY_MIN, W_NONE, W_SHALLOW, W_DEEP } from "./config.js";
 import { SPECIES, BUILDINGS } from "./data.js";
 import { rand } from "./rng.js";
 import { matches } from "./opinions.js";
@@ -8,7 +8,7 @@ import { tileOf } from "./movers.js";
 import { walkable } from "./grid.js";
 import { flood } from "./paths.js";
 import { isDay } from "./day.js";
-import { warmth, skyNow } from "./weather.js";
+import { warmth, skyNow, airFor } from "./weather.js";
 
 const LEVEL = { [W_NONE]: "land", [W_SHALLOW]: "shallow", [W_DEEP]: "deep" }, KINDS = ["land", "shallow", "deep"];
 const now = state => state.day * DAY_MIN + state.clock;
@@ -17,7 +17,7 @@ const warmBy = (state, by) => 1 + by * (warmth(state) - 0.5) * 2;   // more in t
 // Of these spots, those on the kind of ground it feels like being on: its `life` on a roll, more water in the heat. feeders: its pen's.
 export function haunt(state, a, spots, feeders = []) {
   const life = !a.escaped && SPECIES[a.sp].life; if (!life || spots.length < 2) return spots;
-  const by = { land: [], shallow: [], deep: [] }, wet = warmBy(state, SHORE.heat);
+  const by = { land: [], shallow: [], deep: [] }, wet = warmBy(state, SHORE.heat) * (1 + 2 * Math.abs(airFor(state, a)));   // the water is never too hot or cold for it
   const ashore = SHORE.ashore[state.buildings.some(b => feeders.includes(b.id) && state.grid.water[b.y * state.grid.w + b.x] === W_NONE) ? 0 : 1];
   for (const i of spots) by[LEVEL[state.grid.water[i]]].push(i);
   const want = KINDS.map(k => (by[k].length ? life[k] * (k === "land" ? ashore : wet) : 0));
@@ -69,7 +69,7 @@ const sunny = sp => SPECIES[sp].basks || (SPECIES[sp].life ? SPECIES[sp].life.la
 const roll = (state, want) => want + rand(state) * 20;
 export function wantsBask(state, a, bored = 0) {   // bored: how much it wants something to do, if a rock would be that
   const keen = sunny(a.sp); if (!keen || a.escaped || !isDay(state) || !due(state, a, "bask")) return 0;
-  const sky = skyNow(state); if (sky.kind && sky.kind !== "fog" && sky.amount > 0.2 || warmth(state) < SHORE.cold) return 0;
+  const sky = skyNow(state); if (sky.kind && sky.kind !== "fog" && sky.amount > 0.2 || warmth(state) < SHORE.cold && airFor(state, a) >= 0) return 0;   // one that's cold wants the sun all the more
   return Math.max(bored, roll(state, SHORE.want.bask + 10 * keen));
 }
 export function wantsDive(state, a) {
@@ -84,7 +84,7 @@ export function wantsLurk(state, a) {
 // The big plant eaters roll in the mud: on a warm day most of all, or for something to do (bored, as for a bask).
 export function wantsWallow(state, a, bored = 0) {
   if (a.escaped || !isDay(state) || !due(state, a, "wallow") || warmth(state) < SHORE.cold) return 0;
-  return Math.max(bored, roll(state, SHORE.want.wallow * warmBy(state, SHORE.hot)));
+  return Math.max(bored, roll(state, SHORE.want.wallow * warmBy(state, SHORE.hot) + HEAT.mud * Math.max(0, airFor(state, a))));
 }
 // The mud on it (a.mud, 0 to 1) dries and flakes off, sooner in the rain. Stepping into water washes it all off at once.
 export function mudTick(state, a, sky, dt) {

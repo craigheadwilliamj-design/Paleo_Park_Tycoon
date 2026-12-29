@@ -26,7 +26,7 @@ const WANT = { Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence"
 function thought(state, a) {
   if (a.carried || a.crated) return "";
   if (a.escaped) return "alert";
-  const t = troubles(a)[0];
+  const t = troubles(a).find(t => !t.startsWith("Too "));   // the heat and the cold stay on its page
   if (t === "Soaked" || t === "Cold") return a.out;
   if (t === "Starving" || t === "Hungry") return foodIcon(a.sp);
   if (t) return WANT[t] || "meh";

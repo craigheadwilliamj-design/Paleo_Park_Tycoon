@@ -9,7 +9,7 @@
 // ALL: everything but the name and period, which the roster settled. BUT_V1: the same, less the four v1 had already tuned
 // (price, stars, appeal, group), kept as they were there.
 const ALL = ["size", "active", "len", "danger", "biomes", "water", "body", "foodType", "toys", "food", "moves", "color", "tall", "price", "stars", "appeal", "group",
-  "plush", "legs", "herd", "rests", "drain", "speed", "weather", "waterKind", "sea", "seas", "seabed", "breathes", "scenery", "cruise"];
+  "plush", "legs", "herd", "rests", "drain", "speed", "weather", "comfort", "waterKind", "sea", "seas", "seabed", "breathes", "scenery", "cruise"];
 const BUT_V1 = ALL.filter(k => !["price", "stars", "appeal", "group"].includes(k));
 const DRAWN = BUT_V1.filter(k => k !== "tall");   // BUT_V1, for a species that has its art
 
@@ -83,7 +83,7 @@ export const ROSTER = {
   macr: { name: "Macrauchenia", plush: "furry", herd: true, size: 3, active: "day", period: "Quaternary", stars: 2, len: 3, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
           body: [4, 1], group: [2, 6], foodType: "greens", toys: ["forage", "melon"], food: 16, appeal: 8, price: 11050, moves: "land", color: "#a5835a",
           tall: 0.85, provisional: BUT_V1 },
-  mglo: { name: "Megaloceros", plush: "furry", wallows: "big", herd: true, size: 3, active: "day", period: "Quaternary", stars: 2, len: 3, danger: 3, biomes: ["grassland", "boreal"], water: 0.05, weather: { snow: -1 },
+  mglo: { name: "Megaloceros", plush: "furry", wallows: "big", herd: true, size: 3, active: "day", period: "Quaternary", stars: 2, len: 3, danger: 3, biomes: ["grassland", "boreal"], comfort: [-10, 80], water: 0.05, weather: { snow: -1 },
           body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 14, appeal: 8, price: 11050, moves: "land", color: "#914c30",
           provisional: DRAWN,
           sprite: { name: "megaloceros", frame: [272, 176], frames: 16, anchor: [136, 165], scale: 0.5, cycle: 2,   // box: standing
@@ -92,7 +92,7 @@ export const ROSTER = {
   desm: { name: "Desmatosuchus", plush: "horns", wallows: true, herd: true, size: 3, active: "day", period: "Triassic", stars: 1.5, len: 4.6, danger: 2, biomes: ["desert", "grassland"], water: 0.05,
           body: [5, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 15, appeal: 6, price: 7650, moves: "land", color: "#7f6d50",
           tall: 0.35, provisional: BUT_V1 },
-  dire: { name: "Dire Wolf", plush: "furry", herd: true, size: 2, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Quaternary", stars: 2, len: 1.6, danger: 3, biomes: ["grassland", "boreal"], water: 0.05, weather: { snow: -1 },
+  dire: { name: "Dire Wolf", plush: "furry", herd: true, size: 2, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Quaternary", stars: 2, len: 1.6, danger: 3, biomes: ["grassland", "boreal"], comfort: [-10, 80], water: 0.05, weather: { snow: -1 },
           body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], food: 7, appeal: 8, price: 9350, moves: "land", color: "#7d7a75",
           tall: 0.6, provisional: BUT_V1 },
   eryt: { name: "Erythrosuchus", plush: "lizard", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Triassic", stars: 2.5, len: 4.7, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
@@ -150,7 +150,7 @@ export const ROSTER = {
   gall: { name: "Gallimimus", plush: "bird", herd: true, size: 3, active: "day", speed: 2, period: "Cretaceous", stars: 1.5, len: 6, danger: 2, biomes: ["desert", "grassland"], water: 0.05,
           body: [6, 1], group: [3, 10], foodType: "greens", toys: ["ball", "forage"], food: 12, appeal: 6, price: 7650, moves: "land", color: "#b08a4e",
           tall: 0.5, provisional: BUT_V1 },
-  pach: { name: "Pachycephalosaurus", plush: "biter", herd: true, size: 3, active: "day", period: "Cretaceous", stars: 1.5, len: 4.5, danger: 2, biomes: ["boreal", "desert"], water: 0.05,
+  pach: { name: "Pachycephalosaurus", plush: "biter", herd: true, size: 3, active: "day", period: "Cretaceous", stars: 1.5, len: 4.5, danger: 2, biomes: ["boreal", "desert"], comfort: [10, 95], water: 0.05,
           body: [5, 1], group: [2, 6], foodType: "greens", toys: ["ball", "scratcher"], food: 12, appeal: 7, price: 9350, moves: "land", color: "#5f7d5b",
           tall: 0.45, provisional: BUT_V1 },
   tric: { name: "Triceratops", plush: "horns", herd: true, size: 5, active: "day", period: "Cretaceous", stars: 4, len: 8.5, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
@@ -171,7 +171,7 @@ export const ROSTER = {
   kele: { name: "Kelenken", plush: "bird", size: 3, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Neogene", stars: 2.5, len: 2.5, danger: 4, biomes: ["grassland", "desert"], water: 0.05,
           body: [3, 1], group: [1, 3], foodType: "meat", toys: ["shank", "ball"], food: 12, appeal: 10, price: 11900, moves: "land", color: "#56606e",
           tall: 1, provisional: BUT_V1 },
-  elas: { name: "Elasmotherium", plush: "horns", size: 4, active: "day", period: "Quaternary", stars: 3, len: 4.6, danger: 4, biomes: ["grassland", "boreal"], water: 0.05, weather: { snow: -1 },
+  elas: { name: "Elasmotherium", plush: "horns", size: 4, active: "day", period: "Quaternary", stars: 3, len: 4.6, danger: 4, biomes: ["grassland", "boreal"], comfort: [-10, 80], water: 0.05, weather: { snow: -1 },
           body: [6, 2], group: [1, 4], foodType: "greens", toys: ["scratcher", "melon"], food: 34, appeal: 12, price: 18700, moves: "land", color: "#80593c",
           tall: 0.5, provisional: BUT_V1 },
   dcau: { name: "Diplocaulus", size: 1, active: "day", period: "Carboniferous", stars: 0.5, len: 1, danger: 1, biomes: ["wetland", "tropical"], water: 0.6, life: { land: 0.1, shallow: 0.6, deep: 0.3 }, weather: { rain: -1 },

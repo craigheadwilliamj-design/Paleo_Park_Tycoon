@@ -2,7 +2,7 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay } from "./day.js";
-import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, DAY_MIN } from "./config.js";
+import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, HEAT, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, DANGEROUS, gaitOf } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
@@ -13,7 +13,7 @@ import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
 import { treat, tiredOf, hadGo, hadBask, playTick } from "./play.js";
 import { effect } from "./science.js";
-import { skyNow, minds, exposure, underRoof } from "./weather.js";
+import { skyNow, minds, exposure, underRoof, airFor, feels } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
@@ -89,7 +89,7 @@ export function ashore(state, a) {
 
 // Into a crate where it stands.
 export function crateUp(state, derived, a) {
-  a.crated = true; a.out = ""; a.escaped = false; a.path = []; a.act = "idle"; a.t = 0; delete a.home; delete a.fence; delete a.waits;
+  a.crated = true; a.out = a.feel = ""; a.escaped = false; a.path = []; a.act = "idle"; a.t = 0; delete a.home; delete a.fence; delete a.waits;
   a.ex = derived.exOf[tileOf(state.grid, a)] || 0;
 }
 // Why a crate can't open where it sits, or "".
@@ -198,6 +198,10 @@ function roofSpots(state, derived, a) {
     return roomIn(def, a.sp) && x - half >= b.x && x + half < b.x + def.w;
   });
 }
+
+// Where it's out of the heat: by a fan, in the shade of a tree, or under a roof its size.
+const byOne = (c, a, eased) => eased.size ? dryOf(c.state, a, standable(c.state, c.derived, a)).filter(i => eased.has(i) && !c.derived.slabs.has(i)) : [];   // by a lamp or a fan that's on
+const shady = (c, a) => [...byOne(c, a, c.derived.eased.hot), ...(c.derived.shade.size ? dryOf(c.state, a, standable(c.state, c.derived, a)).filter(i => c.derived.shade.has(i) && !c.derived.slabs.has(i)) : []), ...roofSpots(c.state, c.derived, a)];
 
 // The way to the nearest of these tiles, or null. A wader goes round shallow water if that's not far, unless it's after a paddle (splash).
 export function wayTo(state, derived, a, goals, splash = false) {
@@ -358,19 +362,22 @@ const ACTIONS = {
     score(a, c) {   // not out in weather it minds; under a roof it lies some of it out
       if (c.s.rests === false || c.out) return 0;
       const base = (offHours(c.state, c.s) ? ANIMAL.lie.asleep : ANIMAL.lie.awake) + quirkSum(a, "lie") + rand(c.state) * 20;
-      return c.minds > 0 && !a.escaped && underRoof(c.state, c.derived, a) ? base + WEATHER.want * c.minds - WEATHER.settle : base;
+      const inside = Math.max(WEATHER.want * c.minds, HEAT.want * -c.air);   // the same when it's cold out
+      return inside > 0 && !a.escaped && underRoof(c.state, c.derived, a) ? base + Math.max(0, inside - WEATHER.settle) : base;
     },
     start(a, c) {   // under a roof for the night, or where it is, or the nearest spot that's free, out of the way and by its company
-      const roofs = offHours(c.state, c.s) || c.minds > 0 ? roofSpots(c.state, c.derived, a) : [];
+      const roofs = offHours(c.state, c.s) || c.minds > 0 || c.air < 0 ? roofSpots(c.state, c.derived, a) : [];
       if (roofs.length && claim(c.state, c.derived, a, roofs) === true) { a.t = range(c.state, ...ANIMAL.lie.nap); return true; }
+      const easy = a.escaped ? [] : c.air > 0 ? shady(c, a) : c.air < 0 ? byOne(c, a, c.derived.eased.cold) : [];
+      if (easy.length && claim(c.state, c.derived, a, easy) === true) { a.t = range(c.state, ...ANIMAL.lie.nap); return true; }
       const spots = company(c.state, a, haunt(c.state, a, idleSpots(c.state, c.derived, a), c.t ? c.t.feeders : []));
       if (!spots.length || !goTo(c.state, c.derived, a, spots)) a.path = [];
       a.t = range(c.state, ...ANIMAL.lie.nap); return true;
     },
     finish() {},
   },
-  shelter: {   // out of the weather, under a roof with room for it
-    score: (a, c) => (a.escaped || c.minds <= 0 || !c.t || !c.t.shelters.length ? 0 : WEATHER.want * c.minds),
+  shelter: {   // out of the weather or the cold, under a roof with room for it
+    score: (a, c) => (a.escaped || !c.t || !c.t.shelters.length ? 0 : Math.max(0, WEATHER.want * c.minds, HEAT.want * -c.air)),
     start(a, c) {
       const spots = roofSpots(c.state, c.derived, a);
       if (!spots.length || claim(c.state, c.derived, a, spots) !== true) return false;
@@ -378,8 +385,34 @@ const ACTIONS = {
     },
     finish() {},
   },
+  warm: {   // cold: over by a heat lamp that's on
+    score: (a, c) => (a.escaped || c.air >= 0 || !c.t || !c.derived.eased.cold.size ? 0 : (c.here < 0 ? HEAT.want : HEAT.stay) * -c.air + rand(c.state) * 10),
+    start(a, c) {
+      const spots = byOne(c, a, c.derived.eased.cold); if (!spots.length) return false;
+      if (spots.includes(tileOf(c.state.grid, a)) && !crowding(c.state, a)(tileOf(c.state.grid, a))) a.path = [];
+      else if (claim(c.state, c.derived, a, spots) !== true) return false;
+      a.t = range(c.state, ...HEAT.mins); return true;
+    },
+    finish() {},
+  },
+  cool: {   // too hot: into the water if it goes in, or the shade or the mist, whichever it fancies
+    score: (a, c) => (a.escaped || c.air <= 0 || !c.t ? 0 : (c.here > 0 ? HEAT.want : HEAT.stay) * c.air + rand(c.state) * 10),
+    start(a, c) {
+      if (c.here <= 0 && !a.mud && !crowding(c.state, a)(tileOf(c.state.grid, a))) { a.path = []; a.t = range(c.state, ...HEAT.mins); return true; }   // it's cool where it is
+      const g = c.state.grid, at = standable(c.state, c.derived, a), crowd = crowding(c.state, a);
+      const wet = () => {
+        if (!c.s.wades && !c.s.life) return false;
+        const pool = c.s.wades ? fordOf(c.state, a, roomy(c.derived, a, at)) : at.filter(i => g.water[i] !== W_NONE), free = pool.filter(i => !crowd(i));
+        return free.length > 0 && !!goTo(c.state, c.derived, a, [pick(c.state, free)], true);
+      };
+      const dry = () => { const spots = shady(c, a); return spots.length > 0 && claim(c.state, c.derived, a, spots) === true; };
+      if (!(chance(c.state, 0.5) ? wet() || dry() : dry() || wet())) return false;
+      a.t = range(c.state, ...HEAT.mins); return true;
+    },
+    finish() {},
+  },
   huddle: {   // no room under a roof: a herd bunches up round its leader
-    score: (a, c) => (a.escaped || !c.out || !c.s.herd ? 0 : WEATHER.want * c.out - 5),
+    score: (a, c) => (a.escaped || !c.s.herd ? 0 : Math.max(0, WEATHER.want * c.out, HEAT.want * -c.here) - 5),
     start(a, c) {
       const g = c.state.grid, boss = leaderOf(c.state, a); if (!boss) return false;
       a.path = []; a.t = range(c.state, ...WEATHER.huddle);
@@ -439,7 +472,7 @@ const ACTIONS = {
     finish() {},
   },
   bask: {   // out on the bank in the sun, or up on a rock if there's one free
-    score: (a, c) => (c.minds > 0 || !c.s.life && !hasSlab(c) ? 0 : wantsBask(c.state, a, freshSlab(c, a) ? a.need.enrich * quirk(a, "play") : 0)),   // a land animal only on a rock; a bored one is keener, as with a toy
+    score: (a, c) => (c.minds > 0 || c.air > 0 || !c.s.life && !hasSlab(c) ? 0 : wantsBask(c.state, a, freshSlab(c, a) ? a.need.enrich * quirk(a, "play") : 0)),   // a land animal only on a rock; a bored one is keener, as with a toy
     start(a, c) {
       const crowd = crowding(c.state, a), up = perchOf(c.state, c.derived, a, c.derived.slabs.size ? standable(c.state, c.derived, a) : []).filter(i => !crowd(i)); did(c.state, a, "bask");
       if (up.length && goTo(c.state, c.derived, a, [pick(c.state, up)])) { a.t = range(c.state, ...SHORE.mins.bask); return true; }
@@ -577,9 +610,9 @@ const ACTIONS = {
   wait: { score: () => 0, finish() {} },   // standing by for a turn (standBy): it looks again every few minutes
 };
 
-// minds: how much it minds this weather anywhere; out: how much it's caught out in it just now.
-const ctxOf = (state, derived, bus, a, sky = skyNow(state)) =>
-  ({ minds: minds(a, sky), out: Math.max(0, exposure(state, derived, a, sky)), state, derived, bus, s: SPECIES[a.sp], t: derived.ex.get(a.ex), ex: state.exhibits.find(e => e.id === a.ex) });
+// minds: how much it minds this weather anywhere; out: how much it's caught out in it just now. air: how it takes the cold (below 0) or heat anywhere; here: where it is.
+const ctxOf = (state, derived, bus, a, sky = skyNow(state), air = airFor(state, a)) =>
+  ({ air, here: feels(state, derived, a, air), minds: minds(a, sky), out: Math.max(0, exposure(state, derived, a, sky)), state, derived, bus, s: SPECIES[a.sp], t: derived.ex.get(a.ex), ex: state.exhibits.find(e => e.id === a.ex) });
 
 // Pick and start the action that best fixes the most urgent need.
 function choose(c, a) {
@@ -669,9 +702,12 @@ export function updateWellbeing(state, derived, bus) {
     // Caught out in weather it minds. a.out: which, for the view.
     const felt = exposure(state, derived, a, sky), wet = felt >= WEATHER.felt ? felt : 0;
     a.out = wet ? sky.kind : "";
-    // Its nerves and its friends raise or lower that, but the weather, being skittish or missing someone never by itself makes it ill.
+    // Too hot or too cold where it is. a.feel: which, for the view.
+    const temp = feels(state, derived, a), bad = Math.abs(temp);
+    a.feel = bad >= HEAT.shown ? (temp < 0 ? "cold" : "hot") : "";
+    // Its nerves and its friends raise or lower that, but the weather, the heat or cold, being skittish or missing someone never by itself makes it ill.
     const pal = friendsOf(state, a).some(b => together(a, b));
-    const target = Math.min(calls * quirk(a, "stress") * (pal ? SOCIAL.calm : 1) + (a.missing ? SOCIAL.grief : 0) + WEATHER.stress * wet, Math.max(calls, H.stressFrom - 1));
+    const target = Math.min(calls * quirk(a, "stress") * (pal ? SOCIAL.calm : 1) + (a.missing ? SOCIAL.grief : 0) + Math.max(WEATHER.stress * wet, HEAT.stress * bad), Math.max(calls, H.stressFrom - 1));
     a.stress += (target - a.stress) * S.ease;
     // Hunger and thirst past starveFrom cost health, faster the closer they get to 100.
     const starving = ["hunger", "thirst"].filter(k => keys.includes(k))
@@ -688,7 +724,7 @@ export function updateWellbeing(state, derived, bus) {
     warn(state, bus, a, "bored", a.need.enrich >= ANIMAL.boredAt, a.need.enrich < ANIMAL.bored);
     warn(state, bus, a, "cramped", share < 1, share >= 1);
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
-    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + WEATHER.happy * wet + (felt < 0 ? WEATHER.likes : 0) + w.happy);
+    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + Math.min(WEATHER.happy * wet, HEAT.happy * bad) + (felt < 0 ? WEATHER.likes : 0) + w.happy);
     a.happy = Math.max(0, Math.min(100, a.happy));
     // Nothing makes up for an empty stomach, or for being ill.
     const M = ANIMAL.misery, worst = Math.max(a.need.hunger, keys.includes("thirst") ? a.need.thirst : 0);

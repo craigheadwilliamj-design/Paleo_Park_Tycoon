@@ -7,6 +7,7 @@ import { spriteOf, isPlaceholder, placeholderSvg } from "./placeholder.js";
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmtMoney = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
+export const fmtTemp = (f, unit) => `${unit === "C" ? Math.round((f - 32) / 1.8) : f}°${unit}`;   // f: whole °F
 
 // The sheet's cells, left to right.
 export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health moon pencil toilet seat bag sad rain snow fog storm fish".split(" ");
