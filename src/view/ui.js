@@ -2,6 +2,7 @@
 // panels.js and labs.js, what floats over the map overlay.js. Every change goes through a world command;
 // a refused command shows its reason in the tool bar.
 import { weatherAt } from "./weather.js";
+import { degrees } from "../sim/weather.js";
 import { hourOf, isDay } from "../sim/day.js";
 import { TILE } from "./display.js";
 import { BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
@@ -382,7 +383,7 @@ export class UI {
   buildHud() {
     const sq = (board, icon, label) => `<button class="sq" data-board="${board}" aria-label="${label}" title="${label}">${ico(icon, 36)}</button>`;
     $("hud").innerHTML = `<div class="left"><div class="plate">${ico("coin", 36)}<b id="h-money"></b><small id="h-in"></small></div><button class="plate" data-board="prestige" title="Prestige">${ico("star", 36)}<b id="h-stars"></b></button><button class="plate" data-board="guests" title="Guests">${ico("guest", 36)}<b id="h-guests"></b></button><button class="plate" data-board="research" title="Research">${ico("flask", 36)}<b id="h-points"></b></button></div>
-      <div class="plate mid"><span id="h-sky"></span><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${SPEEDS.map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div>
+      <div class="now"><div class="plate mid"><span id="h-sky"></span><span>Day <b id="h-day"></b></span><span id="h-clock"></span>${SPEEDS.map(v => `<button data-speed="${v}" aria-label="${v ? `Speed ${v}` : "Pause"}">${v || "II"}</button>`).join("")}</div><div class="plate" id="h-temp"><span class="thermo">${ico("thermo", 36)}<i></i></span><b></b></div></div>
       <div class="right">${sq("labs", "dna", "Labs")}${sq("money", "coin", "Money")}${sq("messages", "bell", "Messages")}${sq("park", "gear", "Park")}</div>`;
     $("hud").onclick = e => {
       const t = e.target.closest("button"); if (!t) return;
@@ -392,12 +393,20 @@ export class UI {
     };
     this.badge = document.createElement("em"); $("hud").querySelector('[data-board="messages"]').append(this.badge);
   }
+  // The thermometer: its red climbs a pixel of the art at a time (five above the bulb), and the number turns blue at freezing and orange in the heat.
+  showTemp(f) {
+    const el = $("h-temp"); if (el.dataset.f === String(f)) return;
+    el.dataset.f = f; el.classList.toggle("cold", f <= 32); el.classList.toggle("hot", f >= 85); el.title = `${f}°F (${Math.round((f - 32) / 1.8)}°C)`;
+    el.querySelector("b").textContent = f + "°";
+    el.querySelector(".thermo > i:last-child").style.height = 3 * Math.max(0, Math.min(5, Math.round((f - 10) / 18))) + "px";
+  }
   refresh() {
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").classList.toggle("debt", s.money < 0 && !s.sandbox); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";
     set("h-in", "+" + fmtMoney(b.tickets + b.shops)); set("h-stars", s.prestige.stars.toFixed(1)); set("h-guests", String(s.guests.length)); set("h-points", pointsText(s)); $("h-points").classList.toggle("full", pointsFull(s)); set("h-day", String(s.day)); set("h-clock", fmtClock(s.clock));
     const air = weatherAt(s), sky = air.kind || (isDay(s) ? "sun" : "moon"); $("h-sky").title = air.season; if ($("h-sky").dataset.is !== sky) { $("h-sky").dataset.is = sky; $("h-sky").innerHTML = ico(sky, 36, "sun"); }
+    this.showTemp(degrees(s));
     if (this.board === "messages" || !this.seen || this.seen.park !== s) this.seen = { park: s, note: s.bell[0] };   // the badge counts what came in since the messages were last open
     const at = s.bell.indexOf(this.seen.note), fresh = at < 0 ? s.bell.length : at;
     this.badge.hidden = !fresh; this.badge.textContent = fresh > 9 ? "9+" : fresh;

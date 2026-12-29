@@ -499,6 +499,14 @@ const sky = await page.evaluate(async () => {
 });
 if (!(sky.night[0] < sky.noon[0] * 0.8) || sky.noon[1] !== "sun" || sky.night[1] !== "moon" || sky.noon[2] !== "12:00 PM" || sky.night[2] !== "11:00 PM" || !sky.lamps) fails.push("day and night: " + JSON.stringify(sky));
 
+// The thermometer reads what the sim says and its red climbs with it.
+const temp = await page.evaluate(async () => {
+  const { ui, world: w } = window.__ppt, { degrees } = await import("./src/sim/weather.js"), { day, clock } = w.state, speed = ui.speed; ui.speed = 0;
+  const look = (d, h) => { w.state.day = d; w.state.clock = h * 30; ui.refresh(); const el = document.getElementById("h-temp"); return [el.textContent === degrees(w.state) + "°", el.classList.contains("cold"), el.querySelector(".thermo > i:last-child").offsetHeight]; };
+  const out = { summer: look(6, 14), winter: look(14, 3) }; Object.assign(w.state, { day, clock }); ui.speed = speed; ui.refresh(); return out;
+});
+if (!temp.summer[0] || !temp.winter[0] || temp.summer[1] || !temp.winter[1] || !(temp.summer[2] > temp.winter[2])) fails.push("thermometer: " + JSON.stringify(temp));
+
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }
 console.log("smoke ok", JSON.stringify(result));

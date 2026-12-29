@@ -67,10 +67,16 @@ export function weatherAt(state) {
 export const pouring = state => { const { kind, amount } = weatherAt(state); return (kind === "rain" || kind === "storm") && amount >= WEATHER.from ? amount : 0; };
 // How warm it is, 0 (freezing) to 1 (hot): the season, the hour and what's falling. The usual is about a half.
 const WARM = { Spring: 0.5, Summer: 0.85, Fall: 0.4, Winter: 0.1 }, CHILL = { rain: 0.2, storm: 0.25, snow: 0.3, fog: 0.1 };
+function seasonWarm(day, h) {   // a new season comes in from 4 AM to noon of its first day, not all at once at midnight
+  const now = WARM[seasonOn(day).name], before = WARM[seasonOn(Math.max(1, day - 1)).name];
+  return before + (now - before) * Math.max(0, Math.min(1, (h - FROM) / STRETCH));
+}
 export function warmth(state) {
   const sky = weatherAt(state), h = hourOf(state.clock);
-  return Math.max(0, Math.min(1, WARM[sky.season] + 0.15 * Math.cos((h - 14) / 12 * Math.PI) - (CHILL[sky.kind] || 0) * sky.amount));
+  return Math.max(0, Math.min(1, seasonWarm(state.day, h) + 0.15 * Math.cos((h - 14) / 12 * Math.PI) - (CHILL[sky.kind] || 0) * sky.amount));
 }
+// The same on a thermometer, in whole °F.
+export const degrees = state => { const [cold, hot] = WEATHER.degrees; return Math.round(cold + (hot - cold) * warmth(state)); };
 
 // ---- what animals make of it ----
 // How much an animal minds being out in this sky: 0 not at all, 1 a lot, below 0 it likes it. Its species' own feelings

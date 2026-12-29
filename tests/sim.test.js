@@ -8,7 +8,7 @@ import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
-import { warmth, seasonOn } from "../src/sim/weather.js";
+import { warmth, degrees, seasonOn } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
@@ -2033,6 +2033,16 @@ test("rivals won't share a shelter", () => {
   const { s, fine, roofed } = stormPark("coty", 2, [["shelter_timber_m", 26, 20]]), [a, b] = s.animals;
   under({ kind: "", amount: 0 }, () => fine(60)); s.bonds = { [`${a.id}:${b.id}`]: { v: -100, c: -0.6, apart: 0 } };
   assert.ok(rivalsOf(s, a).includes(b)); under({ kind: "storm", amount: 1 }, () => fine(150)); assert.equal(roofed(), 1);
+});
+test("the thermometer: hot in summer, freezing in winter, and a new season comes in over a morning, not at midnight", () => {
+  const at = (day, hour) => degrees({ day, clock: minuteAt(hour) });
+  forceWeather({ kind: "", amount: 0 });
+  try {
+    assert.ok(at(6, 14) >= 85, `${at(6, 14)}`); assert.ok(at(14, 2) <= 32, `${at(14, 2)}`); assert.ok(at(6, 14) > at(6, 2), "warmest in the afternoon");
+    for (let day = 1; day <= 17; day++) assert.ok(Math.abs(at(day + 1, 0) - at(day, 23.99)) <= 1, `midnight after day ${day}`);
+    for (let h = 0; h < 17 * 24; h++) { const d = at(1 + Math.floor(h / 24), h % 24), n = at(1 + Math.floor((h + 1) / 24), (h + 1) % 24); assert.ok(Math.abs(n - d) <= 10, `hour ${h}: ${d} to ${n}`); }
+    const dry = at(6, 14); forceWeather({ kind: "rain", amount: 1 }); assert.ok(at(6, 14) < dry, "rain cools it");
+  } finally { forceWeather(null); }
 });
 test("weather is taken by species and nerves: rain sends in the skittish, Tiktaalik like it, swimmers never notice", () => {
   const sky = kind => ({ kind, amount: 1 }), a = (sp, ...traits) => ({ sp, traits });
