@@ -80,8 +80,11 @@ function arrivals(state, derived, dt) {
   }
 }
 
+// Attractions with `keen`, by what they serve: once a visit each.
+const GOES = Object.values(BUILDINGS).filter(d => d.keen);
+const goes = (gst, d, k) => gst.saw.length && !(gst.own && gst.own[d.keep]) && mix(gst.id, 73 + k) % 1000 < d.keen[gst.kid ? 0 : 1] * 1000 ? 71 : 0;
 // How much a guest wants what a stand serves. A souvenir is a want, not a need: right after an animal they loved, or on the way home.
-const wanting = (gst, serves, home) => serves === "gift" ? (gst.gift && gst.fun > 0 && (home || gst.saw.length && gst.saw[gst.saw.length - 1].how === "heart") ? 71 : 0) : serves === "dig" ? (gst.kid && gst.saw.length && !(gst.own && gst.own.fossil) ? 71 : 0) : serves === "ride" ? (gst.saw.length && !(gst.own && gst.own.rode) && (gst.kid || mix(gst.id, 71) % 1000 < GUESTS.rider * 1000) ? 71 : 0) : gst[serves] || 0;
+const wanting = (gst, serves, home) => GOES.some(d => d.serves === serves) ? goes(gst, GOES.find(d => d.serves === serves), GOES.findIndex(d => d.serves === serves)) : serves === "gift" ? (gst.gift && gst.fun > 0 && (home || gst.saw.length && gst.saw[gst.saw.length - 1].how === "heart") ? 71 : 0) : serves === "dig" ? (gst.kid && gst.saw.length && !(gst.own && gst.own.fossil) ? 71 : 0) : serves === "ride" ? (gst.saw.length && !(gst.own && gst.own.rode) && (gst.kid || mix(gst.id, 71) % 1000 < GUESTS.rider * 1000) ? 71 : 0) : gst[serves] || 0;
 // Send the whole party: the first one picks, the rest go along. send(m, by): off they go, "ok" (or true) if they can.
 function together(party, plan, send) {
   const lead = party[0], first = send(lead);
@@ -97,7 +100,7 @@ function decide(state, derived, party) {
   const open = isOpen(state), pen = party[0].outrage;
   if (pen) { for (const m of party) m.outrage = 0; if (open && outraged(state, derived, party, pen)) return; }
   for (const m of party) m.spot = null;
-  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "wet", "gift", "dig", "ride"])) return;
+  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "wet", "gift", "dig", "ride", ...GOES.map(d => d.serves)])) return;
   const lead = party[0], P = GUESTS.perch;
   if (open && (lead.tired || 0) > P.tired && benches(state, lead, 1, P.near).length && rand(lead) < P.odds && rest(state, party, Object.values(BUILDINGS).find(d => d.seats).stay, P.tired, P.near)) return;   // a free seat close by: why not
   if (open && state.clock < Math.max(...party.map(m => m.until))) {
@@ -131,7 +134,7 @@ function errand(state, derived, party, kinds, home = false) {
     const stands = state.buildings.filter(b => BUILDINGS[b.type].serves === serves), def = Object.values(BUILDINGS).find(d => d.serves === serves);
     const there = stands.length > 0;
     if (def.lanes) {
-      const buyers = party.filter(m => wanting(m, serves, home) > (GUESTS.also[serves] ?? 70)), { b, why } = pickShop(state, party, buyers, serves, def.fun ? SHOPS.digWalk : serves === "gift" && !home ? SHOPS.loveWalk : Infinity);
+      const buyers = party.filter(m => wanting(m, serves, home) > (GUESTS.also[serves] ?? 70)), { b, why } = pickShop(state, party, buyers, serves, def.sees ? Infinity : def.fun ? SHOPS.digWalk : serves === "gift" && !home ? SHOPS.loveWalk : Infinity);
       if (b) { visit(state, derived, party, buyers, b); return true; }
       if (!GRUMBLES[serves]) continue;   // nobody expects to find one
       if (why === "later" || serves === "gift" && !home) continue;

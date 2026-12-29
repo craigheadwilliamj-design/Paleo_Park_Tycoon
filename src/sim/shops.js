@@ -13,7 +13,8 @@ import { rand } from "./rng.js";
 import { amble, goTo, wayTo } from "./crowd.js";
 import { warmth, pouring } from "./weather.js";
 import { boarding, broken, rideWait } from "./rides.js";
-import { grumble, settled, mix, favorite } from "./opinions.js";
+import { animalsIn } from "./animals.js";
+import { grumble, settled, mix, favorite, funOf } from "./opinions.js";
 
 // Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
 export function pathsBeside(state, b) {
@@ -214,7 +215,7 @@ export function buying(state, derived, crowd, m, speed, dt) {
     if (!there) return false;
     if (def.ride && !m.rode) { m.t = Math.max(def.ride.climb, m.t - dt); return false; }   // on it till it stops (rides.js)
     if ((m.t -= dt) > 0) return false;
-    if (broken(b)) { m.fun = Math.max(0, m.fun - RIDES.stuck); shun(state, m, b); } else sell(state, m, b, def);   // it stopped halfway round: no charge
+    if (broken(b)) { m.fun = Math.max(0, m.fun - RIDES.stuck); shun(state, m, b); } else sell(state, derived, m, b, def);   // it stopped halfway round: no charge
     b.desks = b.desks.map(id => id === m.id ? 0 : id);
     return aside(state, m, L);
   }
@@ -226,13 +227,20 @@ function aside(state, m, L) {
   if (!m.party || !state.guests.some(x => x !== m && x.party === m.party && x.plan === "use")) return true;
   goTo(state, m, L.aside); return false;
 }
-function sell(state, m, b, def) {
+// The pens with animals that can be seen from the top of a tower.
+export function inSight(state, derived, b) {
+  const g = state.grid, def = BUILDINGS[b.type], x = b.x + def.w / 2, y = b.y + def.h / 2;
+  return state.exhibits.filter(e => animalsIn(state, e.id).length && (derived.ex.get(e.id)?.tiles || []).some(i => Math.hypot(i % g.w + 0.5 - x, Math.floor(i / g.w) + 0.5 - y) <= def.sees));
+}
+function sell(state, derived, m, b, def) {
   const net = sells(def) ? priceOf(state, b) - def.cost : def.sale - def.cost;
   if (m.use === "gift") m.gift = false; else if (m[m.use]) m[m.use] = Math.max(0, needs(m, def) - (def.fills ?? 100));
   for (const [k, n] of Object.entries(def.gives || {})) m[k] = Math.max(0, Math.min(100, (m[k] || 0) + n));
   if (def.share && m.party) for (const x of state.guests) if (x !== m && x.party === m.party) x[def.serves] = Math.max(0, needs(x, def) - def.share);
   if (def.keep) m.own = { ...m.own, [def.keep]: def.keep === "plush" ? (favorite(m) || {}).sp || state.animals.find(a => !a.crated)?.sp || Object.keys(SPECIES)[0] : 1 };
   if (def.fun) for (const x of state.guests) if (x === m) x.fun += def.fun[0]; else if (m.party && x.party === m.party) x.fun += def.fun[1];
+  if (def.sees) { const [share, most] = GUESTS.tower; m.fun += Math.min(most, share * inSight(state, derived, b).reduce((n, e) => n + funOf(m.id, animalsIn(state, e.id)), 0)); }
+  if (def.rests && m.party) for (const x of state.guests) if (x !== m && x.party === m.party && !x.kid) x.tired = Math.max(0, (x.tired || 0) - def.rests);
   if (sells(def) && !def.fun) m.had = { type: b.type, until: nowMin(state) + SHOPS.had };
   for (const k of [m.use, "line", "costly"]) settled(m, k);
   state.money += net; state.books.today.shops += net; b.uses.today++; b.till = b.till || { today: 0, last: 0 }; b.till.today += net;

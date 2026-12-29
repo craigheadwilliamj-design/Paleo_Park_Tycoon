@@ -43,7 +43,7 @@ const EFFECT = {
 };
 const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
 // SHELF: where a building is built from, by its menu.
-const shot = b => `<img src="${artUrl(b.card || b.sprite)}" alt="">`;
+const shot = b => b.sprite ? `<img src="${artUrl(b.card || b.sprite)}" alt="">` : ico("sun", 40);
 const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment" };
 const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.

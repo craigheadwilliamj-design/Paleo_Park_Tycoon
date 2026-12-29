@@ -19,7 +19,7 @@ import { fairTicket, visitStars, moodOf, favorite, review, words, guestName, tas
 import { satisfaction, nextStars } from "../sim/prestige.js";
 import { parkDraw, ticketPull } from "../sim/guests.js";
 import { upkeepOf } from "../sim/upkeep.js";
-import { sells, fancy, priceOf, kindPrice } from "../sim/shops.js";
+import { sells, fancy, priceOf, kindPrice, inSight } from "../sim/shops.js";
 import { freeSeats } from "../sim/seats.js";
 import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
@@ -171,9 +171,9 @@ export function buildingPanel(ui, b) {
   const held = !why && b.ride && b.ride.held;   // a mechanic is on it
   const body = b.stock
     ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(FOOD_ICON[k], n / shedRoom(s))}</div>`).join("")
-    : (def.ride ? need("Condition", "gear", b.ride.cond / 100) + row("On the ride", `${b.desks.filter(Boolean).length} of ${def.lanes}`) : "") + (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+    : (def.ride ? need("Condition", "gear", b.ride.cond / 100) + row("On the ride", `${b.desks.filter(Boolean).length} of ${def.lanes}`) : "") + (def.sees ? row("Exhibits in view", inSight(s, ui.world.derived, b).length) : "") + (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
-  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : held ? "Being serviced" : def.serves ? "Open" : "Working"}</span></div>`
+  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}>${def.sprite ? `<img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}>` : ""}<span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : held ? "Being serviced" : def.serves ? "Open" : "Working"}</span></div>`
     + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 

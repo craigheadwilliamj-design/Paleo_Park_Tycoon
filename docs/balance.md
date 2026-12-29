@@ -154,6 +154,15 @@ Open from the start: Enrichment Log, Forage Box, Giant Ball.
 |---|---|---|---|
 | Fossil Dig | 80 |  | Guests dig for fossils and take one home. |
 | Dino Carousel | 120 | Fossil Dig | A ride for kids and grown-ups. |
+| Playground | 40 |  | Kids play while the grown-ups rest. |
+| Ediacaran Touch Pool | 100 |  | Guests touch the oldest animals there are. |
+| Observation Tower | 140 |  | Guests see the exhibits around it from the top. |
+
+| Attraction | Build | Ticket | Places | Minutes | Fun (own, party) | Upkeep | Who wants it |
+|---|---|---|---|---|---|---|---|
+| Touch Pool | $3,000 | $5 | 6 | 12 | 4, 2 | $30 | all kids, 40% of grown-ups |
+| Playground | $1,800 | free | 6 | 20 | 5, 0 (grown-ups 30 less tired) | $10 | all kids |
+| Observation Tower | $5,000 | $6 | 4 | 10 | 2, 2, plus 25% of each pen within 14 tiles, up to 12 | $35 | all kids, 60% of grown-ups |
 | Scratching Post | 35 |  | Big plant eaters love to rub up against it. |
 | Whole Melon | 45 | Scratching Post | Plant eaters smash it in one go, and guests love it. |
 | Frozen Fruit | 35 |  | A cold treat for plant eaters. |

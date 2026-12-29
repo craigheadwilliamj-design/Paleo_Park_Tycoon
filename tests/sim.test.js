@@ -9,7 +9,7 @@ import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
 import { warmth, seasonOn } from "../src/sim/weather.js";
-import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella } from "../src/sim/shops.js";
+import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
@@ -497,7 +497,7 @@ test("version 18 saves: the prehistoric plants a park has stay for sale, the res
 
 test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
   const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
-  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig"]);
+  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig", "playground", "touchpool", "tower"]);
   for (const m of ["staff", "shelter", "exhibits", "plants"]) assert.deepEqual(shut(m), []);
   for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
   s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
@@ -2801,7 +2801,7 @@ test("prestige: an exhibit counts only if guests can get to it and what's in it 
 });
 
 test("a crowd past what the park holds in comfort costs stars", () => {
-  const crush = n => { const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "grassland"); for (let i = 0; i < 4; i++) w.spawn("lyst", e.id); w.setTicket(5); w.advance(300);
+  const crush = n => { const { w, e } = buildPark(), s = w.state; w.setBiome(e.id, "grassland"); for (let i = 0; i < 4; i++) w.spawn("lyst", e.id); w.setTicket(5); w.advance(220);
     const max = comfort(s, w.derived), one = s.guests[0]; while (s.guests.length < max * n) s.guests.push({ ...structuredClone(one), id: s.nextId++, party: 0, plan: "watch", at: e.id, path: [], spot: null, t: 1, seen: [], saw: [], miss: [], fun: 0, crush: 0 });
     w.advance(3); return s.guests.filter(m => m.crush > 1).length; };
   assert.equal(crush(0.5), 0); assert.ok(crush(1.8) > 0);
@@ -2891,7 +2891,7 @@ test("upkeep is charged at midnight, booked, and said once; older saves load wit
 });
 
 test("a beginner's park pays its way: three species, two labs, a skeleton crew, a shed, a restroom and two shops", () => {
-  const { w, s } = zoo([{ lyst: 3 }, { arth: 1 }, { dryo: 4 }]), put = (type, x, y) => assert.equal(w.place(type, x, y), "", type);
+  const { w, s } = zoo([{ lyst: 3 }, { arth: 1 }, { dryo: 4 }]), put = (type, x, y) => assert.equal(w.place(type, x, y, type === "tower" ? 0 : 3), "", type);
   s.exhibits.forEach((e, k) => { const x = 2 + k * 11; w.setBiome(e.id, ["grassland", "wetland", "temperate"][k]); w.paint("water:shallow", line(x + 7, 2, x + 8, 5)); w.paint("gate", [[x + 4, 9]]); put("feeder", x + 2, 6); put("log", x + 3, 3); });
   put("timetravel", 12, 30); put("genetics", 22, 30); put("shed", 32, 30); put("burger", 50, 20); put("restroom", 50, 26); put("bottled", 50, 32);
   for (const r of ["keeper", "mechanic"]) w.hire(r); w.setTicket(20);
@@ -3427,4 +3427,24 @@ test("the carousel fills up or waits a little, takes everyone round together, an
   for (let k = 0; k < 600 && !b.ride.on; k++) w.advance(0.1);
   assert.ok(b.ride.on); const back = deserialize(serialize(s)), b2 = back.buildings.find(x => x.id === b.id); assert.deepEqual(b2.ride, b.ride); assert.deepEqual(b2.desks, b.desks);
   assert.equal(w.bulldoze([[b.x, b.y]]), ""); w.advance(2); assert.ok(riders.every(m => spotOf(s, m) === null && m.shop !== b.id || m.plan !== "use"));
+});
+
+test("touch pool, playground and observation tower: guests go once, pay, and get what each one gives", () => {
+  const { w, e, ex } = buildPark(), s = w.state;
+  assert.equal(w.setBiome(e.id, "desert"), ""); w.spawn("dime", e.id);
+  assert.equal(w.paint("path", line(ex + 1, 40, ex + 22, 40)), "");
+  const at = { touchpool: [ex - 5, 46], playground: [ex - 6, 53], tower: [ex + 18, 36] };   // two turned to front the entrance path; the tower far off to the east
+  for (const [type, [x, y]] of Object.entries(at)) assert.equal(w.place(type, x, y, type === "tower" ? 0 : 3), "", type);
+  const b = type => s.buildings.find(q => q.type === type);
+  assert.equal(inSight(s, w.derived, b("tower")).length, 0, "too far to see the pen");
+  s.clock = minuteAt(9);
+  s.ticket = 999;   // nobody new comes in
+  const guest = (k, kid) => ({ id: 8000 + k, party: 8000 + k - k % 2, kid, seed: k * 77, x: ex + 0.5, y: 45.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 0, bladder: 0, tired: 60, litter: 0, gift: false, seen: [e.id], saw: [{ ex: e.id, sp: "dime", how: "happy" }], miss: [], until: 9999, at: 0 });
+  s.guests = Array.from({ length: 12 }, (_, k) => guest(k, k % 2));
+  w.advance(240);
+  assert.ok(b("touchpool").uses.today >= 6, "every kid touches: " + b("touchpool").uses.today);
+  assert.equal(b("touchpool").till.today, b("touchpool").uses.today * 4);
+  assert.equal(b("playground").uses.today, 6, "kids only, once each");
+  assert.equal(b("playground").till.today, 0, "free");
+  assert.ok(b("tower").uses.today >= 6, "up the tower: " + b("tower").uses.today);
 });

@@ -102,6 +102,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Opening animals:** Arthropleura and Lystrosaurus from the start, Dryosaurus at 1 star (the user's pick: the opening was too Paleozoic). Everything is bought and cloned one at a time, never as a herd (the user's rule), then the Dodo as the easiest clone.
 - **Fear:** an escaped animal nearby makes guests run for the exit and drops their rating of the visit.
 - **Attractions:** buildings with a queue, a capacity, a ride time, a ticket price you set, an appeal that feeds guest fun, upkeep, and breakdowns that post mechanic jobs. The Fossil Dig is the first: kids only, $4, no breakdowns, open from the start. The Dino Carousel is the second: six at a time, kids and grown-ups, $6, researched after the dig. It wears with every run; a mechanic services it between rides, and the more worn it is the likelier it breaks down, which shuts it until it's mended. Flat rides only for v2.0 (4D theater, a drop ride...), opened by stars. Tour rides that pass the pens come later.
+- **Once-a-visit attractions:** the Ediacaran Touch Pool (every kid, some grown-ups), the Playground (free, kids only, rests their grown-ups) and the Observation Tower (more fun the more stocked pens are in sight).
 - **Museum:** an attraction, one building with no modules. Its appeal grows with the events (Cambrian Explosion, Great Dying, K-Pg Impact...) recorded by Time Travel Lab expeditions to their times.
 - **Thoughts:** short lines for the guest panel ("This T. rex is amazing.", "Too expensive.").
 

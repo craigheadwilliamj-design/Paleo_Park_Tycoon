@@ -3,6 +3,7 @@
 import { isOpen } from "../sim/day.js";
 import { TILE, displayPx, personPx, staffRow, noStaffArt, guestLook, KID_SHORT } from "./display.js";
 import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
+import { drawAttraction } from "./attractions.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
@@ -84,7 +85,7 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
@@ -214,6 +215,7 @@ export function draw(ctx, world, cam, ui) {
       const has = carried(state, m, sky), toss = tossOf(state, m);
       if (seat && has) has.sit = seat.up > 0.6;
       if (seat && seat.pit !== undefined) digging(has, seat, m);
+      if (seat && seat.spot !== undefined) has.walk = seat.walk;
       drawPerson(ctx, m, seat ? Math.round((seat.x * TILE - cam.x) * z) : fx, seat ? Math.round((seat.y * TILE - cam.y) * z) : fy, z, "guests", guestLook(m.id, m.kid), seat ? seat.look : watchDir(state, derived, m), has, animT);
       if (toss) drawLitter(ctx, m.id, Math.round((toss.x * TILE - cam.x) * z), Math.round((toss.y * TILE - cam.y) * z), z);
     }
@@ -271,7 +273,7 @@ export function draw(ctx, world, cam, ui) {
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
-    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * (def.natural ? 1 : w * TILE / im.naturalWidth) - h * TILE) * z : 0;
+    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * (def.natural ? 1 : w * TILE / im.naturalWidth) - h * TILE) * z : Math.max(0, (def.high || 0) - h * TILE) * z;
     brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
   }
   const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && state.guests.find(m => m.id === ui.guest);
@@ -514,6 +516,7 @@ function drawFilter(ctx, def, px, py, z, wall) {
 }
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
+  if (def.block) return drawAttraction(ctx, def, px, py, z);
   if (def.still) rot = 0;
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
   const path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;

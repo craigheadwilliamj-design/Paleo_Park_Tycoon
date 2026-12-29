@@ -16,6 +16,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | 38 animals, all animations | ✅ done, all in the look that matches the plants |
 | The other 62 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
+| Touch Pool, Playground, Observation Tower | 🟡 built on `claude/exciting-hawking-2h4ilg` with placeholder blocks, tests pass; not merged, not in the preview. Art and any animation still to do; numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |

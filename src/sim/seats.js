@@ -25,13 +25,15 @@ function doorOf(state, m) {
 const HOLDS = 1.6;   // park minutes they show it off
 function pitOf(state, m) {
   if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
-  const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.pits) return null;
+  const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !(def.pits || def.spots)) return null;
   const pit = b.desks.indexOf(m.id); if (pit < 0) return null;
-  const [px, py, face] = def.pits[pit], x = b.x + px / 16, y = b.y + py / 16, dx = x - m.x, dy = y - m.y, far = Math.hypot(dx, dy), walk = Math.min(def.stay / 3, far / SPEED.guest), since = def.stay - m.t;
-  const k = Math.max(0, Math.min(1, since / walk, m.t / walk)), out = m.t < walk, to = out ? -1 : 1, at = { x: m.x + dx * k, y: m.y + dy * k, z: m.y + dy * k, up: 0, pit };
+  const [px, py, face] = (def.pits || def.spots)[pit], x = b.x + px / 16, y = b.y + py / 16, dx = x - m.x, dy = y - m.y, far = Math.hypot(dx, dy), walk = Math.min(def.stay / 3, far / SPEED.guest), since = def.stay - m.t;
+  const k = Math.max(0, Math.min(1, since / walk, m.t / walk)), out = m.t < walk, to = out ? -1 : 1, at = { x: m.x + dx * k, y: m.y + dy * k, z: m.y + dy * k, up: 0, ...def.pits ? { pit } : { spot: pit } };
   if (k < 1) return { ...at, walk: far * (out ? 2 - k : k), look: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx) * to, 0] : [0, Math.sign(dy) * to] };
+  if (def.spots) return { ...at, look: face };
   const left = m.t - walk; return left < HOLDS ? { ...at, look: [0, 1], found: true, dig: 1 } : { ...at, look: [face, 0], dig: (since - walk) / (def.stay - 2 * walk - HOLDS) };
 }
+// A building with `spots` works the same, but they only stand there, facing its way: { ..., spot } in place of pit.
 // Where to draw a guest who isn't simply where they stand, or null.
 export const spotOf = (state, m) => seatOf(state, m) || doorOf(state, m) || pitOf(state, m) || rideOf(state, m);
 export const freeSeats = (state, b) => { const taken = takenAt(state, b); return Array.from({ length: BUILDINGS[b.type].seats }, (_, k) => k).filter(k => !taken.includes(k)); };
