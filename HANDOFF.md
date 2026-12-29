@@ -13,7 +13,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 39 animals, all animations | ✅ done, all in the look that matches the plants. The Tanystropheus (39th) is on `claude/dazzling-cannon-qg7w4p`, not on `main` or in the preview yet |
+| 39 animals, all animations | ✅ done, all in the look that matches the plants |
 | The other 61 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
