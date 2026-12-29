@@ -3,6 +3,7 @@
 import { SHORE, STAFF, DAY_MIN, W_NONE, W_SHALLOW, W_DEEP } from "./config.js";
 import { SPECIES, BUILDINGS } from "./data.js";
 import { rand } from "./rng.js";
+import { matches } from "./opinions.js";
 import { tileOf } from "./movers.js";
 import { walkable } from "./grid.js";
 import { flood } from "./paths.js";
@@ -47,11 +48,13 @@ export function bankOf(state, spots) {
   });
 }
 
+// Is this a wallow for its kind? Big ones for the big, small ones for the small.
+export const mudSuits = (sp, def) => !!def.mud && (!def.fits || matches(sp, def.fits));
 // Where it can lie up on a basking rock in its pen with its whole body on the top, or (mud) down in a wallow. spots: where it can stand.
 export function perchOf(state, derived, a, spots, mud = false) {
   const g = state.grid, half = SPECIES[a.sp].body[0] / 2;
   return spots.filter(i => {
-    const b = derived.slabs.get(i), def = b && BUILDINGS[b.type]; if (!b || !!def.mud !== mud || ((i / g.w) | 0) !== b.y + (def.row || 1)) return false;
+    const b = derived.slabs.get(i), def = b && BUILDINGS[b.type]; if (!b || !!def.mud !== mud || mud && !mudSuits(a.sp, def) || ((i / g.w) | 0) !== b.y + (def.row || 1)) return false;
     const x = i % g.w - b.x + 0.5, u = b.rot & 1 ? def.w - x : x;
     return u - half >= def.top[0] && u + half <= def.top[1];
   });

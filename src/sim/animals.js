@@ -17,7 +17,7 @@ import { skyNow, minds, exposure, underRoof } from "./weather.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
-import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudTick } from "./shore.js";
+import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudSuits, mudTick } from "./shore.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -453,7 +453,7 @@ const ACTIONS = {
     },
   },
   wallow: {   // a big plant eater lies down in the mud, one at a time, and shakes itself off after
-    score: (a, c) => (c.minds > 0 || !c.s.wallows || !hasSlab(c, b => mudFor(c, b)) ? 0 : wantsWallow(c.state, a, hasSlab(c, b => mudFor(c, b) && !tiredOf(a, b.type)) ? a.need.enrich * quirk(a, "play") : 0)),
+    score: (a, c) => (c.minds > 0 || !c.s.wallows || !hasSlab(c, b => mudFor(c, a, b)) ? 0 : wantsWallow(c.state, a, hasSlab(c, b => mudFor(c, a, b) && !tiredOf(a, b.type)) ? a.need.enrich * quirk(a, "play") : 0)),
     start(a, c) {
       const crowd = crowding(c.state, a), busy = c.state.animals.filter(b => b !== a && b.act === "wallow").map(b => c.derived.slabs.get(b.path.length ? b.path[b.path.length - 1] : tileOf(c.state.grid, b)));
       const spots = perchOf(c.state, c.derived, a, standable(c.state, c.derived, a), true).filter(i => !crowd(i) && !busy.includes(c.derived.slabs.get(i))); did(c.state, a, "wallow");
@@ -598,7 +598,7 @@ function choose(c, a) {
 }
 
 // Is there a basking rock in its pen? And one it fits on that hasn't got old? Or a wallow it fits in?
-const fitsOn = (c, b) => { const [from, to] = BUILDINGS[b.type].top; return c.s.body[0] <= to - from; }, mudFor = (c, b) => !!BUILDINGS[b.type].mud && fitsOn(c, b);
+const fitsOn = (c, b) => { const [from, to] = BUILDINGS[b.type].top; return c.s.body[0] <= to - from; }, mudFor = (c, a, b) => mudSuits(a.sp, BUILDINGS[b.type]) && fitsOn(c, b);
 const hasSlab = (c, ok = b => !BUILDINGS[b.type].mud) => { for (const [i, b] of c.derived.slabs) if (c.t && c.derived.exOf[i] === c.t.id && ok(b)) return true; return false; };
 const freshSlab = (c, a) => hasSlab(c, b => !BUILDINGS[b.type].mud && fitsOn(c, b) && !tiredOf(a, b.type));
 

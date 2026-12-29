@@ -17,7 +17,7 @@ export const ROSTER = {
   plhy: { name: "Platyhystrix", plush: "sail", size: 1, active: "day", period: "Permian", stars: 0.5, len: 1, danger: 1, biomes: ["desert", "grassland"], water: 0.15, life: { land: 0.85, shallow: 0.15, deep: 0 }, weather: { rain: -1 },
           body: [2, 1], group: [2, 5], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 5, price: 3850, moves: "both", color: "#8a4a3a",
           tall: 0.6, provisional: BUT_V1 },
-  scut: { name: "Scutosaurus", plush: "lizard", herd: true, size: 3, active: "day", period: "Permian", stars: 1, len: 3, danger: 2, biomes: ["desert", "grassland"], water: 0.1,
+  scut: { name: "Scutosaurus", plush: "lizard", wallows: true, herd: true, size: 3, active: "day", period: "Permian", stars: 1, len: 3, danger: 2, biomes: ["desert", "grassland"], water: 0.1,
           body: [4, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "fruitice"], food: 14, appeal: 6, price: 6800, moves: "land", color: "#302a29",
           provisional: DRAWN,
           sprite: { name: "scutosaurus", frame: [224, 112], frames: 16, anchor: [112, 101], scale: 0.5, cycle: 1.6,   // box: standing

@@ -3314,6 +3314,21 @@ test("a big plant eater wallows, one at a time, and comes out muddy; a hunter an
   assert.equal(w.paint("water:shallow", line(ex - 38, 4, ex - 32, 6)), ""); Object.assign(a, { x: ex - 35.5, y: 5.5, act: "idle", t: 100, path: [] }); w.advance(0.5); assert.equal(a.mud, 0, "water washes it off at once");
   assert.equal(w.bulldoze([[b.x + 6, b.y + 2]]), ""); assert.ok(!s.buildings.includes(b));
 });
+test("a Scutosaurus wallows in the small wallow, never the big one; a Mammoth and a Moschops keep out of the small one", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id), scut = w.spawn("scut", e.id), others = [w.spawn("mosc", e.id), w.spawn("mamm", e.id)];
+  const live = (n, done) => { for (let k = 0; k < n && !done(); k++) {
+    s.clock = DAY_MIN / 2; for (const a of [scut, ...others]) { for (const n in a.need) a.need[n] = 0; a.need.enrich = 60; a.shore = {}; a.health = 100; a.stress = 0; if (a.act !== "wallow") a.t = Math.min(a.t, 2); }
+    w.advance(0.5);
+  } };
+  assert.equal(w.place("wallow_small", ex - 24, 18), ""); const b = s.buildings.at(-1);
+  live(1500, () => { assert.ok(others.every(a => a.act !== "wallow")); if (scut.act === "wallow" && !scut.path.length) assert.equal(Math.floor(scut.y), b.y + 1); return scut.mud === 1; });
+  assert.equal(scut.mud, 1, "it came out muddy");
+  assert.equal(w.bulldoze([[b.x + 4, b.y + 1]]), ""); [scut, ...others].forEach((a, n) => Object.assign(a, { x: ex - 34.5 + n * 9, y: 22.5, act: "idle", t: 0, path: [], mud: 0 }));
+  assert.equal(w.place("wallow", ex - 28, 10), "");
+  live(600, () => { assert.ok(scut.act !== "wallow"); return false; });
+});
 test("a bask up on the rock eases boredom, less each time until it's had a rest from it", () => {
   const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
   assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
