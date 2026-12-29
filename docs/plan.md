@@ -133,7 +133,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 46. Arctodus (built early, at the user's request)
 47. Postosuchus
 48. Paraceratherium
-49. Scelidosaurus
+49. Scelidosaurus (built early, at the user's request)
 50. Kentrosaurus
 51. Apatosaurus
 52. Argentinosaurus

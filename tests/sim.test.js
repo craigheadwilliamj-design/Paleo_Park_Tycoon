@@ -3329,7 +3329,7 @@ test("a Scutosaurus wallows in the small wallow, never the big one; a Mammoth an
   assert.equal(w.place("wallow", ex - 28, 10), "");
   live(600, () => { assert.ok(scut.act !== "wallow"); return false; });
 });
-for (const [type, kinds] of Object.entries({ wallow_small: ["scut", "lyst", "arct", "mosc", "desm", "kent"], wallow: ["mglo", "daeo", "tric", "mast", "steg"], wallow_giant: ["dipl", "apat", "argt", "amar", "dche"] })) test(`who comes out of a ${type} muddy: ${kinds.join(", ")}`, () => {
+for (const [type, kinds] of Object.entries({ wallow_small: ["scut", "lyst", "arct", "mosc", "desm", "kent", "scel"], wallow: ["mglo", "daeo", "tric", "mast", "steg"], wallow_giant: ["dipl", "apat", "argt", "amar", "dche"] })) test(`who comes out of a ${type} muddy: ${kinds.join(", ")}`, () => {
   for (const sp of kinds) {
     const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35;
     assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
