@@ -38,6 +38,8 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 - **Idle:** raises neck and head high to look around, sniffs, lowers it again with a slow nod, chest swells with deep breaths, shifts weight between the legs, tail swishes, returns to standing.
 - **Eat (grazer):** leans forward over bent front legs, the neck reaches down in one smooth natural curve from the shoulders with the head tilted in line with it, snout at the ground, crops twice with small movements, then comes smoothly back up. "Empty mouth."
 - **Attack:** one big move with the whole body, e.g. rears up with both front legs high, slams both feet down, head and shoulders drop with it, pushes back up. Hind feet planted.
+- **Attack (theropod):** a bite, never a headbutt: draws the head back and up while the jaws open very wide, lunges forward with them gaping, snaps them shut at full reach, recovers with the mouth shut. "The lower jaw swings down from the hinge at the back of the head."
+- **Eat (meat eater):** the body tips forward from the hips, tail up as a counterweight, **jaws open wide** above the ground, bite, head jerks up tearing, open and bite again, back up. PixelLab adds a red tongue whatever the prompt says: recolor the inside of the mouth to dark gum (74,30,30).
 - **Lie:** like a cow: kneels on the front legs first so the chest lowers while the hips are still up, then the hind legs fold and the hips sink, belly flat, legs tucked, chin down, eye shut.
 - **Swim:** crocodile swimming in place seen exactly from the side, legs folded back, the tail stays level at one height and ripples gently sideways, away from the viewer and toward, a slow small S wave. PixelLab won't leave a standing first frame: give it a swimming pose with the legs already tucked (made by hand from the drawing) as `--first`.
 - **Swim, long and thin (Tanystropheus):** like a sea snake, one S wave from the shoulders to the tip of the tail, legs flat against the sides and still, neck stretched forward.
@@ -46,6 +48,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 - **Eyes:** big white eyes ("anime girl eyes"); flashes and squints between frames.
 - **Mouth:** permanently open; a jaw that looks pasted on; food, meat or a red tongue in it, ever.
 - **Attack** that's "literally just a little tail wiggle". **Idle** that's "barely there at all".
+- **Eating** with the mouth shut the whole time (a meat eater), and a headbutt from a theropod ("Bite please").
 - **Eating:** a level head pasted on a sloping neck; a neck that bends inward; antlers that flip round as the head goes down. Horns, antlers and crests keep one shape and angle. One with arms uses them (Megatherium).
 - **Lying down:** legs squashed or shrunk "like the lunar lander". Legs fold; they never get shorter.
 - **Tails and swimming:** up-and-down bending on a fish, reptile or amphibian (whales do go up and down); a tail that swells, shrinks or hooks round toward the viewer ("HE LOOKS LIKE A LAVA LAMP!"); a front half that's one frozen picture; a lopsided fluke.
@@ -62,4 +65,4 @@ Only after a yes. Say "updated the preview", not "published". The Artifact's slu
 4. `list_files` and the diff once more.
 
 ## What's left
-61 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Ankylosaurus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+60 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Ankylosaurus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.

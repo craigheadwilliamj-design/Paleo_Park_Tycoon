@@ -13,8 +13,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 39 animals, all animations | ✅ done, all in the look that matches the plants |
-| The other 61 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| 40 animals, all animations | ✅ done, all in the look that matches the plants. The Carnotaurus (40th) is on `claude/dazzling-cannon-qg7w4p`, not on `main` or in the preview yet |
+| The other 60 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
@@ -22,7 +22,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 ## Next up
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
-- **PixelLab: 312 of 5,458 (5.7%) left on 2026-12-29. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
+- **PixelLab: 305 of 5,458 (5.6%) left on 2026-12-29. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
 
@@ -69,7 +69,7 @@ Don't settle these without them.
 - PixelLab works only inside Claude Code's cloud proxy; `create-tiles-pro` keeps its images on a blocked host (`create-tileset` and `generate-with-style-v2` return them). `tests/smoke.js` needs Playwright and Chromium, which aren't in `package.json`.
 
 ## Not checked, or still a guess
-- ❓ Nearly every price, strength and timing is Claude's guess until the user says otherwise: the 61 blocks' numbers (`provisional`), shops, rides, items, wallows, `SHORE`, `PLAY`, `WEATHER`, `GUESTS`, traits, herds, hunts, `RIDES` (carousel wear and breakdowns). None of the balance has been played by hand by an assistant.
+- ❓ Nearly every price, strength and timing is Claude's guess until the user says otherwise: the 60 blocks' numbers (`provisional`), shops, rides, items, wallows, `SHORE`, `PLAY`, `WEATHER`, `GUESTS`, traits, herds, hunts, `RIDES` (carousel wear and breakdowns). None of the balance has been played by hand by an assistant.
 - ❓ On a real phone the user has tried only the tanks (smooth). Not tried: touch in general, swimming, shops, weather, shadows, a five star park (about 815 guests).
 - ❓ Whether staff should prefer or move faster on paths isn't decided.
 - The Move tool doesn't pick up clutter or water plants. The front windows still show painted seaweed over the animals. Leaks that drain a tank aren't built.

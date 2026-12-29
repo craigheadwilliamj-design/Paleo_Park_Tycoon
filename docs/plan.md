@@ -121,7 +121,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 34. Oviraptor
 35. Parasaurolophus
 36. Ankylosaurus
-37. Carnotaurus
+37. Carnotaurus (built early, at the user's request)
 38. Gigantopithecus
 39. Macrauchenia
 40. Megaloceros (built early, at the user's request)

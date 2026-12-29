@@ -72,8 +72,11 @@ export const ROSTER = {
           body: [7, 2], group: [1, 4], foodType: "greens", toys: ["scratcher", "melon"], food: 30, appeal: 15, price: 28900, moves: "land", color: "#6e5b48",
           tall: 0.32, provisional: BUT_V1 },
   cnot: { name: "Carnotaurus", plush: "biter", size: 4, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4, len: 8, danger: 5, biomes: ["grassland", "desert"], water: 0.05,
-          body: [8, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 36, appeal: 16, price: 30600, moves: "land", color: "#8c3f38",
-          tall: 0.42, provisional: BUT_V1 },
+          body: [8, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 36, appeal: 16, price: 30600, moves: "land", color: "#a5302a",
+          provisional: DRAWN,
+          sprite: { name: "carnotaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.65,   // box: standing
+                    idle: { frames: 16, s: 4 }, lie: { frames: 13, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 13, s: 1.6 },
+                    box: { east: [48, 29, 272, 102], west: [48, 29, 272, 102] } } },
   gpit: { name: "Gigantopithecus", plush: "furry", wallows: false, size: 4, active: "day", period: "Quaternary", stars: 3, len: 2, danger: 4, biomes: ["tropical", "temperate"], water: 0.05,
           body: [3, 2], group: [1, 4], foodType: "greens", toys: ["ball", "melon"], food: 24, appeal: 12, price: 18700, moves: "land", color: "#7a4326",
           tall: 1.1, provisional: BUT_V1 },
