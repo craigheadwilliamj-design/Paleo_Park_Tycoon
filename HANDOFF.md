@@ -22,7 +22,6 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 
 ## Next up
-- **The Iguanodon's new art is approved, on branch `claude/gifted-fermi-rvzp69`, not on `main` or in the preview yet.** Ask before either. It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
 - **PixelLab: 296 of 5,458 (5.4%) left on 2026-12-29. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
