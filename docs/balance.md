@@ -113,7 +113,7 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 | Cheaper Cloning II | 400 | Cheaper Cloning | Clones cost less. (20% in all) |
 | Cheaper Cloning III | 900 | Cheaper Cloning II | Clones cost less. (30% in all) |
 | Staff Radios | 80 |  | Staff get where they're needed faster. (10%) |
-| Repair Kits | 140 | Staff Radios | Mechanics mend fences and filters faster. (25%) |
+| Repair Kits | 140 | Staff Radios | Mechanics mend fences, filters and rides faster. (25%) |
 | Scientists | 120 |  | Hire scientists, who walk the park and study the animals for extra research points. |
 | Field Notebooks | 120 | Scientists | Scientists finish an observation sooner. (25%) |
 | Better Methods | 180 | Scientists | Scientists learn more from each observation. (25%) |

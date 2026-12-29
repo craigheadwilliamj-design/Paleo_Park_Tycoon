@@ -4,7 +4,7 @@
 // and b.lost (who walked off today over the price or the line).
 import { effect } from "./science.js";
 import { hourOf } from "./day.js";
-import { SHOPS, S_PATH, DAY_MIN, GUESTS } from "./config.js";
+import { SHOPS, S_PATH, DAY_MIN, GUESTS, RIDES } from "./config.js";
 import { BUILDINGS, SPECIES, GRUMBLES } from "./data.js";
 import { frontTiles } from "./grid.js";
 import { flood } from "./paths.js";
@@ -12,7 +12,7 @@ import { tileOf } from "./movers.js";
 import { rand } from "./rng.js";
 import { amble, goTo, wayTo } from "./crowd.js";
 import { warmth, pouring } from "./weather.js";
-import { running, rideWait } from "./rides.js";
+import { boarding, broken, rideWait } from "./rides.js";
 import { grumble, settled, mix, favorite } from "./opinions.js";
 
 // Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
@@ -147,7 +147,7 @@ export function pickShop(state, party, buyers, serves, within = Infinity) {
     const far = Math.min(...pathsBeside(state, b).map(i => dist[i] < 0 ? Infinity : dist[i])), def = BUILDINGS[b.type];
     if (far === Infinity) continue;
     reach = true;
-    if (far > within) continue;
+    if (far > within || broken(b)) continue;
     const able = buyers.filter(m => !shuns(state, m, b) && !hasOne(m, def) && wouldHave(state, m, def)); if (!able.length) continue;
     const coming = state.guests.filter(m => m.plan === "use" && m.shop === b.id && m.buys && m.stage === "go").length, wait = waitAt(b) + coming / def.lanes * def.stay;
     if (able.every(m => wait > patience({ ...m, use: serves }))) { swamped.push([b, able]); continue; }   // one look at that line
@@ -185,9 +185,10 @@ export function buying(state, derived, crowd, m, speed, dt) {
   const b = state.buildings.find(b => b.id === m.shop), L = b && lineOf(state, derived, b), def = b && BUILDINGS[b.type];
   if (!L) { m.plan = ""; m.path = []; m.t = 0; return false; }
   const there = amble(state, crowd, m, speed, dt); if (!m.plan) return false;
+  if (broken(b) && (m.stage === "go" || m.stage === "line")) { b.line = b.line.filter(id => id !== m.id); shun(state, m, b); return aside(state, m, L); }   // it broke down: nothing to wait for
   if (m.stage === "go") {
     if (!there) return false;
-    const tail = L.slots[Math.min(b.line.length, L.slots.length - 1)], spare = !b.line.length && !running(b) && b.desks.includes(0);
+    const tail = L.slots[Math.min(b.line.length, L.slots.length - 1)], spare = !b.line.length && boarding(b) && b.desks.includes(0);
     if (!spare && tail && Math.hypot(tail[0] - m.x, tail[1] - m.y) > 1.5 && (m.sought = (m.sought || 0) + 1) < 4) { toTail(state, m, b, L); return false; }   // it grew, or moved up
     m.sought = 0;
     if (sells(def) && priceOf(state, b) > mostFor(state, m, def)) { huff(state, m, b, "price"); return aside(state, m, L); }
@@ -198,7 +199,7 @@ export function buying(state, derived, crowd, m, speed, dt) {
     b.line.push(m.id); m.stage = "line"; m.waited = 0;
   }
   if (m.stage === "line") {
-    const k = b.line.indexOf(m.id), free = running(b) ? -1 : b.desks.indexOf(0);
+    const k = b.line.indexOf(m.id), free = boarding(b) ? b.desks.indexOf(0) : -1;
     if (k < 0) { m.stage = "go"; return false; }
     if (k === 0 && free >= 0) { b.line.shift(); b.desks[free] = m.id; m.stage = "desk"; m.path = []; m.spot = L.desks[free]; m.look = L.face; m.rode = false; m.t = def.ride ? 2 * def.ride.climb : def.stay * (1 - effect(state, "serveCut")); return false; }
     const n = Math.min(k, L.slots.length - 1);
@@ -213,7 +214,8 @@ export function buying(state, derived, crowd, m, speed, dt) {
     if (!there) return false;
     if (def.ride && !m.rode) { m.t = Math.max(def.ride.climb, m.t - dt); return false; }   // on it till it stops (rides.js)
     if ((m.t -= dt) > 0) return false;
-    sell(state, m, b, def); b.desks = b.desks.map(id => id === m.id ? 0 : id);
+    if (broken(b)) { m.fun = Math.max(0, m.fun - RIDES.stuck); shun(state, m, b); } else sell(state, m, b, def);   // it stopped halfway round: no charge
+    b.desks = b.desks.map(id => id === m.id ? 0 : id);
     return aside(state, m, L);
   }
   return there;   // out of the way
@@ -240,7 +242,7 @@ function sell(state, m, b, def) {
 // Walking by a shop: who fancies what it sells, though it isn't what they came for.
 export function tempted(state, party, b) {
   const def = BUILDINGS[b.type];
-  if (waitAt(b) > SHOPS.impulseWait) return [];
+  if (broken(b) || waitAt(b) > SHOPS.impulseWait) return [];
   const now = nowMin(state), over = def.treat ? SHOPS.treat : SHOPS.peckish;
   return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : def.serves === "whim" || def.fun || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
 }

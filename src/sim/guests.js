@@ -180,7 +180,7 @@ export function guestTick(state, derived, bus, dt) {
   const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
   const rain = pouring(state), easy = 1 - effect(state, "tiredCut");
   if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
-  tidyLines(state); ridesTick(state, dt);
+  tidyLines(state); ridesTick(state, bus, dt);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3).map(a => [a, isHiding(state, a) ? SHORE.unseen : STAFF.panicTiles]);
   for (const party of parties(state)) {
     if (party.some(m => !m.panic) && loose.some(([a, near]) => party.some(m => Math.hypot(a.x - m.x, a.y - m.y) < near)))

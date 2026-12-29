@@ -1,6 +1,7 @@
 // The boards on the right: a pen, an animal's own page, a building, the crew, the money, messages, the labs' doors and the park's
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { artUrl } from "./art.js";
+import { broken } from "../sim/rides.js";
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
 import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
@@ -167,22 +168,23 @@ export function buildingPanel(ui, b) {
     <div class="row"><span>Same price at all${many > 1 ? " " + many : ""}</span><button data-sync="${b.type}" data-from="${b.id}" aria-pressed="${k.sync}">${k.sync ? "On" : "Off"}</button></div>${row("Costs you", fmtMoney(def.cost) + " each")}</div>` : "";
   const slow = shop && !def.rain && def.warm && fancy(s, {}, def) < 0.6 ? def.warm > 0 ? "Too cold for it." : "Too warm for it." : "";
   const lost = b.lost || { price: 0, line: 0 };
+  const held = !why && b.ride && b.ride.held;   // a mechanic is on it
   const body = b.stock
     ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(FOOD_ICON[k], n / shedRoom(s))}</div>`).join("")
-    : (def.ride ? row("On the ride", `${b.desks.filter(Boolean).length} of ${def.lanes}`) : "") + (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+    : (def.ride ? need("Condition", "gear", b.ride.cond / 100) + row("On the ride", `${b.desks.filter(Boolean).length} of ${def.lanes}`) : "") + (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
-  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
+  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : held ? "Being serviced" : def.serves ? "Open" : "Working"}</span></div>`
     + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
-const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", catch: "paw" };
-const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", unclog: "Filters unclogged", scrub: "Tanks scrubbed", haul: "Animals moved", catch: "Animals caught", study: "Observations" };
+const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", service: "gear", catch: "paw" };
+const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", unclog: "Filters unclogged", scrub: "Tanks scrubbed", service: "Rides serviced", haul: "Animals moved", catch: "Animals caught", study: "Observations" };
 // What someone is up to: an icon, and the words.
 function doing(state, s) {
   const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
   if (j) {
-    const a = j.animal && state.animals.find(a => a.id === j.animal);
-    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Restocking the ${BUILDINGS[(state.buildings.find(b => b.id === j.bld) || {}).type]?.name || "treats"}` : j.kind === "repair" ? "Fixing a fence" : j.kind === "unclog" ? "Unclogging a filter" : j.kind === "scrub" ? `Scrubbing ${pen ? pen.name : "a tank"}` : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
+    const a = j.animal && state.animals.find(a => a.id === j.animal), bld = state.buildings.find(b => b.id === j.bld);
+    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Restocking the ${BUILDINGS[(state.buildings.find(b => b.id === j.bld) || {}).type]?.name || "treats"}` : j.kind === "repair" ? "Fixing a fence" : j.kind === "unclog" ? "Unclogging a filter" : j.kind === "scrub" ? `Scrubbing ${pen ? pen.name : "a tank"}` : j.kind === "service" ? `${bld && broken(bld) ? "Mending" : "Servicing"} ${bld ? "the " + BUILDINGS[bld.type].name : "a ride"}` : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
   }
   const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
   if (m && m.do === "watch" && a) return ["heart", `Watching ${a.name}`];
@@ -191,7 +193,7 @@ function doing(state, s) {
 }
 // Work for these roles that nobody can get to, and why.
 const stuckFlags = (state, roles) => {
-  const out = stuck(state).filter(j => roles.includes(j.role)).map(j => { const e = state.exhibits.find(e => e.id === j.ex); return `${e ? e.name : j.kind === "repair" ? "Fence" : "Animal"}: ${j.why}`; });
+  const out = stuck(state).filter(j => roles.includes(j.role)).map(j => { const e = state.exhibits.find(e => e.id === j.ex), b = j.kind === "service" && state.buildings.find(b => b.id === j.bld); return `${e ? e.name : b ? BUILDINGS[b.type].name : j.kind === "repair" ? "Fence" : "Animal"}: ${j.why}`; });
   return out.length ? `<div class="flags">${[...new Set(out)].slice(0, 4).map(flag).join("")}</div>` : "";
 };
 

@@ -1,6 +1,6 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
-import { newRide } from "./rides.js";
+import { newRide, broken } from "./rides.js";
 import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.js";
@@ -280,7 +280,8 @@ export class World {
   }
   // Read only: why a standing building isn't doing its job, or "".
   buildingProblem(b) {
-    return this.frontProblem(b.type, b.x, b.y, b.rot) || (BUILDINGS[b.type].serves && !guestsReach(this.state, b) ? "No path from the entrance." : "");
+    return this.frontProblem(b.type, b.x, b.y, b.rot) || (BUILDINGS[b.type].serves && !guestsReach(this.state, b) ? "No path from the entrance." : "")
+      || (broken(b) ? "Broken down." : "");
   }
   // Why a building of this type can't stand with its top left corner at x, y, or "". skip: a building to ignore (the one being moved).
   spotProblem(type, x, y, skip = 0, rot) {

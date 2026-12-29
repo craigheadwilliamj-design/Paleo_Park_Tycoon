@@ -1,4 +1,5 @@
 // Headless sim tests: no browser, just the sim modules. Run with `node --test tests/sim.test.js`.
+import { breakChance } from "../src/sim/rides.js";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -3364,6 +3365,44 @@ test("Dimetrodon, Inostrancevia and Smilodon bask on a rock, and never without o
     }
     assert.equal(basked, rock, sp);
   }
+});
+
+// A park with a carousel, and riders ready beside it.
+function ridePark(n = 8) {
+  const { w, ex } = buildPark(), s = w.state; s.clock = minuteAt(12);
+  assert.equal(w.paint("path", line(ex + 1, 45, ex + 1, 62)), ""); assert.equal(w.paint("path", line(ex + 1, 55, ex + 12, 55)), "");
+  assert.equal(w.place("carousel", ex + 3, 52, 0), ""); const b = s.buildings.at(-1);
+  const fresh = () => Array.from({ length: n }, (_, k) => ({ id: 10 + k, party: 0, kid: 1, seed: 10 + k, x: ex + 5.5 + k % 5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 10, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [1, s.exhibits[0].id], saw: [{ ex: 1, sp: "lyst", how: "happy" }], miss: [], until: 9999, at: 0, own: {} })), riders = fresh();
+  s.guests = riders.slice(); s.nextId = Math.max(s.nextId, 100);
+  return { w, s, b, riders, again: () => { s.clock = minuteAt(12); return s.guests = fresh(); }, until: (ok, most = 2000) => { for (let k = 0; k < most && !ok(); k++) w.advance(0.1); assert.ok(ok(), "never happened: " + ok); } };
+}
+
+test("a carousel breaks down halfway round: nobody pays, the line goes, and it stays shut till a mechanic mends it", () => {
+  const { w, s, b, riders, again, until } = ridePark(), told = t => s.bell.filter(n => n.text === t).length;
+  until(() => b.ride.on && b.line.length); b.ride.fail = 10; const money = s.money, turn = b.ride.turn;
+  until(() => b.ride.broken); assert.equal(told("Dino Carousel broke down: no mechanic."), 1);
+  assert.ok(b.ride.turn > turn && !b.ride.on && b.ride.cond < 100); assert.equal(w.buildingProblem(b), "Broken down.");
+  w.advance(20); assert.deepEqual([b.line.length, b.desks.filter(Boolean).length, b.uses.today, s.money], [0, 0, 0, money], "all off, unpaid");
+  assert.ok(riders.every(m => !m.own.rode)); assert.equal(riders.filter(m => m.fun < 10).length, 6, "those who were on it");
+  assert.equal(s.jobs.find(j => j.kind === "service").pri, 3);
+  w.advance(100); assert.ok(b.ride.broken && !b.uses.today && !b.line.length, "still shut");
+  const back = deserialize(serialize(s)).buildings.find(x => x.id === b.id); assert.deepEqual(back.ride, b.ride);
+  s.clock = minuteAt(10); w.hire("mechanic"); until(() => !b.ride.broken, 4000);
+  assert.equal(b.ride.cond, 100); assert.equal(told("Dino Carousel is running again."), 1); assert.equal(w.buildingProblem(b), ""); assert.equal(s.staff[0].done.service, 1); assert.ok(!s.jobs.some(j => j.kind === "service"));
+  again(); until(() => b.uses.today > 0);
+});
+
+test("a worn carousel is serviced between rides, with nobody on it, and one well kept hardly ever breaks", () => {
+  const { w, s, b, again, until } = ridePark(14), crew = () => s.staff[0];
+  b.ride.cond = 40; w.hire("mechanic"); until(() => crew().stage === "wait" || crew().stage === "work");
+  until(() => {
+    if (crew().stage === "work") assert.ok(b.ride.held && !b.ride.on && !b.desks.some(Boolean), "it's empty while they work");
+    return b.ride.cond === 100;
+  });
+  w.advance(0.2); assert.equal(b.ride.held, false); again(); until(() => b.uses.today > 0);
+  b.ride.cond = 100; assert.equal(breakChance(b), 0); b.ride.cond = 50; const worn = breakChance(b); b.ride.cond = 0; assert.ok(worn < 0.1 && breakChance(b) > worn * 3);
+  const old = JSON.parse(serialize(s)); old.buildings.find(x => x.id === b.id).ride = { on: 0, wait: 0, turn: 2 };   // from before they wore out
+  const r = deserialize(JSON.stringify(old)).buildings.find(x => x.id === b.id).ride; assert.deepEqual([r.cond, r.broken, r.turn], [100, false, 2]);
 });
 
 test("the carousel fills up or waits a little, takes everyone round together, and lets them all off", () => {

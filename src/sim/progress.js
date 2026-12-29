@@ -121,7 +121,7 @@ export const TECHS = {
   cheap2: { name: "Cheaper Cloning II", line: "Cloning Costs", cat: "operations", level: 2, cost: 400, needs: ["cheap1"], effect: { cloneCut: 0.1 }, about: "Clones cost less." },
   cheap3: { name: "Cheaper Cloning III", line: "Cloning Costs", cat: "operations", level: 3, cost: 900, needs: ["cheap2"], effect: { cloneCut: 0.1 }, about: "Clones cost less." },
   radios: { name: "Staff Radios", cat: "operations", cost: 80, needs: [], effect: { staffWalk: 0.1 }, about: "Staff get where they're needed faster." },
-  kits: { name: "Repair Kits", cat: "operations", cost: 140, needs: ["radios"], effect: { fixCut: 0.25 }, about: "Mechanics mend fences and filters faster." },
+  kits: { name: "Repair Kits", cat: "operations", cost: 140, needs: ["radios"], effect: { fixCut: 0.25 }, about: "Mechanics mend fences, filters and rides faster." },
   scientists: { name: "Scientists", cat: "operations", cost: 120, needs: [], effect: { scientists: 1 }, about: "Hire scientists, who walk the park and study the animals for extra research points." },
   notebooks: { name: "Field Notebooks", cat: "operations", cost: 120, needs: ["scientists"], effect: { studyCut: 0.25 }, about: "Scientists finish an observation sooner." },
   methods: { name: "Better Methods", cat: "operations", cost: 180, needs: ["scientists"], effect: { studyMore: 0.25 }, about: "Scientists learn more from each observation." },

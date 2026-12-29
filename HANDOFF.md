@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log. Protocol: `AGENTS.md` section 0. **Keep it short:** when something is finished, move its details to `docs/history.md` and leave at most a line here.
 
-**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise. **Not merged or published:** the Dino Carousel's wear, servicing and breakdowns, on `claude/awesome-ride-hugk8j`; its numbers are `RIDES` (config.js), all guesses.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 - How a system works: `docs/architecture.md`. Every open number: `docs/balance.md`.
@@ -72,7 +72,7 @@ Don't settle these without them.
 - ❓ Nearly every price, strength and timing is Claude's guess until the user says otherwise: the 62 blocks' numbers (`provisional`), shops, rides, items, wallows, `SHORE`, `PLAY`, `WEATHER`, `GUESTS`, traits, herds, hunts. None of the balance has been played by hand by an assistant.
 - ❓ On a real phone the user has tried only the tanks (smooth). Not tried: touch in general, swimming, shops, weather, shadows, a five star park (about 815 guests).
 - ❓ Whether staff should prefer or move faster on paths isn't decided.
-- The Move tool doesn't pick up clutter or water plants. The front windows still show painted seaweed over the animals. Leaks that drain a tank aren't built. The carousel never breaks down.
+- The Move tool doesn't pick up clutter or water plants. The front windows still show painted seaweed over the animals. Leaks that drain a tank aren't built.
 
 ## After the beta
 - Plant tags, browsing, hiding and the Cover meter; more species.
@@ -80,4 +80,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2026-12-29: `tests/sim.test.js` 246/246, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2026-12-29: `tests/sim.test.js` 248/248, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.

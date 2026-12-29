@@ -4,9 +4,10 @@
 import { STAFF } from "../sim/config.js";
 import { TILE } from "./display.js";
 import { DAY_MIN } from "../sim/config.js";
-import { SPECIES } from "../sim/data.js";
+import { SPECIES, BUILDINGS } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
 import { grumbleInfo } from "../sim/opinions.js";
+import { broken } from "../sim/rides.js";
 import { worstFence } from "../sim/exhibits.js";
 import { sellPrice } from "../sim/world.js";
 import { bodyBox, personBox } from "./renderer.js";
@@ -14,7 +15,7 @@ import { spotOf } from "../sim/seats.js";
 import { troubles } from "./panels.js";
 import { esc, fmtMoney, ico, face, foodIcon } from "./icons.js";
 
-export const JOB_LABEL = { feed: "Feeding", hang: "Restocking", haul: "Moving", repair: "Fixing", unclog: "Unclogging", scrub: "Scrubbing", catch: "Catching" };
+export const JOB_LABEL = { feed: "Feeding", hang: "Restocking", haul: "Moving", repair: "Fixing", unclog: "Unclogging", scrub: "Scrubbing", service: "Servicing", catch: "Catching" };
 const IDLE_LABEL = { watch: "Watching", check: "Checking", guests: "Chatting", stroll: "Strolling", study: "Studying" };
 export const jobOf = (state, s) => state.jobs.find(j => j.id === s.job && j.by === s.id);
 // Jobs nobody can do as things stand.
@@ -43,6 +44,8 @@ function guestThought(m, now) {
   return want ? grumbleInfo(want[0]).icon : last ? last.how : "";
 }
 const CROWD = { slot: 24, share: 0.3, apart: 58 };   // guests think out loud for this many park minutes at a time, this share of them, this many pixels apart
+
+const rideBox = b => { const { h, ride } = BUILDINGS[b.type], mid = b.x * TILE + ride.mid; return [mid, (b.y + h) * TILE - 110, mid]; };   // over its roof
 
 export class Overlay {
   constructor(ui, faces, over) {
@@ -94,6 +97,7 @@ export class Overlay {
       pin(m, t);
     }
     for (const e of state.exhibits) { const i = worstFence(state, ui.world.derived, e.id); if (i >= 0) pin(i, "hammer", "bad"); }   // a tile, not an animal
+    for (const b of state.buildings) if (broken(b)) pin(b, "hammer", "bad");
     const { cam, canvas } = ui, k = cam.zoom / (window.devicePixelRatio || 1), spots = [], now = state.day * DAY_MIN + state.clock, slot = Math.floor(now / CROWD.slot);
     const thinking = state.guests.filter(m => m.id !== ui.guest && m.plan !== "protest" && !(spotOf(state, m) || {}).gone && (m.panic || m.sob > now || shaken(m, now) || hash(m.id, slot) < CROWD.share)).map(m => ({ m, t: guestThought(m, now), x: (m.x * TILE - cam.x) * k, y: (m.y * TILE - cam.y) * k }))
       .filter(p => p.t && p.x > 0 && p.y > 0 && p.x < canvas.clientWidth && p.y < canvas.clientHeight).sort((p, q) => !!shaken(q.m, now) - !!shaken(p.m, now) || this.bubbles.has(q.m) - this.bubbles.has(p.m) || p.m.id - q.m.id);   // a kill first, then those already up keep theirs
@@ -105,7 +109,7 @@ export class Overlay {
     const { cam, canvas } = this.ui, k = cam.zoom / (window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
     const at = (x, y) => [(x - cam.x) * k, (y - cam.y) * k];
     for (const [m, b] of this.bubbles) {
-      const w = this.ui.world.state.grid.w, [l, t, r] = m.sp ? bodyBox(m) : m.id ? personBox(m, this.ui.world.state) : [m % w * TILE, Math.floor(m / w) * TILE - 14, m % w * TILE + TILE], [x, y] = at((l + r) / 2 + (m.sp ? (m.face > 0 ? 0.2 : -0.35) * (r - l) : 0), t), on = x > -60 && x < W + 10 && y > 0 && y < H + 60;
+      const w = this.ui.world.state.grid.w, [l, t, r] = m.sp ? bodyBox(m) : m.type ? rideBox(m) : m.id ? personBox(m, this.ui.world.state) : [m % w * TILE, Math.floor(m / w) * TILE - 14, m % w * TILE + TILE], [x, y] = at((l + r) / 2 + (m.sp ? (m.face > 0 ? 0.2 : -0.35) * (r - l) : 0), t), on = x > -60 && x < W + 10 && y > 0 && y < H + 60;
       b.style.display = on ? "" : "none";
       if (on) b.style.transform = `translate(${Math.round(x)}px,${Math.round(y - (m.id && !m.sp ? 38 : 50))}px)`;
     }

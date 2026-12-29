@@ -137,7 +137,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   }
   for (const b of s.buildings || []) if (BUILDINGS[b.type].serves && !b.uses) b.uses = { today: 0, last: 0 };
   for (const b of s.buildings || []) if (BUILDINGS[b.type].lanes) Object.assign(b, { line: b.line || [], desks: b.desks || Array(BUILDINGS[b.type].lanes).fill(0), till: b.till || { today: 0, last: 0 }, lost: b.lost || { price: 0, line: 0 } });
-  for (const b of s.buildings || []) if (BUILDINGS[b.type].ride && !b.ride) b.ride = newRide();
+  for (const b of s.buildings || []) if (BUILDINGS[b.type].ride) b.ride = { ...newRide(), ...b.ride };
   for (const b of s.buildings || []) if (b.stock) { delete b.stock.bugs; b.took = b.took || {}; }   // from when sheds stocked bugs, which nothing eats
   for (const e of [...(s.exhibits || []), ...s.openPens]) if (e.food) delete e.food.bugs;
   if (s.version < 5) growBuildings(s);

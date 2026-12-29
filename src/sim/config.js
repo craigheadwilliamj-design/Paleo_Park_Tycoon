@@ -279,6 +279,15 @@ export const SHOPS = {
   off: 0.4, desperate: 85,   // fancying something less than this they won't have it, unless the need is over this
 };
 
+// Rides wear out and break down (rides.js). cond runs from 100, just serviced, to 0. Provisional.
+export const RIDES = {
+  wear: 4,               // cond each run takes off; a busy carousel makes about eight runs a day
+  serviceAt: 50,         // a mechanic comes to service it under this
+  breaks: 0.3,           // the chance a run breaks it down with cond at 0; it falls away fast with better care (squared)
+  serviceMin: 20, mendMin: 45,   // minutes a service takes, and mending one that broke down
+  stuck: 4,              // fun lost by whoever was on it (they don't pay either)
+};
+
 export const FOOD = {
   order: 1.5,            // the nightly delivery covers this many days of what the animals need
   carry: 40,             // units a keeper carries a trip
@@ -321,7 +330,7 @@ export const STAFF = {
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
-  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, haul: 2, catch: 6, study: 1 },
+  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, service: 2, haul: 2, catch: 6, study: 1 },
   startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
   starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
   starWage: 0.08, starHire: 0.25,   // and dearer

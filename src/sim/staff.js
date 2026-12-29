@@ -3,7 +3,7 @@
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. A scientist has no jobs: they go from pen to pen and study. Who they are is people.js.
 import { takeOut, putBack } from "./stores.js";
 import { effect, bestStudy, scientistStudies } from "./science.js";
-import { SPEED, FOOD, COND, STAFF, PLAY, WATER, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
+import { SPEED, FOOD, COND, STAFF, PLAY, WATER, RIDES, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
 import { BIOMES, SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
@@ -13,6 +13,7 @@ import { canPlay, tiredOf } from "./play.js";
 import { called } from "./quirks.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { waterJobs } from "./water.js";
+import { rideJobs } from "./rides.js";
 import { banksOf } from "./shore.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
 
@@ -61,9 +62,9 @@ export function planJobs(state, derived, bus) {
   for (const j of state.jobs.filter(j => j.kind === "feed" && !j.by && !state.exhibits.some(e => e.id === j.ex))) dropJob(state, j);
   for (const e of state.exhibits) { const why = planFeed(state, derived, e); if (why && bus) bus.emit("notify", { text: `Hungry in ${e.name}: ${why}`, urgent: true }); }
   planHangs(state, derived);
-  const wet = waterJobs(state, derived);
-  for (const j of state.jobs.filter(j => (j.kind === "unclog" || j.kind === "scrub") && !j.by && !wet.some(k => k.key === j.key))) dropJob(state, j);
-  for (const j of wet) { postJob(state, j); state.jobs.find(k => k.key === j.key).pri = j.pri; }
+  const due = [...waterJobs(state, derived), ...rideJobs(state)];
+  for (const j of state.jobs.filter(j => ["unclog", "scrub", "service"].includes(j.kind) && !j.by && !due.some(k => k.key === j.key))) dropJob(state, j);
+  for (const j of due) { postJob(state, j); state.jobs.find(k => k.key === j.key).pri = j.pri; }
   for (const a of state.animals) if (a.escaped && !a.crated)
     postJob(state, { key: `catch:${a.id}`, kind: "catch", role: "guard", animal: a.id, pri: 5 });
   for (let i = 0; i < g.cond.length; i++)
@@ -115,7 +116,7 @@ function goals(state, derived, stage, job) {
     }
     return beside;
   }
-  if (job.kind === "unclog") { const b = state.buildings.find(b => b.id === job.bld); return b ? besideBuilding(state, b).filter(j => !derived.exOf[j]) : []; }
+  if (job.kind === "unclog" || job.kind === "service") { const b = state.buildings.find(b => b.id === job.bld); return b ? besideBuilding(state, b).filter(j => !derived.exOf[j]) : []; }
   if (job.kind === "scrub") return alongside(state, derived, derived.ex.get(job.ex)?.fences || []);
   if (job.kind === "repair") return neighbours(g, job.tile).filter(j => walkable(g, j, "staff"));
   if (job.kind === "haul") {
@@ -173,7 +174,7 @@ function whyNot(state, derived, stage, job) {
   return "Can't reach it.";
 }
 
-const AT_WORK = ["fill", "pour", "work", "load", "unload", "dart"];   // stages done standing still, for s.t minutes
+const AT_WORK = ["fill", "pour", "work", "load", "unload", "dart", "wait"];   // stages done standing still, for s.t minutes (wait: till a ride is empty)
 const legs = job => (bringsFood(job) || job.kind === "haul" ? ["fetch", "deliver"] : ["go"]);
 // Nobody can do this now: say why, and look again in a while. The one on it puts down what they carry.
 function giveUp(state, derived, s, job, why) {
@@ -320,6 +321,15 @@ function arrive(state, derived, bus, s, job) {
     if (job.kind === "unclog" ? !b : !e) { s.job = 0; dropJob(state, job); return; }
     if (s.stage === "go") { s.stage = "work"; s.t = takes(state, s, job, job.kind === "unclog" ? WATER.unclogMin : WATER.scrubMin); return; }
     if (job.kind === "unclog") b.clog = 0; else e.water.slime = 0;
+    finish(state, bus, s, job); return;
+  }
+  if (job.kind === "service") {
+    const b = state.buildings.find(b => b.id === job.bld);
+    if (!b) { s.job = 0; dropJob(state, job); return; }
+    if (s.stage === "go") { s.stage = "wait"; s.t = 0; return; }   // nobody else gets on from now (rides.js)
+    if (s.stage === "wait") { if (b.ride.on || b.desks.some(Boolean)) { s.t = 0; return; } s.stage = "work"; s.t = takes(state, s, job, b.ride.broken ? RIDES.mendMin : RIDES.serviceMin); return; }
+    if (b.ride.broken) bus.emit("notify", { text: `${BUILDINGS[b.type].name} is running again.` });
+    b.ride.cond = 100; b.ride.broken = false;
     finish(state, bus, s, job); return;
   }
   if (job.kind === "haul") return haul(state, derived, bus, s, job);
