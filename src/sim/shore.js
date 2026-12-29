@@ -48,14 +48,16 @@ export function bankOf(state, spots) {
   });
 }
 
-// Is this a wallow for its kind? Big ones for the big, small ones for the small.
+// Is this the wallow for its kind?
 export const mudSuits = (sp, def) => !!def.mud && (!def.fits || matches(sp, def.fits));
+// How much of its length has to be on a rock or in a wallow, tiles.
+export const lengthOn = (sp, def) => Math.min(SPECIES[sp].body[0], def.lies || Infinity);
 // Where it can lie up on a basking rock in its pen with its whole body on the top, or (mud) down in a wallow. spots: where it can stand.
 export function perchOf(state, derived, a, spots, mud = false) {
-  const g = state.grid, half = SPECIES[a.sp].body[0] / 2;
+  const g = state.grid;
   return spots.filter(i => {
     const b = derived.slabs.get(i), def = b && BUILDINGS[b.type]; if (!b || !!def.mud !== mud || mud && !mudSuits(a.sp, def) || ((i / g.w) | 0) !== b.y + (def.row || 1)) return false;
-    const x = i % g.w - b.x + 0.5, u = b.rot & 1 ? def.w - x : x;
+    const half = lengthOn(a.sp, def) / 2, x = i % g.w - b.x + 0.5, u = b.rot & 1 ? def.w - x : x;
     return u - half >= def.top[0] && u + half <= def.top[1];
   });
 }
