@@ -7,6 +7,7 @@ Shared rules for every assistant are in `AGENTS.md` (including the start/end-of-
 ## Keep context small
 - This file is an index. How the code fits together is in `docs/architecture.md`; read it before changing a system. The design is `docs/plan.md` (decisions, art pipeline, phases, roster) and `docs/systems.md` (how the systems work).
 - When you change a system, update `docs/architecture.md` (or `docs/plan.md` / `docs/systems.md` if the design changed), not this file.
+- Adding an animal's art: `docs/animal-art.md` is the whole job on one page.
 
 ## Layout
 - `src/sim/`: the game itself. Plain data and functions, **no DOM**, runs in node. `world.js` owns the state, the commands and the tick.

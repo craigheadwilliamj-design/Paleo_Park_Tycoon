@@ -1,0 +1,63 @@
+# Adding an animal's art: the whole job
+
+For a fresh thread: this is all you need, plus `CLAUDE.md` and the animal's entry in `src/sim/roster.js`. Per-animal history is in `HANDOFF.md` ("the animals redrawn"); search it by name, don't read it through.
+
+All 100 species are already in the game and playable. The ones with no `sprite` show as labelled blocks. The user sends a picture and a name; you turn it into six clips (seven for one that also swims, four for a fish).
+
+## Rules
+- **Stop for a yes three times:** (1) the still drawing, its size, and using PixelLab for the clips; (2) the clips, as GIFs; (3) merging to `main` and updating the preview. Nothing is committed before the clips are approved. Keep art they haven't approved out of the repo folder when you end a turn (a hook asks for uncommitted work to be committed).
+- **PixelLab is scarce.** The balance is in `HANDOFF.md`, or `curl -s https://api.pixellab.ai/v2/balance`. A take is 1 generation in a 256 x 112 window, 2 in 256 x 176. One take a clip first; more only where it's bad, with attack and lie down the likeliest. Tell the user before an animal goes past 12, and the share left after every batch.
+- Relay the approval question at the end of the message, in words, naming each thing you'd do.
+
+## Steps
+1. **Look at the picture up close.** Mouth open? Ask for a shut one or offer to shut it: it can't hang open for good (the Megalodon is the exception the user made). Legs must be under the body, not splayed.
+2. **Size.** The width in the park is about `body[0]` x 16 px, stepped to look right beside its neighbors. Draw at **double size and show at half** (`scale: 0.5`): shrunk straight to park size the Allosaurus was "yikes thats bad". Very long ones (Diplodocus) and big swimmers are drawn 1:1.
+3. **Drawing:** `python3 tools/animals/snap.py picture.png --out $OUT/name --widths 100 200 --eye X Y`. Then finish the head by hand, pixel by pixel: shut mouth, a dark eye with a **one-pixel glint**. Show it next to two or three finished animals and a guest.
+4. **Stand:** paste it in a frame with room for every clip (usually 320 x 112), feet's last row at y = 101, as `art/source/<name>/stand.png`. Also save the 256 x 112 middle of it as `w0.png` there (PixelLab's window; delete it after).
+5. **Takes:** `python3 tools/sprites/animate.py <name> <clip> "<prompt>" --frames 16 --seeds 11 --subject "<look>" --first w0.png`, with `--open` for lie. Run the clips at once with `&`. Move the raw takes out of the repo. Look at every frame, large.
+6. **Clean up.** Write a script for this animal; `tools/animals/example/` is the Scelidosaurus's, to copy from (`clean.py` helpers, `fix.py` the tail sway and rest, `fix2.py` the final clips). It isn't general: positions and colors in it are his. It snaps colors to the drawing's, drops specks, redraws the outline, puts the drawing's own head and eye back where they fit, and makes the tail sway by code. `rest` (16 frames) is made by code from lie's last frame: slow breathing, eye shut.
+7. **Strips:** `python3 tools/sprites/strips.py <name> --shift 0 --anchor-y 101 --keep`. It prints the `box`. Delete frames left over from a longer version first.
+8. **GIFs:** `python3 tools/sprites/gifs.py <name> --frame 320 112 --out $OUT/gifs --zoom 3 --s walk=2 idle=4.2 ...`, sent with SendUserFile. Check them yourself against the list below first.
+9. **After the yes, the game:** in `roster.js` add the `sprite`, drop `tall`, set `color`, `provisional: DRAWN`, and make `body` long enough to cover the art. Then `python3 tools/sprites/sheets.py`. Decide `wallows` (comment above `SPECIES`, data.js) and ask if unsure. Offer a prey or hunting pairing if one is obvious.
+10. **Check:** `npm test` (the sim, the roster and the browser parts can run at the same time); `node tools/animals/poses.mjs <id> $OUT` and look at the pictures; `node tools/animals/pens.mjs <fence> 1 <id> 4` for each fence, with a smaller neighbor, with a hunter, and `--unfed`.
+11. **Docs:** the counts in `HANDOFF.md`, `AGENTS.md` section 4 and a bullet in the handoff; "(built early, at the user's request)" in `docs/plan.md`'s roster if it's out of order; anything odd about the art in `docs/architecture.md` "Drawing".
+12. **Merge:** fetch first, `main` moves a lot. A conflict in `src/view/sheets.js` or `art/sheets/stands.png`: take either side, rerun `sheets.py`. Then the preview, below.
+
+## The sprite entry
+```js
+sprite: { name: "scelidosaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2,
+          idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 14, s: 1.9 },
+          box: { east: [58, 11, 264, 103], west: [56, 11, 262, 103] } }
+```
+`cycle` is tiles walked per loop: set it so planted feet don't skate. Swimmers also have `swim` and `float`; copy the Ambulocetus (half scale) or Purussaurus (1:1).
+
+## Prompts that work
+Subject: the look in one sentence (build, colors, markings, "small round black eye with one tiny white glint, mouth shut"). End every motion with: *Strictly side view facing right the whole time. The markings stay fixed in place on the body, same shape, same colors, same dark outline, same body size. The camera does not move, no dust, no motion lines, no effects, no food, no plants, no grass.*
+
+- **Walk:** a full slow heavy walk cycle on the spot, all four legs step in turn lifting each foot clearly and setting it down flat, diagonal pairs, two full steps, legs under the body, back, head and tail stay level.
+- **Idle:** raises neck and head high to look around, sniffs, lowers it again with a slow nod, chest swells with deep breaths, shifts weight between the legs, tail swishes, returns to standing.
+- **Eat (grazer):** leans forward over bent front legs, the neck reaches down in one smooth natural curve from the shoulders with the head tilted in line with it, snout at the ground, crops twice with small movements, then comes smoothly back up. "Empty mouth."
+- **Attack:** one big move with the whole body, e.g. rears up with both front legs high, slams both feet down, head and shoulders drop with it, pushes back up. Hind feet planted.
+- **Lie:** like a cow: kneels on the front legs first so the chest lowers while the hips are still up, then the hind legs fold and the hips sink, belly flat, legs tucked, chin down, eye shut.
+- **Swim:** crocodile swimming in place seen exactly from the side, legs folded back, the tail stays level at one height and ripples gently sideways, away from the viewer and toward, a slow small S wave.
+
+## What the user has turned down
+- **Eyes:** big white eyes ("anime girl eyes"); flashes and squints between frames.
+- **Mouth:** permanently open; a jaw that looks pasted on; food, meat or a red tongue in it, ever.
+- **Attack** that's "literally just a little tail wiggle". **Idle** that's "barely there at all".
+- **Eating:** a level head pasted on a sloping neck; a neck that bends inward; antlers that flip round as the head goes down. Horns, antlers and crests keep one shape and angle. One with arms uses them (Megatherium).
+- **Lying down:** legs squashed or shrunk "like the lunar lander". Legs fold; they never get shorter.
+- **Tails and swimming:** up-and-down bending on a fish, reptile or amphibian (whales do go up and down); a tail that swells, shrinks or hooks round toward the viewer ("HE LOOKS LIKE A LAVA LAMP!"); a front half that's one frozen picture; a lopsided fluke.
+- **Body:** a head frozen while the body moves; feathers or limbs coming apart from it; a missing second thumb, foot or fin; stepped "tetris" backs; legs not under it.
+- **Mess:** stray pixels (they spot single ones), specks under a lying body, shimmer in the shading, motion streaks, PixelLab's dust and blood.
+- "We want accurate movements": check how the real animal moved (the Cameroceras shoots backwards).
+
+## Updating the preview
+Only after a yes. Say "updated the preview", not "published". The Artifact's slug is `e70e491e-1446-40fc-b2ec-64e3b4188aa0`; other sessions update it too.
+1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`74dabcb` on 2026-12-29; replace this when you update it). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
+2. `read_file` each file you'll replace, `art/sheets/stands.png` included, or it answers 409.
+3. `publish_files`, `mode: patch`, that `base_version`. An animal is usually `art/sheets/<name>.png`, `art/sheets/stands.png`, `src/sim/roster.js`, `src/view/sheets.js`. Never the originals from `art/animals/`.
+4. `list_files` and the diff once more.
+
+## What's left
+62 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Ankylosaurus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.

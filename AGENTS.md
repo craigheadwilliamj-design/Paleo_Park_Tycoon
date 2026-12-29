@@ -121,6 +121,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 
 ## 5. Art and animation
 
+- **Giving an animal its art:** `docs/animal-art.md`, step by step, with its scripts in `tools/animals/`.
 - Placeholder blocks everywhere except animals that have sprites. Draw only in `src/view/renderer.js`.
 - A species gets a sprite by adding a `sprite` field in `data.js` (format documented in the comment above `SPECIES`): strip name, frame size, frame count, anchor, `cycle` (tiles per walk cycle), optional `scale`, and optional `idle`/`lie`/`rest`/`eat`/`drink`/`attack`/`swim` strips with timing. Save the strips as `art/animals/<name>-<strip>-east.png` and run `python3 tools/sprites/sheets.py`, which packs them into the sheets the renderer loads; west is east mirrored. Missing strips fall back to the standing frame, missing sprites to a block.
 - Pipeline (`docs/plan.md` "Art pipeline" and the per-species notes in `docs/architecture.md` "Drawing"): the v1 drawing/rig is the sprite; PixelLab animates between keyframes (`animate.py`, `skelwalk.py`), or `rigpose.py`/`rigclips.py` pose the v1 rig RotSprite-style; `strips.py` snaps colors and builds the strips; `gifs.py` makes review GIFs.

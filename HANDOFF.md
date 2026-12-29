@@ -82,6 +82,8 @@ The user set this finish line so the project stops feeling endless: the 10 curre
 - Prices changed: Time Travel Lab $8,000, Genetics Lab $4,000 with a geneticist, upkeep and wages down, Dryosaurus $5,000 each, $4,250 since every price came down 15% (the user's price; they turned down herds, for buying and for cloning).
 
 ## In progress: the animals redrawn to match the plants
+**Adding the next animal: follow `docs/animal-art.md`** (steps, prompts, everything the user has turned down, updating the preview, what's left). Its scripts are in `tools/animals/`. The bullets below are the history, one animal at a time.
+
 The user: the plants' art went in "a wonderful direction and the animals look crazy next to it". They want the same animals, fine true-size pixels and clean shading, not realism. Turned down: shading added by script ("awful"), added markings ("extra shit"), realistic redraws. What works: the user makes the picture themselves from the current sprite, and it is snapped to game pixels and animated.
 - **T. rex: done and merged.** All six clips approved from GIFs. How it was made: `docs/architecture.md` "Drawing". The old hand-cleaned frames are in git history.
 - **Cotylorhynchus: done and merged.** All six clips approved, with the closed eye and the snot bubble the user asked for in its sleep. 22 generations.
