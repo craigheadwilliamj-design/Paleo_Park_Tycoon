@@ -463,6 +463,17 @@ const crowd = await page.evaluate(() => {
 });
 if (!crowd.page || !crowd.sees || !crowd.prestige || !crowd.board || !crowd.goneHome || !crowd.bubbles) fails.push("guests: " + JSON.stringify(crowd));
 
+// Taps go by a building's picture: its roof, past its footprint; between a tower's legs too, but not the ground beside it. The nearest wins.
+const taps = await page.evaluate(async () => {
+  const { newPark } = await import("./src/sim/world.js"), { buildingUnder } = await import("./src/view/renderer.js"), { BUILDINGS } = await import("./src/sim/data.js");
+  const w = newPark(7), s = w.state; w.setSandbox(true); const why = [w.place("taco", 10, 20, 1), w.place("pizza", 10, 23, 3), w.place("tower", 20, 23), w.place("burger", 20, 18, 0)];
+  for (const t of ["taco", "pizza", "tower", "burger"]) for (const k of ["sprite", "spriteSide"]) if (BUILDINGS[t][k]) await new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = BUILDINGS[t][k]; });
+  const at = (x, y) => { const h = buildingUnder(s, x, y); return h ? h.b.type : ""; }, until = performance.now() + 5000;
+  while (!["taco", "tower"].every((t, k) => at([192, 352][k], [360, 400][k])) && performance.now() < until) await new Promise(r => setTimeout(r, 50));
+  return why.concat(at(192, 320 - 12), at(192, 368 - 12), at(192, 340), at(352, 416 - 120), at(352, 416 - 60), at(300, 400), at(162, 320 - 22)).join("|");
+});
+if (taps !== "||||taco|pizza|taco|tower|tower||") fails.push("taps on buildings: " + taps);
+
 // Weather: each kind changes the picture and shows in the bar, snow lies on the ground but not on the paths, and the sim never notices.
 const air = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, { draw } = await import("./src/view/renderer.js"), { forceWeather } = await import("./src/view/weather.js"), c = document.getElementById("view"), ctx = c.getContext("2d");

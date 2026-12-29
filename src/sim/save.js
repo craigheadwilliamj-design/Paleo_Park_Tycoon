@@ -172,6 +172,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
     s.bell.unshift({ text: "Stars now come from how much your animals appeal and what guests think of their visit. Nothing you've unlocked is lost.", day: s.day, clock: s.clock });
   }
   if (s.version < 23 && growMap(s, w, h)) s.bell.unshift({ text: "The park has four times the land now: more on both sides, and out behind.", day: s.day, clock: s.clock });
+  if (s.version < 24) trimBacks(s);
   s.version = SAVE_VERSION;
   return s;
 }
@@ -195,6 +196,21 @@ export function growMap(s, w = MAP_W, h = MAP_H) {
   for (const j of s.jobs || []) if (j.tile !== undefined) { j.tile = tile(j.tile); if (j.kind === "repair") j.key = `fix:${j.tile}`; }
   s.testing = keys(s.testing || {});
   return true;
+}
+
+// v23 -> v24: shops, restrooms, sheds and towers are three tiles deep, not four, so others can stand close behind them. Each keeps its front where it
+// was and frees the row at its back; one facing sideways frees the front row instead if that's what keeps it beside its path.
+function trimBacks(s) {
+  const g = s.grid;
+  for (const b of s.buildings || []) {
+    const def = BUILDINGS[b.type]; if (!def.broad && b.type !== "tower") continue;
+    const own = []; for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === b.id) own.push(i);
+    const top = Math.min(...own.map(i => (i / g.w) | 0)); if (Math.max(...own.map(i => (i / g.w) | 0)) - top < def.h) continue;   // already the new size
+    const rot = def.still ? 0 : b.rot || 0, beside = y => frontTiles(g, b.x, y, def, rot).filter(i => def.serves ? g.struct[i] === S_PATH : walkable(g, i, "staff")).length;
+    b.y = rot === 2 || rot & 1 && !beside(top + 1) && beside(top) ? top : top + 1;
+    const keep = new Set(bldTiles(g, b.x, b.y, def, rot));
+    for (const i of own) if (!keep.has(i)) { g.struct[i] = 0; g.bld[i] = 0; }
+  }
 }
 
 // v9 -> v10: the entrance is seven tiles wide, not five. It takes the tile each side of it where that's free.

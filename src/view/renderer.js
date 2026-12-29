@@ -190,7 +190,15 @@ export function draw(ctx, world, cam, ui) {
         drawPerson(ctx, p.m, x, y, z, "guests", guestLook(p.m.id, p.m.kid), look, has, animT);
       })) return;
     }
-    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].loop) drawLoop(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, animT + m.id); ctx.globalAlpha = 1; return; }
+    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].lookout) {   // whoever has gone up, behind the near rail
+        const def = BUILDINGS[m.type], im = spriteImg(def.sprite), front = spriteImg(def.lookout.front);
+        if (im && front) {
+          const X = sx(m.x) + Math.floor((def.w * TILE - im.naturalWidth) / 2) * z, Y = sy(m.y) + (def.h * TILE - im.naturalHeight) * z;
+          m.desks.forEach((id, k) => { const who = id && state.guests.find(q => q.id === id), up = who && spotOf(state, who); if (up && up.gone) { const [x, y, look] = def.lookout.at[k], has = carried(state, who, sky); if (has) has.walk = undefined; drawPerson(ctx, who, X + x * z, Y + y * z, z, "guests", guestLook(who.id, who.kid), look, has, animT); } });
+          ctx.drawImage(front, X, Y, im.naturalWidth * z, im.naturalHeight * z);
+        }
+      }
+      if (BUILDINGS[m.type].loop) drawLoop(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, animT + m.id); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
@@ -274,8 +282,8 @@ export function draw(ctx, world, cam, ui) {
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
-    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), im = def.sprite && spriteImg(bld.rot & 1 && !def.still ? def.spriteSide : def.sprite), tall = im ? Math.max(0, im.naturalHeight * (def.natural ? 1 : w * TILE / im.naturalWidth) - h * TILE) * z : Math.max(0, (def.high || 0) - h * TILE) * z;
-    brackets(ctx, sx(bld.x), sy(bld.y) - tall, w * T, h * T + tall, z);
+    const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), pic = pictureOf(bld), l = Math.min(0, pic ? pic.x - bld.x * TILE : 0), r = Math.max(w * TILE, pic ? pic.x + pic.w - bld.x * TILE : 0), up = Math.max(0, pic ? pic.h - h * TILE : 0);
+    brackets(ctx, sx(bld.x) + l * z, sy(bld.y) - up * z, (r - l) * z, h * T + up * z, z);
   }
   const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && state.guests.find(m => m.id === ui.guest);
   if (who) { const [l, t, r, b] = personBox(who, state); brackets(ctx, Math.round((l - cam.x) * z), Math.round((t - cam.y) * z), (r - l) * z, (b - t) * z, z); }
@@ -777,6 +785,37 @@ function behindArch(state, y) {
 function drawWindows(ctx, def, px, py, z) {
   const { apart, w, up: [lo, hi] } = def.windows; ctx.fillStyle = "#3a2018";
   for (const k of [-0.5, 0.5]) ctx.fillRect(px + (def.w * TILE / 2 + k * apart - w / 2) * z, py + (def.h * TILE - hi) * z, w * z, (hi - lo) * z);
+}
+// Where a building's picture is on the map, in map px (what drawBuilding does), or null without one.
+function pictureOf(b) {
+  const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && !def.plant && !def.frames && rawImg(path); if (!im) return null;
+  const [bw, bh] = bldSize(def, rot), k = def.natural ? 1 : bw * TILE / im.naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
+  return { path, im, k, flip: rot === 3, x: b.x * TILE + (def.natural ? Math.floor((bw * TILE - w) / 2) : 0), y: (b.y + bh) * TILE - h, w, h };
+}
+// Which of a picture's pixels are there: 2 drawn, 1 a gap with some of it on both sides (a window, between a tower's legs), 0 past its edge.
+const masks = new Map();
+function maskOf(path, im) {
+  if (masks.has(path)) return masks.get(path);
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(im, 0, 0);
+  const px = q.getImageData(0, 0, w, h).data, out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    let l = w, r = -1; for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 127) { out[y * w + x] = 2; l = Math.min(l, x); r = x; }
+    for (let x = l; x < r; x++) out[y * w + x] ||= 1;
+  }
+  masks.set(path, out); return out;
+}
+// The building whose picture is at a spot on the map (map px), the nearest first: { b, solid }, solid when it's drawn right there and not
+// a gap in it or faded. Not what's in the pens, nor the entrance: those go by their tiles.
+export function buildingUnder(state, x, y) {
+  let hit = null;
+  for (const b of state.buildings) {
+    const def = BUILDINGS[b.type]; if (def.plant || def.inside || def.cleans || def.fixed || hit && b.y < hit.b.y) continue;
+    const p = pictureOf(b); if (!p || x < p.x || x >= p.x + p.w || y < p.y || y >= p.y + p.h) continue;
+    const u = Math.floor((x - p.x) / p.k), v = Math.floor((y - p.y) / p.k), at = maskOf(p.path, p.im)[v * p.im.naturalWidth + (p.flip ? p.im.naturalWidth - 1 - u : u)];
+    if (at) hit = { b, solid: at === 2 && (fades.get(b) ?? 1) === 1 };
+  }
+  return hit;
 }
 // Whoever minds a food cart (one) or a stand (two), behind the counter: they bob while they serve and look about when nobody's there. Drawn before the cart,
 // whose picture has a hole there. From behind there's a wall. art/people/vendors.png: a row a face, side (east) and front.

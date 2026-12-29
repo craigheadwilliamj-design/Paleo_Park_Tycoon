@@ -264,7 +264,7 @@ test("bulldoze takes what's on the tiles and gives a share back", () => {
   const shed = w.state.buildings.find(b => b.type === "shed");
   const plan = w.bulldozePlan([[shed.x + 1, shed.y + 1]]);
   assert.equal(plan.ask, "Bulldoze Food Shed?", "the shed asks first");
-  assert.equal(w.planTiles(plan).length, 16);
+  assert.equal(w.planTiles(plan).length, 12);
   assert.equal(w.bulldoze([[shed.x + 1, shed.y + 1]]), "");
   assert.ok(!w.state.buildings.includes(shed));
   assert.equal(g.struct[idx(g, shed.x, shed.y)], 0);
@@ -1363,7 +1363,7 @@ test("a building is used only from its front; left unturned it faces a path besi
   assert.equal(w.place("burger", ex - 4, 40), "");   // the path runs down its east side
   const snack = w.state.buildings.at(-1);
   assert.equal(snack.rot, 3, "faces east, onto the path");
-  assert.deepEqual(pathsBeside(w.state, snack), [40, 41, 42, 43].map(y => idx(g, ex, y)));
+  assert.deepEqual(pathsBeside(w.state, snack), [40, 41, 42].map(y => idx(g, ex, y)));
   assert.equal(w.frontProblem("burger", ex - 4, 40, 3), "");
   assert.equal(w.frontProblem("burger", ex - 4, 40, 0), "No path at the front.");
   // Turned away from the path, guests can't buy from it.
@@ -1411,7 +1411,7 @@ test("feeders and props work from any side; a shed's keeper fetches only at its 
   assert.equal(frontTiles(g, feeder.x, feeder.y, BUILDINGS.feeder, feeder.rot).length, 4);
   assert.equal(shed.rot, 0, "open ground to the south");
   // A fence across the shed's front: blocked, so the feeder stays empty though its sides are open.
-  assert.equal(w.paint("fence:palisade", line(shed.x, shed.y + 4, shed.x + 3, shed.y + 4)), "");
+  assert.equal(w.paint("fence:palisade", line(shed.x, shed.y + 3, shed.x + 3, shed.y + 3)), "");
   assert.equal(w.frontProblem("shed", shed.x, shed.y, shed.rot), "Front is blocked.");
   w.setBiome(e.id, "desert"); w.buyAnimal("lyst", e.id); w.hire("keeper");
   w.advance(180);
@@ -2990,6 +2990,29 @@ test("version 13 saves: the smaller rocks shrink where they stand and free the g
   t.version = SAVE_VERSION; const again = new World(deserialize(serialize(t))).state; assert.deepEqual(again.buildings.map(b => [b.x, b.y]), t.buildings.map(b => [b.x, b.y]), "only once");
 });
 
+test("shops are four wide and three deep whichever way they face, and stand back to back", () => {
+  const w = newPark(7), ex = Math.floor(w.state.grid.w / 2); w.setSandbox(true);
+  for (const rot of [0, 1, 2, 3]) assert.deepEqual(bldTiles(w.state.grid, 10, 10, BUILDINGS.taco, rot).length, 12);
+  for (const [k, rot] of [0, 1, 2, 3].entries()) assert.equal(w.place("taco", ex - 12, 30 + k * 3, rot), "");
+  assert.equal(w.place("pizza", ex - 8, 30, 1), ""); assert.notEqual(w.place("pizza", ex - 8, 32, 1), "", "they still can't overlap");
+});
+
+test("version 23 saves: shops, restrooms, sheds and towers lose the row at their back and stay on their path", () => {
+  const w = newPark(7), s = w.state, g = s.grid, ex = Math.floor(g.w / 2); w.setSandbox(true);
+  const put = [["taco", 0], ["taco", 1], ["taco", 2], ["taco", 3], ["restroom", 0], ["shed", 2], ["tower", 0]].map(([type, rot], k) => { assert.equal(w.place(type, ex - 40 + k * 7, 30, rot), ""); return s.buildings.at(-1); });
+  for (const b of put) for (let u = 0; u < 4; u++) { const i = idx(g, b.x + u, 33); g.struct[i] = S_BUILDING; g.bld[i] = b.id; }   // four deep, as they used to be: rows 30 to 33
+  const front = { 0: b => [b.x, 34], 1: b => [b.x - 1, 33], 2: b => [b.x, 29], 3: b => [b.x + 4, 30] };   // the only path each has
+  for (const b of put) assert.equal(w.paint("path", [front[b.rot](b)]), "");
+  s.version = 23; const t = new World(deserialize(serialize(s))).state;
+  assert.deepEqual(put.map(b => t.buildings.find(q => q.id === b.id).y), [31, 31, 30, 30, 31, 30, 31]);
+  for (const b of put) {
+    const n = t.buildings.find(q => q.id === b.id), def = BUILDINGS[b.type], on = [...t.grid.bld.keys()].filter(i => t.grid.bld[i] === b.id);
+    assert.deepEqual(on, bldTiles(t.grid, n.x, n.y, def, n.rot), b.type); if (def.serves) assert.equal(pathsBeside(t, n).length, 1, b.type + b.rot + " keeps its path");
+  }
+  assert.equal([...t.grid.struct].filter(v => v === S_BUILDING).length, [...t.grid.bld].filter(Boolean).length);
+  t.version = 23; assert.deepEqual(new World(deserialize(serialize(t))).state.buildings.map(b => b.y), t.buildings.map(b => b.y), "only once");
+});
+
 for (const [type, ver, before] of [["baldcypress", 15, 14], ["mangrove", 16, 17]]) test(`version ${ver} saves: a ${type} takes its fourth tile where there's room`, () => {
   const { w } = buildPark(), s = w.state, g = s.grid; w.setSandbox(true);
   for (const y of [4, 7, 10]) assert.equal(w.place(type, 6, y), "");
@@ -3433,7 +3456,7 @@ test("touch pool, playground and observation tower: guests go once, pay, and get
   const { w, e, ex } = buildPark(), s = w.state;
   assert.equal(w.setBiome(e.id, "desert"), ""); w.spawn("dime", e.id);
   assert.equal(w.paint("path", line(ex + 1, 40, ex + 22, 40)), "");
-  const at = { touchpool: [ex - 5, 46], playground: [ex - 6, 53], tower: [ex + 18, 36] };   // two turned to front the entrance path; the tower far off to the east
+  const at = { touchpool: [ex - 5, 46], playground: [ex - 6, 53], tower: [ex + 18, 37] };   // two turned to front the entrance path; the tower far off to the east
   for (const [type, [x, y]] of Object.entries(at)) assert.equal(w.place(type, x, y, type === "tower" ? 0 : 3), "", type);
   const b = type => s.buildings.find(q => q.type === type);
   assert.equal(inSight(s, w.derived, b("tower")).length, 0, "too far to see the pen");

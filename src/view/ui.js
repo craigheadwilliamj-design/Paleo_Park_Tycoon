@@ -9,7 +9,7 @@ import { hash } from "../sim/decor.js";
 import { bldSize, FACING } from "../sim/grid.js";
 import { uncrateProblem, penProblem } from "../sim/animals.js";
 import { preyWarning } from "../sim/hunts.js";
-import { bodyBox, personBox } from "./renderer.js";
+import { bodyBox, buildingUnder, personBox } from "./renderer.js";
 import { spotOf } from "../sim/seats.js";
 import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
@@ -103,15 +103,15 @@ export class UI {
   cancelAsk() { if (this.asking) this.preview = this.ghost = null; this.asking = null; $("ask").innerHTML = ""; $("stat").textContent = ""; }
 
   // Move: press on a building to pick it up, drag it, let go to put it down. It turns red where it won't fit.
-  buildingAt([x, y]) {
-    const g = this.world.state.grid;
-    if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
-    const b = this.world.buildingOn(y * g.w + x);
-    return b && !BUILDINGS[b.type].fixed ? b : null;
+  buildingAt(t, at) { const b = this.hitAt(t, at); return b && !BUILDINGS[b.type].fixed ? b : null; }
+  // The building under the pointer: by its picture (at, map px), roof and all, or by the tile it stands on, whichever is nearer.
+  hitAt([x, y], at) {
+    const g = this.world.state.grid, on = x >= 0 && y >= 0 && x < g.w && y < g.h && this.world.buildingOn(y * g.w + x) || null, pic = at && buildingUnder(this.world.state, ...at);
+    return pic && !(on && on.y > pic.b.y) ? pic.b : on;
   }
   footprint(type, x, y, rot) { const [w, h] = bldSize(BUILDINGS[type], rot), out = []; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) out.push([xx, yy]); return out; }
-  grab(t) {
-    const b = this.buildingAt(t);
+  grab(t, at) {
+    const b = this.buildingAt(t, at);
     if (!b) { const g = this.world.state.grid, id = t[0] >= 0 && t[1] >= 0 && t[0] < g.w && t[1] < g.h && g.bld[t[1] * g.w + t[0]]; this.say(id ? "Can't move that." : "Nothing to move."); return; }
     this.moving = { id: b.id, type: b.type, dx: t[0] - b.x, dy: t[1] - b.y, x: b.x, y: b.y, rot: b.rot || 0, from: t, moved: false };
     this.moveGhost(t);
@@ -152,12 +152,12 @@ export class UI {
   }
   // Right click turns whatever building is in hand: the placing ghost, the carried one, or (Move tool) the one under the cursor.
   // Anywhere else it still pans. Returns true when it turned something.
-  rightTurn(t, back) {
+  rightTurn(t, back, at) {
     const dir = back ? -1 : 1;
     if (this.moving || ["place", "decor"].includes(TOOL_KIND[this.tool])) { this.turn(dir); return true; }
-    const b = this.tool === "move" && this.buildingAt(t);
+    const b = this.tool === "move" && this.buildingAt(t, at);
     if (!b) return false;
-    this.say(this.world.rotateBuilding(b.id, dir)); this.moveHover(t); return true;
+    this.say(this.world.rotateBuilding(b.id, dir)); this.moveHover(t, at); return true;
   }
   // Place: the building follows the cursor, centred the way click() puts it down, red with the reason where it won't go.
   // Facing: the player's turn (this.rot) or, until they turn it, toward a path (World.facing).
@@ -220,8 +220,8 @@ export class UI {
     if (warn) this.previewOk = "warn";
     $("stat").textContent = why || warn;
   }
-  moveHover(t) {
-    const b = t && this.buildingAt(t);
+  moveHover(t, at) {
+    const b = t && this.buildingAt(t, at);
     this.preview = b ? this.footprint(b.type, b.x, b.y, b.rot) : null; this.previewOk = true;
   }
 
@@ -264,12 +264,13 @@ export class UI {
     c.addEventListener("pointerdown", e => {
       c.setPointerCapture(e.pointerId);
       if (e.pointerType === "touch") { this.touches.set(e.pointerId, [e.clientX, e.clientY]); if (this.touches.size > 1) { this.startPinch(); return; } }
-      if (e.button === 2 && this.rightTurn(this.tileAt(e), e.shiftKey)) return;
+      if (e.button === 2 && this.rightTurn(this.tileAt(e), e.shiftKey, this.mapAt(e))) return;
       if (e.button === 2 || e.button === 1 || this.tool === "select" && e.shiftKey) { this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y }; return; }
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
-      if (kind === "move") { this.grab(t); return; }
+      if (kind === "move") { this.grab(t, this.mapAt(e)); return; }
       if (["drop", "click", "place", "decor", "buy"].includes(kind)) {
-        const who = kind === "click" && this.staffAt(e), near = !who && this.animalAt(e), g0 = kind === "click" && !who && this.guestAt(e), gst = g0 && !(near && near.y > g0.y) && g0, a = !gst && near, tap = () => kind === "drop" ? this.drop(t) : who ? this.openPerson(who.id) : gst ? this.openGuest(gst.id) : this.click(t, kind, a);
+        const at = this.mapAt(e), hid = kind === "click" && buildingUnder(this.world.state, ...at), seen = m => m && !(hid && hid.solid && m.y < hid.b.y && !spotOf(this.world.state, m)) && m;   // seen: not behind a building right there
+        const who = kind === "click" && seen(this.staffAt(e)), near = !who && seen(this.animalAt(e)), g0 = kind === "click" && !who && seen(this.guestAt(e)), gst = g0 && !(near && near.y > g0.y) && g0, a = !gst && near, tap = () => kind === "drop" ? this.drop(t) : who ? this.openPerson(who.id) : gst ? this.openGuest(gst.id) : this.click(t, kind, a, at);
         this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true };
         if (e.pointerType === "touch") this.pan.tap = tap; else tap();   // a finger may be about to pan or pinch: its tap waits until it lifts
         return;
@@ -292,7 +293,7 @@ export class UI {
       else if (TOOL_KIND[this.tool] === "decor") this.decorGhost(this.hover);
       else if (this.tool === "crate") this.dropGhost(this.hover);
       else if (TOOL_KIND[this.tool] === "buy") this.buyHover(this.hover);
-      else if (this.tool === "move") this.moveHover(this.hover);
+      else if (this.tool === "move") this.moveHover(this.hover, this.mapAt(e));
       else if (this.drag) {
         const tiles = this.dragTiles(this.drag.from, this.hover, this.drag.kind);
         if (this.tool === "bulldoze") this.doomed(tiles); else this.preview = tiles;
@@ -358,14 +359,14 @@ export class UI {
     if (bad || !warn.fresh) { go(); return; }
     this.dropGhost([x, y]); $("stat").textContent = ""; this.ask(warn.text, "Move", go);
   }
-  click([x, y], kind, a) {
+  click([x, y], kind, a, at) {
     this.cancelAsk();
     const w = this.world, g = w.state.grid;
     if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return; }
     if (kind === "buy") { const ex = this.penUnder([x, y]); if (!ex) { this.say("Not in an exhibit."); return; } this.buyHover([x, y]); $("stat").textContent = ""; const lit = this.preview; this.buy(this.tool.slice(4), ex); this.preview = lit; return; }
     if (kind === "decor") { this.decorGhost([x, y]); const why = w.decorate(this.tool.slice(6), x, y, this.ghost.look); this.decorGhost([x, y]); this.say(why); if (!why) $("stat").textContent = ""; return; }
     // Select (staff went to openPerson already): the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
-    const on = x >= 0 && y >= 0 && x < g.w && y < g.h, b = !a && on && w.state.buildings.find(b => b.id === g.bld[y * g.w + x] && hasPanel(b));
+    const on = x >= 0 && y >= 0 && x < g.w && y < g.h, hit = !a && this.hitAt([x, y], at), b = hit && hasPanel(hit) && hit;
     this.board = ""; this.sellAsk = this.fireAsk = this.person = 0; this.info = this.info && !!a; this.buyInto = 0;
     if (this.menu.cat === "staff") this.menu.open(null);
     this.selected = a || null;
