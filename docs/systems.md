@@ -109,7 +109,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 ### The shops (list picked by the user; all built)
 Plain names, no puns: "Burger Stand", not "Bronto Burgers". The split into stands and carts is the user's yes. Prices and what sets each apart were shown to the user but are starting guesses.
 
-| Concession stand (4x4) | Usual price | What sets it apart |
+| Concession stand (4x3) | Usual price | What sets it apart |
 |---|---|---|
 | Burgers | $12 | The big meal, slower line |
 | Pizza | $10 | Feeds the whole party in one stop |
