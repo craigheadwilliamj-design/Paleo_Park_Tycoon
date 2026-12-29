@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log. Protocol: `AGENTS.md` section 0. **Keep it short:** when something is finished, move its details to `docs/history.md` and leave at most a line here.
 
-**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise. The American Mastodon (2026-12-29) is only on `claude/gallant-ptolemy-gknhnr`: waiting for the user to say merge and update the preview.
+**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 - How a system works: `docs/architecture.md`. Every open number: `docs/balance.md`.
