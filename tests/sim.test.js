@@ -496,7 +496,7 @@ test("version 18 saves: the prehistoric plants a park has stay for sale, the res
 
 test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
   const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
-  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["dig"]);
+  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig"]);
   for (const m of ["staff", "shelter", "exhibits", "plants"]) assert.deepEqual(shut(m), []);
   for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
   s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
@@ -3364,4 +3364,28 @@ test("Dimetrodon, Inostrancevia and Smilodon bask on a rock, and never without o
     }
     assert.equal(basked, rock, sp);
   }
+});
+
+test("the carousel fills up or waits a little, takes everyone round together, and lets them all off", () => {
+  const { w, ex } = buildPark(), s = w.state; s.clock = minuteAt(12);
+  assert.equal(w.paint("path", line(ex + 1, 45, ex + 1, 62)), ""); assert.equal(w.paint("path", line(ex + 1, 55, ex + 12, 55)), "");
+  assert.equal(w.place("carousel", ex + 3, 52, 0), ""); const b = s.buildings.at(-1), def = BUILDINGS.carousel, r = def.ride;
+  const guest = (id, kid, party) => ({ id, party, kid, seed: id, x: ex + 5.5 + id % 5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 10, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [1, s.exhibits[0].id], saw: [{ ex: 1, sp: "lyst", how: "happy" }], miss: [], until: 9999, at: 0, own: {} });
+  const riders = [10, 11, 12, 13, 14, 15, 16, 17].map(id => guest(id, 1 + id % 2, id - id % 2)), money = s.money; s.guests = riders.slice();
+  let went = 0, most = 0, was = 0; const seats = new Set();
+  for (let k = 0; k < 1500 && !riders.every(m => m.own.rode); k++) {
+    const before = b.desks.slice(); w.advance(0.1); const on = riders.map(m => spotOf(s, m)).filter(at => at && at.on);
+    if (b.ride.on && was) { assert.deepEqual(b.desks, before, "nobody gets on or off while it goes"); assert.equal(on.length, b.desks.filter(Boolean).length); }
+    if (b.ride.on && !was) went++;
+    for (const at of on) seats.add(at.seat);
+    most = Math.max(most, on.length); was = b.ride.on;
+  }
+  assert.ok(riders.every(m => m.own.rode)); assert.equal(went, 2, "six, then the last two after a little wait"); assert.equal(most, def.lanes); assert.equal(seats.size, def.lanes);
+  assert.ok(b.ride.turn > 2 && b.ride.turn < 2 * r.run / r.lap, `${b.ride.turn}`); assert.equal(s.money - money, 8 * (def.sale - def.cost)); assert.ok(riders.every(m => m.fun >= 10 + def.fun[0]));
+  const uses = b.uses.today, turn = b.ride.turn; w.advance(40); assert.equal(b.uses.today, uses, "once a visit"); assert.equal(b.ride.turn, turn, "it stands still empty");
+  // Taken down, or saved and loaded, with somebody on it.
+  s.clock = minuteAt(12); for (const m of riders) Object.assign(m, { own: {}, plan: "", path: [], gate: null, spot: null, until: 9999, x: ex + 5.5 + m.id % 5, y: 55.5, hunger: 0, thirst: 0, bladder: 0, tired: 0 }); s.guests = riders.slice();
+  for (let k = 0; k < 600 && !b.ride.on; k++) w.advance(0.1);
+  assert.ok(b.ride.on); const back = deserialize(serialize(s)), b2 = back.buildings.find(x => x.id === b.id); assert.deepEqual(b2.ride, b.ride); assert.deepEqual(b2.desks, b.desks);
+  assert.equal(w.bulldoze([[b.x, b.y]]), ""); w.advance(2); assert.ok(riders.every(m => spotOf(s, m) === null && m.shop !== b.id || m.plan !== "use"));
 });

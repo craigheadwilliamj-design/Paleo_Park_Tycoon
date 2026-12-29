@@ -4,6 +4,7 @@
 import { SPEED, SHORE, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
 import { benches, freeSeats, benchOf } from "./seats.js";
+import { ridesTick } from "./rides.js";
 import { pathsBeside, visit, pickShop, buying, tidyLines, passing, tempted, hasUmbrella, eating } from "./shops.js";
 import { route } from "./paths.js";
 import { tileOf } from "./movers.js";
@@ -15,7 +16,7 @@ import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
 import { comfort } from "./prestige.js";
 import { outraged, stillOn, wordOfMouth } from "./protests.js";
-import { fairTicket, funOf, watched, grumble, settled, wentHome } from "./opinions.js";
+import { fairTicket, funOf, watched, grumble, settled, wentHome, mix } from "./opinions.js";
 import { effect, guestStudies } from "./science.js";
 import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
@@ -80,7 +81,7 @@ function arrivals(state, derived, dt) {
 }
 
 // How much a guest wants what a stand serves. A souvenir is a want, not a need: right after an animal they loved, or on the way home.
-const wanting = (gst, serves, home) => serves === "gift" ? (gst.gift && gst.fun > 0 && (home || gst.saw.length && gst.saw[gst.saw.length - 1].how === "heart") ? 71 : 0) : serves === "dig" ? (gst.kid && gst.saw.length && !(gst.own && gst.own.fossil) ? 71 : 0) : gst[serves] || 0;
+const wanting = (gst, serves, home) => serves === "gift" ? (gst.gift && gst.fun > 0 && (home || gst.saw.length && gst.saw[gst.saw.length - 1].how === "heart") ? 71 : 0) : serves === "dig" ? (gst.kid && gst.saw.length && !(gst.own && gst.own.fossil) ? 71 : 0) : serves === "ride" ? (gst.saw.length && !(gst.own && gst.own.rode) && (gst.kid || mix(gst.id, 71) % 1000 < GUESTS.rider * 1000) ? 71 : 0) : gst[serves] || 0;
 // Send the whole party: the first one picks, the rest go along. send(m, by): off they go, "ok" (or true) if they can.
 function together(party, plan, send) {
   const lead = party[0], first = send(lead);
@@ -96,7 +97,7 @@ function decide(state, derived, party) {
   const open = isOpen(state), pen = party[0].outrage;
   if (pen) { for (const m of party) m.outrage = 0; if (open && outraged(state, derived, party, pen)) return; }
   for (const m of party) m.spot = null;
-  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "wet", "gift", "dig"])) return;
+  if (open && errand(state, derived, party, ["hunger", "thirst", "bladder", "tired", "litter", "wet", "gift", "dig", "ride"])) return;
   const lead = party[0], P = GUESTS.perch;
   if (open && (lead.tired || 0) > P.tired && benches(state, lead, 1, P.near).length && rand(lead) < P.odds && rest(state, party, Object.values(BUILDINGS).find(d => d.seats).stay, P.tired, P.near)) return;   // a free seat close by: why not
   if (open && state.clock < Math.max(...party.map(m => m.until))) {
@@ -130,7 +131,7 @@ function errand(state, derived, party, kinds, home = false) {
     const stands = state.buildings.filter(b => BUILDINGS[b.type].serves === serves), def = Object.values(BUILDINGS).find(d => d.serves === serves);
     const there = stands.length > 0;
     if (def.lanes) {
-      const buyers = party.filter(m => wanting(m, serves, home) > (GUESTS.also[serves] ?? 70)), { b, why } = pickShop(state, party, buyers, serves, serves === "dig" ? SHOPS.digWalk : serves === "gift" && !home ? SHOPS.loveWalk : Infinity);
+      const buyers = party.filter(m => wanting(m, serves, home) > (GUESTS.also[serves] ?? 70)), { b, why } = pickShop(state, party, buyers, serves, def.fun ? SHOPS.digWalk : serves === "gift" && !home ? SHOPS.loveWalk : Infinity);
       if (b) { visit(state, derived, party, buyers, b); return true; }
       if (!GRUMBLES[serves]) continue;   // nobody expects to find one
       if (why === "later" || serves === "gift" && !home) continue;
@@ -179,7 +180,7 @@ export function guestTick(state, derived, bus, dt) {
   const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
   const rain = pouring(state), easy = 1 - effect(state, "tiredCut");
   if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
-  tidyLines(state);
+  tidyLines(state); ridesTick(state, dt);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3).map(a => [a, isHiding(state, a) ? SHORE.unseen : STAFF.panicTiles]);
   for (const party of parties(state)) {
     if (party.some(m => !m.panic) && loose.some(([a, near]) => party.some(m => Math.hypot(a.x - m.x, a.y - m.y) < near)))

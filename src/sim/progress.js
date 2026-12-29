@@ -160,6 +160,7 @@ const SHOPS = [
 ];
 const ATTRACTIONS = [
   ["dig", "Fossil Dig", 80, "", "Guests dig for fossils and take one home."],
+  ["carousel", "Dino Carousel", 120, "dig", "A ride for kids and grown-ups."],
 ];
 const TOYS = [
   ["scratcher", "Scratching Post", 35, "", "Big plant eaters love to rub up against it."],

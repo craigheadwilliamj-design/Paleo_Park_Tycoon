@@ -169,7 +169,7 @@ export function buildingPanel(ui, b) {
   const lost = b.lost || { price: 0, line: 0 };
   const body = b.stock
     ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(FOOD_ICON[k], n / shedRoom(s))}</div>`).join("")
-    : (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+    : (def.ride ? row("On the ride", `${b.desks.filter(Boolean).length} of ${def.lanes}`) : "") + (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
   return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}><img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : def.serves ? "Open" : "Working"}</span></div>`
     + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
@@ -222,6 +222,7 @@ function upTo(s, m) {
   if (m.plan === "leave") return "Heading home";
   if (m.plan === "protest" && ex) return `Protesting at ${ex.name}`;
   if (m.plan === "watch" && ex) return `${going ? "Off to" : "Watching"} ${ex.name}`;
+  if (at && at.ride && m.stage === "desk") return `Riding the ${at.name}`;
   return at ? `${going ? "Off to" : "At"} the ${at.name}` : "Looking around";
 }
 // A guest's own page: with the animal they liked best, what they'd say, what bugs them, what they've seen (a ? for what they haven't), and how it's going.
