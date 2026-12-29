@@ -90,8 +90,11 @@ export const ROSTER = {
           body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], food: 7, appeal: 8, price: 9350, moves: "land", color: "#7d7a75",
           tall: 0.6, provisional: BUT_V1 },
   eryt: { name: "Erythrosuchus", plush: "lizard", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Triassic", stars: 2.5, len: 4.7, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
-          body: [5, 2], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 22, appeal: 9, price: 11900, moves: "land", color: "#94432f",
-          tall: 0.38, provisional: BUT_V1 },
+          body: [7, 2], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 22, appeal: 9, price: 11900, moves: "land", color: "#93412d",
+          provisional: DRAWN,
+          sprite: { name: "erythrosuchus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.85,   // box: standing
+                    idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 16, s: 1.9 },
+                    box: { east: [40, 43, 280, 102], west: [40, 43, 280, 102] } } },
   orni: { name: "Ornitholestes", plush: "biter", herd: true, size: 2, active: "day", period: "Jurassic", stars: 0, len: 2, danger: 2, biomes: ["temperate", "desert"], water: 0.05,
           body: [3, 1], group: [2, 6], foodType: "meat", toys: ["shank", "forage"], food: 4, appeal: 4, price: 4250, moves: "land", color: "#5d7a4d",
           tall: 0.45, provisional: BUT_V1 },
