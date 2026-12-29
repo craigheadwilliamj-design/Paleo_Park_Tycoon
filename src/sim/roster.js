@@ -81,8 +81,11 @@ export const ROSTER = {
           body: [4, 1], group: [2, 6], foodType: "greens", toys: ["forage", "melon"], food: 16, appeal: 8, price: 11050, moves: "land", color: "#a5835a",
           tall: 0.85, provisional: BUT_V1 },
   mglo: { name: "Megaloceros", plush: "furry", herd: true, size: 3, active: "day", period: "Quaternary", stars: 2, len: 3, danger: 3, biomes: ["grassland", "boreal"], water: 0.05, weather: { snow: -1 },
-          body: [4, 1], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 14, appeal: 8, price: 11050, moves: "land", color: "#8d5f3a",
-          tall: 1, provisional: BUT_V1 },
+          body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 14, appeal: 8, price: 11050, moves: "land", color: "#914c30",
+          provisional: DRAWN,
+          sprite: { name: "megaloceros", frame: [272, 176], frames: 16, anchor: [136, 165], scale: 0.5, cycle: 2,   // box: standing
+                    idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [56, 15, 248, 166], west: [24, 15, 216, 166] } } },
   desm: { name: "Desmatosuchus", plush: "horns", herd: true, size: 3, active: "day", period: "Triassic", stars: 1.5, len: 4.6, danger: 2, biomes: ["desert", "grassland"], water: 0.05,
           body: [5, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 15, appeal: 6, price: 7650, moves: "land", color: "#7f6d50",
           tall: 0.35, provisional: BUT_V1 },
