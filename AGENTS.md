@@ -6,7 +6,7 @@ Shared instructions for any AI coding assistant (or human) working in this repo.
 
 **Start of a session**
 1. Read this file.
-2. Read `HANDOFF.md`: what's done, what's in flight, what's broken.
+2. Read `HANDOFF.md`: what's done, what's in flight, what's broken. Details of finished work are in `docs/history.md`: search it, don't read it through.
 3. Read the docs for the area you'll touch: `docs/architecture.md` (how the code fits together; read before changing any system), `docs/systems.md` (how the game is meant to work), `docs/plan.md` (decisions, art pipeline, phases, roster).
 4. Check the repo state: `git status`, `git branch`, `git log --oneline -10`, `git fetch origin && git log --oneline HEAD..origin/main`. Make sure you're on a fresh branch off up-to-date `main` (or the branch you were told to use) and that nobody's unmerged work is about to be stomped.
 5. Run `npm test` before changing anything, so you know the baseline.
@@ -15,7 +15,7 @@ Shared instructions for any AI coding assistant (or human) working in this repo.
 **End of a session**
 1. Run `npm test` again; record the result.
 2. Update `docs/architecture.md` (or `plan.md` / `systems.md` if the design changed) for any system you changed.
-3. Update `HANDOFF.md` so it describes the project **as it is now**: status, work in progress, known problems, test results, open branches/PRs, and anything the next assistant must know before touching the code. It is a snapshot, not a diary: don't append a log of what you did (git history and PR descriptions are the record). Edit entries in place; before removing one, check whether it's still true, and keep what still is. Your summary of changes goes in the commit message and PR description.
+3. Update `HANDOFF.md` so it describes the project **as it is now**: status, work in progress, known problems, test results, open branches/PRs, and anything the next assistant must know before touching the code. It is a snapshot, not a diary: don't append a log of what you did (git history and PR descriptions are the record). Edit entries in place; when something is finished, move its details to `docs/history.md` and leave at most a line; before removing one, check whether it's still true, and keep what still is. Your summary of changes goes in the commit message and PR description.
 4. Commit the docs with the code they describe, push the branch, open a PR into `main` (unless told otherwise). Don't merge or publish unless the user says so.
 
 ## 1. What the game is
@@ -125,7 +125,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - Placeholder blocks everywhere except animals that have sprites. Draw only in `src/view/renderer.js`.
 - A species gets a sprite by adding a `sprite` field in `data.js` (format documented in the comment above `SPECIES`): strip name, frame size, frame count, anchor, `cycle` (tiles per walk cycle), optional `scale`, and optional `idle`/`lie`/`rest`/`eat`/`drink`/`attack`/`swim` strips with timing. Save the strips as `art/animals/<name>-<strip>-east.png` and run `python3 tools/sprites/sheets.py`, which packs them into the sheets the renderer loads; west is east mirrored. Missing strips fall back to the standing frame, missing sprites to a block.
 - Pipeline (`docs/plan.md` "Art pipeline" and the per-species notes in `docs/architecture.md` "Drawing"): the v1 drawing/rig is the sprite; PixelLab animates between keyframes (`animate.py`, `skelwalk.py`), or `rigpose.py`/`rigclips.py` pose the v1 rig RotSprite-style; `strips.py` snaps colors and builds the strips; `gifs.py` makes review GIFs.
-- **Hand-cleaned frames:** the user fixes stray pixels in animal frames themselves in the Pixel Editor artifact (`tools/pixeled/README.md` has the link, the inbox, and the pull, rebuild and GIF steps). Species they've cleaned (see `HANDOFF.md`) have hand-edited `art/source/`: don't regenerate it with PixelLab without asking. Use `tools/sprites/pixelpull.py` to bring their edits in, never overwrite source frames by hand.
+- **Hand-cleaned frames:** the user fixes stray pixels in animal frames themselves in the Pixel Editor artifact (`tools/pixeled/README.md` has the link, the inbox, and the pull, rebuild and GIF steps). Species they've cleaned (see `docs/history.md`) have hand-edited `art/source/`: don't regenerate it with PixelLab without asking. Use `tools/sprites/pixelpull.py` to bring their edits in, never overwrite source frames by hand.
 - **Approval rule:** every new or changed animation is shown to the user as GIFs (`tools/sprites/gifs.py`) and waits for their explicit yes before it's committed, pushed or published. Style is set by approved golden assets, not by description.
 
 ## 6. Coding conventions and architectural rules

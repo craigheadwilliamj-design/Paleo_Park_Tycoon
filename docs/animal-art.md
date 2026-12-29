@@ -1,6 +1,6 @@
 # Adding an animal's art: the whole job
 
-For a fresh thread: this is all you need, plus `CLAUDE.md` and the animal's entry in `src/sim/roster.js`. Per-animal history is in `HANDOFF.md` ("the animals redrawn"); search it by name, don't read it through.
+For a fresh thread: this is all you need, plus `CLAUDE.md` and the animal's entry in `src/sim/roster.js`. How each finished animal was made is in `docs/history.md`; search it by name, don't read it through.
 
 All 100 species are already in the game and playable. The ones with no `sprite` show as labelled blocks. The user sends a picture and a name; you turn it into six clips (seven for one that also swims, four for a fish).
 
@@ -20,7 +20,7 @@ All 100 species are already in the game and playable. The ones with no `sprite` 
 8. **GIFs:** `python3 tools/sprites/gifs.py <name> --frame 320 112 --out $OUT/gifs --zoom 3 --s walk=2 idle=4.2 ...`, sent with SendUserFile. Check them yourself against the list below first.
 9. **After the yes, the game:** in `roster.js` add the `sprite`, drop `tall`, set `color`, `provisional: DRAWN`, and make `body` long enough to cover the art. Then `python3 tools/sprites/sheets.py`. Decide `wallows` (comment above `SPECIES`, data.js) and ask if unsure. Offer a prey or hunting pairing if one is obvious.
 10. **Check:** `npm test` (the sim, the roster and the browser parts can run at the same time); `node tools/animals/poses.mjs <id> $OUT` and look at the pictures; `node tools/animals/pens.mjs <fence> 1 <id> 4` for each fence, with a smaller neighbor, with a hunter, and `--unfed`.
-11. **Docs:** the counts in `HANDOFF.md`, `AGENTS.md` section 4 and a bullet in the handoff; "(built early, at the user's request)" in `docs/plan.md`'s roster if it's out of order; anything odd about the art in `docs/architecture.md` "Drawing".
+11. **Docs:** the counts and the PixelLab balance in `HANDOFF.md`, the count in `AGENTS.md` section 4, "What's left" below, and a bullet for the animal in `docs/history.md` (size, generations, what was turned down, test pens); "(built early, at the user's request)" in `docs/plan.md`'s roster if it's out of order; anything odd about the art in `docs/architecture.md` "Drawing".
 12. **Merge:** fetch first, `main` moves a lot. A conflict in `src/view/sheets.js` or `art/sheets/stands.png`: take either side, rerun `sheets.py`. Then the preview, below.
 
 ## The sprite entry
@@ -54,7 +54,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 
 ## Updating the preview
 Only after a yes. Say "updated the preview", not "published". The Artifact's slug is `e70e491e-1446-40fc-b2ec-64e3b4188aa0`; other sessions update it too.
-1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`74dabcb` on 2026-12-29; replace this when you update it). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
+1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`74dabcb` on 2026-12-29; replace this when you update it; if a lot differs, another session has updated it since, so try newer commits on `main`). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
 2. `read_file` each file you'll replace, `art/sheets/stands.png` included, or it answers 409.
 3. `publish_files`, `mode: patch`, that `base_version`. An animal is usually `art/sheets/<name>.png`, `art/sheets/stands.png`, `src/sim/roster.js`, `src/view/sheets.js`. Never the originals from `art/animals/`.
 4. `list_files` and the diff once more.
