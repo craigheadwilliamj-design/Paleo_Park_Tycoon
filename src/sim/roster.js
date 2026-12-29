@@ -214,8 +214,11 @@ export const ROSTER = {
           body: [3, 1], group: [1, 4], foodType: "meat", toys: ["shank", "forage"], food: 5, appeal: 7, price: 8500, moves: "land", color: "#c08a4a",
           tall: 0.45, provisional: ALL },
   mast: { name: "American Mastodon", plush: "tusks", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3, len: 4.5, danger: 3, biomes: ["boreal", "temperate"], water: 0.05, weather: { snow: -1 },
-          body: [7, 2], group: [2, 8], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 34, appeal: 12, price: 20400, moves: "land", color: "#7a4b2d",
-          tall: 0.62, provisional: BUT_V1 },
+          body: [7, 2], group: [2, 8], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 34, appeal: 12, price: 20400, moves: "land", color: "#7b5041",
+          provisional: DRAWN,
+          sprite: { name: "mastodon", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 11, s: 1.3 },
+                    box: { east: [41, 2, 278, 102], west: [42, 2, 279, 102] } } },
   stel: { name: "Steller's Sea Cow", herd: true, size: 5, active: "day", period: "Quaternary", stars: 3, len: 8, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [8, 2], group: [2, 6], foodType: "greens", toys: ["jet", "ball"], food: 40, appeal: 12, price: 22100, moves: "swim", sea: true, seas: ["modern"], breathes: true, scenery: ["nose"], cruise: true, color: "#6a5f58",
           tall: 0.32, provisional: BUT_V1 },

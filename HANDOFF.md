@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log. Protocol: `AGENTS.md` section 0. **Keep it short:** when something is finished, move its details to `docs/history.md` and leave at most a line here.
 
-**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise. The American Mastodon (2026-12-29) is only on `claude/gallant-ptolemy-gknhnr`: waiting for the user to say merge and update the preview.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 - How a system works: `docs/architecture.md`. Every open number: `docs/balance.md`.
@@ -13,8 +13,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 40 animals, all animations | ✅ done, all in the look that matches the plants |
-| The other 60 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| 41 animals, all animations | ✅ done, all in the look that matches the plants |
+| The other 59 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
@@ -23,7 +23,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 ## Next up
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
-- **PixelLab: 305 of 5,458 (5.6%) left on 2026-12-29. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
+- **PixelLab: 300 of 5,458 (5.5%) left on 2026-12-29. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
 

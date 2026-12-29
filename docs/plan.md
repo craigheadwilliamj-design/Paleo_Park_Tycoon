@@ -174,7 +174,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 87. Amphicyon (Neogene)
 88. Daeodon (Neogene)
 89. Thylacine (Quaternary)
-90. American Mastodon (Quaternary)
+90. American Mastodon (built early, at the user's request)
 91. Steller's Sea Cow (Quaternary)
 92. Carcinosoma (Silurian)
 93. Hallucigenia (Cambrian)
