@@ -20,8 +20,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |
-| Heat and cold: a hidden 28-day year, comfort ranges, sheltering and cooling off | ✅ on branch `claude/zen-brown-0vcaxv` and in the preview, not on `main`; the user hasn't played it. They picked 28 days and the gentle version, and turned down a calendar unless it's a real one. Ranges and `HEAT` numbers are guesses |
-| Climate control: Heat Lamp, Misting Fan, Wider Reach, Thermostats | ✅ on branch `claude/zen-brown-0vcaxv` and in the preview, not on `main`. The user's own pictures; they said yes to the GIFs. Prices and points are guesses |
+| Heat and cold: a hidden 28-day year, comfort ranges, sheltering and cooling off | ✅ on `main` and in the preview; the user hasn't played it. They picked 28 days and the gentle version, and turned down a calendar unless it's a real one. Ranges and `HEAT` numbers are guesses |
+| Climate control: Heat Lamp, Misting Fan, Wider Reach, Thermostats | ✅ on `main` and in the preview. A big herd needs more of them: the user wants the reach kept as it is. The user's own pictures; they said yes to the GIFs. Prices and points are guesses |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 
 ## Next up
