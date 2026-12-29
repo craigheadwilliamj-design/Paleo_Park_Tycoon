@@ -39,7 +39,8 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 - **Eat (grazer):** leans forward over bent front legs, the neck reaches down in one smooth natural curve from the shoulders with the head tilted in line with it, snout at the ground, crops twice with small movements, then comes smoothly back up. "Empty mouth."
 - **Attack:** one big move with the whole body, e.g. rears up with both front legs high, slams both feet down, head and shoulders drop with it, pushes back up. Hind feet planted.
 - **Lie:** like a cow: kneels on the front legs first so the chest lowers while the hips are still up, then the hind legs fold and the hips sink, belly flat, legs tucked, chin down, eye shut.
-- **Swim:** crocodile swimming in place seen exactly from the side, legs folded back, the tail stays level at one height and ripples gently sideways, away from the viewer and toward, a slow small S wave.
+- **Swim:** crocodile swimming in place seen exactly from the side, legs folded back, the tail stays level at one height and ripples gently sideways, away from the viewer and toward, a slow small S wave. PixelLab won't leave a standing first frame: give it a swimming pose with the legs already tucked (made by hand from the drawing) as `--first`.
+- **Swim, long and thin (Tanystropheus):** like a sea snake, one S wave from the shoulders to the tip of the tail, legs flat against the sides and still, neck stretched forward.
 
 ## What the user has turned down
 - **Eyes:** big white eyes ("anime girl eyes"); flashes and squints between frames.
@@ -49,6 +50,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 - **Lying down:** legs squashed or shrunk "like the lunar lander". Legs fold; they never get shorter.
 - **Tails and swimming:** up-and-down bending on a fish, reptile or amphibian (whales do go up and down); a tail that swells, shrinks or hooks round toward the viewer ("HE LOOKS LIKE A LAVA LAMP!"); a front half that's one frozen picture; a lopsided fluke.
 - **Body:** a head frozen while the body moves; feathers or limbs coming apart from it; a missing second thumb, foot or fin; stepped "tetris" backs; legs not under it.
+- **Paddling legs** on a long thin swimmer ("noodles"), and a wave made by code by sliding columns of the picture ("too blocky and mechanical").
 - **Mess:** stray pixels (they spot single ones), specks under a lying body, shimmer in the shading, motion streaks, PixelLab's dust and blood.
 - "We want accurate movements": check how the real animal moved (the Cameroceras shoots backwards).
 
@@ -60,4 +62,4 @@ Only after a yes. Say "updated the preview", not "published". The Artifact's slu
 4. `list_files` and the diff once more.
 
 ## What's left
-62 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Ankylosaurus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+61 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Ankylosaurus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.

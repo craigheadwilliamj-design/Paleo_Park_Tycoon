@@ -175,8 +175,11 @@ export const ROSTER = {
           body: [2, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 4, price: 3400, moves: "both", color: "#59683f",
           tall: 0.3, provisional: BUT_V1 },
   tany: { name: "Tanystropheus", plush: "neck", size: 3, active: "day", period: "Triassic", stars: 2, len: 5.5, danger: 2, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.55, shallow: 0.4, deep: 0.05 }, weather: { rain: -1 },
-          body: [7, 1], group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 10, price: 12750, moves: "both", color: "#5e8a6a",
-          tall: 0.25, provisional: ALL },
+          body: [7, 1], group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 10, price: 12750, moves: "both", color: "#dfa935",
+          provisional: DRAWN,
+          sprite: { name: "tanystropheus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.55, swim: { frames: 16, cycle: 1.8 }, float: { swim: 74, still: 84, rest: 95 },   // box: standing
+                    idle: { frames: 16, s: 4.4 }, lie: { frames: 12, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 13, s: 1.9 },
+                    box: { east: [48, 31, 272, 102], west: [48, 31, 272, 102] } } },
   dilo: { name: "Dilophosaurus", plush: "biter", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Jurassic", stars: 2.5, len: 6.5, danger: 4, biomes: ["tropical", "desert"], water: 0.05,
           body: [7, 1], group: [2, 4], foodType: "meat", toys: ["carcass", "ball"], food: 16, appeal: 12, price: 13600, moves: "land", color: "#7a8f35",
           tall: 0.4, provisional: BUT_V1 },

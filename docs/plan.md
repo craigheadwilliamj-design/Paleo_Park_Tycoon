@@ -162,7 +162,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 75. Woolly Mammoth (built early, at the user's request)
 76. Cameroceras (built early, at the user's request)
 77. Diplocaulus (Carboniferous)
-78. Tanystropheus (Triassic)
+78. Tanystropheus (Triassic; built early, at the user's request)
 79. Dilophosaurus (Early Jurassic)
 80. Utahraptor (Early Cretaceous)
 81. Amargasaurus (Early Cretaceous)
