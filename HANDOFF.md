@@ -19,7 +19,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
-| Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Its range (`WEATHER.degrees`, 10 to 100 °F) is a guess. Rare winter rain can fall well below freezing: turning it to snow was offered, not answered. Around 770 px wide the right-hand buttons still run off the edge |
+| Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |
+| Heat and cold: a hidden 28-day year, comfort ranges, sheltering and cooling off | ✅ built and tested on branch `claude/zen-brown-0vcaxv`, not on `main` or in the preview; the user hasn't played it. They picked 28 days and the gentle version, and turned down a calendar unless it's a real one. Ranges and `HEAT` numbers are guesses |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 
 ## Next up

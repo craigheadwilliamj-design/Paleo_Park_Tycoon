@@ -2,7 +2,7 @@
 // that animal (a.stale, by item type, 0 fresh to 1 worn out) and it comes back with time, so different things beat more of the same.
 import { DAY_MIN, PLAY } from "./config.js";
 import { SPECIES, BUILDINGS } from "./data.js";
-import { seasonOn } from "./weather.js";
+import { thaw } from "./weather.js";
 import { matches } from "./opinions.js";
 
 export const loves = (sp, type) => (SPECIES[sp].toys || []).includes(type);
@@ -43,8 +43,8 @@ export function playTick(a, dt, back = 1) {   // back: how much sooner than usua
   if (a.lively > 0) a.lively = Math.max(0, a.lively - dt);
   for (const k in a.stale) if ((a.stale[k] -= back * dt / (PLAY.back * DAY_MIN)) <= 0) delete a.stale[k];
 }
-// Ice dwindles, faster in a warm season.
+// Ice dwindles, faster when it's warm.
 export function meltTick(state, dt) {
-  const thaw = seasonOn(state.day).melt * PLAY.melt * dt / (DAY_MIN / 24);
-  for (const b of state.buildings) { const h = BUILDINGS[b.type].hangs; if (h && h.melts && b.left > 0) b.left = Math.max(0, b.left - h.n * thaw); }
+  const n = thaw(state) * PLAY.melt * dt / (DAY_MIN / 24);
+  for (const b of state.buildings) { const h = BUILDINGS[b.type].hangs; if (h && h.melts && b.left > 0) b.left = Math.max(0, b.left - h.n * n); }
 }

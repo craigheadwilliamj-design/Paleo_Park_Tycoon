@@ -1,9 +1,9 @@
 // Regions and exhibits. A region is a 4-connected patch of tiles that aren't fence; one that never reaches
 // the map edge is an exhibit. Exhibits are rebuilt after every grid change, keeping their id (and so their name,
 // biome and animals) by matching the most overlap with their old tiles.
-import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND, ANIMAL } from "./config.js";
+import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND, ANIMAL, HEAT } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS } from "./data.js";
-import { neighbours, fenceId, isFence, bldTiles, gateTiles } from "./grid.js";
+import { neighbours, fenceId, isFence, bldTiles, bldSize, gateTiles } from "./grid.js";
 import { newWater } from "./water.js";
 
 export function findRegions(g) {
@@ -30,7 +30,7 @@ export function rebuildExhibits(state, derived) {
   derived.paved = new Map();   // tile -> the path that runs on under a building (its `under`)
   for (const b of state.buildings) for (const [i, kind] of Object.entries(b.under || {})) derived.paved.set(+i, kind);
   for (const b of state.buildings) if (BUILDINGS[b.type].gate) for (const i of gateTiles(state.grid, b)) derived.paved.set(i, S_PATH);
-  derived.gaps = new Map(); derived.roofs = new Map(); derived.slabs = new Map();   // tile -> the biggest size that fits through there, tile -> the shelter over it, and tile -> the basking rock or wallow it can lie on there
+  derived.gaps = new Map(); derived.roofs = new Map(); derived.slabs = new Map(); derived.shade = shadeIn(state);   // (shade: tiles by a tree) tile -> the biggest size that fits through there, tile -> the shelter over it, and tile -> the basking rock or wallow it can lie on there
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type]; if (!def.gap && !def.open) continue;
     for (const i of bldTiles(state.grid, b.x, b.y, def, b.rot, true)) { derived.gaps.set(i, def.roof || (def.flat ? 9 : ANIMAL.gapSize)); if (def.roof) derived.roofs.set(i, b); if (def.top) derived.slabs.set(i, b); }
@@ -62,6 +62,16 @@ export function rebuildExhibits(state, derived) {
   derived.regions = list;
   derived.ex = new Map();
   for (const e of next) derived.ex.set(e.id, tally(state, derived, e));
+}
+
+// The tiles in the shade of a tree (`shade`, data.js): those round its foot.
+function shadeIn(state) {
+  const g = state.grid, r = HEAT.shade, out = new Set();
+  for (const b of state.buildings) if (BUILDINGS[b.type].shade) {
+    const [w, h] = bldSize(BUILDINGS[b.type], b.rot);
+    for (let y = Math.max(0, b.y - r); y < Math.min(g.h, b.y + h + r); y++) for (let x = Math.max(0, b.x - r); x < Math.min(g.w, b.x + w + r); x++) out.add(y * g.w + x);
+  }
+  return out;
 }
 
 // What an exhibit holds, for habitat scores, security and viewing. Never saved.

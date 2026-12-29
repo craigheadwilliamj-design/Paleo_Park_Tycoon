@@ -502,10 +502,10 @@ if (!(sky.night[0] < sky.noon[0] * 0.8) || sky.noon[1] !== "sun" || sky.night[1]
 // The temperature in the bar is the sim's, sits between the sky and the day, and a tap switches its unit.
 const temp = await page.evaluate(async () => {
   const { ui, world: w } = window.__ppt, { degrees } = await import("./src/sim/weather.js"), { day, clock } = w.state, speed = ui.speed, el = document.getElementById("h-temp"); ui.speed = 0;
-  w.state.day = 14; w.state.clock = 90; ui.refresh(); const f = degrees(w.state), out = { f, F: el.textContent, before: el.previousElementSibling.id, after: el.nextElementSibling.textContent };
+  w.state.day = 26; w.state.clock = 90; ui.refresh(); const f = degrees(w.state), out = { f, F: el.textContent, before: el.previousElementSibling.id, after: el.nextElementSibling.textContent };
   el.click(); out.C = el.textContent; el.click(); out.back = el.textContent; Object.assign(w.state, { day, clock }); ui.speed = speed; ui.refresh(); return out;
 });
-if (temp.F !== temp.f + "°F" || temp.C !== Math.round((temp.f - 32) / 1.8) + "°C" || temp.back !== temp.F || temp.before !== "h-sky" || temp.after !== "Day 14") fails.push("temperature: " + JSON.stringify(temp));
+if (temp.F !== temp.f + "°F" || temp.C !== Math.round((temp.f - 32) / 1.8) + "°C" || temp.back !== temp.F || temp.before !== "h-sky" || temp.after !== "Day 26") fails.push("temperature: " + JSON.stringify(temp));
 
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }

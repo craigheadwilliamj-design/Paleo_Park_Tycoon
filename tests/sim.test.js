@@ -8,7 +8,7 @@ import { wayTo } from "../src/sim/animals.js";
 import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
-import { warmth, degrees, seasonOn } from "../src/sim/weather.js";
+import { warmth, degrees, seasonOn, tempNow, comfortOf, airFor, feels } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
@@ -1984,9 +1984,10 @@ test("weather follows the day and hour: dry at first, snow only in winter and ly
   assert.deepEqual(Object.keys(seen).sort(), ["fog", "rain", "snow", "storm"]);
   const storm = { kind: "storm", amount: 1 }; let lit = 0; for (let t = 0; t < 120; t += 0.05) if (flashAt(storm, t) > 0) lit++;
   assert.ok(lit > 60 && lit < 600, "lightning now and then: " + lit); assert.equal(flashAt({ kind: "rain", amount: 1 }, 5), 0);
-  assert.ok(snowy.has("Winter") && !snowy.has("Summer") && !snowy.has("Fall"), [...snowy].join());
+  assert.ok(snowy.has("Winter") && !snowy.has("Summer"), [...snowy].join());
   assert.ok(deepest > 0.7, "snow piles up"); assert.ok(jump < 0.4, "it comes and goes gradually: " + jump);
-  assert.deepEqual(at(14, 300), at(14, 300));
+  assert.deepEqual(at(26, 300), at(26, 300));
+  for (let day = 1; day <= 280; day++) for (let clock = 0; clock < 720; clock += 30) { const { kind } = at(day, clock), f = tempNow({ day, clock }); assert.ok(kind !== "rain" && kind !== "storm" || f > 32, `rain at ${f}`); assert.ok(kind !== "snow" || f < 50, `snow at ${f}`); }
 });
 
 // ---- weather and shelters ----
@@ -2034,15 +2035,32 @@ test("rivals won't share a shelter", () => {
   under({ kind: "", amount: 0 }, () => fine(60)); s.bonds = { [`${a.id}:${b.id}`]: { v: -100, c: -0.6, apart: 0 } };
   assert.ok(rivalsOf(s, a).includes(b)); under({ kind: "storm", amount: 1 }, () => fine(150)); assert.equal(roofed(), 1);
 });
-test("the thermometer: hot in summer, freezing in winter, and a new season comes in over a morning, not at midnight", () => {
+test("a year is 28 days: hot in summer, freezing in winter, and the change comes in gradually, never at midnight", () => {
   const at = (day, hour) => degrees({ day, clock: minuteAt(hour) });
+  assert.deepEqual([1, 7, 8, 15, 22, 28, 29].map(d => seasonOn(d).name), ["Spring", "Spring", "Summer", "Fall", "Winter", "Winter", "Spring"]);
   forceWeather({ kind: "", amount: 0 });
   try {
-    assert.ok(at(6, 14) >= 85, `${at(6, 14)}`); assert.ok(at(14, 2) <= 32, `${at(14, 2)}`); assert.ok(at(6, 14) > at(6, 2), "warmest in the afternoon");
-    for (let day = 1; day <= 17; day++) assert.ok(Math.abs(at(day + 1, 0) - at(day, 23.99)) <= 1, `midnight after day ${day}`);
-    for (let h = 0; h < 17 * 24; h++) { const d = at(1 + Math.floor(h / 24), h % 24), n = at(1 + Math.floor((h + 1) / 24), (h + 1) % 24); assert.ok(Math.abs(n - d) <= 10, `hour ${h}: ${d} to ${n}`); }
-    const dry = at(6, 14); forceWeather({ kind: "rain", amount: 1 }); assert.ok(at(6, 14) < dry, "rain cools it");
+    assert.ok(at(12, 14) >= 85 && at(12, 14) < 92, `${at(12, 14)}`); assert.ok(at(26, 2) <= 25, `${at(26, 2)}`); assert.ok(at(1, 14) > 60, "a new park opens on a mild day");
+    for (let h = 0; h < 60 * 24; h++) { const d = at(1 + Math.floor(h / 24), h % 24), n = at(1 + Math.floor((h + 1) / 24), (h + 1) % 24); assert.ok(Math.abs(n - d) <= 4, `hour ${h}: ${d} to ${n}`); }
+    const dry = at(12, 14); forceWeather({ kind: "rain", amount: 1 }); assert.ok(at(12, 14) < dry, "rain cools it");
   } finally { forceWeather(null); }
+});
+test("every species has a comfort range by its favorite biome or its own, and swimmers never feel the air", () => {
+  const state = { day: 5, clock: 360 }, air = (sp, temp, kind = "") => under({ kind, amount: kind ? 1 : 0, temp }, () => airFor(state, { sp }));
+  for (const sp of Object.keys(SPECIES)) { const [lo, hi] = comfortOf(sp); assert.ok(hi - lo >= 40, sp); assert.equal(air(sp, 62) === 0 || hi < 62, true, sp); }
+  assert.equal(air("mamm", 10), 0); assert.ok(air("mamm", 88) > 0.8); assert.ok(air("spin", 10) < -0.6); assert.equal(air("mosa", 0), 0);
+  assert.ok(air("spin", 25, "snow") < air("spin", 25), "the sun takes the edge off");
+});
+test("the cold sends a Dimetrodon into a barn; the heat sends a mammoth to the water or the shade; neither makes them ill", () => {
+  const live = (p, temp, mins) => { let bad = 0, n = 0, cool = 0; under({ kind: "", amount: 0, temp }, () => { for (let k = 0; k < mins / 5; k++) { p.fine(5); for (const a of p.s.animals) { n++; if (feels(p.s, p.w.derived, a)) bad++; if (a.act === "cool") cool++; } } }); return { bad: bad / n, cool }; };
+  const night = p => { p.s.day = 26; p.s.clock = 0; return live(p, 10, 200); };
+  const barn = stormPark("dime", 3, [["shelter_timber_m", 26, 20]], "desert"), bare = stormPark("dime", 3, [], "desert"); barn.s.bonds = {};
+  const kept = night(barn).bad, out = night(bare).bad; assert.ok(kept < 0.5 && out > 0.95, `${kept} ${out}`);
+  live(bare, 10, 720 * 2); assert.ok(bare.s.animals.every(a => a.feel === "cold" && a.health === 100 && a.stress < 70), bare.s.animals.map(a => Math.round(a.stress)).join());
+  const open = stormPark("mamm", 3, [], "tundra"), trees = stormPark("mamm", 3, [["oak", 30, 24], ["oak", 42, 28]], "tundra");
+  assert.ok(trees.w.derived.shade.has(idx(trees.s.grid, 30, 25)));
+  const sun = live(open, 88, 720), shade = live(trees, 88, 720); assert.ok(shade.cool > 0 && shade.bad < sun.bad * 0.8, `${shade.bad} ${sun.bad}`);
+  assert.ok(trees.s.animals.every(a => a.health === 100));
 });
 test("weather is taken by species and nerves: rain sends in the skittish, Tiktaalik like it, swimmers never notice", () => {
   const sky = kind => ({ kind, amount: 1 }), a = (sp, ...traits) => ({ sp, traits });
@@ -2232,7 +2250,7 @@ test("frozen treats last and melt faster in summer, a melon goes in one go, and 
   a.need.enrich = 80; hadGo(s, a, ice); assert.ok(ice.left > 10 && ice.left < 16, "plenty left: " + ice.left);
   const show = a.lively; a.need.enrich = 80; hadGo(s, a, melon); assert.equal(melon.left, 0); assert.ok(a.lively > show && treat(a, melon) === 0);
   const lost = day => { s.day = day; ice.left = 16; meltTick(s, DAY_MIN / 2); return 16 - ice.left; };
-  assert.ok(lost(5) > lost(1) && lost(1) > lost(13) && lost(13) > 0, "summer, spring, winter");
+  assert.ok(lost(12) > lost(4) && lost(4) > lost(26) && lost(26) > 0, "summer, spring, winter");
 });
 
 test("a melon is smashed before the go is over, once, and the one who smashed it eats the pieces", () => {
@@ -2592,13 +2610,13 @@ test("carts sell by the weather and to kids, and drinks take care of thirst", ()
   const like = (id, day, kid = 0) => { s.day = day; return fancy(s, { kid }, BUILDINGS[id]); };
   forceWeather({ kind: "", amount: 0 });
   try {
-    s.day = 6; const hot = warmth(s); s.day = 14; const cold = warmth(s); assert.ok(hot > 0.85 && cold < 0.3, `${hot} ${cold}`);
-    for (const id of ["slush", "icecream", "lemonade"]) assert.ok(like(id, 6) > 1.4 && like(id, 14) < 0.6, id);
-    assert.ok(like("cocoa", 14) > 1.4 && like("cocoa", 6) < 0.4);
+    s.day = 12; const hot = warmth(s); s.day = 26; const cold = warmth(s); assert.ok(hot > 0.85 && cold < 0.3, `${hot} ${cold}`);
+    for (const id of ["slush", "icecream", "lemonade"]) assert.ok(like(id, 12) > 1.4 && like(id, 26) < 0.6, id);
+    assert.ok(like("cocoa", 26) > 1.4 && like("cocoa", 12) < 0.4);
     assert.ok(like("candy", 6, 1) > 2 * like("candy", 6));
     // A thirsty guest goes for the cocoa when it's cold and the slushie when it's hot.
     assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), ""); assert.equal(w.place("slush", ex - 2, 46), ""); assert.equal(w.place("cocoa", ex - 2, 50), "");
-    for (const [day, id] of [[14, "cocoa"], [6, "slush"]]) {
+    for (const [day, id] of [[26, "cocoa"], [12, "slush"]]) {
       s.day = day; s.clock = minuteAt(13);
       s.guests = [{ id: 7000 + day, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 0, thirst: 80, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0 }];
       const m = s.guests[0], b = s.buildings.find(b => b.type === id), n = b.uses.today;
@@ -2629,7 +2647,7 @@ test("the stands: what sets each apart, and the Snack Stand is now the Burger St
     assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
     const guest = (id, more) => ({ id, seed: 5, x: ex + 0.5, y: 55.5, face: 1, fx: 0, fy: 0, path: [], plan: "", t: 0, fun: 0, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, ...more });
     // Coffee: mornings and cold days, and never for kids.
-    s.day = 6; s.clock = minuteAt(9); const dawn = fancy(s, {}, D.coffee); s.clock = minuteAt(15); const noon = fancy(s, {}, D.coffee); s.day = 14; const cold = fancy(s, {}, D.coffee);
+    s.day = 12; s.clock = minuteAt(9); const dawn = fancy(s, {}, D.coffee); s.clock = minuteAt(15); const noon = fancy(s, {}, D.coffee); s.day = 26; const cold = fancy(s, {}, D.coffee);
     assert.ok(dawn > noon && cold > noon, `${dawn} ${noon} ${cold}`); assert.equal(fancy(s, { kid: 1 }, D.coffee), 0);
     // Smoothies: only some want to spend that much.
     s.day = 6; const some = Array.from({ length: 200 }, (_, k) => fancy(s, { id: k + 1 }, D.smoothie) > 0).filter(Boolean).length; assert.ok(some > 60 && some < 160, "" + some);
@@ -3255,9 +3273,9 @@ test("big land animals cool off in the shallows on a hot day, their herd with th
     }
     return { wet: wet / all, together };
   };
-  const day = name => { let d = 1; while (seasonOn(d).name !== name) d++; return d; };
+  const day = name => { let d = 1; while (seasonOn(d).name !== name) d++; return d + 3; };   // well into it
   const hot = spend("mamm", day("Summer")), cold = spend("mamm", day("Winter")), small = spend("lyst", day("Summer"));
-  assert.ok(hot.wet > 0.04 && hot.wet < 0.4, `${hot.wet}`); assert.ok(hot.together > 0); assert.equal(cold.wet, 0); assert.equal(small.wet, 0);
+  assert.ok(hot.wet > 0.04 && hot.wet < 0.7, `${hot.wet}`); assert.ok(hot.together > 0); assert.equal(cold.wet, 0); assert.equal(small.wet, 0);
 });
 test("a big animal crosses the shallows to get to its food, but goes round if that's near enough; deep water stops it", () => {
   const go = (level, gap) => {
@@ -3388,7 +3406,7 @@ test("a bask up on the rock eases boredom, less each time until it's had a rest 
 });
 test("Dimetrodon, Inostrancevia and Smilodon bask on a rock, and never without one", () => {
   for (const sp of ["dime", "inos", "smil"]) for (const rock of [true, false]) {
-    const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 11; s.clock = 540;
+    const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = 540;
     assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), ""); assert.equal(w.paint("water:shallow", line(ex - 38, 4, ex - 32, 6)), "");
     const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); if (rock) assert.equal(w.place("baskingslab", ex - 22, 12), "");
     const a = w.spawn(sp, e.id); let basked = false;

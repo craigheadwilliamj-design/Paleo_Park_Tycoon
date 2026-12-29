@@ -112,6 +112,18 @@ export const SOCIAL = {
 
 // Hunts, fights and the piles they leave (hunts.js). Times in park minutes: two a real second at normal speed.
 // Animals that live in and out of the water (shore.js).
+// Heat and cold and the animals (airFor and feels in weather.js, animals.js). What's comfortable is `comfort` on BIOMES and SPECIES (data.js).
+export const HEAT = {
+  full: 30, from: 0.15,   // °F past what's comfortable that's as bad as it gets (1), and the share of that it starts to notice
+  sun: 10,                // °F warmer it feels by day with a clear sky, to one that's cold
+  want: 55,               // how much they want out of it, times how bad it is (WEATHER.want for the weather, wander 25 to 35)
+  stay: 35,               // how much one that has found somewhere cool wants to stay, times how hot it is
+  mins: [20, 40],         // park minutes in the shade or the water before they look round again
+  mud: 20,                // how much more they want a wallow
+  shown: 0.3,             // how bad it is before their page says so
+  stress: 25, happy: -8,  // stress target and happiness for one out in it, times how bad it is
+  shade: 2,               // tiles round a tree's foot that are in its shade
+};
 export const SHORE = {
   want: { bask: 24, dive: 32, lurk: 26, wade: 17, wallow: 20 },   // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35), and up to 10 by how much land or deep it likes
   every: { bask: 110, dive: 45, lurk: 200, wade: 160, wallow: 240, refuge: 40 },   // park minutes before it does again, give or take a third (bask: over how much land it likes)
@@ -155,7 +167,7 @@ export const PILE = {
 
 // The weather and the animals (weather.js, animals.js).
 export const WEATHER = {
-  degrees: [10, 100],    // °F at the coldest and the hottest warmth() gets (weather.js); only the reading in the top bar uses it
+  degrees: [18, 90],    // °F at the coldest and the hottest warmth() gets (weather.js); what people fancy, basking and bathing go by that (animals' own comfort is in °F)
   from: 0.3,                       // how hard it has to come down (0 to 1) before they take notice
   minds: { rain: 0.3, storm: 1, snow: 0.8 },   // how much most animals mind being out in it (a species' own: weather, data.js)
   felt: 0.5,                       // minding it this much, one caught out gets stressed

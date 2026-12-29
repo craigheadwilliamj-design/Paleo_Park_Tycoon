@@ -23,7 +23,8 @@ import { sells, fancy, priceOf, kindPrice, inSight } from "../sim/shops.js";
 import { freeSeats } from "../sim/seats.js";
 import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
-import { esc, fmtMoney, ico, foodIcon, FOOD_ICON, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
+import { esc, fmtMoney, fmtTemp, ico, foodIcon, FOOD_ICON, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
+import { comfortOf } from "../sim/weather.js";
 import { spriteOf } from "./placeholder.js";
 import { jobOf, stuck } from "./overlay.js";
 
@@ -40,8 +41,9 @@ const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", hide: "Hiding", nose: "Poking around", thread: "Swimming through", play: "Playing",
-  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", huddle: "Huddling", wait: "Waiting for a turn", bask: "Basking", wallow: "Wallowing", dive: "Diving", lurk: "Lurking", refuge: "Hiding", wade: "Wading", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
+  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", cool: "Cooling off", huddle: "Huddling", wait: "Waiting for a turn", bask: "Basking", wallow: "Wallowing", dive: "Diving", lurk: "Lurking", refuge: "Hiding", wade: "Wading", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
 const OUT = { rain: "Soaked", storm: "Soaked", snow: "Cold" };   // caught out in it
+const FEEL = { cold: "Too cold", hot: "Too hot" };
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];
 // What's wrong with an animal, worst first, a word each.
 export function troubles(a) {
@@ -52,7 +54,7 @@ export function troubles(a) {
   if (a.cramped) out.push("Cramped");
   if (n.enrich >= ANIMAL.boredAt) out.push("Bored");
   if (a.stress >= H.stressFrom) out.push("Stressed");
-  if (a.out) out.push(OUT[a.out]);
+  if (a.out) out.push(OUT[a.out]); else if (a.feel) out.push(FEEL[a.feel]);
   if (a.missing) out.push("Sad");
   return out;
 }
@@ -141,7 +143,7 @@ export function animalPage(ui, a) {
     + (why || t.length > 1 || a.missing ? `<div class="flags">${why ? flag(why) : ""}${t.slice(1).filter(x => x !== "Sad").map(x => flag(x + ".")).join("")}${a.missing ? flag(`Misses ${a.missing}.`) : ""}</div>` : "")
     + `<div class="in">${need("Health", "health", a.health / 100)}${need("Happy", "heart", a.happy / 100)}${need("Calm", "sun", 1 - a.stress / 100)}${needsOf(sp).map(k => needRow(a, k)).join("")}</div>`
     + `<div class="in">${animalTraits(a)}${leaderOf(s, a) === a ? note("paw", "Leads the herd") : isNew(s, a) ? note("leaf", "New here") : ""}</div>` + circle(s, a)
-    + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Favorite biome", BIOMES[sp.biomes[0]].name)}${sp.biomes.length > 1 ? row("Also likes", sp.biomes.slice(1).map(id => BIOMES[id].name).join(", ")) : ""}${row("Eats", cap(sp.foodType))}${row("Loves", toyNames(sp.toys || []))}${stale.length ? row("Tired of", toyNames(stale)) : ""}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
+    + `<div class="in">${row("Species", sp.name)}${row("Where", where)}${job ? row("Moving to", s.exhibits.find(e => e.id === job.ex)?.name || "Storage") : ""}${a.crated ? "" : row("Doing", ACT_LABEL[a.act] || a.act)}${row("Period", sp.period)}${row("Favorite biome", BIOMES[sp.biomes[0]].name)}${sp.biomes.length > 1 ? row("Also likes", sp.biomes.slice(1).map(id => BIOMES[id].name).join(", ")) : ""}${sp.moves === "swim" ? "" : row("Comfortable", comfortOf(a.sp).map(f => fmtTemp(f, ui.unit)).join(" to "))}${row("Eats", cap(sp.foodType))}${row("Loves", toyNames(sp.toys || []))}${stale.length ? row("Tired of", toyNames(stale)) : ""}${row("Active", sp.active === "night" ? "Night" : "Day")}${row("Danger", `${sp.danger} of 5`)}${row("Size", SIZE_NAME[sp.size] || "?")}${row("Minimum space", `${minRoom(a.sp)} tiles`)}${row("Group", sp.group[0] === sp.group[1] ? sp.group[0] : `${sp.group[0]} to ${sp.group[1]}`)}</div>`;
 }
 
 // The seas a tank can be filled with: what each does wrong, and who here likes it (a heart, or a smile for a second choice).

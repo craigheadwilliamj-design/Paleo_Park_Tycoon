@@ -21,7 +21,7 @@ import { priceOf } from "../sim/shops.js";
 import { isClosed } from "../sim/money.js";
 import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, prestigePanel, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel, closedPanel } from "./panels.js";
 import { Overlay } from "./overlay.js";
-import { esc, fmtMoney, ico } from "./icons.js";
+import { esc, fmtMoney, fmtTemp, ico } from "./icons.js";
 export { esc };
 
 const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel, research: researchHtml };
@@ -29,7 +29,6 @@ const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
 const UNIT_KEY = "ppt2-unit";   // which unit this browser shows the temperature in: a taste, not part of the park
 const savedUnit = () => { try { return localStorage.getItem(UNIT_KEY) === "C" ? "C" : "F"; } catch (e) { return "F"; } };
-const fmtTemp = (f, unit) => `${unit === "C" ? Math.round((f - 32) / 1.8) : f}°${unit}`;
 const $ = id => document.getElementById(id);
 const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((t % 1) * 6 + 1e-6) * 10; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 

@@ -22,7 +22,7 @@ import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMud
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
 import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber } from "./swim.js";
-import { underRoof, seasonOn } from "../sim/weather.js";
+import { underRoof, thaw } from "../sim/weather.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
 import { momentOf, tossOf } from "./moments.js";
 import { spotOf } from "../sim/seats.js";
@@ -496,7 +496,7 @@ function drawIce(ctx, b, px, py, T, z, state) {
   if (!im) return;
   const w = im.naturalWidth, h = im.naturalHeight;
   ctx.drawImage(im, x - w / 2 * z, y + 2 * z - h * z, w * z, h * z);
-  drawDrips(ctx, b.id, x, y + z, z, animT, w / 2, look === def.half ? 14 : 24, seasonOn(state.day).melt);
+  drawDrips(ctx, b.id, x, y + z, z, animT, w / 2, look === def.half ? 14 : 24, thaw(state));
 }
 // An item with something hung on it: the frame, and what's left swinging from its beam, further the lower down it is. It swings while an animal's at it and settles after.
 const swings = new WeakMap();
