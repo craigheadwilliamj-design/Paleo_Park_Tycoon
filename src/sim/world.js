@@ -1,5 +1,6 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
+import { newRide } from "./rides.js";
 import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.js";
@@ -361,6 +362,7 @@ export class World {
     const def = BUILDINGS[type], g = this.state.grid;
     const b = { id: this.state.nextId++, type, x, y, rot: this.facing(type, x, y, rot) };
     if (def.serves) b.uses = { today: 0, last: 0 };   // guests served
+    if (def.ride) b.ride = newRide();
     if (def.lanes) Object.assign(b, { line: [], desks: Array(def.lanes).fill(0), till: { today: 0, last: 0 }, lost: { price: 0, line: 0 } });
     if (sells(def)) b.price = kindPrice(this.state, type).price;
     if (type === "shed") Object.assign(b, newStock());

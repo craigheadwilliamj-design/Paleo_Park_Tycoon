@@ -1,4 +1,4 @@
-// Guests drawn somewhere other than where they stand: on a bench, going in at a door, or down in the fossil dig.
+// Guests drawn somewhere other than where they stand: on a bench, going in at a door, down in the fossil dig, or on a ride.
 // Sitting down. A building with `seats` (the bench) takes that many guests at a time. gst.sit { b, k, at }: which one, which seat, and
 // when they sat (0 while still walking over). It counts only while they're there to rest. In the sim they stay on the path in front;
 // seatOf says where to draw them.
@@ -6,6 +6,7 @@ import { BUILDINGS } from "./data.js";
 import { DAY_MIN, SPEED } from "./config.js";
 import { bldSize } from "./grid.js";
 import { pathsBeside } from "./shops.js";
+import { rideOf } from "./rides.js";
 
 const RISE = 0.7;   // park minutes to step over and sit, and to get up again
 const holds = m => m.sit && m.plan === "use" && m.use === "tired" && !m.panic;
@@ -32,7 +33,7 @@ function pitOf(state, m) {
   const left = m.t - walk; return left < HOLDS ? { ...at, look: [0, 1], found: true, dig: 1 } : { ...at, look: [face, 0], dig: (since - walk) / (def.stay - 2 * walk - HOLDS) };
 }
 // Where to draw a guest who isn't simply where they stand, or null.
-export const spotOf = (state, m) => seatOf(state, m) || doorOf(state, m) || pitOf(state, m);
+export const spotOf = (state, m) => seatOf(state, m) || doorOf(state, m) || pitOf(state, m) || rideOf(state, m);
 export const freeSeats = (state, b) => { const taken = takenAt(state, b); return Array.from({ length: BUILDINGS[b.type].seats }, (_, k) => k).filter(k => !taken.includes(k)); };
 // Benches with room, best first: a seat for each of the `n` who want one, then the nearest. near: no further than this.
 export function benches(state, gst, n, near = Infinity) {

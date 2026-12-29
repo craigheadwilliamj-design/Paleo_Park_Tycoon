@@ -183,6 +183,7 @@ export const GUESTS = {
   stay: [120, 260],      // minutes a guest means to stay
   watchMin: [6, 14],     // minutes spent at a viewing spot
   parties: [[2, [0]], [4, [0, 0]], [1.5, [0, 0, 0]], [1, [0, 0, 0, 0]], [1, [0, 1]], [1, [0, 2]], [1.5, [0, 0, 1]], [1.5, [0, 0, 2]], [2, [0, 0, 1, 2]], [0.7, [0, 0, 1, 1, 2]]],   // who comes together, and how often: 0 a grown up, 1 a big kid, 2 a little one
+  rider: 0.5,            // the share of grown-ups who want to go on the rides too (every kid does)
   also: { hunger: 50, thirst: 40, bladder: 50, tired: 50, litter: 70, wet: 25 },   // need over which someone uses a stand their party has come to anyway
   thirst: 260, thirstHeat: [0.6, 1.5],   // park minutes to go from fine to parched, and how much faster that goes when it's freezing and when it's hot
   kidBladder: 1.4,       // times as fast a kid needs the restroom
@@ -263,7 +264,8 @@ export const SHOPS = {
   free: [1.05, 2.1],     // times the usual price the tightest and the freest spender will pay
   lovedPays: 1.5, lovedFor: 45,   // times more for a souvenir this soon after an animal they loved
   loveWalk: 25,          // how far they'd go out of their way for one
-  digWalk: 30,           // and for a kid who wants to dig
+  digWalk: 30,           // and for a kid who wants to dig, or anyone who wants a ride
+  rideWait: 2.5,         // how much longer they'd wait for a ride
   line: 14, gap: 0.62,   // places in a line, and how far apart
   apart: 1.1, hang: 7,   // how far one shop's line keeps from another's, and how far off those waiting for someone will go
   patience: [12, 26],    // how long they'll wait

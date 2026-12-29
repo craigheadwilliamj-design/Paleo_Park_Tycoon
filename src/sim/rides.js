@@ -1,0 +1,45 @@
+// Rides that take everybody round together (a building with `ride`). It uses the shops' line and turns (shops.js): whoever's turn it is climbs on
+// and keeps their seat (b.desks). Once it's full, or they've waited `gather` minutes for more, it goes round for `run` minutes, and then all of
+// them climb off. b.ride: { on: minutes into this run, 0 standing still; wait: minutes the first of them have sat there; turn: laps so far }.
+// A rider's m.t counts down from twice `climb` to it, stays there till the ride is over (m.rode), and then runs out.
+import { BUILDINGS } from "./data.js";
+import { SPEED } from "./config.js";
+
+const EASE = 5;   // minutes to get up to speed, and to slow down
+export const newRide = () => ({ on: 0, wait: 0, turn: 0 });
+export const running = b => !!(b.ride && b.ride.on);
+// The most someone joining the end of the line would wait.
+export function rideWait(b) {
+  const d = BUILDINGS[b.type], r = d.ride, left = b.ride.on ? r.run - b.ride.on + r.climb : 0;
+  return left + Math.floor((b.line.length + (b.ride.on ? 0 : b.desks.filter(Boolean).length)) / d.lanes) * d.stay;
+}
+export function ridesTick(state, dt) {
+  for (const b of state.buildings) {
+    const def = BUILDINGS[b.type], r = def.ride; if (!r) continue;
+    const at = b.ride, on = b.desks.map(id => id && state.guests.find(m => m.id === id)).filter(Boolean);
+    if (at.on) {
+      at.on += dt; at.turn += dt / r.lap * Math.max(0.04, Math.min(1, at.on / EASE, (r.run - at.on) / EASE));
+      if (at.on >= r.run) { at.on = at.wait = 0; for (const m of on) m.rode = true; }
+    } else if (on.length) {
+      at.wait += dt;
+      if (on.every(m => !m.rode && m.t <= r.climb) && (on.length === def.lanes || at.wait >= r.gather)) at.on = dt;
+    } else at.wait = 0;
+  }
+}
+// Where a seat is, in tiles: { x, y, turn: 0 to 1 from the front, the way it's going round }. turn 0 heads east, a quarter north.
+export function rideSeat(b, k) {
+  const def = BUILDINGS[b.type], r = def.ride, turn = (b.ride.turn + k / def.lanes) % 1, a = Math.PI / 2 - 2 * Math.PI * turn;
+  return { x: b.x + (r.mid + r.orbit * Math.cos(a)) / 16, y: b.y + def.h + (r.orbit * r.tilt * Math.sin(a) - r.up) / 16, turn };
+}
+// Whoever's turn it is, off the path in front and on their way to a seat, in it, or on the way back: { x, y, z, look, up: 0, ride, seat, on: in the
+// seat, deck: up on the ride (it draws them itself), walk: how far they've come }.
+export function rideOf(state, m) {
+  if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
+  const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.ride) return null;
+  const k = b.desks.indexOf(m.id); if (k < 0) return null;
+  const r = def.ride, s = rideSeat(b, k), dx = s.x - m.x, dy = s.y - m.y, far = Math.hypot(dx, dy), walk = Math.min(r.climb, far / SPEED.guest);
+  const by = Math.max(0, Math.min(1, (m.rode ? m.t : 2 * r.climb - m.t) / walk)), x = m.x + dx * by, y = m.y + dy * by, way = m.rode ? -1 : 1, spot = { x, y, z: y, up: 0, ride: b.id, seat: k };
+  if (by >= 1) return { ...spot, y: y - 1.1, on: true, deck: true, look: [Math.cos(2 * Math.PI * s.turn) < 0 ? -1 : 1, 0] };
+  const X = (x - b.x) * 16 - r.mid, Y = (y - b.y - def.h) * 16 + r.up;
+  return { ...spot, deck: X * X + (Y / r.tilt) ** 2 < r.rim ** 2, walk: far * (m.rode ? 2 - by : by), look: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx) * way, 0] : [0, Math.sign(dy) * way] };
+}

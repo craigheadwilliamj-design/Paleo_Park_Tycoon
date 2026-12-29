@@ -12,6 +12,7 @@ import { tileOf } from "./movers.js";
 import { rand } from "./rng.js";
 import { amble, goTo, wayTo } from "./crowd.js";
 import { warmth, pouring } from "./weather.js";
+import { running, rideWait } from "./rides.js";
 import { grumble, settled, mix, favorite } from "./opinions.js";
 
 // Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
@@ -77,7 +78,7 @@ export function lineOf(state, derived, b) {
     for (const x of shops) all.set(x.id, counters(state, x));
     for (const x of shops) { const L = all.get(x.id); if (L) for (const p of L.desks) taken.push([p, x.id]); }
     for (const x of shops) { const L = all.get(x.id); if (L) { queueUp(state, x, L, taken.filter(t => t[1] !== x.id).map(t => t[0])); for (const p of L.slots) taken.push([p, x.id]); } }
-    for (const x of shops) { const L = all.get(x.id); if (L) L.aside = BUILDINGS[x.type].pits ? L.run : room(state, L, taken.map(t => t[0])); }   // at the rim, to look on
+    for (const x of shops) { const L = all.get(x.id); if (L) L.aside = BUILDINGS[x.type].fun ? L.run : room(state, L, taken.map(t => t[0])); }   // at the rim, to look on
   }
   return derived.lines.get(b.id) || null;
 }
@@ -127,8 +128,8 @@ export function passing(state, derived) {
 
 // ---- going there ----
 // How long someone joining now would wait, in minutes.
-export const waitAt = b => { const d = BUILDINGS[b.type]; return Math.floor(((b.line || []).length + (b.desks || []).filter(Boolean).length) / d.lanes) * d.stay; };
-const patience = m => (SHOPS.patience[0] + (mix(m.id, 11) % 1000) / 1000 * (SHOPS.patience[1] - SHOPS.patience[0])) * (m.kid ? 0.8 : 1) * (m.use === "bladder" && m.bladder > 85 ? 1.6 : 1);
+export const waitAt = b => { const d = BUILDINGS[b.type]; return d.ride ? rideWait(b) : Math.floor(((b.line || []).length + (b.desks || []).filter(Boolean).length) / d.lanes) * d.stay; };
+const patience = m => (SHOPS.patience[0] + (mix(m.id, 11) % 1000) / 1000 * (SHOPS.patience[1] - SHOPS.patience[0])) * (m.kid ? 0.8 : 1) * (m.use === "bladder" && m.bladder > 85 ? 1.6 : 1) * (m.use === "ride" ? SHOPS.rideWait : 1);
 const shuns = (state, m, b) => !!m.shun && m.shun[b.id] > nowMin(state);
 const shun = (state, m, b) => { m.shun = { ...m.shun, [b.id]: nowMin(state) + SHOPS.shun }; };
 function huff(state, m, b, why) {
@@ -186,7 +187,7 @@ export function buying(state, derived, crowd, m, speed, dt) {
   const there = amble(state, crowd, m, speed, dt); if (!m.plan) return false;
   if (m.stage === "go") {
     if (!there) return false;
-    const tail = L.slots[Math.min(b.line.length, L.slots.length - 1)], spare = !b.line.length && b.desks.includes(0);
+    const tail = L.slots[Math.min(b.line.length, L.slots.length - 1)], spare = !b.line.length && !running(b) && b.desks.includes(0);
     if (!spare && tail && Math.hypot(tail[0] - m.x, tail[1] - m.y) > 1.5 && (m.sought = (m.sought || 0) + 1) < 4) { toTail(state, m, b, L); return false; }   // it grew, or moved up
     m.sought = 0;
     if (sells(def) && priceOf(state, b) > mostFor(state, m, def)) { huff(state, m, b, "price"); return aside(state, m, L); }
@@ -197,9 +198,9 @@ export function buying(state, derived, crowd, m, speed, dt) {
     b.line.push(m.id); m.stage = "line"; m.waited = 0;
   }
   if (m.stage === "line") {
-    const k = b.line.indexOf(m.id), free = b.desks.indexOf(0);
+    const k = b.line.indexOf(m.id), free = running(b) ? -1 : b.desks.indexOf(0);
     if (k < 0) { m.stage = "go"; return false; }
-    if (k === 0 && free >= 0) { b.line.shift(); b.desks[free] = m.id; m.stage = "desk"; m.path = []; m.spot = L.desks[free]; m.look = L.face; m.t = def.stay * (1 - effect(state, "serveCut")); return false; }
+    if (k === 0 && free >= 0) { b.line.shift(); b.desks[free] = m.id; m.stage = "desk"; m.path = []; m.spot = L.desks[free]; m.look = L.face; m.rode = false; m.t = def.ride ? 2 * def.ride.climb : def.stay * (1 - effect(state, "serveCut")); return false; }
     const n = Math.min(k, L.slots.length - 1);
     if (n >= 0) { m.spot = L.slots[n]; m.look = L.looks[n]; }
     if ((m.waited += dt) > patience(m) && k >= def.lanes) {   // had enough, unless they're nearly there: and whoever they came with
@@ -209,7 +210,9 @@ export function buying(state, derived, crowd, m, speed, dt) {
     return false;
   }
   if (m.stage === "desk") {
-    if (!there || (m.t -= dt) > 0) return false;
+    if (!there) return false;
+    if (def.ride && !m.rode) { m.t = Math.max(def.ride.climb, m.t - dt); return false; }   // on it till it stops (rides.js)
+    if ((m.t -= dt) > 0) return false;
     sell(state, m, b, def); b.desks = b.desks.map(id => id === m.id ? 0 : id);
     return aside(state, m, L);
   }
@@ -228,7 +231,7 @@ function sell(state, m, b, def) {
   if (def.share && m.party) for (const x of state.guests) if (x !== m && x.party === m.party) x[def.serves] = Math.max(0, needs(x, def) - def.share);
   if (def.keep) m.own = { ...m.own, [def.keep]: def.keep === "plush" ? (favorite(m) || {}).sp || state.animals.find(a => !a.crated)?.sp || Object.keys(SPECIES)[0] : 1 };
   if (def.fun) for (const x of state.guests) if (x === m) x.fun += def.fun[0]; else if (m.party && x.party === m.party) x.fun += def.fun[1];
-  if (sells(def) && !def.pits) m.had = { type: b.type, until: nowMin(state) + SHOPS.had };
+  if (sells(def) && !def.fun) m.had = { type: b.type, until: nowMin(state) + SHOPS.had };
   for (const k of [m.use, "line", "costly"]) settled(m, k);
   state.money += net; state.books.today.shops += net; b.uses.today++; b.till = b.till || { today: 0, last: 0 }; b.till.today += net;
   if (m.use === "hunger") m.litter = 71;   // a wrapper to get rid of
@@ -239,5 +242,5 @@ export function tempted(state, party, b) {
   const def = BUILDINGS[b.type];
   if (waitAt(b) > SHOPS.impulseWait) return [];
   const now = nowMin(state), over = def.treat ? SHOPS.treat : SHOPS.peckish;
-  return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : def.serves === "whim" || def.pits || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
+  return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : def.serves === "whim" || def.fun || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
 }

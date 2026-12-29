@@ -153,6 +153,7 @@ Open from the start: Enrichment Log, Forage Box, Giant Ball.
 | Building | Points | After | |
 |---|---|---|---|
 | Fossil Dig | 80 |  | Guests dig for fossils and take one home. |
+| Dino Carousel | 120 | Fossil Dig | A ride for kids and grown-ups. |
 | Scratching Post | 35 |  | Big plant eaters love to rub up against it. |
 | Whole Melon | 45 | Scratching Post | Plant eaters smash it in one go, and guests love it. |
 | Frozen Fruit | 35 |  | A cold treat for plant eaters. |
