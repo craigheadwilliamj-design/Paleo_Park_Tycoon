@@ -207,10 +207,10 @@ export const SPECIES = survey({
                     box: { east: [36, 44, 156, 101], west: [36, 44, 156, 101] } } },
   igua: { name: "Iguanodon", plush: "biter", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 3, len: 10, danger: 3, biomes: ["temperate", "grassland"], water: 0.05,
           body: [8, 2], group: [3, 8], foodType: "greens", toys: ["scratcher", "fruitice"], food: 26, appeal: 13, price: 23800, moves: "land", color: "#2c5a4a",
-          sprite: { name: "iguanodon", frame: [216, 152], frames: 16, anchor: [108, 140], cycle: 4.6,   // box: standing
-                    idle: { frames: 16, s: 3.8 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 2.8 },
-                    attack: { frames: 16, s: 1.7 },
-                    box: { east: [28, 63, 188, 141], west: [28, 63, 188, 141] } } },
+          sprite: { name: "iguanodon", frame: [200, 136], frames: 16, anchor: [100, 125], cycle: 3.6,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 9, min: 6 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.6 },
+                    attack: { frames: 13, s: 1.9 },
+                    box: { east: [20, 49, 180, 126], west: [20, 49, 180, 126] } } },
   mega: { name: "Megatherium", plush: "furry", size: 4, active: "day", period: "Quaternary", stars: 3, len: 6, danger: 3, biomes: ["grassland", "temperate"], water: 0.05,
           body: [7, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 32, appeal: 15, price: 30600, moves: "land", color: "#8f4f3d",
           sprite: { name: "megatherium", frame: [208, 136], frames: 16, anchor: [104, 126], cycle: 3,   // box: standing
