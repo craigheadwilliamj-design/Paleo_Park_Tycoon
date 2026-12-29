@@ -19,11 +19,11 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
-| Temperature in the top bar, °F or °C | ✅ built and tested in the preview, but only on branch `claude/zen-brown-0vcaxv`, not on `main`: until it's merged, updating `index.html`, `config.js`, `weather.js` or `ui.js` in the preview from `main` takes it out again. Its range (`WEATHER.degrees`, 10 to 100 °F) is a guess. Rare winter rain can fall well below freezing: not asked |
+| Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Its range (`WEATHER.degrees`, 10 to 100 °F) is a guess. Rare winter rain can fall well below freezing: turning it to snow was offered, not answered. Around 770 px wide the right-hand buttons still run off the edge |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 
 ## Next up
-- **The Iguanodon's new art is approved, on branch `claude/gifted-fermi-rvzp69`, not on `main` or in the preview yet.** Ask before either. It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
+- **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
 - **PixelLab: 296 of 5,458 (5.4%) left on 2026-12-29. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
