@@ -190,7 +190,7 @@ export function draw(ctx, world, cam, ui) {
         drawPerson(ctx, p.m, x, y, z, "guests", guestLook(p.m.id, p.m.kid), look, has, animT);
       })) return;
     }
-    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); ctx.globalAlpha = 1; return; }
+    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].loop) drawLoop(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, animT + m.id); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
@@ -513,6 +513,12 @@ function drawFilter(ctx, def, px, py, z, wall) {
     dot(COLLAR[0], 24, top - 9, 9, 4); COLLAR.slice(1).forEach((c, k) => dot(c, 25 + k * 2 + (k ? 1 : 0), top - 8, k ? 2 : 3, 2));
   }
   ctx.restore();
+}
+// The part of a building's picture that moves, laid over it.
+function drawLoop(ctx, def, px, py, z, t) {
+  const { sprite, at, frame: [w, h], n, cols, fps } = def.loop, all = rawImg(sprite), im = rawImg(def.sprite); if (!all || !im) return;
+  const k = Math.floor(t * fps) % n, x = px + Math.floor((def.w * TILE - im.naturalWidth) / 2) * z, y = py + (def.h * TILE - im.naturalHeight) * z;
+  ctx.drawImage(all, k % cols * w, Math.floor(k / cols) * h, w, h, x + at[0] * z, y + at[1] * z, w * z, h * z);
 }
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
