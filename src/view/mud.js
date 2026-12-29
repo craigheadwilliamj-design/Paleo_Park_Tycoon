@@ -5,6 +5,7 @@ import { BUILDINGS } from "../sim/data.js";
 import { SHORE } from "../sim/config.js";
 import { tileOf } from "../sim/movers.js";
 import { spriteOf } from "./placeholder.js";
+import { CUTS } from "./sheets.js";
 
 const WET = [92, 44, 28], DRY = [168, 104, 70], MUD = "#5f2d1e", RIM = "#824530", SHINE = "#c98a74", DARK = "#3e1a10";
 const css = c => `rgb(${c.map(Math.round)})`, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -21,8 +22,12 @@ export function inMud(world, a) {
   const sp = spriteOf(a.sp), k = sp.scale || 1, b = sp.box[(a.face || 1) > 0 ? "east" : "west"], l = a.x * TILE + (b[0] - sp.anchor[0]) * k, r = a.x * TILE + (b[2] - sp.anchor[0]) * k;
   return Math.max(0, Math.min(1, (Math.min(r, m[1]) - Math.max(l, m[0])) / (r - l) * 1.25));
 }
-// The furthest down it goes in the wallow it's on, px.
-export function mudDepth({ state, derived }, a) { const b = derived.slabs.get(tileOf(state.grid, a)); return b && BUILDINGS[b.type].sinks || Infinity; }
+// The furthest down it goes in the wallow it's on, px: in a shallow one a small animal less, so its face stays out when it lies down.
+const SHARE = 0.11;   // of its height
+export function mudDepth({ state, derived }, a) {
+  const b = derived.slabs.get(tileOf(state.grid, a)), most = b && BUILDINGS[b.type].sinks; if (!most) return Infinity;
+  const sp = spriteOf(a.sp); return Math.min(most, (sp.anchor[1] - sp.box.east[1]) * (sp.scale || 1) * SHARE);
+}
 export const shaking = a => a.act === "wallow" && !a.path.length && a.t < SHORE.shake;
 
 let one = null, edge = null;
@@ -88,7 +93,7 @@ export function drawSpray(ctx, id, x, y, z, t, half, high) {
 // The mud on its own: the shine on it glints, and a bubble swells and pops. px, py: its top left corner on screen.
 const GLINTS = [[107, 28, 9], [74, 41, 10], [148, 36, 6], [116, 53, 7], [132, 53, 7]], SPOTS = [[80, 36], [62, 50], [96, 48], [124, 40], [140, 46], [108, 38]];
 export function drawMudLife(ctx, b, px, py, z, t) {
-  const wide = BUILDINGS[b.type].w * TILE, def = BUILDINGS[b.type], k = wide / 192, at = x => px + (b.rot & 1 ? wide - x * k : x * k) * z, row = y => py + Math.round(def.h * TILE - 2 - (78 - y) * k) * z;   // k: the spots are the big one's
+  const wide = BUILDINGS[b.type].w * TILE, def = BUILDINGS[b.type], [w, h] = CUTS[def.sprite].slice(3), spot = x => Math.round(wide / 2 + (x - 96) * w / 188), at = x => px + (b.rot & 1 ? wide - spot(x) : spot(x)) * z, row = y => py + Math.round(def.h * TILE - 2 - (78 - y) * h / 70) * z;   // the spots are where they'd be on the big one, 188 x 70
   GLINTS.forEach(([x, y, w], n) => { const p = (t / 5 + n * 0.37 + b.id * 0.1) % 1, on = p < 0.16 ? Math.sin(p / 0.16 * Math.PI) : 0; if (!on) return; ctx.globalAlpha = 0.75 * on; ctx.fillStyle = "#f0c4b2"; const u = Math.round(p / 0.16 * (w - 3)); ctx.fillRect(at(x + u) - (b.rot & 1 ? 3 * z : 0), row(y), 3 * z, z); ctx.globalAlpha = 1; });
   for (let n = 0; n < 2; n++) {
     const T = t / 3.4 + n * 0.55 + b.id * 0.3, i = Math.floor(T), p = (T - i) * 3.4; if (p > 1.5) continue;
