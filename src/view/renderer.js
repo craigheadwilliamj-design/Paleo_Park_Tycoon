@@ -267,7 +267,8 @@ export function draw(ctx, world, cam, ui) {
     const gh = ui.ghost, def = BUILDINGS[gh.type], px = sx(gh.x), py = sy(gh.y), [bw, bh] = bldSize(def, gh.rot);
     if (!def.anySide) { ctx.fillStyle = "#ffd76a55"; for (const i of frontTiles(g, gh.x, gh.y, def, gh.rot)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); }   // where it's used from
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, bw * T, bh * T);
-    ctx.save(); ctx.globalAlpha = 0.55; if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh)); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.55; if (def.vendor && isOpen(state)) drawVendor(ctx, { ...gh, id: gh.id || state.nextId }, px, py, z, animT);   // whoever will mind it, so they don't vanish while it's in hand
+    if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh)); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, bw * T - 1, bh * T - 1);
   }
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
