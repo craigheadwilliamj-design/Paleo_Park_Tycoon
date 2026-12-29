@@ -16,7 +16,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | 40 animals, all animations | ✅ done, all in the look that matches the plants |
 | The other 60 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
-| Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground is a placeholder block. Numbers are guesses (`docs/balance.md`) |
+| Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |

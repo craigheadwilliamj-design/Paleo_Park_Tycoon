@@ -30,8 +30,18 @@ function pitOf(state, m) {
   const [px, py, face] = (def.pits || def.spots)[pit], x = b.x + px / 16, y = b.y + py / 16, dx = x - m.x, dy = y - m.y, far = Math.hypot(dx, dy), walk = Math.min(def.stay / 3, far / SPEED.guest), since = def.stay - m.t;
   const k = Math.max(0, Math.min(1, since / walk, m.t / walk)), out = m.t < walk, to = out ? -1 : 1, at = { x: m.x + dx * k, y: m.y + dy * k, z: m.y + dy * k, up: 0, ...def.pits ? { pit } : { spot: pit } };
   if (k < 1) return { ...at, walk: far * (out ? 2 - k : k), look: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx) * to, 0] : [0, Math.sign(dy) * to] };
-  if (def.spots) return { ...at, look: face };
+  const plays = def.spots && def.spots[pit][3];
+  if (plays === "slide") return { ...at, ...lapOf(def.laps, (since - walk) / (def.stay - 2 * walk), def.stay - 2 * walk, b) };
+  if (def.spots) return { ...at, look: face, plays };
   const left = m.t - walk; return left < HOLDS ? { ...at, look: [0, 1], found: true, dig: 1 } : { ...at, look: [face, 0], dig: (since - walk) / (def.stay - 2 * walk - HOLDS) };
+}
+// Up the slide, down it and round again (`laps`): whole ones, so they finish where they started. k: 0 to 1 through their turn, long: how long that is.
+function lapOf({ long, way }, k, turn, b) {
+  const all = way.reduce((n, p) => n + (p[2] || 0), 0); let t = (Math.max(0, Math.min(0.9999, k)) * Math.max(1, Math.round(turn / long)) % 1) * all, n = 0;
+  while (t > way[n][2]) t -= way[n++][2];
+  const [x0, y0, long1, how] = way[n], [x1, y1] = way[n + 1], f = how === "slide" && n && way[n - 1][3] !== "slide" ? (t / long1) ** 1.6 : t / long1, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+  const on = how === "sit" || how === "slide";
+  return { x: b.x + x / 16, y: b.y + y / 16, z: b.y + y / 16, look: [x1 < x0 ? -1 : 1, 0], ...on ? { plays: "slide" } : { walk: Math.hypot(x - x0, y - y0) / 16 } };
 }
 // A building with `spots` works the same, but they only stand there, facing its way: { ..., spot } in place of pit.
 // Where to draw a guest who isn't simply where they stand, or null.

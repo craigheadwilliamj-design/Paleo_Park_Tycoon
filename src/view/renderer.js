@@ -3,11 +3,11 @@
 import { isOpen } from "../sim/day.js";
 import { TILE, displayPx, personPx, staffRow, noStaffArt, guestLook, KID_SHORT } from "./display.js";
 import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
-import { drawAttraction } from "./attractions.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, BIOMES } from "../sim/data.js";
+import { drawGear } from "./playground.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
@@ -154,7 +154,7 @@ export function draw(ctx, world, cam, ui) {
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
     ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b }),
     // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
-    ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].roof).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
+    ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].front).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
     ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
@@ -165,7 +165,7 @@ export function draw(ctx, world, cam, ui) {
       const def = standDef(own.type, own.look), wade = DECOR[own.type].water === "edge" && wading(world, b, def, def.flip);
       ctx.globalAlpha = plantFade(state, ui, b, def); if (wade) drawPlant(ctx, def, sx(b.x), sy(b.y), T, z, 0, wade); else drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return;
     }
-    if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return; }
+    if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].front, low: BUILDINGS[b.type].natural ? 2 : BUILDINGS[b.type].low }, sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return; }
     if (k === "p" && BUILDINGS[b.type].flat) { drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); if (BUILDINGS[b.type].mud) drawMudLife(ctx, b, sx(b.x), sy(b.y), z, animT); return; }
     if (k === "p" && BUILDINGS[b.type].floats && spriteImg(BUILDINGS[b.type].sprite)) {
       const def = BUILDINGS[b.type], im = spriteImg(def.sprite); ctx.save(); drawLog(ctx, world, b, im, Math.round(sx(b.x) + (def.w * TILE - (im.naturalWidth || im.width)) / 2 * z), sy(b.y + def.h) + (def.low - 2 - (im.naturalHeight || im.height)) * z, z, animT); ctx.restore(); return;
@@ -190,7 +190,8 @@ export function draw(ctx, world, cam, ui) {
         drawPerson(ctx, p.m, x, y, z, "guests", guestLook(p.m.id, p.m.kid), look, has, animT);
       })) return;
     }
-    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].lookout) {   // whoever has gone up, behind the near rail
+    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].gear) carries.set(m, drawGear(ctx, BUILDINGS[m.type], m, sx(m.x), sy(m.y), z, animT, m.desks.map(id => { const who = id && state.guests.find(q => q.id === id), at = who && spotOf(state, who); return !!at && at.plays === "sit"; })));
+      if (BUILDINGS[m.type].lookout) {   // whoever has gone up, behind the near rail
         const def = BUILDINGS[m.type], im = spriteImg(def.sprite), front = spriteImg(def.lookout.front);
         if (im && front) {
           const X = sx(m.x) + Math.floor((def.w * TILE - im.naturalWidth) / 2) * z, Y = sy(m.y) + (def.h * TILE - im.naturalHeight) * z;
@@ -224,7 +225,10 @@ export function draw(ctx, world, cam, ui) {
       if (seat && has) has.sit = seat.up > 0.6;
       if (seat && seat.pit !== undefined) digging(has, seat, m);
       if (seat && seat.spot !== undefined) has.walk = seat.walk;
-      drawPerson(ctx, m, seat ? Math.round((seat.x * TILE - cam.x) * z) : fx, seat ? Math.round((seat.y * TILE - cam.y) * z) : fy, z, "guests", guestLook(m.id, m.kid), seat ? seat.look : watchDir(state, derived, m), has, animT);
+      if (seat && seat.spot !== undefined && (seat.plays || kidIn(state, m))) Object.assign(has, { up: null, balloon: null, does: null }, seat.plays === "dig" ? { dig: true, hole: 0.5 } : seat.plays ? { sit: true, grip: seat.plays === "sit" } : null);
+      const down = seat && seat.plays === "sit" ? (carries.get(kidIn(state, m)) || [])[seat.spot] || 0 : 0;
+      drawPerson(ctx, m, seat ? Math.round((seat.x * TILE - cam.x) * z) : fx, seat ? Math.round((seat.y * TILE - cam.y) * z) + down * z : fy, z, "guests", guestLook(m.id, m.kid), seat ? seat.look : watchDir(state, derived, m), has, animT);
+      if (seat && seat.plays === "slide") { const b = kidIn(state, m), def = BUILDINGS[b.type], im = spriteImg(def.gear.chute); if (im) ctx.drawImage(im, sx(b.x), sy(b.y + def.h) - im.naturalHeight * z, im.naturalWidth * z, im.naturalHeight * z); }
       if (toss) drawLitter(ctx, m.id, Math.round((toss.x * TILE - cam.x) * z), Math.round((toss.y * TILE - cam.y) * z), z);
     }
   };
@@ -531,7 +535,6 @@ function drawLoop(ctx, def, px, py, z, t) {
 }
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
-  if (def.block) return drawAttraction(ctx, def, px, py, z);
   if (def.still) rot = 0;
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
   const path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide;
@@ -849,6 +852,8 @@ function carried(state, m, sky) {
   return { does, balloon: up && up.kind === "food" && own.balloon ? { kind: "balloon", k: pick(21, BALLOONS.length) } : null, up: does && does.pose && does.pose !== "point" ? null : up, hat: own.hat ? pick(23, HATS.length - (m.kid ? 1 : 0)) : -1 };
 }
 // Down in the fossil dig: the shovel in their hands, or what they've found.
+// The playground somebody is on, and how far down its moving parts have each of its spots.
+const kidIn = (state, m) => m.stage === "desk" && state.buildings.find(b => b.id === m.shop && BUILDINGS[b.type].gear) || null, carries = new WeakMap();
 function digging(has, { walk, found, dig }, m) {
   has.walk = walk; if (walk !== undefined) return;
   Object.assign(has, { up: null, balloon: null, does: found ? { pose: "cheer", hop: true } : null, find: found ? Math.floor(hash(m.id, 61) * FINDS) : -1, hole: found ? 0 : dig, dig: !found });
