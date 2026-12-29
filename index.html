@@ -131,20 +131,22 @@
   /* Phones: the dock fills the bottom, the shelf sits on it, boards come up from below, the top bar takes two lines. */
   @media (max-width: 1180px) { #side { max-height: calc(100% - 200px); } }   /* above the dock, which reaches under it */
   @media (max-width: 1180px) { .plate small { display: none; } .plate { font-size: 22px; padding: 0 6px 0 2px; gap: 4px; } #hud, #hud .left, #hud .right { gap: 4px; } .plate button { width: 32px; } #h-clock { min-width: 78px; } }
-  @media (max-width: 960px) and (min-width: 761px) { .dock, .tray { left: 140px; } .dock button { width: 84px; } .tray { max-width: calc(100% - 156px); } .sided .tray { max-width: calc(100% - 140px - 372px); } .sided .tray[data-tray="staff"] { max-width: calc(100% - 156px); } #side.staff { max-height: calc(100% - 500px); } .plate .sun { display: none; } #hud, #hud .left, #hud .right { gap: 4px; } .plate, .sq { height: 48px; } .sq { width: 46px; } .plate { padding: 0 6px 0 2px; gap: 4px; font-size: 20px; } #h-sky { display: none; } .plate button { width: 28px; } #h-clock { min-width: 62px; } #side.full h2 { font-size: 28px; white-space: nowrap; } #side.full header > .ic { display: none; } }
+  @media (max-width: 960px) and (min-width: 761px) { .dock, .tray { left: 140px; } .dock button { width: 84px; } .tray { max-width: calc(100% - 156px); } .sided .tray { max-width: calc(100% - 140px - 372px); } .sided .tray[data-tray="staff"] { max-width: calc(100% - 156px); } #side.staff { max-height: calc(100% - 500px); } #hud .ic { zoom: .8334; } #hud, #hud .left, #hud .right { gap: 4px; } .plate, .sq { height: 44px; } .sq { width: 42px; } .plate { padding: 0 6px 0 2px; gap: 4px; font-size: 20px; } .plate button { width: 28px; height: 32px; } #h-clock { min-width: 62px; } #side.full h2 { font-size: 28px; white-space: nowrap; } #side.full header > .ic { display: none; } }
   @media (max-height: 760px) and (min-width: 761px) { #side .trees { gap: 8px; } }
   @media (max-width: 760px) {
     #hud { top: 8px; left: 8px; right: 8px; grid-template-columns: 1fr auto; gap: 6px; } #hud .left { grid-column: 1 / -1; gap: 6px; } #hud .mid { justify-self: start; } #hud .right { flex-direction: column; gap: 6px; }
-    .plate { height: 44px; padding: 0 8px 0 4px; gap: 4px; font-size: 22px; } #hud .left .plate { flex: 1; } .plate .sun { display: none; } .plate.mid { padding: 0 4px 0 6px; gap: 4px; font-size: 20px; } #h-sky { display: none; } .plate button { width: 30px; } #h-clock { min-width: 66px; } .sq { width: 48px; height: 48px; }
+    #hud .ic { zoom: .8334; }   /* 30 px in place of 36 */
+    .plate { height: 40px; padding: 0 6px 0 2px; gap: 3px; font-size: 20px; } #hud .left .plate { flex: 1; } .plate.mid { padding: 0 3px 0 2px; gap: 4px; font-size: 19px; } .plate button { width: 28px; height: 32px; } #h-clock { min-width: 60px; } .sq { width: 42px; height: 42px; }
     .adding #side { visibility: hidden; }
     #tools { top: auto; bottom: 88px; width: max-content; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; } #ask { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; }
-    #faces { top: 112px; left: 6px; } #faces .wood { display: none; } #faces em { left: 40px; }
+    #faces { top: 104px; left: 6px; } #faces .wood { display: none; } #faces em { left: 40px; }
     .dock { left: 0; right: 0; bottom: 0; gap: 0; } .dock button { flex: 1; width: auto; min-width: 0; height: 76px; font-size: 16px; }
     .hand { left: 8px; bottom: 84px; } #build.open .hand { display: none; }
     .tray, .sided .tray { left: 0; right: 0; bottom: 76px; max-width: none; padding: 10px 8px; } .scard { width: 112px; height: 140px; }
     #side, #side.staff, #side.money, #side.guests { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 62%; z-index: 4; } #side.staff { bottom: 368px; max-height: calc(100% - 490px); } .sided .tray[data-tray="staff"] { max-width: none; } .tabnote { display: none; }
     .portrait .scene { height: 170px; }
   }
+  @media (max-width: 389px) { .plate button { width: 25px; } .sq { width: 40px; } #hud, #hud .left { gap: 4px; } }   /* the narrowest phones */
   /* The labs (labs.js): one board over the whole map. */
   #side.full { inset: 84px 16px 16px; width: auto; max-height: none; padding: 14px 20px; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--wood-lit) var(--wood-dark); }
   #side.full header { top: -14px; margin: -14px -20px 0; padding: 14px 20px 0; gap: 12px; z-index: 5; } #side.full h2 { font-size: 36px; } #side.full h3 { font-size: 26px; }
