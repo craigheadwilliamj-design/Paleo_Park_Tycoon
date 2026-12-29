@@ -16,7 +16,7 @@ import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCru
 import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
-import { mudAt, inMud, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
+import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
 import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber } from "./swim.js";
@@ -67,7 +67,7 @@ export function draw(ctx, world, cam, ui) {
   const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
   const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea" || BUILDINGS[b.type].feeds) && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
-  for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a), inMud(world, a), !!logOf(world, a));
+  for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a), inMud(world, a), !!logOf(world, a), mudDepth(world, a));
   for (const b of state.buildings) if (BUILDINGS[b.type].floats) logTick(world, b, animT);
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now

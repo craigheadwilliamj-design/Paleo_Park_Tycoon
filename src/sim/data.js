@@ -83,7 +83,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.7 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [10, 37, 97, 55], west: [15, 37, 102, 55] } } },
-  lyst: { name: "Lystrosaurus", plush: "lizard", herd: true, size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
+  lyst: { name: "Lystrosaurus", plush: "lizard", wallows: true, herd: true, size: 2, active: "day", period: "Permian", stars: 0, starter: true, len: 1.5, danger: 1, biomes: ["grassland", "desert"], water: 0.05,
           body: [2, 1], group: [3, 10], foodType: "greens", toys: ["forage"], food: 5, appeal: 3, price: 3000, moves: "land", color: "#b08a5a",
           sprite: { name: "lystrosaurus", frame: [112, 64], frames: 16, anchor: [56, 55], scale: 0.5, cycle: 1.0,   // box: standing
                     idle: { frames: 16, s: 3.0 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 3.7 }, eat: { frames: 16, s: 2.9 },
@@ -217,7 +217,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 4 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.6 }, eat: { frames: 16, s: 3 },
                     attack: { frames: 16, s: 1.8 },
                     box: { east: [44, 47, 164, 127], west: [44, 47, 164, 127] } } },
-  arct: { name: "Arctodus", plush: "furry", size: 3, active: "day", period: "Quaternary", stars: 3, len: 3, danger: 4, biomes: ["grassland", "boreal"], water: 0.05,
+  arct: { name: "Arctodus", plush: "furry", wallows: true, size: 3, active: "day", period: "Quaternary", stars: 3, len: 3, danger: 4, biomes: ["grassland", "boreal"], water: 0.05,
           body: [4, 1], group: [1, 2], foodType: "meat", toys: ["scratcher", "carcass", "shank"], food: 16, appeal: 14, price: 27200, moves: "land", color: "#8a5e4b",
           sprite: { name: "arctodus", frame: [200, 144], frames: 16, anchor: [100, 135], scale: 0.5, cycle: 2.2,   // box: standing
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 12, min: 5 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.8 },
@@ -266,7 +266,7 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // open: its rows from the back, a dot for every tile an animal can stand on (gap is the same for whole columns). top: a rock to bask on, from this many tiles
 // along it to that: a whole body has to fit between. row: the row it lies on, from the back (1 if left out). eases: the share of its boredom a lie there takes off, while it's new to it.
 // floats: it lies in the water up to this row of its picture, and bobs. low: px its picture hangs below its footprint. fresh: not in a sea exhibit.
-// flat: it lies on the ground, so any size walks over it and it throws no shade. mud: a wallow, and from where to where along its picture's footprint it's wet, px.
+// flat: it lies on the ground, so any size walks over it and it throws no shade. mud: a wallow, and from where to where along its picture's footprint it's wet, px. sinks: a shallow one, and the furthest down anyone goes in it, px (left out, as far as it wades). fits: as for enrich, below. lies: tiles of its middle that have to be in the mud; the rest can lie out over the rim (left out, all of it has to be in).
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). fits: the species it's for (their fields: a range of numbers, or a list; left out, any).
 // clip: what an animal playing with it looks like it's doing (its idle loop, left out). crumbs: colors of the bits it sends flying.
 // toss: where they fly from: up, pixels over its foot (12), and mid, only its middle. hung: its picture in two, the frame and what swings from it below row from
@@ -401,7 +401,9 @@ export const BUILDINGS = {
   fossilrock:    { name: "Fossil Rock", sprite: "art/rocks/fossilrock.png", plant: true, w: 2, h: 1, price: 60, anywhere: true, anySide: true, menu: "rock", tip: "Split open on an ammonite.", color: "#b8ab8a" },
   basalt:        { name: "Basalt Columns", sprite: "art/rocks/basalt.png", plant: true, w: 5, h: 2, price: 220, anywhere: true, anySide: true, menu: "rock", tip: "Six-sided steps of cooled lava.", color: "#2f3a48" },
   baskingslab:   { name: "Big Basking Rock", sprite: "art/rocks/baskingslab.png", plant: true, w: 9, h: 3, back: 1, open: ["#########", "#.......#", "..#######"], top: [2, 8], price: 450, inside: true, anySide: true, menu: "enrich", eases: 0.7, tip: "Animals that live by the water climb up to lie in the sun. So do some that don't. Eases stress and boredom. Fits small and medium ones.", color: "#eca452" },
-  wallow:        { name: "Mud Wallow", sprite: "art/rocks/wallow.png", plant: true, flat: true, w: 12, h: 5, open: ["............", "............", "............", "............", "............"], top: [1.5, 10.5], row: 2, mud: [30, 162], price: 600, inside: true, anySide: true, menu: "enrich", eases: 0.7, tip: "Big plant eaters lie down in it on warm days. Eases stress and boredom. One at a time.", color: "#5a2c1c" },
+  wallow:        { name: "Mud Wallow", sprite: "art/rocks/wallow.png", plant: true, flat: true, w: 12, h: 5, open: ["............", "............", "............", "............", "............"], top: [1.5, 10.5], row: 2, mud: [30, 162], fits: { wallows: ["big"] }, price: 600, inside: true, anySide: true, menu: "enrich", eases: 0.7, tip: "Big plant eaters, and a few others, lie down in it on warm days. Eases stress and boredom. One at a time.", color: "#5a2c1c" },
+  wallow_small:  { name: "Small Mud Wallow", sprite: "art/rocks/wallow-small.png", plant: true, flat: true, w: 8, h: 3, open: ["........", "........", "........"], top: [1, 7], row: 1, mud: [15, 113], sinks: 4, fits: { wallows: ["small"] }, price: 350, inside: true, anySide: true, menu: "enrich", eases: 0.7, tip: "A shallow one for smaller animals that like mud. Eases stress and boredom. One at a time.", color: "#5a2c1c" },
+  wallow_giant:  { name: "Giant Mud Wallow", sprite: "art/rocks/wallow-giant.png", plant: true, flat: true, w: 18, h: 6, open: Array(6).fill(".".repeat(18)), top: [4, 14], lies: 9, row: 2, mud: [40, 248], sinks: 4, fits: { wallows: ["giant"] }, price: 1100, inside: true, anySide: true, menu: "enrich", eases: 0.7, tip: "For the longest plant eaters: the neck and tail lie out over the rim. Eases stress and boredom. One at a time.", color: "#5a2c1c" },
   driftlog:      { name: "Floating Log", sprite: "art/rocks/driftlog.png", plant: true, floats: 25, low: 12, w: 8, h: 2, back: 1, open: ["########", "#......#"], top: [1, 7], price: 350, inside: true, water: "on", fresh: true, anySide: true, menu: "enrich", eases: 0.7, tip: "Floats in a pond. Small animals that live by the water climb out onto it to lie in the sun. Eases stress and boredom.", color: "#9a7a5e" },
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
@@ -410,8 +412,12 @@ export const BUILDINGS = {
 // Land animals this size and up walk through shallow water (`wades: false` in an entry: not this one). gaitOf: how a species gets about, for walkable (grid.js).
 const WADES = 3;
 for (const s of Object.values(SPECIES)) if (s.moves === "land") s.wades = s.wades ?? s.size >= WADES;
-// The big plant eaters of the land like a mud wallow (`wallows` in an entry says otherwise).
-for (const s of Object.values(SPECIES)) s.wallows = s.wallows ?? (s.moves === "land" && s.size >= 4 && s.foodType === "greens");
+// The big plant eaters of the land like a mud wallow. `wallows` in an entry says otherwise: true or false, or which one, "giant", "big" or "small" (left to its size: big from BIG up, giant if it's over LONG tiles).
+const BIG = 4, LONG = 8;
+for (const s of Object.values(SPECIES)) {
+  const likes = s.wallows ?? (s.moves === "land" && s.size >= BIG && s.foodType === "greens");
+  s.wallows = likes === true ? (s.size < BIG ? "small" : s.body[0] > LONG ? "giant" : "big") : likes;
+}
 export const gaitOf = sp => (SPECIES[sp].wades ? "wade" : SPECIES[sp].moves);
 
 // ---- Science (science.js) ----

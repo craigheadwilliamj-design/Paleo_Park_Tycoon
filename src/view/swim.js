@@ -27,12 +27,12 @@ function floatAt(a, strip) {
 }
 const wadeAt = a => { const sp = spriteOf(a.sp), b = sp.box.east; return Math.min(SHALLOW, (sp.anchor[1] - b[1]) * (sp.scale || 1) * LEGS); };   // a land animal only ever wades
 // Once a frame for each animal that's drawn, eased so it walks in off the bank. t: seconds on the view's clock.
-// mud: how far into a wallow it is, 0 to 1 (mud.js). up: it's out of the water on a floating log.
-export function settle(g, a, t, moving, dives = false, mud = 0, up = false) {
+// mud: how far into a wallow it is, 0 to 1 (mud.js). up: it's out of the water on a floating log. most: how far down the wallow lets it, px.
+export function settle(g, a, t, moving, dives = false, mud = 0, up = false, most = Infinity) {
   const level = up ? W_NONE : g.water[tileOf(g, a)]; let s = sinks.get(a); if (up) aloft.add(a);
   if (level === W_NONE && !s && !mud) return;
   const walks = SPECIES[a.sp].moves === "land", still = floatAt(a, "still"), deep = !walks && (level === W_DEEP || SHALLOW >= still * AFLOAT), strip = moving && s && s.on ? "swim" : moving ? "still" : a.act === "rest" || a.act === "bask" ? "rest" : a.act === "lurk" || a.act === "refuge" ? "lurk" : "still";
-  const to = level === W_NONE ? mud * wadeAt(a) : fish(a) ? UNDER : walks ? wadeAt(a) : deep ? floatAt(a, strip) : SHALLOW;
+  const to = level === W_NONE ? mud * Math.min(most, wadeAt(a)) : fish(a) ? UNDER : walks ? wadeAt(a) : deep ? floatAt(a, strip) : SHALLOW;
   if (!s) sinks.set(a, s = { d: aloft.delete(a) || mud ? 0 : to, u: fish(a) || dives ? 1 : 0, t });
   s.d += (to - s.d) * Math.min(1, Math.max(0, t - s.t) * (up ? 2.4 : 5)); s.u += Math.sign((fish(a) || dives ? 1 : 0) - s.u) * Math.min(Math.abs((fish(a) || dives ? 1 : 0) - s.u), Math.max(0, t - s.t) * 0.9); s.t = t;
   s.on = to && deep ? s.d >= to * AFLOAT : !!s.on && s.d >= still * AFLOAT;
