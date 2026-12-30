@@ -16,7 +16,7 @@ export function seaHeld(state, t) {
 export const lowWalls = (state, t, sp) => !!SPECIES[sp].sea && SPECIES[sp].waterKind === "deep" && seaHeld(state, t) !== "deep";
 
 // Tiles one animal needs to stay well.
-export const minRoom = sp => SPECIES[sp].body[0] * SPECIES[sp].body[1] * ANIMAL.room.min;
+export const minRoom = sp => (SPECIES[sp].room || SPECIES[sp].body[0] * SPECIES[sp].body[1]) * ANIMAL.room.min;
 // The pen's tiles over what everyone in it needs: under 1 is cramped. count: how many of this species.
 export function roomShare(state, sp, t, count) {
   const others = state.animals.filter(a => a.ex === t.id && a.sp !== sp && !a.crated && !a.escaped).reduce((n, a) => n + minRoom(a.sp), 0);
