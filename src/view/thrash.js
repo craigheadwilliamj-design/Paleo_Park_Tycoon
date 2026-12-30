@@ -4,7 +4,7 @@
 // through the water. Everything is in park pixels from where the animal's feet are, facing east; facing west is the whole scene mirrored.
 // The sim moves the animal (data: snatch.steps, in shares of scrap.leap) and goes on counting for the air tank once it's done with the scene (snatch.after).
 import { clipFrame } from "./art.js";
-import { hash } from "../sim/decor.js";
+import { JOINTS as J, piecesOf, drawDoll, burst } from "./ragdoll.js";
 
 const FRAME = [240, 120, 84], CELL = [44, 36], TILE = 16;   // the clips' frame (width, and its anchor), a diver's cell
 // ---- the timeline, seconds ----
@@ -30,8 +30,7 @@ function nod(t) { if (t < SHAKE - 0.1 || t > HOLD + 0.1) return 0; const s = t -
 // Where the flipper it holds is.
 function gripAt(t) { const [, , dx, dy] = animalAt(t), deep = 6 * ease((t - GULPS[0]) / 0.16) + 49 * ease((t - GULPS[1]) / 0.16); return [TEETH[0] + dx - deep, TEETH[1] + dy + nod(t) * 0.95]; }
 
-// ---- the rag doll ----
-const J = { grip: [5, 21], hip: [15, 17], neck: [27, 14], top: [33, 11], hand: [18, 22], foot: [4, 14] };   // its joints, in the picture of them swimming
+// ---- the rag doll (ragdoll.js) ----
 const BONES = [["grip", "hip"], ["hip", "neck"], ["neck", "top"], ["neck", "hand"], ["hip", "foot"]].map(([a, b]) => [a, b, Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1])]);
 const APART = [["hip", "top", 13], ["grip", "neck", 13], ["foot", "neck", 13], ["hand", "top", 7]], ENDS = ["hand", "foot", "top"], FPS = 25, SUB = 10;   // APART: so they never fold up flat
 const sims = new Map();
@@ -61,38 +60,6 @@ function dollRuns(far) {
   }
   sims.set(far, out); return out;
 }
-// Their picture in pieces: a list of [x, y, color] for each.
-const pieces = new Map();
-function piecesOf(im, row) {
-  if (pieces.has(row)) return pieces.get(row);
-  const c = document.createElement("canvas"); [c.width, c.height] = CELL; const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(im, 0, row * CELL[1], ...CELL, 0, 0, ...CELL);
-  const px = q.getImageData(0, 0, ...CELL).data, out = { leg: new Map(), body: new Map(), arm: new Map(), head: new Map() };
-  for (let y = 0; y < CELL[1]; y++) for (let x = 0; x < CELL[0]; x++) {
-    const i = (y * CELL[0] + x) * 4; if (px[i + 3] < 128) continue; const put = k => out[k].set(y * CELL[0] + x, [px[i], px[i + 1], px[i + 2]]);
-    if (x < 15 && y > 10) { if (y < 19 && !(x === 14 && y < 14)) put("leg"); continue; }   // the near leg isn't used: both are drawn from the far one, which is all there
-    if (x >= 26 && y <= 15 || y < 10) { put("head"); continue; }
-    if (y <= 19) put("body"); if (y >= 18 && x < 25) put("arm");
-  }
-  pieces.set(row, out); return out;
-}
-// Some of the doll's pieces, on its own small canvas, so its pixels stay square and the size of everyone else's.
-const DOLL = [20, -100, 130, 120]; let small = null;
-function doll(ctx, set, pt, X, which) {
-  small = small || Object.assign(document.createElement("canvas"), { width: DOLL[2], height: DOLL[3] });
-  const q = small.getContext("2d"), pic = q.createImageData(DOLL[2], DOLL[3]), at = k => [pt[k][0] - X, pt[k][1]], turn = (a, b, p, r) => Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(r[1] - p[1], r[0] - p[0]);
-  for (const what of which) {
-    const [from, to, name, p, r] = { held: ["hip", "grip", "leg", J.hip, J.foot], loose: ["hip", "foot", "leg", J.hip, J.foot], body: ["hip", "neck", "body", J.hip, J.neck], head: ["neck", "top", "head", J.neck, J.top], arm: ["neck", "hand", "arm", [22, 18], J.hand] }[what];
-    let O = at(from); const E = at(to);
-    if (what === "arm") { const h = at("hip"), w = turn(h, O, J.hip, J.neck), c = Math.cos(w), s = Math.sin(w), dx = p[0] - J.hip[0], dy = p[1] - J.hip[1]; O = [h[0] + dx * c - dy * s, h[1] + dx * s + dy * c]; }   // hung from the shoulder, which goes where the body goes
-    const w = turn(O, E, p, r), c = Math.cos(w), s = Math.sin(w), ox = Math.round(O[0]) - DOLL[0], oy = Math.round(O[1]) - DOLL[1];
-    for (let v = -24; v < 25; v++) for (let u = -24; u < 25; u++) {
-      const x = ox + u, y = oy + v, sx = Math.round(u * c + v * s + p[0]), sy = Math.round(v * c - u * s + p[1]); if (x < 0 || x >= DOLL[2] || y < 0 || y >= DOLL[3] || sx < 0 || sx >= CELL[0]) continue;
-      const rgb = set[name].get(sy * CELL[0] + sx); if (rgb) { const i = (y * DOLL[2] + x) * 4; pic.data[i] = rgb[0]; pic.data[i + 1] = rgb[1]; pic.data[i + 2] = rgb[2]; pic.data[i + 3] = 255; }
-    }
-  }
-  q.putImageData(pic, 0, 0); ctx.drawImage(small, DOLL[0], DOLL[1]);
-}
-
 // ---- pictures made once: its frames with the mouth dark inside, or with nothing inside, so whoever's in there goes between the jaws ----
 const frames = new Map(), DARK = [74, 30, 30];
 function frameOf(name, clip, n, open) {
@@ -116,18 +83,6 @@ function drawBody(ctx, f, dx, dy, n) {
 // ---- bubbles: seconds, from where, how many, how widely, the biggest, and how far it had come by then (they stay where they came out) ----
 const BURSTS = [[TURN, 116, -56, 8, 4, 2], [HIT, 98, -38, 34, 13, 3], ...[0, 1, 2, 3, 4].map(k => [HIT + 0.08 + k * 0.09, 78, -40, 6, 8, 2]), ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => [SHAKE + k * 0.14, 84, -40, 6, 14, 2]),
   [GULPS[0] + 0.05, 88, -40, 5, 5, 2], [GONE, 92, -40, 10, 5, 2]];
-function bubble(q, x, y, s) {
-  q.fillStyle = "#d8f6fb"; if (s < 3) { q.fillRect(x, y, s, s); return; }
-  q.fillRect(x + 1, y, s - 1, 1); q.fillRect(x + 1, y + s, s - 1, 1); q.fillRect(x, y + 1, 1, s - 1); q.fillRect(x + s, y + 1, 1, s - 1); q.fillStyle = "#ffffff"; q.fillRect(x + 1, y + 1, 1, 1);
-}
-function burst(q, t, seed, [from, x, y, n, wide, big]) {
-  if (t < from || t > from + 1.7) return;
-  for (let i = 0; i < n; i++) {
-    const r = k => hash(seed * 97 + i, k + 40), age = t - from - r(1) * 0.15; if (age < 0 || age > 0.7 + 0.7 * r(2)) continue;
-    bubble(q, Math.round(x + (r(4) * 2 - 1) * wide + 2 * Math.sin(age * 5 + r(5) * 6)), Math.round(y + (r(6) - 0.5) * wide - (24 + 20 * r(7)) * age), r(3) < 0.5 ? 1 : r(3) < 0.75 ? 2 : big);
-  }
-}
-
 export const thrashReady = name => clipFrame(name, "eat", 0, false, FRAME[0]);
 // The scene t seconds in; the arguments are drawChomp's (chomp.js).
 export function drawThrash(ctx, name, t, divers, row, fx, fy, z, east, gone, leap, from = [0, 0]) {
@@ -140,9 +95,9 @@ export function drawThrash(ctx, name, t, divers, row, fx, fy, z, east, gone, lea
     ctx.save(); ctx.translate(back ? u + CELL[0] : u, v); if (back) ctx.scale(-1, 1); ctx.drawImage(divers, (back ? 24 : Math.floor(t * 26) % 8) * CELL[0], row * CELL[1], ...CELL, 0, 0, ...CELL); ctx.restore();
   } else if (t < GONE) {
     const run = dollRuns(far), pt = run[Math.min(run.length - 1, Math.round((t - HIT) * FPS))], set = piecesOf(divers, row), at = comeBy(t, far);
-    if (t < GULPS[0]) { doll(ctx, set, pt, at, ["held"]); drawBody(ctx, f, dx, dy, nod(t)); doll(ctx, set, pt, at, ["loose", "body", "head", "arm"]); }
+    if (t < GULPS[0]) { drawDoll(ctx, set, pt, at, ["held"]); drawBody(ctx, f, dx, dy, nod(t)); drawDoll(ctx, set, pt, at, ["loose", "body", "head", "arm"]); }
     else {
-      drawBody(ctx, f, dx, dy, 0); ctx.save(); ctx.beginPath(); ctx.rect((clip === "eat" ? 64 : 89) + dx, -200, 400, 400); ctx.clip(); doll(ctx, set, pt, at, ["held", "loose", "body", "head", "arm"]); ctx.restore();
+      drawBody(ctx, f, dx, dy, 0); ctx.save(); ctx.beginPath(); ctx.rect((clip === "eat" ? 64 : 89) + dx, -200, 400, 400); ctx.clip(); drawDoll(ctx, set, pt, at, ["held", "loose", "body", "head", "arm"]); ctx.restore();
       if (clip === "eat") drawBody(ctx, frameOf(name, clip, n, true), dx, dy, 0);
     }
   } else drawBody(ctx, f, dx, dy, 0);

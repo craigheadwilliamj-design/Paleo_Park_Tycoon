@@ -26,6 +26,7 @@ import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js"
 import { lasts } from "../src/view/snatch.js";
 import { chompLasts, chompGone, chompSteps } from "../src/view/chomp.js";
 import { thrashLasts, thrashGone, thrashAfter, thrashSteps, thrashPart } from "../src/view/thrash.js";
+import { crunchLasts, crunchGone, crunchParts } from "../src/view/crunch.js";
 import { slamLasts } from "../src/view/slam.js";
 import { swatLasts, swatHits } from "../src/view/swat.js";
 import { buttLasts, buttBites, buttSteps } from "../src/view/butt.js";
@@ -3882,6 +3883,22 @@ test("the Mosasaurus thrashes and eats a diver in a scene of its own, and swims 
   }
 });
 
+test("the Dunkleosteus bites a diver across the middle in a scene of its own, as long as the picture", () => {
+  const S = SPECIES.dunk.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(crunchLasts * 2, S.mins); near(crunchGone * 2, S.down);
+  S.steps.forEach(([from, to, by], k) => { near(crunchParts[k][0] * 2, from); near(crunchParts[k][1] * 2, to); near(crunchParts[k][2], by); }); near(S.steps.reduce((n, s) => n + s[2], 0), 1);
+  for (const way of [1, -1]) {
+    const { w, e, ex } = tank(), s = w.state, m = s.staff[0], a = w.spawn("dunk", e.id); s.guests = []; s.clock = 400; a.stress = 90;
+    Object.assign(m, { x: ex - 9.5, y: 36.5, path: [], fx: 0, fy: 0 }); Object.assign(a, { x: m.x - way * 3, y: 36.5, act: "hunt", path: [], hunt: { who: m.id, run: true, wind: 10, look: 0 } });
+    w.advance(0.02); const c = s.scraps[0]; assert.ok(c && c.kind === "snatch" && c.leap && m.caught === a.id && a.face === way);
+    for (let k = 0; k < 400 && c.stage === "strike"; k++) w.advance(0.02);
+    assert.equal(c.stage, "snatch"); assert.ok(Math.abs((m.x - a.x) * way - S.reach) < 0.01 && Math.abs(a.y - m.y - S.under) < 0.01);
+    const from = c.x; for (let k = 0; k < 800 && !c.victim; k++) { a.stress = 90; w.advance(0.02); }
+    assert.equal(c.victim.id, m.id); assert.ok(!s.staff.length && s.books.today.killed === 1 && a.act === "snatch"); near((a.x - from) * way, c.leap);
+    for (let k = 0; k < 800 && a.act === "snatch"; k++) w.advance(0.02);
+    assert.ok(!s.scraps.length && a.act !== "snatch"); assert.equal(w.derived.exOf[Math.floor(a.y) * s.grid.w + Math.floor(a.x)], e.id);
+  }
+});
+
 test("fresh from a show, guests want a souvenir from a stand close by, and nobody minds if there's none", () => {
   const run = (at, bad) => {
     const { w, e, s, dive, diver } = divePark(5), here = s.guests[0], g = s.grid, ex = Math.floor(g.w / 2); here.gift = false; here.id = 9001; while (mix(here.id, 83) % 1000 >= SHOW.buy * 1000) here.id++;
@@ -3900,7 +3917,7 @@ test("a stressed animal draws the same crowd, circles the diver first, and nobod
   for (let k = 0; k < 40 && !(out && died); k++) {
     const { w, s, a, dive, diver, glass } = divePark(90), here = s.guests[0]; s.seed += k * 977; let circled = 0, ran = 0;
     dive(() => { if (!diver.show) here.t = 2; if (a.act === "hunt") { if (a.hunt.run) ran++; else if (a.hunt.circle > 0 && !ran) circled++; } return !s.staff.length || here.miss.includes("attack") || here.shows; });
-    if (!s.staff.length) { died++; assert.ok(circled > 0); assert.ok(here.fright === true && review(s, here).about === "death"); w.advance(0.25); assert.ok(here.panic, "everyone at the glass runs"); }
+    if (!s.staff.length) { died++; assert.ok(circled > 0); assert.ok(here.fright === "crunch" && review(s, here).about === "crunch", "its own scene, in their own words"); w.advance(0.25); assert.ok(here.panic, "everyone at the glass runs"); }
     else if (here.miss.includes("attack")) { out++; assert.ok(circled > 0 && here.fun < 30 && !here.panic && !here.fright); assert.ok(s.guests.includes(here)); assert.equal(grumbleInfo("attack").text, "Saw a diver attacked."); }
   }
   assert.ok(out && died, `got out ${out}, died ${died}`);
