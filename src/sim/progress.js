@@ -187,12 +187,12 @@ const WALLS = [
   ["stone", "Stone Wall", 150, "glass", "Holds dangerous animals."],
   ["electric", "Electric", 400, "stone", "The strongest there is, while the power is on."],
   ["concrete", "Concrete", 500, "stone", "Holds almost anything, and lasts."],
-  ["aquarium", "Aquarium Wall", 80, "glass", "Holds sea animals. Fills itself."],
+  ["aquarium", "Aquarium Wall", 80, "glass", "Holds sea animals and fills itself. Opens the Ladder too."],
   ["lagoon", "Lagoon Wall", 50, "aquarium", "Holds the biggest sea animals."],
 ];
 export const FENCE_TECH = {};   // fence -> the technology that opens it
 for (const [id, name, cost, after, about] of WALLS) TECHS[FENCE_TECH[id] = `fence:${id}`] = { name, line: "Fences", cat: "habitats", cost, needs: after ? [`fence:${after}`] : [], fence: id, about };
-// Aquarists apply once they're researched (STAFF.needs), and bring their ladder.
+// Aquarists apply once they're researched (STAFF.needs).
 TECHS.aquarists = { name: "Aquarists", line: "Staff", cat: "habitats", cost: 40, needs: ["fence:aquarium"], role: "aquarist", effect: { aquarists: 1 }, about: "Scuba divers who feed, clean and look after sea animals." };
 // Water filters, after the tank they're for. What a tank takes (wall, Lagoon Wall, aquarists, filter) used to be one technology for 200 points: apart they cost the same.
 for (const [id, name, cost, after, about] of [["filter", "Water Filter", 30, "fence:aquarium", "Cleans a tank, so an aquarist doesn't have to."], ["sandfilter", "Sand Filter", 80, "water:filter", "Cleans what a medium tank needs."], ["pumphouse", "Pump House", 200, "water:sandfilter", "Cleans a giant tank, and clogs slower."]])
@@ -201,6 +201,6 @@ for (const [id, name, cost, after, about] of [["filter", "Water Filter", 30, "fe
 const GEAR = [["chute", "Feeding Chute", 120, "", "Keepers feed dangerous animals from outside the pen."]];
 export const TOOL_TECH = {};   // tool -> the technology that opens it
 for (const [id, name, cost, after, about] of GEAR) TECHS[TOOL_TECH[id] = `gear:${id}`] = { name, line: "Feeding", cat: "habitats", cost, needs: after ? [`gear:${after}`] : [], tool: id, about };
-TOOL_TECH.ladder = "aquarists";
+TOOL_TECH.ladder = "fence:aquarium";   // part of the tank
 // One for every period: `opens` lets drones go there for good. None needs another.
 for (const [id, cost] of Object.entries(CALIBRATION)) TECHS[`cal:${id}`] = { name: `${id} Calibration`, line: "Temporal Calibration", cat: "timetravel", cost, needs: [], opens: id, about: `Tune the Time Travel Lab to the ${id}.` };

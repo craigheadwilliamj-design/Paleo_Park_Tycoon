@@ -198,7 +198,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
     if (had.length) s.bell.unshift({ text: `${had.includes("filter2") ? "The Sand Filter and the Pump House are" : "The Sand Filter is"} researched now, in place of better Water Filters. A tank may need one.`, day: s.day, clock: s.clock });
   }
   // v28 -> v29: what the first tank wall opened is researched piece by piece. A park that has the wall has it all
-  if (s.version < 29 && s.science.done.includes(FENCE_TECH.aquarium)) s.science.done = [...new Set([...s.science.done, FENCE_TECH.lagoon, TOOL_TECH.ladder, BUILD_TECH.filter])];
+  if (s.version < 29 && s.science.done.includes(FENCE_TECH.aquarium)) s.science.done = [...new Set([...s.science.done, FENCE_TECH.lagoon, "aquarists", BUILD_TECH.filter])];
   s.version = SAVE_VERSION;
   return s;
 }

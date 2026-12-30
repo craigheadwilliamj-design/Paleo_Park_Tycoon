@@ -45,7 +45,7 @@ const newPark = seed => fullPark(seed, 96, 64), deserialize = text => load(text,
 const allPlants = s => { for (const id of Object.keys(PLANTS)) s.science.plants[id] = 100; };
 // Someone for the tanks: applicants for a job research opens turn up when it's researched, or overnight.
 const aquarist = w => { newFaces(w.state); return w.hire("aquarist"); };
-const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH), ...Object.values(FENCE_TECH), ...Object.values(TOOL_TECH)]; };   // every fence open, and the everyday park technologies
+const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", "aquarists", ...Object.values(BUILD_TECH), ...Object.values(FENCE_TECH), ...Object.values(TOOL_TECH)]; };   // every fence open, and the everyday park technologies
 
 // A rectangle's outline as [x, y] tiles.
 const ring = (x0, y0, x1, y1) => {
@@ -3765,11 +3765,11 @@ test("sea animals never go for their walls: a tank that's wrong for them makes t
   assert.ok(!acts.has("test") && !acts.has("maul") && !a.escaped && !a.crated); assert.ok(least < 60, "ill: " + least); assert.ok(g.water.some(Boolean)); assert.deepEqual(s.testing, {});
 });
 
-test("aquarists (with their ladder), the filter and the Lagoon Wall are each researched after the Aquarium Wall, for 200 points in all", () => {
+test("the ladder opens with the Aquarium Wall; aquarists, the filter and the Lagoon Wall are each researched after the Aquarium Wall, for 200 points in all", () => {
   const w = newPark(11), s = w.state; s.money = 1e6; s.science.done = ["fence:glass"]; s.science.points = 200;
   for (const why of [w.paint("fence:lagoon", [[5, 30]]), w.paint("ladder", [[5, 30]]), w.placeProblem("filter", 20, 20)]) assert.equal(why, "Not researched yet.");
   const parts = ["aquarists", "water:filter", "fence:lagoon"]; assert.notEqual(w.hire("aquarist"), ""); for (const id of parts) assert.match(w.research(id), /Needs Aquarium Wall/);
-  assert.equal(w.research("fence:aquarium"), ""); assert.notEqual(w.hire("aquarist"), ""); assert.equal(w.placeProblem("filter", 24, 18), "Not researched yet.");
+  assert.equal(w.research("fence:aquarium"), ""); assert.notEqual(w.hire("aquarist"), ""); assert.equal(w.paint("ladder", [[5, 30]]), "Ladders go on tank walls."); assert.equal(w.placeProblem("filter", 24, 18), "Not researched yet.");
   for (const id of parts) assert.equal(w.research(id), ""); assert.equal(s.science.points, 0); assert.equal(w.hire("aquarist"), "");
   assert.equal(w.paint("fence:lagoon", ring(20, 20, 31, 29)), ""); assert.equal(w.place("filter", 24, 18), "");
   assert.equal(w.paint("fence:palisade", [[5, 30]]), ""); assert.equal(w.paint("ladder", [[5, 30]]), "Ladders go on tank walls."); assert.equal(w.paint("ladder", [[6, 30]]), "Ladders go on tank walls.");
