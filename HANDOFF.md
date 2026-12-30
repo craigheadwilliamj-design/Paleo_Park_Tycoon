@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log. Protocol: `AGENTS.md` section 0. **Keep it short:** when something is finished, move its details to `docs/history.md` and leave at most a line here.
 
-**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-30. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 - How a system works: `docs/architecture.md`. Every open number: `docs/balance.md`.
@@ -21,7 +21,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |
 | Heat and cold: a hidden 28-day year, comfort ranges, sheltering and cooling off | ✅ on `main` and in the preview; the user hasn't played it. They picked 28 days and the gentle version, and turned down a calendar unless it's a real one. Ranges and `HEAT` numbers are guesses |
-| Shelters redesigned: animals walk in and vanish, guests can't see them, size is the only difference | ✅ looks approved; on `claude/brave-tesla-aov8k9`, not merged. Bigger animals were hitting their heads on the beams, so the six bigger shelters' doorways were made taller. Not merged and not in the preview. Nine different shelters, three a size, all with the user's own pictures and names (`docs/shelter-prompts.md`). How many each holds (4, 6, 8) and `DEN` are guesses |
+| Shelters redesigned: animals walk in and vanish, guests can't see them, size is the only difference | ✅ on `main` and in the preview, looks and animation approved. Bigger animals were hitting their heads on the beams, so the six bigger shelters' doorways were made taller. Nine different shelters, three a size, all with the user's own pictures and names (`docs/shelter-prompts.md`). How many each holds (4, 6, 8) and `DEN` are guesses |
 | Climate control: Heat Lamp, Misting Fan, Wider Reach, Thermostats | ✅ on `main` and in the preview. A big herd needs more of them: the user wants the reach kept as it is. The user's own pictures; they said yes to the GIFs. Prices and points are guesses |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 
