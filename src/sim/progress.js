@@ -106,9 +106,6 @@ export const TECHS = {
 
   tough: { name: "Hardwearing Fences", cat: "habitats", level: 1, cost: 60, needs: [], effect: { wearCut: 0.25 }, about: "Fences last longer." },
   tough2: { name: "Hardwearing Fences II", cat: "habitats", level: 2, cost: 160, needs: ["tough"], effect: { wearCut: 0.25 }, about: "Fences last longer." },
-  filter1: { name: "Finer Filters", cat: "habitats", level: 1, cost: 80, needs: [], effect: { filterPower: 0.25 }, about: "Water filters clean more." },
-  filter2: { name: "Finer Filters II", cat: "habitats", level: 2, cost: 200, needs: ["filter1"], effect: { filterPower: 0.25 }, about: "Water filters clean more." },
-  rinse: { name: "Self-Rinsing Filters", cat: "habitats", cost: 120, needs: ["filter1"], effect: { clogCut: 0.3 }, about: "Water filters clog more slowly." },
   rotation: { name: "Enrichment Rotation", cat: "habitats", cost: 80, needs: [], effect: { fresh: 0.25 }, about: "Things to play with get interesting again sooner." },
   reach: { name: "Wider Reach", cat: "habitats", cost: 160, needs: ["air:heatlamp", "air:mistfan"], any: true, effect: { climateReach: 2 }, about: "Heat lamps and misting fans cover more ground." },
   thermostats: { name: "Thermostats", cat: "habitats", cost: 200, needs: ["reach"], effect: { runCut: 0.4 }, about: "Heat lamps and misting fans cost less to run." },
@@ -197,6 +194,9 @@ for (const [id, name, cost, after, about] of WALLS) TECHS[FENCE_TECH[id] = `fenc
 // The first tank brings everything that goes with one: kit is what else it opens, for the Research screen. Aquarists apply from then on (STAFF.needs).
 TECHS["fence:aquarium"].kit = ["Lagoon Wall", "Ladder", "Water Filter", "Aquarists"];
 FENCE_TECH.lagoon = BUILD_TECH.filter = "fence:aquarium";
+// Bigger filters, after the tank they're for.
+for (const [id, name, cost, after, about] of [["sandfilter", "Sand Filter", 80, "fence:aquarium", "Cleans what a medium tank needs."], ["pumphouse", "Pump House", 200, "water:sandfilter", "Cleans a giant tank, and clogs slower."]])
+  TECHS[BUILD_TECH[id] = `water:${id}`] = { name, line: "Water Filters", cat: "habitats", cost, needs: [after], builds: id, about };
 // Fence tools, the same way, `tool` being the one it opens (world.js paint). Until there's a chute, keepers feed dangerous animals on foot.
 const GEAR = [["chute", "Feeding Chute", 120, "", "Keepers feed dangerous animals from outside the pen."]];
 export const TOOL_TECH = {};   // tool -> the technology that opens it

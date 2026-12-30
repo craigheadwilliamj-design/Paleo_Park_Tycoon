@@ -2,9 +2,9 @@
 
 Two bigger filters that take the place of the filter technologies (the user's idea). Attach the current Water Filter (`art/buildings/filter.png`, 16 times its size, on white) every time and paste one whole block. The game draws the pipe into the tank wall itself, from the right side, and mirrors the picture for a wall on the left, so there's no writing on them. The round window is one flat blue so it can be tinted as the filter clogs (offered, not agreed).
 
-Proposed, not built: Sand Filter 3x2, cleans 75 a day, $1,800, $45 a day, 80 research; Pump House 4x3, cleans 180, $4,000, $100 a day, 200 research, clogs 30% slower. Finer Filters I and II and Self-Rinsing Filters go.
+Both are in the game: Sand Filter 64 x 48 px on 4 x 2 tiles, Pump House 96 x 87 px on 6 x 3 (so its door fits a person). Made with `shrink_art.py --colours 24 --rare 3`, 48 and 87 px high.
 
-## Sand Filter: about 48 x 44 px in the game, on 3 x 2 tiles
+## Sand Filter
 
 ```
 Use the attached picture for the art style, the colours and the materials: pixel size, outline, shading, cream painted metal, blue-grey steel bands, teal pipes and one red valve wheel. This is a bigger machine from the same maker. Do not copy the shape of the machine in it.
@@ -14,7 +14,7 @@ Use the attached picture for the art style, the colours and the materials: pixel
 A big aquarium sand filter. It is one fat, round, cream-coloured metal tank lying on its side, like a barrel, with rounded ends and two thick blue-grey steel bands around it. It rests on two short blue-grey steel legs on a flat, low concrete base. In the middle of its front there is one large round window with a thick blue-grey steel ring, filled with plain flat blue. On top there is one short, thick, blue-grey steel cap. One thick teal pipe comes out of the top, bends once and runs down the right end to the base, with one red valve wheel on it. The machine is seen flat from the front, slightly wider than it is tall, with a flat bottom edge. Nothing sticks out to the right of the teal pipe. No writing, no numbers, no signs, no dials, no loose hoses, no people, no animals, no plants beside it, no fish in the window.
 ```
 
-## Pump House: about 64 x 64 px in the game, on 4 x 3 tiles
+## Pump House
 
 ```
 Use the attached picture for the art style, the colours and the materials: pixel size, outline, shading, cream painted metal, blue-grey steel bands, teal pipes and one red valve wheel. This is a much bigger building from the same maker. Do not copy the shape of the machine in it.

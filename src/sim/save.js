@@ -191,6 +191,12 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
     for (const j of s.jobs) if (j.kind === "haul" && (sea(j.ex) || sea((s.animals.find(a => a.id === j.animal) || {}).ex))) j.role = "aquarist";
     if (kept) s.bell.unshift({ text: "Tanks have ladders instead of gates, and only an aquarist goes in the water.", day: s.day, clock: s.clock });
   }
+  if (s.version < 28) {   // v27 -> v28: bigger filters take the place of the technologies that made every filter better. Each opens the filter in its place; the third is paid back
+    const now = { filter1: BUILD_TECH.sandfilter, filter2: BUILD_TECH.pumphouse }, had = s.science.done.filter(id => now[id] || id === "rinse");
+    s.science.done = s.science.done.filter(id => !had.includes(id)).concat(had.filter(id => now[id]).map(id => now[id]));
+    if (had.includes("rinse")) s.science.points += 120;
+    if (had.length) s.bell.unshift({ text: `${had.includes("filter2") ? "The Sand Filter and the Pump House are" : "The Sand Filter is"} researched now, in place of better Water Filters. A tank may need one.`, day: s.day, clock: s.clock });
+  }
   s.version = SAVE_VERSION;
   return s;
 }
