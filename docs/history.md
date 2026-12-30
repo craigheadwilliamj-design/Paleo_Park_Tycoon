@@ -275,3 +275,4 @@ The user: sea animals looked like "land animals on blue dirt". They're now drawn
 ## Tests
 - ✅ 2026-12-28, on `claude/sleepy-einstein-tm8fgq`: `tests/sim.test.js` and `tests/roster/` 337/337 together, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). No build step.
 - Nothing crashes; the rough edges are in the polish list above.
+- **T. rex eating a person:** approved from the third GIF, 2 generations (one 256 x 176 take, `toss-2..15`; its smeared second frame was swapped for eating frames). The first half is his eating clip. The user's notes: slurping the guest in with the legs out "looks odd", so he opens and shuts his mouth once more to throw it down like a bird; and the guest's legs line up with the way the mouth points as he bites and lifts. The spat-out shoe was Claude's idea.

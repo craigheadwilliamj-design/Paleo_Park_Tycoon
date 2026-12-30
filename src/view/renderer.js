@@ -14,6 +14,7 @@ import { tileOf } from "../sim/movers.js";
 import { filterWall } from "../sim/water.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
+import { drawSnatch, snatchSheet } from "./snatch.js";
 import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
@@ -66,7 +67,8 @@ export function draw(ctx, world, cam, ui) {
   toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
   for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
   const hidden = a => inDen(a) || a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // in a shelter, or inside a cloud of dust
-  const eaten = m => !!m.caught && state.scraps.some(c => closed(c) && c.who === m.id);
+  for (const a of state.animals) if (a.escaped && SPECIES[a.sp].snatch) rawImg(snatchSheet(spriteOf(a.sp).name));   // ready before it's needed
+  const eaten = m => !!m.caught && state.scraps.some(c => (closed(c) || c.stage === "snatch") && c.who === m.id), eating = a => a.act === "snatch" && state.scraps.find(c => c.stage === "snatch" && c.a === a.id);
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Map(seaPens(world).map(p => [p.id, p]));
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE;
@@ -214,6 +216,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
+    if (k === "a" && eating(m) && drawEating(ctx, state, eating(m), m, Math.round((m.x * TILE - cam.x) * z), Math.round((m.y * TILE - cam.y) * z), z)) return;
     if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); return; }
     const raft = k === "a" && logOf(world, m), fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z) + (raft ? logDown(raft, animT) * z : 0);
     if (k === "a" && derived.slabs.has(tileOf(g, m))) { ctx.save(); if (raft) { const def = BUILDINGS[raft.type]; ctx.beginPath(); ctx.rect(sx(raft.x + 0.4), sy(raft.y) + 16 * z, (def.w - 0.8) * T, def.h * T - 16 * z); ctx.clip(); } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the rock it's up on covered the first one
@@ -657,6 +660,7 @@ function stillFrame(a, sp, w) {
   const act = toys.has(a) && clipAt(toys.get(a)) || a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
   if (toys.has(a) && act === "attack" && sp.attack) return ["attack", loop("attack", off)];
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
+  if (a.act === "snatch") return ["stand", 0];
   if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
   if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
   return sp.idle ? ["idle", loop("idle", off)] : ["stand", 0];
@@ -756,6 +760,13 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
   drawBlock(ctx, a, s, fx, fy, z, sel);
 }
 
+// The T. rex and whoever it has. False until the pictures are in.
+function drawEating(ctx, state, c, a, fx, fy, z) {
+  const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), im = rawImg(snatchSheet(name)), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
+  if (!im || !people) return false;
+  drawSnatch(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0);
+  return true;
+}
 // A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.
 function drawScrap(ctx, state, c, fx, fy, z, wet) {
   const pair = [c.a, c.b].map(id => state.animals.find(a => a.id === id));

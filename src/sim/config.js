@@ -165,6 +165,7 @@ export const HUNT = {
     seen: 12 },                    // tiles from which others see it happen, and run
 };
 export const SCRAP = {
+  lineUp: 1,                       // one with a scene of its own for eating people stepping into place for it
   strike: 3, cloud: 9, settle: 2.5,   // the lunge, the cloud of dust, and the cloud thinning out
   pounce: 1, close: 0.55,          // the last of the lunge, when they leap at each other, and how much of the gap is left after it
   hate: -70, stress: 60,           // the bond under which, and the stress over which, a squabble turns into a fight

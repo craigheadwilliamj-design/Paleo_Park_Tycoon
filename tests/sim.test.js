@@ -23,6 +23,7 @@ import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { isUnder, isHiding } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
+import { lasts } from "../src/view/snatch.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
@@ -2187,7 +2188,7 @@ const loosePark = (sp, urge, { crowd = 20, kids = false, roles = [] } = {}) => {
 test("a loose hunter with the urge kills guests, which fills it up some, costs a fine and scares whoever saw it", () => {
   for (const sp of ["trex", "smil", "velo"]) {
     const { s, a, run } = loosePark(sp, 90), fined = s.books.today.fines, got = () => s.books.today.killed > 0; let cloud = false;
-    run(300, () => { cloud = cloud || s.scraps.some(c => c.who && c.stage === "cloud"); return got(); });
+    run(300, () => { cloud = cloud || s.scraps.some(c => c.who && ["cloud", "snatch"].includes(c.stage)); return got(); });
     assert.ok(got() && cloud, sp); assert.ok(a.need.hunger < 85 && a.noHunt > 0); assert.equal(s.books.today.fines - fined, FINES.person);
     assert.ok(s.bell.some(n => /is hunting/.test(n.text)) && s.bell.some(n => /killed a guest\. Fined/.test(n.text)));
     assert.ok(s.guests.some(m => m.panic) || !s.guests.length);
@@ -2203,13 +2204,21 @@ test("loose animals leave people alone when they've had enough, eat plants or ar
 test("staff are fair game, and one that's killed is gone with their job freed", () => {
   const { w, s, a, run } = loosePark("trex", 95, { crowd: 0, roles: ["keeper"] }); s.ticket = 200; const k = s.staff[0]; run(400, () => !s.staff.length);
   assert.equal(s.staff.length, 0); assert.ok(s.bell.some(n => n.text.includes(`killed ${k.name}.`))); assert.ok(!s.jobs.some(j => j.by === k.id)); w.advance(30);
-  assert.ok(!s.scraps.some(c => c.kind === "person")); assert.notEqual(a.act, "scrap");
+  assert.ok(!s.scraps.some(c => c.stage !== "settle")); assert.ok(!["scrap", "snatch"].includes(a.act));
+});
+test("the T. rex eats people in a scene of its own: stood where it needs them, gone halfway through, and as long as the picture", () => {
+  const { s, a, run } = loosePark("trex", 95), shot = SPECIES.trex.snatch, on = () => s.scraps.find(c => c.stage === "snatch"); assert.ok(Math.abs(lasts("tyrannosaurus") * 2 - shot.mins) < 1e-6);
+  run(300, on); const c = on(), m = s.guests.find(m => m.id === c.who); assert.ok(c && m && a.act === "snatch"); assert.ok(Math.abs(m.x - a.x - a.face * shot.reach) < 0.01 && Math.abs(m.y - a.y - 0.25) < 0.01);
+  run(shot.mins, () => c.victim); assert.equal(c.victim.id, m.id); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.act === "snatch");
+  run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length && a.act !== "snatch");
 });
 test("darting it mid-attack saves whoever it has, and an attack survives a reload", () => {
-  const { w, s, a, run } = loosePark("trex", 95), on = () => s.scraps.some(c => c.who && c.stage === "strike");
+  for (const sp of ["trex", "smil"]) {
+  const { w, s, a, run } = loosePark(sp, 95), on = () => s.scraps.some(c => c.who && c.stage === "strike");
   run(300, on); assert.ok(on()); const who = s.scraps[0].who, m = s.guests.find(m => m.id === who); assert.ok(m.caught);
   const back = new World(deserialize(serialize(s))); back.advance(20); assert.equal(back.state.books.today.killed, 1);
   w.caught(a.id); w.advance(1); assert.ok(a.crated && !m.caught && s.guests.includes(m)); assert.ok(!s.books.today.killed);
+  }
 });
 
 test("bitter rivals hurt each other only when they're stressed, and a healthy one lives through it", () => {

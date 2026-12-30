@@ -43,7 +43,7 @@ const flag = why => `<span class="flag">${esc(why)}</span>`;
 
 // What an animal is doing, by its action key (animals.js ACTIONS, plus the guards' "held").
 const ACT_LABEL = { test: "Testing the fence", eat: "Eating", drink: "Drinking", rest: "Resting", hover: "Hovering", hide: "Hiding", nose: "Poking around", thread: "Swimming through", play: "Playing",
-  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", warm: "Warming up", cool: "Cooling off", huddle: "Huddling", wait: "Waiting for a turn", bask: "Basking", wallow: "Wallowing", dive: "Diving", lurk: "Lurking", refuge: "Hiding", wade: "Wading", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting" };
+  maul: "Attacking the fence", wander: "Wandering", spat: "Squabbling", shelter: "Sheltering", warm: "Warming up", cool: "Cooling off", huddle: "Huddling", wait: "Waiting for a turn", bask: "Basking", wallow: "Wallowing", dive: "Diving", lurk: "Lurking", refuge: "Hiding", wade: "Wading", idle: "Standing", held: "Held", hunt: "Hunting", flee: "Running away", scrap: "Fighting", snatch: "Eating someone" };
 const OUT = { rain: "Soaked", storm: "Soaked", snow: "Cold" };   // caught out in it
 const FEEL = { cold: "Too cold", hot: "Too hot" };
 const SIZE_NAME = ["", "Tiny", "Small", "Medium", "Large", "Huge"];

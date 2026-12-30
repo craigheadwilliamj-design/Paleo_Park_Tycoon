@@ -31,7 +31,7 @@ function measure(c, pair) {
 }
 
 // How thick the cloud is just now: 0 none, 1 full.
-export function cloudIs(c) { return c.stage === "strike" ? 0 : c.stage === "cloud" ? Math.min(1, 0.35 + (SCRAP.cloud - c.t) / 1.2) : Math.max(0, c.t / SCRAP.settle); }
+export function cloudIs(c) { return c.kind === "snatch" || c.stage === "strike" ? 0 : c.stage === "cloud" ? Math.min(1, 0.35 + (SCRAP.cloud - c.t) / 1.2) : Math.max(0, c.t / SCRAP.settle); }
 // Both have vanished into it.
 export const closed = c => c.stage === "cloud" && cloudIs(c) >= 1;
 // What shows while they fight: now and then a head or a tail pushes out of one side and pulls back in, never the middle of anybody. Every beat

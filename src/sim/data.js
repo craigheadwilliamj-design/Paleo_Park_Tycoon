@@ -70,6 +70,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a labelled placeholder block (view/placeholder.js), `body` long and `tall` times that high.
 // provisional: which of its values are still first guesses (roster.js). Those without it are settled.
+// snatch (optional): it has a scene of its own for eating a person (view/snatch.js): park minutes it takes, when in it they're gone, and tiles from its middle to where they stand.
 // hunts (optional): species it hunts besides anything a size class smaller, which every meat and fish eater does (hunts.js).
 // comfort (optional): the °F it's comfortable in, [from, to], where that isn't its favorite biome's (BIOMES).
 // weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
@@ -123,7 +124,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 14, s: 2.4 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [19, 30, 172, 57], west: [19, 30, 172, 57] } } },
   trex: { name: "Tyrannosaurus rex", plush: "biter", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4.5, len: 12, danger: 5, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 60, appeal: 25, price: 68000, moves: "land", color: "#6a5a3a",
+          body: [10, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 60, appeal: 25, price: 68000, moves: "land", color: "#6a5a3a", snatch: { mins: 10.94, down: 7.1, reach: 5.3 },
           sprite: { name: "tyrannosaurus", frame: [240, 120], frames: 16, anchor: [120, 108], cycle: 4.8,   // box: without the lunge and the tail whip, so taps and the outline stay on it
                     idle: { frames: 16, s: 3.5 }, lie: { frames: 12, min: 7 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.0 },
                     attack: { frames: 16, s: 1.5 },

@@ -25,6 +25,7 @@ const WANT = { Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence"
 // What's in an animal's bubble: what it's missing, or now and then a heart when all is well.
 function thought(state, a) {
   if (a.carried || a.crated || a.within > 0) return "";
+  if (a.act === "snatch") return "";   // not over the best part
   if (a.escaped) return "alert";
   const t = troubles(a).find(t => !t.startsWith("Too "));   // the heat and the cold stay on its page
   if (t === "Soaked" || t === "Cold") return a.out;

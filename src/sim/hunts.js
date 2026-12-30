@@ -63,7 +63,7 @@ export function huntScore(state, derived, a, food, from = HUNT.from) {
 }
 // Pen tiles from which it can get its teeth into b.
 const lunge = (a, b) => Math.floor((SPECIES[a.sp].body[0] + (b.sp ? SPECIES[b.sp].body[0] : 1)) / 2);
-const caught = (a, b) => Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
+const caught = (a, b) => !(b.sp === undefined && SPECIES[a.sp].snatch && a.hunt.wind > HUNT.wind / 2 && Math.abs(a.x - b.x) < SPECIES[a.sp].snatch.reach / 2) && Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
 function wayAt(state, derived, a, b) {
   const g = state.grid, gait = a.escaped ? (SPECIES[a.sp].life ? "both" : "land") : gaitOf(a.sp), r = lunge(a, b), x = Math.floor(b.x), y = Math.floor(b.y), at = [];
   for (let v = -1; v <= 1; v++) for (let u = -r; u <= r; u++) {
@@ -120,7 +120,7 @@ const give = (state, a, rest) => { a.path = []; a.act = "idle"; a.t = rest; dele
 const pace = a => SPEED.animal * (SPECIES[a.sp].speed || 1) * quirk(a, "walk");
 // A step of the hunt, or of running from one. Returns true while it has the animal busy.
 export function huntTick(state, derived, a, dt) {
-  if (a.act === "scrap") return true;
+  if (a.act === "scrap" || a.act === "snatch") return true;
   if (a.act === "flee") return fleeTick(state, derived, a, dt);
   if (a.act !== "hunt") return false;
   const h = a.hunt, b = h && (h.who ? personOf(state, h.who) : state.animals.find(b => b.id === h.prey)), P = h && h.who && HUNT.people;
@@ -167,15 +167,23 @@ export function scrap(state, a, b, kind) {
 }
 // The same with a person, who can't get away once it has them.
 function seize(state, a, m) {
-  a.act = "scrap"; a.path = []; a.t = 0; if (m.x !== a.x) a.face = m.x > a.x ? 1 : -1; delete a.hunt;
+  if (m.x !== a.x) a.face = m.x > a.x ? 1 : -1;
+  const shot = SPECIES[a.sp].snatch && lineUp(state, a, m);
+  a.act = shot ? "snatch" : "scrap"; a.path = []; a.t = 0; delete a.hunt;
   m.caught = a.id; m.path = []; m.going = false;
-  state.scraps.push({ id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: "person", stage: "strike", t: SCRAP.strike });
+  state.scraps.push({ id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: shot ? "snatch" : "person", stage: "strike", t: shot ? SCRAP.lineUp : SCRAP.strike });
+}
+// Where it has to stand to pick them up the way its scene shows, if there's room there.
+function lineUp(state, a, m) {
+  const x = m.x - a.face * SPECIES[a.sp].snatch.reach, y = m.y - 0.25, g = state.grid, i = x >= 0 && x < g.w && y >= 0 ? idx(g, Math.floor(x), Math.floor(y)) : -1;
+  return i >= 0 && walkable(g, i, "land") && [x, y];
 }
 // Two bitter rivals in a bad way stop squabbling and mean it.
 export const badBlood = (a, b, feeling) => feeling <= SCRAP.hate && Math.max(a.stress, b.stress) >= SCRAP.stress;
 export function scrapsTick(state, bus, dt) {
   for (const c of state.scraps) {
     if (c.kind === "person") { mauling(state, bus, c, dt); continue; }
+    if (c.kind === "snatch") { snatching(state, bus, c, dt); continue; }
     const a = state.animals.find(m => m.id === c.a), b = state.animals.find(m => m.id === c.b);
     if (c.stage !== "settle" && !(a && b && a.act === "scrap" && b.act === "scrap")) {   // one was crated, sold or has died: it's off
       for (const m of [a, b]) if (m && m.act === "scrap") { m.act = "idle"; m.t = 1; }
@@ -188,6 +196,25 @@ export function scrapsTick(state, bus, dt) {
     else c.done = true;
   }
   if (state.scraps.some(c => c.done)) state.scraps = state.scraps.filter(c => !c.done);
+}
+// One with a scene of its own: it steps into place, then the scene runs. c.victim is who they were, for the view, once they're gone.
+function snatching(state, bus, c, dt) {
+  const a = state.animals.find(m => m.id === c.a), m = c.who && personOf(state, c.who);
+  if (!a || a.act !== "snatch" || !c.victim && !(m && m.caught === a.id)) {   // darted in time, or they've gone
+    if (a && a.act === "snatch") { a.act = "idle"; a.t = 1; }
+    if (m) delete m.caught;
+    c.done = true; return;
+  }
+  if (c.stage === "strike") {
+    const to = lineUp(state, a, m), k = Math.min(1, dt / c.t);
+    if (!to) { c.kind = "person"; c.t = SCRAP.strike; a.act = "scrap"; return; }
+    a.x += (to[0] - a.x) * k; a.y += (to[1] - a.y) * k;
+    if ((c.t -= dt) <= 0) { c.stage = "snatch"; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y; }
+    return;
+  }
+  c.t -= dt;
+  if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; killPerson(state, bus, a, m); a.act = "snatch"; }
+  if (c.t <= 0) { a.act = "idle"; a.t = 1; c.done = true; }
 }
 function mauling(state, bus, c, dt) {
   const a = state.animals.find(m => m.id === c.a), m = personOf(state, c.who);
