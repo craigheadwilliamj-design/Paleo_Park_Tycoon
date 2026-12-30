@@ -16,6 +16,7 @@ import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawSnatch, snatchSheet } from "./snatch.js";
 import { drawChomp, chompReady, chompStart } from "./chomp.js";
+import { drawThrash, thrashReady, thrashStart, thrashSpit, drawAirTank } from "./thrash.js";
 import { drawSlam, SLAM } from "./slam.js";
 import { drawSwat, swatReady } from "./swat.js";
 import { drawButt, buttReady } from "./butt.js";
@@ -167,6 +168,7 @@ export function draw(ctx, world, cam, ui) {
     low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && !BUILDINGS[b.type].plant && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
     shade: (q, a, x, y) => { if (a.sp) shadeAnimal(q, a, x, y, z, true); else { q.fillStyle = "#06263f"; const w = a.fx && !busy(a) ? 13 : 7; for (const [d, v] of [[4, -3], [1, -2], [0, -1], [0, 0], [1, 1], [4, 2]]) q.fillRect(x - (w - d) * z, y + v * z, 2 * (w - d) * z, z); } }, body: (q, a, x, y) => a.sp ? eating(a) && drawChomping(q, state, eating(a), a, x, y, z) || drawAnimal(q, a, x, y, z, false, true) : swimDiver(q, a, x, y, z, animT), selected: ui.selected,
+    loose: (q, id) => { for (const c of state.scraps) if (c.leap && SPECIES[c.sp]?.snatch.after) drawSpat(q, world, c, id, cam); },
   });
   const walkers = [
     ...water,
@@ -899,7 +901,7 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 }
 
 // An animal with a scene of its own, and whoever it has (a species' snatch.scene). False until the pictures are in.
-const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], chomp: [chompReady] };
+const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart] };
 const sceneOf = sp => { const [ready, draw] = SCENES[SPECIES[sp].snatch.scene], name = spriteOf(sp).name; return [() => ready(name), draw]; };
 function drawEating(ctx, state, c, a, fx, fy, z) {
   const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), [ready, draw] = sceneOf(a.sp), im = ready(), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
@@ -907,14 +909,25 @@ function drawEating(ctx, state, c, a, fx, fy, z) {
   draw(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0, Math.abs(a.x - c.x));
   return true;
 }
-// The same in a tank (chomp.js), inside its water. apart: how far they were drawn from it just before, so nobody jumps as it starts.
+// The same in a tank (chomp.js, thrash.js), inside its water. apart: how far they were drawn from it just before, so nobody jumps as it starts.
 const apart = new WeakMap();
-function clearFor(state, a) { const c = a.act === "snatch" && state.scraps.find(c => c.a === a.id && c.leap); return !c ? 0 : c.stage === "strike" ? Math.max(0, 1 - c.t) * 0.4 : Math.min(1, 0.4 + (SPECIES[a.sp].snatch.mins - c.t) * 0.8, c.t); }
+function clearFor(state, a) { const c = a.act === "snatch" && state.scraps.find(c => c.a === a.id && c.leap && c.stage !== "after"); return !c ? 0 : c.stage === "strike" ? Math.max(0, 1 - c.t) * 0.4 : Math.min(1, 0.4 + (SPECIES[a.sp].snatch.mins - c.t) * 0.8, c.t); }
 function drawChomping(q, state, c, a, fx, fy, z) {
-  const who = c.victim || state.staff.find(m => m.id === c.who), im = rawImg("art/people/divers.png"), name = spriteOf(a.sp).name; if (!who || !im || !chompReady(name)) return false;
-  const way = a.face || 1, [u, v] = apart.get(c) || [way * chompStart[0], chompStart[1]];
-  drawChomp(q, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, who.look || 0, fx, fy, z, way > 0, Math.abs(a.x - c.x), c.leap, [way * u - chompStart[0], v - chompStart[1]]);
+  const who = c.victim || state.staff.find(m => m.id === c.who), im = rawImg("art/people/divers.png"), name = spriteOf(a.sp).name, [ready, draw, start] = SCENES[SPECIES[a.sp].snatch.scene]; if (!who || !im || !ready(name)) return false;
+  const way = a.face || 1, [u, v] = apart.get(c) || [way * start[0], start[1]];
+  draw(q, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, who.look || 0, fx, fy, z, way > 0, Math.abs(a.x - c.x), c.leap, [way * u - start[0], v - start[1]]);
   return true;
+}
+// The air tank one of them spat out: from where its mouth was then, on its own once it has swum off (scrap.stage "after"). It turns before the glass.
+const spat = new WeakMap();
+function drawSpat(q, world, c, id, cam) {
+  const { state, derived } = world, g = state.grid, z = cam.zoom, S = SPECIES[c.sp].snatch, s = (S.mins + (c.stage === "after" ? S.after : 0) - c.t) / 2 - thrashSpit; if (c.stage === "strike" || s < 0) return;
+  const way = c.to[2], x = c.x + way * c.leap, wet = (u, v) => u >= 0 && v >= 0 && u < g.w && v < g.h && derived.exOf[Math.floor(v) * g.w + Math.floor(u)] === id && !!g.water[Math.floor(v) * g.w + Math.floor(u)]; if (!wet(x, c.y)) return;
+  if (!spat.has(c)) {
+    const a = c.stage === "after" ? null : state.animals.find(a => a.id === c.a), row = c.y - 2.3; let ahead = 0, above = 0; while (ahead < 14 && wet(x + way * (ahead + 0.5), row)) ahead += 0.5; while (above < 9 && wet(x + way * 6, c.y - above - 0.5)) above += 0.5;
+    spat.set(c, { at: a ? driftOf(a) : [0, 0], ahead: ahead * TILE, above: above * TILE });
+  }
+  const { at: [u, v], ahead, above } = spat.get(c); drawAirTank(q, s, Math.round((x * TILE + u - cam.x) * z), Math.round((c.y * TILE + v - cam.y) * z), z, way > 0, ahead, above);
 }
 // A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.
 let dyed = null;
