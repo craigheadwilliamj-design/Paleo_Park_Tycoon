@@ -299,7 +299,9 @@ export const CROWD = {
 
 // Dive shows (shows.js): how far guests walk over for one (tiles), what seeing it through is worth against watching the same animals, the fun lost by
 // everyone who sees the diver attacked, and park minutes it shows on them.
-export const SHOW = { walk: 22, fun: 0.5, scare: 12, mins: 6 };
+// buy: the share of them a good show leaves wanting a souvenir there and then, whether they meant to buy one or not. shop: how near a stand has to be, tiles.
+// buzz: how long that lasts. Nobody grumbles if there's none.
+export const SHOW = { walk: 22, fun: 0.5, scare: 12, mins: 6, buy: 0.6, shop: 14, buzz: 40 };
 
 // Shops, their prices and their lines (shops.js). Times in park minutes, distances in tiles.
 export const SHOPS = {

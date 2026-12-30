@@ -13,7 +13,7 @@ import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight }
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { SPEED, CROWD, FOOD, FINES, SHOPS, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
+import { SPEED, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
@@ -28,7 +28,7 @@ import { slamLasts } from "../src/view/slam.js";
 import { swatLasts, swatHits } from "../src/view/swat.js";
 import { buttLasts, buttBites, buttSteps } from "../src/view/butt.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
-import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
+import { mix, fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen, waterFlags } from "../src/sim/water.js";
 import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, clonePrice, waiting, nothingNow, recovered } from "../src/sim/science.js";
 import { climateBill } from "../src/sim/climate.js";
@@ -3842,6 +3842,19 @@ test("a feeding dive is a show: those at the glass stay, those near come over ev
   const was = near.fun; dive(() => !diver.show);
   assert.ok(here.shows.length === 1 && near.shows.length === 1 && near.fun > was, "the one who came back got the show"); assert.equal(near.saw.length, 0, "but not the tank all over again");
   assert.equal(deserialize(serialize(s)).guests.find(m => m.id === here.id).shows.length, 1);
+});
+
+test("fresh from a show, guests want a souvenir from a stand close by, and nobody minds if there's none", () => {
+  const run = (at, bad) => {
+    const { w, e, s, dive, diver } = divePark(5), here = s.guests[0], g = s.grid, ex = Math.floor(g.w / 2); here.gift = false; here.id = 9001; while (mix(here.id, 83) % 1000 >= SHOW.buy * 1000) here.id++;
+    s.guests = [here]; here.until = 700; s.clock = 400;
+    if (at === "near") assert.equal(w.place("plush", ex - 12, 41), "");
+    if (at === "far") { w.paint("path", line(ex, g.h - 14, ex + 8, g.h - 14)); assert.equal(w.place("plush", ex + 3, g.h - 13), ""); }
+    dive(() => { if (!diver.show) here.t = 2; return !!here.shows; }); assert.ok(here.buzz > 0);
+    for (let k = 0; k < 400 && s.guests.includes(here); k++) { Object.assign(here, { hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0 }); w.advance(0.25); }
+    assert.ok(!here.miss.includes("gift") && !here.miss.includes("line"), here.miss.join()); return !!(here.own && here.own.plush);
+  };
+  assert.equal(run("near"), true); assert.equal(run("far"), false, "it has to be close"); assert.equal(run(""), false);
 });
 
 test("a stressed animal draws the same crowd, circles the diver first, and nobody enjoys what comes next", () => {
