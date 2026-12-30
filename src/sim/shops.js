@@ -14,7 +14,7 @@ import { amble, goTo, wayTo } from "./crowd.js";
 import { warmth, pouring } from "./weather.js";
 import { boarding, broken, rideWait } from "./rides.js";
 import { animalsIn } from "./animals.js";
-import { grumble, settled, mix, favorite, funOf } from "./opinions.js";
+import { buzzing, grumble, settled, mix, favorite, funOf } from "./opinions.js";
 
 // Guest path tiles at a building's front (where guests queue or leave from). Staff paths don't count.
 export function pathsBeside(state, b) {
@@ -134,7 +134,8 @@ const patience = m => (SHOPS.patience[0] + (mix(m.id, 11) % 1000) / 1000 * (SHOP
 const shuns = (state, m, b) => !!m.shun && m.shun[b.id] > nowMin(state);
 const shun = (state, m, b) => { m.shun = { ...m.shun, [b.id]: nowMin(state) + SHOPS.shun }; };
 function huff(state, m, b, why) {
-  if (GRUMBLES[BUILDINGS[b.type].serves]) grumble(state, m, why === "price" ? "costly" : "line");   // over a need, not a balloon
+  const what = BUILDINGS[b.type].serves;
+  if (GRUMBLES[what] && !(what === "gift" && !m.gift)) grumble(state, m, why === "price" ? "costly" : "line");   // over a need, not a balloon or a whim after a show
   shun(state, m, b);
   b.lost = b.lost || { price: 0, line: 0 }; b.lost[why]++;
 }
@@ -234,7 +235,7 @@ export function inSight(state, derived, b) {
 }
 function sell(state, derived, m, b, def) {
   const net = sells(def) ? priceOf(state, b) - def.cost : def.sale - def.cost;
-  if (m.use === "gift") m.gift = false; else if (m[m.use]) m[m.use] = Math.max(0, needs(m, def) - (def.fills ?? 100));
+  if (m.use === "gift") { m.gift = false; delete m.buzz; } else if (m[m.use]) m[m.use] = Math.max(0, needs(m, def) - (def.fills ?? 100));
   for (const [k, n] of Object.entries(def.gives || {})) m[k] = Math.max(0, Math.min(100, (m[k] || 0) + n));
   if (def.share && m.party) for (const x of state.guests) if (x !== m && x.party === m.party) x[def.serves] = Math.max(0, needs(x, def) - def.share);
   if (def.keep) m.own = { ...m.own, [def.keep]: def.keep === "plush" ? (favorite(m) || {}).sp || state.animals.find(a => !a.crated)?.sp || Object.keys(SPECIES)[0] : 1 };
@@ -252,5 +253,5 @@ export function tempted(state, party, b) {
   const def = BUILDINGS[b.type];
   if (broken(b) || waitAt(b) > SHOPS.impulseWait) return [];
   const now = nowMin(state), over = def.treat ? SHOPS.treat : SHOPS.peckish;
-  return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? m.gift && m.fun > 0 : def.serves === "whim" || def.fun || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
+  return party.filter(m => !shuns(state, m, b) && !hasOne(m, def) && !(m.had && m.had.until > now) && (def.serves === "gift" ? (m.gift || buzzing(state, m)) && m.fun > 0 : def.serves === "whim" || def.fun || needs(m, def) > over && wouldHave(state, m, def)) && rand(m) < SHOPS.impulse * (def.treat || 1) * drawn(state, m, b) && priceOf(state, b) <= mostFor(state, m, def));
 }

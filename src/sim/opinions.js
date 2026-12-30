@@ -22,6 +22,8 @@ export const suits = (id, sp) => matches(sp, TASTES[tasteOf(id)].fits);
 // How much fun these animals are for this guest: appeal scaled by how happy the animal is, more for one that has just been playing and for what they came to see.
 export const funOf = (id, animals) => animals.reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * (a.lively > 0 ? GUESTS.lively : 1) * seen(a) * quirk(a, "show") * GUESTS.taste[suits(id, a.sp) ? 0 : 1], 0);
 
+// Fresh from a dive show (shows.js), and wanting something to show for it.
+export const buzzing = (state, gst) => gst.buzz > state.day * DAY_MIN + state.clock && gst.saw.length > 0;
 // A guest has watched a pen: remember what stood out there, and how it was (heart, happy or meh).
 export function watched(state, gst, exId, animals) {
   if (!animals.length) return;

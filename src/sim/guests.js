@@ -2,7 +2,7 @@
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
 import { seen, hidden } from "./dens.js";
-import { SPEED, SHORE, GUESTS, HOURS, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
+import { SPEED, SHORE, GUESTS, HOURS, CROWD, SHOPS, SHOW, DAY_MIN, S_PATH } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
 import { benches, freeSeats, benchOf } from "./seats.js";
 import { ridesTick } from "./rides.js";
@@ -19,7 +19,7 @@ import { newParty, parties, keepPace } from "./parties.js";
 import { diverFor } from "./shows.js";
 import { comfort } from "./prestige.js";
 import { outraged, stillOn, wordOfMouth } from "./protests.js";
-import { fairTicket, funOf, watched, grumble, settled, wentHome, mix } from "./opinions.js";
+import { buzzing, fairTicket, funOf, watched, grumble, settled, wentHome, mix } from "./opinions.js";
 import { effect, guestStudies } from "./science.js";
 import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
@@ -86,8 +86,9 @@ function arrivals(state, derived, dt) {
 // Attractions with `keen`, by what they serve: once a visit each.
 const GOES = Object.values(BUILDINGS).filter(d => d.keen);
 const goes = (gst, d, k) => gst.saw.length && !(gst.own && gst.own[d.keep]) && mix(gst.id, 73 + k) % 1000 < d.keen[gst.kid ? 0 : 1] * 1000 ? 71 : 0;
+const smitten = gst => gst.saw.length > 0 && gst.saw[gst.saw.length - 1].how === "heart";
 // How much a guest wants what a stand serves. A souvenir is a want, not a need: right after an animal they loved, or on the way home.
-const wanting = (gst, serves, home) => GOES.some(d => d.serves === serves) ? goes(gst, GOES.find(d => d.serves === serves), GOES.findIndex(d => d.serves === serves)) : serves === "gift" ? (gst.gift && gst.fun > 0 && (home || gst.saw.length && gst.saw[gst.saw.length - 1].how === "heart") ? 71 : 0) : serves === "dig" ? (gst.kid && gst.saw.length && !(gst.own && gst.own.fossil) ? 71 : 0) : serves === "ride" ? (gst.saw.length && !(gst.own && gst.own.rode) && (gst.kid || mix(gst.id, 71) % 1000 < GUESTS.rider * 1000) ? 71 : 0) : gst[serves] || 0;
+const wanting = (gst, serves, home) => GOES.some(d => d.serves === serves) ? goes(gst, GOES.find(d => d.serves === serves), GOES.findIndex(d => d.serves === serves)) : serves === "gift" ? (gst.gift && gst.fun > 0 && (home || smitten(gst)) ? 71 : 0) : serves === "dig" ? (gst.kid && gst.saw.length && !(gst.own && gst.own.fossil) ? 71 : 0) : serves === "ride" ? (gst.saw.length && !(gst.own && gst.own.rode) && (gst.kid || mix(gst.id, 71) % 1000 < GUESTS.rider * 1000) ? 71 : 0) : gst[serves] || 0;
 // Send the whole party: the first one picks, the rest go along. send(m, by): off they go, "ok" (or true) if they can.
 function together(party, plan, send) {
   const lead = party[0], first = send(lead);
@@ -132,6 +133,10 @@ function decide(state, derived, party) {
 }
 // Off to a stand if any of the party needs one: the worst need of anyone's first. True if they're on their way.
 function errand(state, derived, party, kinds, home = false) {
+  if (!home && party.some(m => buzzing(state, m))) {   // straight from a show: only a stand that's close by
+    const buyers = party.filter(m => buzzing(state, m)), { b } = pickShop(state, party, buyers, "gift", SHOW.shop);
+    if (b && !kinds.some(k => k !== "gift" && party.some(m => wanting(m, k, home) > 85))) { visit(state, derived, party, buyers, b); return true; }
+  }
   const wants = kinds.map(k => [k, Math.max(...party.map(m => wanting(m, k, home)))]).filter(w => w[1] > 70).sort((a, b) => b[1] - a[1]);
   for (const [serves] of wants) {
     const stands = state.buildings.filter(b => BUILDINGS[b.type].serves === serves), def = Object.values(BUILDINGS).find(d => d.serves === serves);

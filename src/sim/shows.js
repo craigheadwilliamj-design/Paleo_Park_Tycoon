@@ -2,7 +2,8 @@
 // ladder, even ones who have seen the tank, so they're there for the splash, and everyone at the glass stays till the diver is out. Whoever saw it through goes away happier, once a tank. A stressed animal draws the same
 // crowd: if it goes for the diver and they get out, everyone watching is shaken. If they don't, see killPerson (hunts.js).
 // An aquarist putting one on keeps s.show { ex, food: a feeding dive, wet: in the water, eyed: something circles them, bad: it went for them }; a guest keeps shows, the tanks they've had theirs at,
-// and wow { how: the bubble it gives them, until }.
+// buzz (when they stop wanting a
+// souvenir of it), and wow { how: the bubble it gives them, until }.
 import { DAY_MIN, SHOW, GUESTS } from "./config.js";
 import { tileOf } from "./movers.js";
 import { flood } from "./paths.js";
@@ -14,7 +15,7 @@ import { animalsIn } from "./animals.js";
 import { isTank } from "./water.js";
 import { bringsFood, climbing } from "./staff.js";
 import { goWatch, standsOf } from "./crowd.js";
-import { funOf, grumble } from "./opinions.js";
+import { funOf, grumble, mix } from "./opinions.js";
 import { parties } from "./parties.js";
 
 const now = state => state.day * DAY_MIN + state.clock;
@@ -71,7 +72,10 @@ function gather(state, derived, s) {
 // The diver's out: the better the animals in there, the better the show.
 function enjoyed(state, ex) {
   const here = animalsIn(state, ex).filter(a => !hidden(a));
-  for (const m of atGlass(state, ex)) if (!hadOne(m, ex)) { m.fun += SHOW.fun * funOf(m.id, here); m.shows = [...(m.shows || []), ex]; stir(state, m, "heart"); }
+  for (const m of atGlass(state, ex)) if (!hadOne(m, ex)) {
+    m.fun += SHOW.fun * funOf(m.id, here); m.shows = [...(m.shows || []), ex]; stir(state, m, "heart");
+    m.loved = now(state); if (m.gift || mix(m.id, 83) % 1000 < SHOW.buy * 1000) m.buzz = now(state) + SHOW.buzz;   // something to remember it by
+  }
 }
 // They got away from it, and nobody liked that: off somewhere else.
 function shaken(state, ex) {
