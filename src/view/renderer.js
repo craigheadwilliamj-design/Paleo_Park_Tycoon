@@ -11,7 +11,7 @@ import { drawGear } from "./playground.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
-import { filterWall } from "../sim/water.js";
+import { filterWall, mirrored } from "../sim/water.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawSnatch, snatchSheet } from "./snatch.js";
@@ -195,7 +195,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
-    if (k === "b" && BUILDINGS[m.type].cleans) { drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m)); return; }
+    if (k === "b" && BUILDINGS[m.type].cleans) { flips.set(m, drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m))); return; }
     if (k === "b" && BUILDINGS[m.type].feeds && BUILDINGS[m.type].water) {   // standing on the bottom of a pond
       const def = BUILDINGS[m.type], f = feederFrame(state, derived, m);
       drawSunk(ctx, world, m.y * g.w + m.x, sx(m.x + def.w / 2), sy(m.y + def.h), def.w * TILE + 8, def.high + 4, z, animT, (q, x, y) => drawBuilding(q, def, x - def.w * T / 2, y - def.h * T, T, z, m.rot, f)); return;
@@ -627,22 +627,24 @@ function drawHung(ctx, b, px, py, T, z) {
 }
 // full: what's left of the food on it, 1 to 0 (hangs).
 // A water filter, plumbed into the tank wall it stands against: turned so its big pipe is on that side, and a branch of it run to a collar on the wall.
-const PIPE = ["#1e1414", "#54b7bb", "#388e91", "#29696f", "#1e1414"], COLLAR = ["#1e1414", "#9cb4ca", "#839eb5", "#536e87"], REACH = 37;   // REACH: where the wall starts, px from the filter's far edge
+const PIPE = ["#1e1414", "#54b7bb", "#388e91", "#29696f", "#1e1414"], COLLAR = ["#1e1414", "#9cb4ca", "#839eb5", "#536e87"];
+const flips = new WeakMap();   // filter -> whether its picture is mirrored
 function drawFilter(ctx, def, px, py, z, wall) {
-  const im = spriteImg(def.sprite); if (!im) return;
-  const w = im.naturalWidth, top = def.h * TILE - im.naturalHeight, flip = wall && (wall.dx < 0 || wall.dy < 0 && !wall.end);
-  ctx.save(); ctx.translate(px + (flip ? w * z : 0), py); ctx.scale(flip ? -z : z, z);
+  const T = TILE * z, im = spriteImg(def.sprite); if (!im) return false;
+  const P = def.pipe, reach = def.w * TILE + 5, w = im.naturalWidth, top = def.h * TILE - im.naturalHeight, flip = mirrored(wall);
+  ctx.save(); ctx.translate(px + (flip ? def.w * T : 0), py); ctx.scale(flip ? -z : z, z);
   ctx.drawImage(im, 0, top);
   const dot = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); };
   if (wall && wall.dx) {
-    const y = top + (wall.end ? 19 : 8);
-    PIPE.forEach((c, k) => dot(c, k === 0 || k === 4 ? 30 : 29, y + k, REACH - 32, 1));
-    dot(COLLAR[0], REACH - 4, y - 2, 4, 9); COLLAR.slice(1).forEach((c, k) => dot(c, REACH - 3, y - 1 + k * 2 + (k ? 1 : 0), 3, k ? 2 : 3));
+    const y = top + (wall.end ? P.lo : P.hi);
+    PIPE.forEach((c, k) => dot(c, P.x + (k === 0 || k === 4 ? 1 : 0), y + k, reach - 3 - P.x, 1));
+    dot(COLLAR[0], reach - 4, y - 2, 4, 9); COLLAR.slice(1).forEach((c, k) => dot(c, reach - 3, y - 1 + k * 2 + (k ? 1 : 0), 3, k ? 2 : 3));
   } else if (wall && wall.dy < 0) {
-    PIPE.forEach((c, k) => dot(c, 26 + k, top - 6, 1, k === 0 || k === 4 ? 9 : 11));
-    dot(COLLAR[0], 24, top - 9, 9, 4); COLLAR.slice(1).forEach((c, k) => dot(c, 25 + k * 2 + (k ? 1 : 0), top - 8, k ? 2 : 3, 2));
+    const at = top + (P.from || 0);
+    PIPE.forEach((c, k) => dot(c, P.up + k, at - 6, 1, P.deep + (k === 0 || k === 4 ? 0 : 2)));
+    dot(COLLAR[0], P.up - 2, at - 9, 9, 4); COLLAR.slice(1).forEach((c, k) => dot(c, P.up - 1 + k * 2 + (k ? 1 : 0), at - 8, k ? 2 : 3, 2));
   }
-  ctx.restore();
+  ctx.restore(); return flip;
 }
 // The part of a building's picture that moves, laid over it.
 function drawLoop(ctx, def, px, py, z, t) {
@@ -954,7 +956,7 @@ function drawWindows(ctx, def, px, py, z) {
 function pictureOf(b) {
   const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && !def.plant && !def.frames && rawImg(path); if (!im) return null;
   const [bw, bh] = bldSize(def, rot), k = def.natural ? 1 : bw * TILE / im.naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
-  return { path, im, k, flip: rot === 3, x: b.x * TILE + (def.natural ? Math.floor((bw * TILE - w) / 2) : 0), y: (b.y + bh) * TILE - h, w, h };
+  return { path, im, k, flip: rot === 3 || !!flips.get(b), x: b.x * TILE + (def.natural ? Math.floor((bw * TILE - w) / 2) : 0), y: (b.y + bh) * TILE - h, w, h };
 }
 // Which of a picture's pixels are there: 2 drawn, 1 a gap with some of it on both sides (a window, between a tower's legs), 0 past its edge.
 const masks = new Map();
@@ -974,7 +976,7 @@ function maskOf(path, im) {
 export function buildingUnder(state, x, y) {
   let hit = null;
   for (const b of state.buildings) {
-    const def = BUILDINGS[b.type]; if (def.plant || def.inside || def.cleans || def.fixed || hit && b.y < hit.b.y) continue;
+    const def = BUILDINGS[b.type]; if (def.plant || def.inside || def.fixed || hit && b.y < hit.b.y) continue;
     const p = pictureOf(b); if (!p || x < p.x || x >= p.x + p.w || y < p.y || y >= p.y + p.h) continue;
     const u = Math.floor((x - p.x) / p.k), v = Math.floor((y - p.y) / p.k), at = maskOf(p.path, p.im)[v * p.im.naturalWidth + (p.flip ? p.im.naturalWidth - 1 - u : u)];
     if (at) hit = { b, solid: at === 2 && (fades.get(b) ?? 1) === 1 };

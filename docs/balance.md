@@ -92,9 +92,8 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 | Feeding Chute | 120 |  | Opens the chute. Until then keepers feed dangerous animals on foot. Keepers eaten per pen a week, measured over 40 days with fences that can't break: with enrichment none; with nothing to do 0.5 (Carnotaurus), 0.7 (Dimetrodon, Smilodon, T. rex), 1 (dire wolf), about 2 (Velociraptor, Allosaurus). $5,000 each (`FINES.person`). |
 | Hardwearing Fences | 60 |  | Fences last longer. (25%) |
 | Hardwearing Fences II | 160 | Hardwearing Fences | Fences last longer. (25%) |
-| Finer Filters | 80 |  | Water filters clean more. (25%) |
-| Finer Filters II | 200 | Finer Filters | Water filters clean more. (25%) |
-| Self-Rinsing Filters | 120 | Finer Filters | Water filters clog more slowly. (30%) |
+| Sand Filter | 80 | Aquarium Wall | 4x2, $1,800, $45 a day, cleans 75. One Mosasaurus makes 45 dirt a day. |
+| Pump House | 200 | Sand Filter | 6x3, $4,000, $100 a day, cleans 180, clogs 30% slower. |
 | Enrichment Rotation | 80 |  | Things to play with get interesting again sooner. (25%) |
 | Balanced Diets | 140 | Enrichment Rotation | Animals get their health back faster. (50%) |
 

@@ -29,7 +29,7 @@ import { swatLasts, swatHits } from "../src/view/swat.js";
 import { buttLasts, buttBites, buttSteps } from "../src/view/butt.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
-import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
+import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen, waterFlags } from "../src/sim/water.js";
 import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, clonePrice, waiting, nothingNow, recovered } from "../src/sim/science.js";
 import { climateBill } from "../src/sim/climate.js";
 import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
@@ -536,7 +536,7 @@ test("version 18 saves: the prehistoric plants a park has stay for sale, the res
 test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
   const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
   assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig", "playground", "touchpool", "tower"]);
-  for (const m of ["staff", "shelter", "plants"]) assert.deepEqual(shut(m), []); assert.deepEqual(shut("exhibits"), ["filter"]);
+  for (const m of ["staff", "shelter", "plants"]) assert.deepEqual(shut(m), []); assert.deepEqual(shut("exhibits"), ["filter", "pumphouse", "sandfilter"]);
   for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
   s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
   oldPlace(w, "carcass", 10, 10, 4, 1); s.version = 12; const old = new World(deserialize(serialize(s)));
@@ -2546,6 +2546,24 @@ test("a tank fouls with nothing to clean it, filters keep it clear, and a mechan
   assert.equal(w.hire("mechanic"), ""); for (let d = 0; d < 4; d++) w.advance(DAY_MIN);
   assert.equal(murkStage(e), 0, "clear again: " + e.water.murk);
   f.clog = 80; w.advance(DAY_MIN); assert.ok(f.clog < 50, "unclogged");
+});
+
+test("bigger filters: a Sand Filter keeps a medium tank clear alone, a Pump House a giant one, and it clogs slower", () => {
+  const run = (type, n) => {
+    const { w, e, ex, top } = tank(), s = w.state; s.staff = []; assert.equal(w.place(type, ex - 16, top - BUILDINGS[type].h), "");
+    const b = s.buildings.find(b => b.type === type); assert.equal(filterPen(s, w.derived, b), e.id); for (let k = 0; k < n; k++) w.spawn("mosa", e.id);
+    e.water.murk = 20; w.advance(DAY_MIN * 1.5); return { murk: e.water.murk, clog: b.clog, few: waterFlags(s, w.derived, e).includes("Too few filters.") };
+  };
+  const small = run("filter", 1), sand = run("sandfilter", 1), over = run("sandfilter", 3), pump = run("pumphouse", 3);
+  assert.ok(small.few && small.murk > 20, JSON.stringify(small)); assert.ok(!sand.few && sand.murk < 1, JSON.stringify(sand));
+  assert.ok(over.few && over.murk > 20, JSON.stringify(over)); assert.ok(!pump.few && pump.murk < 1 && pump.clog < over.clog * 0.75, JSON.stringify(pump));
+});
+
+test("an older park's better-filter technologies are the bigger filters now, and the rinsing one is paid back", () => {
+  const load = done => { const w = newPark(5), s = w.state; s.science.done = ["fence:glass", "fence:aquarium", ...done]; s.science.points = 10; s.version = 27; return new World(deserialize(serialize(s))).state.science; };
+  const all = load(["filter1", "filter2", "rinse"]); assert.deepEqual(all.done.sort(), ["fence:aquarium", "fence:glass", "water:pumphouse", "water:sandfilter"]); assert.equal(all.points, 130);
+  const one = load(["filter1"]); assert.ok(one.done.includes("water:sandfilter") && !one.done.includes("water:pumphouse")); assert.equal(one.points, 10);
+  assert.deepEqual(load([]).done.sort(), ["fence:aquarium", "fence:glass"]);
 });
 
 test("mechanics mend every wall, from across the water or the pen where there's nowhere to stand beside it", () => {

@@ -25,8 +25,6 @@ const EFFECT = {
   cloneTime: ["dna", v => `Clones take ${pct(v)} less time.`],
   cloneCut: ["coin", (v, was) => `Clones cost ${pct(was + v)} less than at first${was ? `, up from ${pct(was)}` : ""}.`],
   wearCut: ["fence", v => `Fences wear ${pct(v)} slower.`],
-  filterPower: ["drop", v => `Water filters clean ${pct(v)} more.`],
-  clogCut: ["drop", v => `Water filters clog ${pct(v)} slower.`],
   climateReach: ["sun", v => `Both reach ${v} tiles further.`],
   runCut: ["coin", v => `Both cost ${pct(v)} less to run.`],
   fresh: ["ball", v => `Enrichment gets interesting again ${pct(v)} sooner.`],
@@ -46,7 +44,7 @@ const EFFECT = {
 const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
 // SHELF: where a building is built from, by its menu.
 const shot = b => b.sprite ? `<img src="${artUrl(b.card || b.sprite)}" alt="">` : ico("sun", 40);
-const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment", climate: "Fences, Climate" };
+const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment", climate: "Fences, Climate", exhibits: "Fences, Gates & Feeding" };
 const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : t.tool ? `<span class="wall">${toolPic(t.tool)}</span>` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
