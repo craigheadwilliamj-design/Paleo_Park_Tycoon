@@ -70,7 +70,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a labelled placeholder block (view/placeholder.js), `body` long and `tall` times that high.
 // provisional: which of its values are still first guesses (roster.js). Those without it are settled.
-// snatch (optional): it has a scene of its own for killing a person: which one ("eat": view/snatch.js, "slam": view/slam.js, "swat": view/swat.js, "butt": view/butt.js), park minutes it takes, when in it they're gone, and tiles from its middle to where they stand in front of it. turns: it ends with its back to them. shoo: one who's nearer than that backs away. run: it starts this many tiles further off, while both are still running, and gets there at `surge` tiles a minute; steps: when it's on the move in its scene, [from, to, tiles, slows to a halt?]. temper: it does it when it's stressed, not hungry. doing: what its page says meanwhile.
+// snatch (optional): it has a scene of its own for killing a person: which one ("eat": view/snatch.js, "slam": view/slam.js, "swat": view/swat.js, "butt": view/butt.js, "chomp": view/chomp.js, in a tank), park minutes it takes, when in it they're gone, and tiles from its middle to where they stand in front of it. turns: it ends with its back to them. shoo: one who's nearer than that backs away. run: it starts this many tiles further off, while both are still running, and gets there at `surge` tiles a minute; steps: when it's on the move in its scene, [from, to, tiles, slows to a halt?]. leaps: how far it may come at them, tiles, the first that fits (steps then count in leaps), under: how far below them it starts, and open: how far from the front wall it would rather be. temper: it does it when it's stressed, not hungry. doing: what its page says meanwhile.
 // hunts (optional): species it hunts besides anything a size class smaller, which every meat and fish eater does (hunts.js).
 // comfort (optional): the °F it's comfortable in, [from, to], where that isn't its favorite biome's (BIOMES).
 // weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
@@ -232,7 +232,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.4 }, attack: { frames: 11, s: 1.6 },
                     box: { east: [32, 36, 176, 86], west: [32, 36, 176, 86] } } },
   otod: { name: "Megalodon", size: 5, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Neogene", stars: 4.5, len: 16, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["fishice", "ball"], food: 50, appeal: 24, price: 66300, moves: "swim", sea: true, seas: ["modern"], scenery: ["nose"], cruise: true, color: "#3b424e",
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["fishice", "ball"], food: 50, appeal: 24, price: 66300, moves: "swim", sea: true, seas: ["modern"], scenery: ["nose"], cruise: true, color: "#3b424e", snatch: { scene: "chomp", mins: 14.8, down: 7.7, reach: 7.25, surge: 3.5, leaps: [4.25, 3, 2, 1.25], under: 1.9, open: 5, steps: [[2.3, 3, 1]] },
           sprite: { name: "megalodon", frame: [240, 128], frames: 16, anchor: [120, 112], cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 2.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [20, 18, 216, 110], west: [24, 18, 220, 110] } } },
@@ -671,6 +671,7 @@ export const GRUMBLES = {
   slam: { text: "Saw someone slammed.", icon: "alert", say: ["It picked him up. By his FEET.", "Five times. It slammed him FIVE times.", "It stopped. It looked at him. Then it did it AGAIN."] },
   swat: { text: "Saw someone swatted.", icon: "alert", say: ["He went SIDEWAYS.", "He bounced. TWICE.", "I heard it from the gift shop.", "It turned its back on him. He thought it was over."] },
   butt: { text: "Saw someone eaten.", icon: "alert", say: ["It knocked him right out of his SHOES.", "His shoes were still standing there.", "It ran him DOWN. Like a BULL.", "He was WAVING. The whole way down."] },
+  chomp: { text: "Saw a diver eaten.", icon: "alert", say: ["Three gulps. I COUNTED.", "It burped up a FLIPPER.", "They looked right at each other first.", "My kid asked when the diver's coming back out."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
 // Everything else they say. {a}: the animal they liked best.

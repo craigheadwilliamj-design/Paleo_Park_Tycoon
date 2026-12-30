@@ -24,6 +24,7 @@ import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { isUnder, isHiding } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { lasts } from "../src/view/snatch.js";
+import { chompLasts, chompGone, chompSteps } from "../src/view/chomp.js";
 import { slamLasts } from "../src/view/slam.js";
 import { swatLasts, swatHits } from "../src/view/swat.js";
 import { buttLasts, buttBites, buttSteps } from "../src/view/butt.js";
@@ -3842,6 +3843,25 @@ test("a feeding dive is a show: those at the glass stay, those near come over ev
   const was = near.fun; dive(() => !diver.show);
   assert.ok(here.shows.length === 1 && near.shows.length === 1 && near.fun > was, "the one who came back got the show"); assert.equal(near.saw.length, 0, "but not the tank all over again");
   assert.equal(deserialize(serialize(s)).guests.find(m => m.id === here.id).shows.length, 1);
+});
+
+test("the Megalodon eats a diver in a scene of its own: out in the open, never let go, and as long as the picture", () => {
+  const S = SPECIES.otod.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(chompLasts * 2, S.mins); near(chompGone * 2, S.down); near(chompSteps[0] * 2, S.steps[0][0]); near(chompSteps[1] * 2, S.steps[0][1]);
+  for (const way of [1, -1]) {
+    const { w, e, ex } = tank(), s = w.state, m = s.staff[0], a = w.spawn("otod", e.id); s.guests = []; s.clock = 400; a.stress = 90;
+    Object.assign(m, { x: ex - 9.5, y: 36.5, path: [], fx: 0, fy: 0 }); Object.assign(a, { x: m.x - way * 4, y: 36.5, act: "hunt", path: [], hunt: { who: m.id, run: true, wind: 10, look: 0 } });
+    w.advance(0.02); const c = s.scraps[0]; assert.ok(c && c.kind === "snatch" && c.leap && m.caught === a.id && a.face === way);
+    for (let k = 0; k < 400 && c.stage === "strike"; k++) w.advance(0.02);
+    assert.equal(c.stage, "snatch"); assert.ok(Math.abs((m.x - a.x) * way - S.reach) < 0.01 && Math.abs(a.y - m.y - S.under) < 0.01); assert.ok(a.y + S.open < 39, "clear of the front rail");
+    const from = c.x; for (let k = 0; k < 800 && !c.victim; k++) { a.stress = 90; w.advance(0.02); }
+    assert.equal(c.victim.id, m.id); assert.ok(!s.staff.length && s.books.today.killed === 1 && a.act === "snatch"); near((a.x - from) * way, c.leap); assert.ok(a.stress < 90);
+    for (let k = 0; k < 800 && a.act === "snatch"; k++) w.advance(0.02);
+    assert.ok(!s.scraps.length && a.act !== "snatch"); assert.equal(w.derived.exOf[Math.floor(a.y) * s.grid.w + Math.floor(a.x)], e.id);
+  }
+  // Darted before the last gulp: they're spat out.
+  const { w, e, ex } = tank(), s = w.state, m = s.staff[0], a = w.spawn("otod", e.id); s.guests = [];
+  Object.assign(m, { x: ex - 9.5, y: 33.5, path: [] }); Object.assign(a, { x: m.x - 4, y: 33.5, act: "hunt", path: [], stress: 90, hunt: { who: m.id, run: true, wind: 10, look: 0 } });
+  w.advance(0.02); assert.equal(a.act, "snatch"); a.act = "idle"; w.advance(0.02); assert.ok(!m.caught && !m.backs && !s.scraps.length && s.staff.includes(m));
 });
 
 test("fresh from a show, guests want a souvenir from a stand close by, and nobody minds if there's none", () => {
