@@ -35,7 +35,7 @@ sprite: { name: "scelidosaurus", frame: [320, 112], frames: 16, anchor: [160, 10
 Subject: the look in one sentence (build, colors, markings, "small round black eye with one tiny white glint, mouth shut"). End every motion with: *Strictly side view facing right the whole time. The markings stay fixed in place on the body, same shape, same colors, same dark outline, same body size. The camera does not move, no dust, no motion lines, no effects, no food, no plants, no grass.*
 
 - **Walk:** a full slow heavy walk cycle on the spot, all four legs step in turn lifting each foot clearly and setting it down flat, diagonal pairs, two full steps, legs under the body, back, head and tail stay level.
-- **Idle:** raises neck and head high to look around, sniffs, lowers it again with a slow nod, chest swells with deep breaths, shifts weight between the legs, tail swishes, returns to standing.
+- **Idle:** no prompt and no generations. Standing still and breathing, made by code from the still: the back rises and settles a pixel or two, the head and tail follow a beat later, the feet never move. It loops over and over, so nothing in it may stand out (no looking around, sniffing or shifting weight). The user's rule, 2026-12-30. Livelier "dynamic idles" come later (`HANDOFF.md`).
 - **Eat (grazer):** leans forward over bent front legs, the neck reaches down in one smooth natural curve from the shoulders with the head tilted in line with it, snout at the ground, crops twice with small movements, then comes smoothly back up. "Empty mouth."
 - **Attack:** one big move with the whole body, e.g. rears up with both front legs high, slams both feet down, head and shoulders drop with it, pushes back up. Hind feet planted.
 - **Attack (theropod):** a bite, never a headbutt: draws the head back and up while the jaws open very wide, lunges forward with them gaping, snaps them shut at full reach, recovers with the mouth shut. "The lower jaw swings down from the hinge at the back of the head."
@@ -47,7 +47,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 ## What the user has turned down
 - **Eyes:** big white eyes ("anime girl eyes"); flashes and squints between frames.
 - **Mouth:** permanently open; a jaw that looks pasted on; food, meat or a red tongue in it, ever.
-- **Attack** that's "literally just a little tail wiggle". **Idle** that's "barely there at all".
+- **Attack** that's "literally just a little tail wiggle". **Idle** that's "barely there at all" (the breathing has to be visible), and later the opposite: "a little too much", looking around and sniffing on every loop.
 - **Eating** with the mouth shut the whole time (a meat eater), and a headbutt from a theropod ("Bite please").
 - **Eating:** a level head pasted on a sloping neck; a neck that bends inward; antlers that flip round as the head goes down. Horns, antlers and crests keep one shape and angle. One with arms uses them (Megatherium).
 - **Lying down:** legs squashed or shrunk "like the lunar lander". Legs fold; they never get shorter.
@@ -59,10 +59,10 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 
 ## Updating the preview
 Only after a yes. Say "updated the preview", not "published". The Artifact's slug is `e70e491e-1446-40fc-b2ec-64e3b4188aa0`; other sessions update it too.
-1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`18845c8` on 2026-12-29; replace this when you update it; if a lot differs, another session has updated it since, so try newer commits on `main`). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
+1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`848fcea` on 2026-12-30; replace this when you update it; if a lot differs, another session has updated it since, so try newer commits on `main`). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
 2. `read_file` each file you'll replace, `art/sheets/stands.png` included, or it answers 409.
 3. `publish_files`, `mode: patch`, that `base_version`. An animal is usually `art/sheets/<name>.png`, `art/sheets/stands.png`, `src/sim/roster.js`, `src/view/sheets.js`. Never the originals from `art/animals/`.
 4. `list_files` and the diff once more.
 
 ## What's left
-59 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Ankylosaurus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+58 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
