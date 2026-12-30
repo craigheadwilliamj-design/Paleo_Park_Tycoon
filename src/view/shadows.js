@@ -111,6 +111,16 @@ function box(q, x, y, w, h, up) {
   for (let k = 0, n = Math.ceil(reach(up) * SUN.x); k <= n; k++) q.fillRect(Math.round(x) + k, Math.round(y + k * SUN.y / SUN.x), Math.round(w), Math.round(h));
 }
 
+// A shelter's, a column at a time: a curved roof throws less where it's low. Only what stands on the ground: not the eaves.
+function denShade(q, im, x, foot, deep, flip) {
+  const w = im.naturalWidth, h = im.naturalHeight, d = pixels(im, [0, 0, w, h], w, h, flip), solid = (u, v) => d[(v * w + u) * 4 + 3] > 127;
+  for (let u = 0; u < w; u++) {
+    if (!solid(u, h - 3)) continue;
+    let top = 0; while (!solid(u, top)) top++;
+    const high = h - top, back = Math.min(deep, Math.round(high * 0.6)); box(q, x + u, foot - back, 1, back, Math.max(5, high - back));
+  }
+}
+
 // ---- what never moves ----
 // Painted once onto a sheet the size of the map, and again when the tiles change or a picture arrives.
 const sheets = new WeakMap(), widths = new Map();
@@ -180,7 +190,8 @@ function paintSheet(m, world, img, skip) {
     if (def.gate) {   // the sun gets through it
       const [from, n] = def.gate; for (const x of [0, from + n]) box(q, X + x * TILE + 1, foot - deep - 1, from * TILE - 2, deep, 30); continue;
     }
-    box(q, X + (bw * TILE - sw) / 2 + l, foot - deep - (def.den ? 3 : 1), r - l, deep, Math.max(5, im.naturalHeight - deep));
+    if (def.den) { denShade(q, im, X + (bw * TILE - sw) / 2, foot - 3, deep, !!(rot & 1)); continue; }
+    box(q, X + (bw * TILE - sw) / 2 + l, foot - deep - 1, r - l, deep, Math.max(5, im.naturalHeight - deep));
   }
 }
 // The solid walls: tanks (sea walls) or the rest. Glass and wire only keep the thin line in their own art.

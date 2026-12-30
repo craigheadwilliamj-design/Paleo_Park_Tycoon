@@ -89,7 +89,7 @@ export function draw(ctx, world, cam, ui) {
     for (const b of state.buildings) if ((BUILDINGS[b.type].half && !BUILDINGS[b.type].water || BUILDINGS[b.type].smashed) && b.id !== movingId && near(b)) { const path = iceLook(b), im = path && rawImg(path); if (im) { const [x, y] = at(b); castBall(q, path, im, x + Math.round((BUILDINGS[b.type].w * TILE - im.naturalWidth) / 2) * z, y + T - im.naturalHeight * z, z); } }
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
-    for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else if (indoors(a)) throughDoor(q, state, a, sx, z, m => shadeAnimal(q, m, Math.round((m.x * TILE - cam.x) * z), at(a)[1], z, false)); else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
+    for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else if (indoors(a)) throughDoor(q, state, a, sx, sy, z, false, m => shadeAnimal(q, m, Math.round((m.x * TILE - cam.x) * z), at(a)[1], z, false)); else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
     for (const p of [...state.staff, ...state.guests]) if (near(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
@@ -216,7 +216,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); return; }
     const raft = k === "a" && logOf(world, m), fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z) + (raft ? logDown(raft, animT) * z : 0);
     if (k === "a" && derived.slabs.has(tileOf(g, m))) { ctx.save(); if (raft) { const def = BUILDINGS[raft.type]; ctx.beginPath(); ctx.rect(sx(raft.x + 0.4), sy(raft.y) + 16 * z, (def.w - 0.8) * T, def.h * T - 16 * z); ctx.clip(); } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the rock it's up on covered the first one
-    if (k === "a" && indoors(m)) { throughDoor(ctx, state, m, sx, z, m2 => drawAnimal(ctx, m2, Math.round((m2.x * TILE - cam.x) * z), fy, z, ui.selected === m, false)); return; }
+    if (k === "a" && indoors(m)) { throughDoor(ctx, state, m, sx, sy, z, true, m2 => drawAnimal(ctx, m2, Math.round((m2.x * TILE - cam.x) * z), fy, z, ui.selected === m, false)); return; }
     if (k === "a" && sunkOf(m)) {
       if (g.water[tileOf(g, m)] === W_NONE && mudAt(world, m)) drawInMud(ctx, world, m, fx, fy, cam, animT, sunkOf(m), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
       else if (raft) drawClimber(ctx, m, fx, fy, z, sy(raft.y + BUILDINGS[raft.type].h), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
@@ -420,7 +420,8 @@ function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
   const behind = (x, y) => Math.abs(x - cx) < w && y < (def.top ? b.y + def.back : foot - 0.1) && y > top + 0.4;
   const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
-  const want = tool || state.animals.some(a => !a.carried && behind(a.x, a.y)) ? FADE.to : 1, now = fades.get(b) ?? want;
+  const busy = def.den && state.animals.some(a => a.den === b.id && indoors(a) && !inDen(a));   // solid while someone's in the doorway
+  const want = !busy && (tool || state.animals.some(a => !a.carried && !inDen(a) && behind(a.x, a.y))) ? FADE.to : 1, now = fades.get(b) ?? want;
   const next = now < want ? Math.min(want, now + FADE.step) : Math.max(want, now - FADE.step);
   fades.set(b, next); return next;
 }
@@ -701,13 +702,25 @@ function glide(a, sp, z) {
   if (!at && Math.abs(s.x) < 0.5 && Math.abs(s.y) < 0.5) { glides.delete(a); return [0, 0]; }
   return [Math.round(s.x) * z, Math.round(s.y) * z];
 }
+// A shelter's picture without its doorway and what's outside it, kept for each picture (snow on it makes another).
+const wallsOf = new WeakMap();
+function wallOf(def) {
+  const im = spriteImg(def.sprite), mask = rawImg(def.den.mask); if (!im || !mask) return null;
+  if (!wallsOf.has(im)) {
+    const c = document.createElement("canvas"); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+    const q = c.getContext("2d"); q.drawImage(im, 0, 0); q.globalCompositeOperation = "destination-out"; q.drawImage(mask, 0, 0); wallsOf.set(im, c);
+  }
+  return wallsOf.get(im);
+}
 // One going in or out of a shelter: where it has got to, walking, and only the part of it that's still outside the doorway's dark.
 const goers = new WeakMap();
-function throughDoor(q, state, a, sx, z, draw) {
+// over: with the wall round the doorway (mask) laid back over it.
+function throughDoor(q, state, a, sx, sy, z, over, draw) {
   const b = state.buildings.find(b => b.id === a.den); if (!b) return;
   if (!goers.has(a)) goers.set(a, {});
   const m = Object.assign(goers.get(a), a, { x: a.x + a.within * a.gone, path: [0], act: "wander" }), line = Math.round(sx(doorLine(b)));
   q.save(); q.beginPath(); q.rect(doorway(b) > 0 ? line : line - 9999, -9999, 9999, 99999); q.clip(); draw(m); q.restore();
+  const def = BUILDINGS[b.type], wall = over && def.den.mask && wallOf(def); if (wall) { q.globalAlpha = fades.get(b) ?? 1; drawPlant(q, def, sx(b.x), sy(b.y), TILE * z, z, b.rot, wall); q.globalAlpha = 1; }
 }
 function shadeAnimal(q, a, fx, fy, z, wet) {
   const sp = spriteOf(a.sp), len = displayPx(SPECIES[a.sp].len), pose = poseOf(a, sp, wet);

@@ -2009,13 +2009,13 @@ const under = (sky, f) => { forceWeather(sky); try { return f(); } finally { for
 
 test("a shelter is solid with a doorway at one end, goes in a pen, and takes animals its size", () => {
   const { w, s, e } = stormPark("lyst", 1, [["shelter_timber_s", 30, 20]]), g = s.grid, t = () => w.derived.ex.get(e.id), b = s.buildings.find(b => b.type === "shelter_timber_s");
-  assert.equal(w.placeProblem("shelter_timber_s", 60, 20), "Small Barns go inside an exhibit.");
-  for (let x = 30; x < 35; x++) for (const y of [20, 21]) assert.equal(walkable(g, idx(g, x, y), "land"), false);
-  assert.deepEqual(t().shelters, [b.id]); assert.equal(doorstep(g, b), idx(g, 35, 21)); assert.equal(doorstep(g, { ...b, rot: 1 }), idx(g, 29, 21));
-  assert.equal(w.frontProblem(b.type, 30, 20, 0), ""); assert.equal(w.frontProblem(b.type, 45, 20, 0), "Doorway is blocked."); assert.equal(w.frontProblem(b.type, 45, 20, 1), "");
+  assert.equal(w.placeProblem("shelter_timber_s", 60, 20), "Night Boxes go inside an exhibit.");
+  for (let x = 30; x < 37; x++) for (const y of [20, 21]) assert.equal(walkable(g, idx(g, x, y), "land"), false);
+  assert.deepEqual(t().shelters, [b.id]); assert.equal(doorstep(g, b), idx(g, 37, 21)); assert.equal(doorstep(g, { ...b, rot: 1 }), idx(g, 29, 21));
+  assert.equal(w.frontProblem(b.type, 30, 20, 0), ""); assert.equal(w.frontProblem(b.type, 43, 20, 0), "Doorway is blocked."); assert.equal(w.frontProblem(b.type, 43, 20, 1), "");
   assert.ok(hasShelter(s, t(), "lyst") && !hasShelter(s, t(), "coty")); assert.ok(roomFor(s, t(), 4) && !roomFor(s, t(), 5));
   const dens = Object.values(BUILDINGS).filter(d => d.den); assert.equal(dens.length, 9);
-  for (const d of dens) { assert.ok(existsSync(d.sprite), d.sprite); const same = dens.filter(o => o.den.size === d.den.size); assert.ok(same.every(o => o.price === d.price && o.w === d.w && o.den.holds === d.den.holds), "looks are only looks"); }
+  for (const d of dens) { assert.ok(existsSync(d.sprite), d.sprite); const same = dens.filter(o => o.den.size === d.den.size); assert.ok(same.every(o => o.price === d.price && o.den.holds === d.den.holds), "looks are only looks"); if (d.den.mask) assert.ok(existsSync(d.den.mask)); }
 });
 test("a full shelter takes no more; guests can't see who's inside; the biggest fit; selling or turning it puts them outside", async () => {
   const { exhibitDraw } = await import("../src/sim/guests.js"), storm = { kind: "storm", amount: 1 };
@@ -2034,13 +2034,19 @@ test("a lamp keeps them out on show in the cold and the snow; a storm still send
   for (const sky of [{ kind: "", amount: 0, temp: 5 }, { kind: "snow", amount: 1, temp: 10 }]) { const bare = live([], sky), lit = live(lamps, sky); assert.ok(bare > 0.6 && lit < 0.15, `${sky.kind} ${bare} ${lit}`); }
   const storm = live(lamps, { kind: "storm", amount: 1, temp: 60 }); assert.ok(storm > 0.6, `${storm}`);
 });
-test("an old save's shelters become the new ones, with the way in clear", () => {
-  const { w, s } = stormPark("coty", 2), g = s.grid, id = s.nextId++, b = { id, type: "shelter_timber_l", x: 20, y: 18, rot: 0 };
-  s.buildings.push(b); for (let y = 18; y < 22; y++) for (let x = 20; x < 35; x++) if (y === 18 || x < 22 || x > 32) { g.struct[idx(g, x, y)] = 3; g.bld[idx(g, x, y)] = id; }
-  Object.assign(s.animals[0], { x: 26.5, y: 20.5, act: "rest", t: 30, path: [] }); s.version = 24;
-  const n = new World(deserialize(serialize(s))), h = n.state.grid, c = n.state.buildings.find(b => b.id === id);
-  assert.deepEqual([c.x, c.y], [20, 19]); assert.equal([...h.bld].filter(i => i === id).length, 36); assert.equal(n.frontProblem(c.type, c.x, c.y, 0), "");
-  assert.ok(n.state.animals.every(a => !a.escaped && walkable(h, idx(h, Math.floor(a.x), Math.floor(a.y)), "land"))); n.advance(30);
+test("an old save's shelters become the new ones where they fit, with the way in clear, or are paid back", () => {
+  const swap = (x, y, wall) => {
+    const { w, s, e } = stormPark("coty", 2), g = s.grid, id = s.nextId++; s.sandbox = false;
+    if (wall) assert.equal(w.paint("fence:concrete", line(wall, 10, wall, 34)), "");
+    s.buildings.push({ id, type: "shelter_timber_l", x, y, rot: 0 }); for (let v = y; v < y + 4; v++) for (let u = x; u < x + 15; u++) if (v === y || u < x + 2 || u > x + 12) { g.struct[idx(g, u, v)] = 3; g.bld[idx(g, u, v)] = id; }
+    Object.assign(s.animals[0], { x: x + 6.5, y: y + 2.5, act: "rest", t: 30, path: [] }); s.version = 24; const cash = s.money;
+    const n = new World(deserialize(serialize(s))), h = n.state.grid, c = n.state.buildings.find(b => b.id === id);
+    assert.ok([...h.fence].every((f, i) => f === g.fence[i]), "no fence touched"); assert.ok(n.state.animals.every(a => !a.escaped && walkable(h, idx(h, Math.floor(a.x), Math.floor(a.y)), "land")));
+    if (c) { assert.equal([...h.bld].filter(i => i === id).length, 54); assert.equal(n.frontProblem(c.type, c.x, c.y, c.rot), ""); }
+    n.advance(30); return { c, paid: n.state.money - cash };
+  };
+  const a = swap(20, 18).c; assert.deepEqual([a.x, a.y, a.rot], [20, 19, 0]);
+  const b = swap(35, 18).c; assert.ok(b && b.x + 18 < 50, "moved in from the fence"); const c = swap(12, 18, 28); assert.ok(!c.c && c.paid > 3000, "refunded");
 });
 test("in a storm the herd gets under a roof and stays calm; without one it bunches up, stressed but never ill from it", () => {
   const storm = { kind: "storm", amount: 1 };
@@ -2048,7 +2054,7 @@ test("in a storm the herd gets under a roof and stays calm; without one it bunch
   const dry = stormPark("lyst", 6, [["shelter_timber_m", 26, 20]]), wet = stormPark("lyst", 6);
   for (const p of [dry, wet]) under({ kind: "" , amount: 0 }, () => p.fine(720 * 2 + 300));
   for (const p of [dry, wet]) p.s.bonds = {};   // no rivals to keep out of each other's way
-  under(storm, () => { dry.fine(150); wet.fine(150); });
+  under(storm, () => { dry.fine(300); wet.fine(300); });
   assert.equal(dry.roofed(), 6, "all in"); assert.ok(dry.s.animals.every(a => !a.out));
   assert.ok(wet.s.animals.every(a => a.out === "storm" && a.stress > 20 && a.stress < 70), wet.s.animals.map(a => Math.round(a.stress)).join());
   assert.ok(wet.s.animals.filter(a => a.act === "huddle").length >= 4, wet.s.animals.map(a => a.act).join()); assert.ok(spread(wet.s) < 5, "bunched up: " + spread(wet.s));
@@ -2058,7 +2064,7 @@ test("in a storm the herd gets under a roof and stays calm; without one it bunch
 test("rivals won't share a shelter", () => {
   const { s, fine, roofed } = stormPark("coty", 2, [["shelter_timber_m", 26, 20]]), [a, b] = s.animals;
   under({ kind: "", amount: 0 }, () => fine(60)); s.bonds = { [`${a.id}:${b.id}`]: { v: -100, c: -0.6, apart: 0 } };
-  assert.ok(rivalsOf(s, a).includes(b)); under({ kind: "storm", amount: 1 }, () => fine(150)); assert.equal(roofed(), 1);
+  assert.ok(rivalsOf(s, a).includes(b)); under({ kind: "storm", amount: 1 }, () => fine(300)); assert.equal(roofed(), 1);
 });
 test("a year is 28 days: hot in summer, freezing in winter, and the change comes in gradually, never at midnight", () => {
   const at = (day, hour) => degrees({ day, clock: minuteAt(hour) });
@@ -2121,8 +2127,8 @@ test("weather is taken by species and nerves: rain sends in the skittish, Tiktaa
   under(sky("rain"), () => fine(200)); assert.ok(roofed() < 4, "most carry on"); assert.equal(s.animals.filter(a => a.out).length, 0);
 });
 test("a T. rex fits a large shelter only, and animals sleep under a roof in fine weather", () => {
-  const { w, s, fine } = stormPark("trex", 1, [["shelter_thatch_m", 14, 18], ["shelter_rock_l", 32, 20]], "temperate"), rex = s.animals[0];
-  under({ kind: "storm", amount: 1 }, () => fine(120));
+  const { w, s, fine } = stormPark("trex", 1, [["shelter_thatch_m", 16, 14], ["shelter_rock_l", 20, 24]], "temperate"), rex = s.animals[0];
+  under({ kind: "storm", amount: 1 }, () => fine(300));
   assert.ok(hidden(rex)); assert.equal(s.buildings.find(b => b.id === rex.den).type, "shelter_rock_l");
   const p = stormPark("coty", 2, [["shelter_timber_m", 26, 20]]); let naps = 0, slept = 0;
   under({ kind: "", amount: 0 }, () => { for (let k = 0; k < 288; k++) { p.fine(5); const h = hourOf(p.s.clock); if (h < 5) for (const a of p.s.animals) if (a.act === "rest" && !a.path.length) { naps++; if (indoors(a)) slept++; } } });

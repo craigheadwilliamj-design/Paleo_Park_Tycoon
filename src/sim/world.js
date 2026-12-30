@@ -306,7 +306,7 @@ export class World {
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";
     }
-    if (def.inside && !ex) return `${def.name}s go inside an exhibit.`;
+    if (def.inside && !ex) return `${def.name}${/(x|ch|sh)$/.test(def.name) ? "es" : "s"} go inside an exhibit.`;
     if (def.fresh && BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Not in a tank.";
     if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";

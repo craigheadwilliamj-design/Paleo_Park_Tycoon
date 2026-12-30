@@ -1,23 +1,27 @@
-"""Stand-in pictures for the shelters: plain blocks at the right size, with a dark doorway at the east end, until the user's own art is in.
-Sizes come from here, so real pictures can keep to them: the doorway is as wide as `den.door` (data.js) and tall enough for the biggest
-animal the shelter takes, and everything west of it is solid front wall, because an animal walking in is cut off at the doorway's inner edge.
+"""The doorways of the shelters. Each picture is the user's own, brought down with `shrink_art.py` to this height in px (don't draw over them):
+Night Box (timber-s) 64, Planted Den (thatch-s) 54, Stone Hut (rock-s) 52, Rock Den (rock-m) 90, Stable (timber-m) 108, Night House (thatch-m) 105,
+Great Barn (timber-l) 132, Snow Cave (rock-l) 116, Elephant House (thatch-l) 120.
 
-  python3 tools/sprites/shelters.py       writes art/buildings/shelter-<timber|rock|thatch>-<s|m|l>.png; then run sheets.py
+  python3 tools/sprites/shelters.py rock-m 12     (12: its footprint's width in tiles)
+
+writes art/buildings/shelter-rock-m-door.png, solid where an animal going in shows (the dark opening and everything right of it), and prints
+`door` for data.js. Everything west of the doorway has to be solid front wall: that's what hides the animal. Then run sheets.py.
 """
-from PIL import Image,ImageDraw
-# size: picture w and h, doorway w and h, px. The footprint is as wide as the picture.
-SIZE={"s":(80,54,32,36),"m":(128,110,48,84),"l":(192,150,48,118)}
-LOOK={"timber":((79,111,69),(122,84,52)),"rock":((150,142,120),(176,165,138)),"thatch":((201,151,63),(116,84,56))}   # roof, wall
-LINE=(28,20,16); DARK=(24,18,22)
-dim=lambda c,k:tuple(int(v*k) for v in c)
-def draw(look,size):
-    w,h,dw,dh=SIZE[size]; roof,wall=LOOK[look]; im=Image.new("RGBA",(w,h)); d=ImageDraw.Draw(im); top=h-dh
-    d.rectangle([2,top,w-3,h-1],fill=wall,outline=LINE)
-    for x in range(10,w-dw-2,8): d.line([x,top+1,x,h-2],fill=dim(wall,.86))
-    d.rectangle([w-dw,top,w-3,h-1],fill=DARK,outline=LINE)
-    d.rectangle([w-5,top,w-3,h-1],fill=dim(wall,.7),outline=LINE)   # the far post
-    d.rectangle([0,0,w-1,top],fill=roof,outline=LINE); d.rectangle([1,top-5,w-2,top-1],fill=dim(roof,.75))
-    im.save(f"art/buildings/shelter-{look}-{size}.png")
-if __name__=="__main__":
-    for look in LOOK:
-        for size in SIZE: draw(look,size)
+import sys
+from PIL import Image
+def door(name,tiles):
+    im=Image.open(f"art/buildings/shelter-{name}.png").convert("RGBA"); w,h=im.size; p=im.load(); dark=lambda x,y:p[x,y][3]>0 and sum(p[x,y][:3])<90
+    x=max(range(w//2,w-5),key=lambda x:sum(dark(u,y) for u in range(x-5,x+6) for y in range(h//2,h))); todo=[(x,h-h//4)]; hole=set(todo)   # flood the dark from inside the opening
+    while todo:
+        x,y=todo.pop()
+        for q in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+            if 0<=q[0]<w and 0<=q[1]<h-2 and q not in hole and dark(*q): hole.add(q); todo.append(q)
+    for x,y in list(hole):   # a doorstep under the dark is part of the opening
+        if (x,y+1) not in hole and y>h*.8: hole|={(x,v) for v in range(y,h-2)}
+    l,t=min(x for x,_ in hole),min(y for _,y in hole); ends=sorted(max(x for x,v in hole if v==y) for y in range((t+h)//2,h-3)); r=ends[len(ends)//10]-1   # its straight side, a little in: a ragged edge would leave a line down the animal
+    m=Image.new("RGBA",(w,h)); o=m.load()
+    for x in range(w):
+        for y in range(h):
+            if (x,y) in hole or x>r or y>=h-2 and l<=x: o[x,y]=(0,0,0,255)
+    m.save(f"art/buildings/shelter-{name}-door.png"); print(w,h,"opening",l,r,"top",t,"tall",h-t,"door:",round((tiles*16+w)/32-l/16,2))
+if __name__=="__main__": door(sys.argv[1],int(sys.argv[2]))

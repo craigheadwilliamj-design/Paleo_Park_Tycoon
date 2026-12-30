@@ -3,6 +3,7 @@
 import { newRide } from "./rides.js";
 import { newWater } from "./water.js";
 import { SAVE_VERSION, MAP_W, MAP_H } from "./config.js";
+import { doorstep } from "./dens.js";
 import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
 import { newPrestige } from "./prestige.js";
@@ -214,19 +215,27 @@ function trimBacks(s) {
   }
 }
 
-// v24 -> v25: shelters are smaller and solid, with a doorway at one end. Each new one stands on the front row of the old, at the end away from its doorway,
-// so what's freed is the way in. Whoever was in the way stands on the freed ground.
+// v24 -> v25: shelters are solid, with a doorway at one end, and other sizes. Each goes to the nearest spot in its pen that it fits, with the way in clear:
+// on the front row it stood on if it can. One with no room is paid back. Whoever was in the way stands at its doorway.
 const OLD_DEN = { s: [7, 3], m: [12, 3], l: [15, 4] };
 function swapShelters(s) {
-  const g = s.grid;
-  for (const b of s.buildings || []) {
-    const def = BUILDINGS[b.type]; if (!def.den) continue;
-    const [ow, oh] = b.type === "shelter_thatch_m" ? [11, 3] : OLD_DEN[b.type.slice(-1)], x = b.x, y = b.y, west = b.rot & 1;
-    for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === b.id) { g.bld[i] = 0; g.struct[i] = 0; }
-    b.x = west ? x + ow - def.w : x; b.y = y + oh - def.h;
-    for (const i of bldTiles(g, b.x, b.y, def, b.rot)) { clearTile(g, i); g.water[i] = 0; g.decor[i] = 0; g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
-    for (const a of [...s.animals, ...s.staff]) if (!a.carried && a.x >= x && a.x < x + ow && a.y >= y && a.y < y + oh) { a.x = (west ? b.x - 1 : b.x + def.w) + 0.5; a.y = b.y + def.h - 0.5; if (a.sp) a.act = "idle"; a.t = 0; }
-  }
+  const g = s.grid, derived = {}, dens = (s.buildings || []).filter(b => BUILDINGS[b.type].den), lost = [], ids = new Set(dens.map(b => b.id)); if (!dens.length) return;
+  rebuildExhibits(s, derived);
+  const old = dens.map(b => derived.exOf[idx(g, b.x, b.y)]);
+  for (let i = 0; i < g.bld.length; i++) if (ids.has(g.bld[i])) { g.bld[i] = 0; g.struct[i] = 0; }
+  dens.forEach((b, n) => {
+    const def = BUILDINGS[b.type], [ow, oh] = b.type === "shelter_thatch_m" ? [11, 3] : OLD_DEN[b.type.slice(-1)], turn = (b.rot || 0) & 1, home = [turn ? b.x + ow - def.w : b.x, b.y + oh - def.h]; let best = null;
+    const ok = i => derived.exOf[i] === old[n] && !g.struct[i] && !g.water[i] && !neighbours(g, i).some(j => g.flags[j]);
+    if (old[n]) for (let y = 0; y + def.h <= g.h; y++) for (let x = 0; x + def.w <= g.w; x++) for (const rot of [turn, 1 - turn]) {
+      const far = Math.hypot(x - home[0], y - home[1]) + (rot === turn ? 0 : 1); if (best && far >= best.far) continue;
+      const step = doorstep(g, { type: b.type, x, y, rot }); if (step >= 0 && ok(step) && bldTiles(g, x, y, def, rot).every(ok)) best = { x, y, rot, step, far };
+    }
+    if (!best) { s.money += def.price; lost.push(b); s.bell.unshift({ text: `No room for the new ${def.name}. Refunded.`, day: s.day, clock: s.clock, urgent: true }); return; }
+    b.x = best.x; b.y = best.y; b.rot = best.rot;
+    for (const i of bldTiles(g, b.x, b.y, def, b.rot)) { g.decor[i] = 0; g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
+    for (const m of [...s.animals, ...s.staff]) if (!m.carried && g.bld[idx(g, Math.floor(m.x), Math.floor(m.y))] === b.id) { m.x = best.step % g.w + 0.5; m.y = Math.floor(best.step / g.w) + 0.5; m.path = []; m.t = 0; if (m.sp) m.act = "idle"; }
+  });
+  s.buildings = s.buildings.filter(b => !lost.includes(b));
   for (const a of s.animals || []) if (!a.crated) { a.path = []; if (a.act === "rest" || a.act === "shelter") { a.act = "idle"; a.t = 0; } }   // old routes may run through one
 }
 
