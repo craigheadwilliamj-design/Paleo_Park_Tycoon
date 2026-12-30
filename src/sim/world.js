@@ -26,6 +26,7 @@ import { meltTick } from "./play.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces, newFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
+import { showsTick } from "./shows.js";
 import { sells, kindPrice, setPrice, setSync } from "./shops.js";
 import { pick } from "./rng.js";
 import { called } from "./quirks.js";
@@ -635,6 +636,7 @@ export class World {
       animalTick(s, this.derived, this.bus, dt);
       scrapsTick(s, this.bus, dt); pilesTick(s);
       staffTick(s, this.derived, this.bus, dt);
+      showsTick(s, this.derived, this.bus);
       meltTick(s, dt);
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus);

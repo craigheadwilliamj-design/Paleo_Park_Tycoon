@@ -16,6 +16,7 @@ import { isHiding } from "./shore.js";
 import { panicFrom } from "./hunts.js";
 import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
+import { diverFor } from "./shows.js";
 import { comfort } from "./prestige.js";
 import { outraged, stillOn, wordOfMouth } from "./protests.js";
 import { fairTicket, funOf, watched, grumble, settled, wentHome, mix } from "./opinions.js";
@@ -216,6 +217,7 @@ export function guestTick(state, derived, bus, dt) {
 
 // Has seen a pen: what they thought of it.
 function looked(state, derived, m) {
+  if (m.seen.includes(m.at)) return;   // back for a show
   const here = animalsIn(state, m.at).filter(a => !hidden(a)), crush = state.guests.length / comfort(state, derived);
   if (crush > 1) { m.crush = Math.max(m.crush || 0, crush); grumble(state, m, "crowd"); }
   m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here); guestStudies(state, m, here);
@@ -249,7 +251,9 @@ function doing(state, derived, crowd, m, dt) {
     m.until = 0; return true;   // off home
   }
   if (!m.plan) return false;   // the ground changed under them: think again next time round
-  if (m.plan === "watch") fidget(state, derived, m, animalsIn(state, m.at).filter(a => !hidden(a)), dt);
+  const diver = m.plan === "watch" && diverFor(state, m);
+  if (m.plan === "watch") fidget(state, derived, m, diver ? [diver] : animalsIn(state, m.at).filter(a => !hidden(a)), dt);
+  if (diver && isOpen(state)) return false;   // nobody walks out on that
   if (m.sit && m.plan === "use") {
     const b = benchOf(state, m);
     if (!b || !pathsBeside(state, b).includes(tileOf(state.grid, m))) { m.sit = null; m.t = 0; return true; }   // it's gone, or moved off: no rest

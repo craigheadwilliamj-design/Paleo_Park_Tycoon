@@ -9,7 +9,7 @@ import { habitatScore, minRoom, lowWalls } from "../sim/habitat.js";
 import { animalsIn, needsOf, swims, stressedAt } from "../sim/animals.js";
 import { hasShelter, roomFor, hidden } from "../sim/dens.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
-import { preysOn, preyFor } from "../sim/hunts.js";
+import { preysOn, preyFor, sour } from "../sim/hunts.js";
 import { condition, worstFence } from "../sim/exhibits.js";
 import { tiredOf, canPlay } from "../sim/play.js";
 import { crewOf, effect } from "../sim/science.js";
@@ -98,6 +98,7 @@ export function exhibitPanel(ui, e) {
   const kinds = [...new Set(here.map(a => a.sp))];
   for (const sp of kinds) { const by = kinds.filter(k => k !== sp && preysOn(k, sp)); if (by.length) wrong.push(preyFor(sp, by)); }
   for (const j of s.jobs) if (j.ex === e.id && j.why) wrong.push(j.why);
+  for (const sp of new Set(here.filter(sour).map(a => a.sp))) wrong.push(`${SPECIES[sp].name} on edge.`);
   wrong.push(...waterFlags(s, w.derived, e));
   const flags = [...new Set(wrong)].map(flag).join("");
   const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";

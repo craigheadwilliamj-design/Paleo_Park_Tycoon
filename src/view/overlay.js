@@ -37,11 +37,13 @@ function thought(state, a) {
 // A guest's: what they need and can't get, or how they like what they're looking at.
 const NEEDS = [["bladder", "bladder"], ["hunger", "hunger"], ["thirst", "thirst"], ["tired", "tired"]];
 const shaken = (m, now) => m.kill && m.kill.until > now;   // they've just seen a kill
+const stirred = (m, now) => m.wow && m.wow.until > now;   // at a dive show (sim/shows.js)
 function guestThought(m, now) {
   if (m.caught) return "";
   if (m.panic) return "alert";
   if (m.sob > now) return "sad";
   if (shaken(m, now)) return { love: "heart", gasp: "alert", hate: "sad" }[m.kill.how];
+  if (stirred(m, now)) return m.wow.how;
   const last = m.saw[m.saw.length - 1], want = m.miss.length && NEEDS.find(([k, n]) => m[n] > 70 && m.miss.some(x => x.startsWith(k)));
   return want ? grumbleInfo(want[0]).icon : last ? last.how : "";
 }
@@ -101,7 +103,7 @@ export class Overlay {
     for (const e of state.exhibits) { const i = worstFence(state, ui.world.derived, e.id); if (i >= 0) pin(i, "hammer", "bad"); }   // a tile, not an animal
     for (const b of state.buildings) if (broken(b)) pin(b, "hammer", "bad");
     const { cam, canvas } = ui, k = cam.zoom / (window.devicePixelRatio || 1), spots = [], now = state.day * DAY_MIN + state.clock, slot = Math.floor(now / CROWD.slot);
-    const thinking = state.guests.filter(m => m.id !== ui.guest && m.plan !== "protest" && !(spotOf(state, m) || {}).gone && (m.panic || m.sob > now || shaken(m, now) || hash(m.id, slot) < CROWD.share)).map(m => ({ m, t: guestThought(m, now), x: (m.x * TILE - cam.x) * k, y: (m.y * TILE - cam.y) * k }))
+    const thinking = state.guests.filter(m => m.id !== ui.guest && m.plan !== "protest" && !(spotOf(state, m) || {}).gone && (m.panic || m.sob > now || shaken(m, now) || stirred(m, now) || hash(m.id, slot) < CROWD.share)).map(m => ({ m, t: guestThought(m, now), x: (m.x * TILE - cam.x) * k, y: (m.y * TILE - cam.y) * k }))
       .filter(p => p.t && p.x > 0 && p.y > 0 && p.x < canvas.clientWidth && p.y < canvas.clientHeight).sort((p, q) => !!shaken(q.m, now) - !!shaken(p.m, now) || this.bubbles.has(q.m) - this.bubbles.has(p.m) || p.m.id - q.m.id);   // a kill first, then those already up keep theirs
     for (const p of thinking) if (!spots.some(q => Math.hypot(p.x - q.x, p.y - q.y) < CROWD.apart)) { spots.push(p); pin(p.m, p.t, "sm"); }
     for (const [m, b] of this.bubbles) if (!seen.has(m)) { b.remove(); this.bubbles.delete(m); }

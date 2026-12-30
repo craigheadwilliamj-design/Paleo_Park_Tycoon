@@ -660,6 +660,7 @@ export const GRUMBLES = {
   sad: { text: "Unhappy animals.", icon: "meh", say: ["Those poor animals.", "The animals looked miserable."] },
   protest: { text: "Protesters.", icon: "sad", say: ["I came to see animals, not a protest.", "They had signs. They had a point.", "Had to explain a picket line to a six year old."] },
   kill: { text: "Saw a kill.", icon: "sad", say: ["It ATE him. In front of my kids!", "I came for the cute ones. I left in tears.", "Why would you put those two together?!", "We don't talk about what we saw."] },
+  attack: { text: "Saw a diver attacked.", icon: "alert", say: ["It went for the DIVER.", "They got out. BARELY.", "I thought it was part of the show. It was not."] },
   few: { text: "Not much to see.", icon: "meh", say: ["Is that all of it?", "I'd seen it all in no time."] },
   price: { text: "Pricey tickets.", icon: "ticket", say: ["They want how much for this?", "Not worth the ticket."] },
   costly: { text: "Pricey shops.", icon: "coin", say: ["For THAT much? I'll starve.", "Everything costs a fortune in there."] },
