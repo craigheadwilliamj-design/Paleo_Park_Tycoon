@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 192, MAP_H = 128;   // tiles
@@ -364,7 +364,7 @@ export const SCIENCE = {
 export const STAFF = {
   wage: { keeper: 60, mechanic: 70, guard: 80, scientist: 120, aquarist: 90 },   // a day
   hire: { keeper: 500, mechanic: 600, guard: 700, scientist: 900, aquarist: 800 },   // scientist and aquarist: provisional
-  needs: { scientist: "scientists", aquarist: "fence:aquarium" },   // research before anyone applies
+  needs: { scientist: "scientists", aquarist: "aquarists" },   // research before anyone applies
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below

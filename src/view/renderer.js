@@ -195,7 +195,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
-    if (k === "b" && BUILDINGS[m.type].cleans) { flips.set(m, drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m))); return; }
+    if (k === "b" && BUILDINGS[m.type].cleans) { flips.set(m, drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m), clogShown(m))); return; }
     if (k === "b" && BUILDINGS[m.type].feeds && BUILDINGS[m.type].water) {   // standing on the bottom of a pond
       const def = BUILDINGS[m.type], f = feederFrame(state, derived, m);
       drawSunk(ctx, world, m.y * g.w + m.x, sx(m.x + def.w / 2), sy(m.y + def.h), def.w * TILE + 8, def.high + 4, z, animT, (q, x, y) => drawBuilding(q, def, x - def.w * T / 2, y - def.h * T, T, z, m.rot, f)); return;
@@ -629,11 +629,31 @@ function drawHung(ctx, b, px, py, T, z) {
 // A water filter, plumbed into the tank wall it stands against: turned so its big pipe is on that side, and a branch of it run to a collar on the wall.
 const PIPE = ["#1e1414", "#54b7bb", "#388e91", "#29696f", "#1e1414"], COLLAR = ["#1e1414", "#9cb4ca", "#839eb5", "#536e87"];
 const flips = new WeakMap();   // filter -> whether its picture is mirrored
-function drawFilter(ctx, def, px, py, z, wall) {
+// What's in a filter's round window (`pane`: its box in the picture): blue, green by the time a mechanic comes, brown when it's clogged. Rinsing one clears it over a second.
+const SLUDGE = [[0, 39, 131, 184], [20, 44, 140, 160], [45, 74, 140, 74], [75, 112, 92, 44], [100, 70, 50, 32]], panes = new Map(), clogs = new WeakMap();
+function clogShown(b) {
+  const now = b.clog || 0, was = clogs.get(b) || { at: now, t: animT }, at = Math.max(now, was.at - 60 * Math.max(0, animT - was.t));
+  clogs.set(b, { at: was.at < now ? now : at, t: animT }); return clogs.get(b).at;
+}
+function paneOf(def, clog) {
+  const step = Math.round(clog / 4) * 4, key = def.sprite + step; if (panes.has(key)) return panes.get(key);
+  const im = rawImg(def.sprite); if (!im) return null;
+  const [l, t, r, b] = def.pane, w = r - l + 1, h = b - t + 1, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const q = c.getContext("2d"); q.drawImage(im, -l, -t); const d = q.getImageData(0, 0, w, h), p = d.data, light = i => p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11;
+  const k = Math.max(1, SLUDGE.findIndex(s => s[0] >= step)), a = SLUDGE[k - 1], z = SLUDGE[k], f = (step - a[0]) / (z[0] - a[0]), to = [1, 2, 3].map(n => a[n] + (z[n] - a[n]) * f);
+  const seen = []; for (let i = 0; i < p.length; i += 4) if (p[i + 2] > p[i] + 60) seen.push(light(i)); seen.sort((m, n) => m - n); const mid = seen[seen.length >> 1] || 110;
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 2] <= p[i] + 60) { p[i + 3] = 0; continue; }   // the ring round it is greyer than the glass
+    const s = Math.min(1.5, light(i) / mid); for (let n = 0; n < 3; n++) p[i + n] = Math.min(255, to[n] * s);
+  }
+  q.putImageData(d, 0, 0); panes.set(key, c); return c;
+}
+function drawFilter(ctx, def, px, py, z, wall, clog = 0) {
   const T = TILE * z, im = spriteImg(def.sprite); if (!im) return false;
   const P = def.pipe, reach = def.w * TILE + 5, w = im.naturalWidth, top = def.h * TILE - im.naturalHeight, flip = mirrored(wall);
   ctx.save(); ctx.translate(px + (flip ? def.w * T : 0), py); ctx.scale(flip ? -z : z, z);
   ctx.drawImage(im, 0, top);
+  const pane = clog > 2 && paneOf(def, clog); if (pane) ctx.drawImage(pane, def.pane[0], top + def.pane[1]);
   const dot = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); };
   if (wall && wall.dx) {
     const y = top + (wall.end ? P.lo : P.hi);

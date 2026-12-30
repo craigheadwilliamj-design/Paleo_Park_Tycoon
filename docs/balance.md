@@ -88,11 +88,14 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 | Stone Wall | 150 | Glass Wall | Opens the fence. |
 | Electric | 400 | Stone Wall | Opens the fence. |
 | Concrete | 500 | Stone Wall | Opens the fence. |
-| Aquarium Wall | 200 | Glass Wall | Opens the fence, the Lagoon Wall, the Ladder, the Water Filter and aquarists. The Lagoon Wall used to cost 900 more. |
+| Aquarium Wall | 80 | Glass Wall | It, the next three together: 200, what they cost as one. |
+| Lagoon Wall | 50 | Aquarium Wall |  |
+| Aquarists | 40 | Aquarium Wall | They bring the Ladder. |
+| Water Filter | 30 | Aquarium Wall | 2x2, $800, $20 a day, cleans 30. |
 | Feeding Chute | 120 |  | Opens the chute. Until then keepers feed dangerous animals on foot. Keepers eaten per pen a week, measured over 40 days with fences that can't break: with enrichment none; with nothing to do 0.5 (Carnotaurus), 0.7 (Dimetrodon, Smilodon, T. rex), 1 (dire wolf), about 2 (Velociraptor, Allosaurus). $5,000 each (`FINES.person`). |
 | Hardwearing Fences | 60 |  | Fences last longer. (25%) |
 | Hardwearing Fences II | 160 | Hardwearing Fences | Fences last longer. (25%) |
-| Sand Filter | 80 | Aquarium Wall | 4x2, $1,800, $45 a day, cleans 75. One Mosasaurus makes 45 dirt a day. |
+| Sand Filter | 80 | Water Filter | 4x2, $1,800, $45 a day, cleans 75. One Mosasaurus makes 45 dirt a day. |
 | Pump House | 200 | Sand Filter | 6x3, $4,000, $100 a day, cleans 180, clogs 30% slower. |
 | Enrichment Rotation | 80 |  | Things to play with get interesting again sooner. (25%) |
 | Balanced Diets | 140 | Enrichment Rotation | Animals get their health back faster. (50%) |
