@@ -63,7 +63,7 @@ export function huntScore(state, derived, a, food, from = HUNT.from) {
 }
 // Pen tiles from which it can get its teeth into b.
 const lunge = (a, b) => Math.floor((SPECIES[a.sp].body[0] + (b.sp ? SPECIES[b.sp].body[0] : 1)) / 2);
-const caught = (a, b, state, derived) => b.sp === undefined && SPECIES[a.sp].snatch?.run && Math.abs(a.x - b.x) >= SPECIES[a.sp].snatch.reach / 2 && Math.abs(a.x - b.x) <= SPECIES[a.sp].snatch.reach + SPECIES[a.sp].snatch.run && Math.abs(a.y - b.y) <= 1.25 && !!spotFor(state, derived, a, b) || !(b.sp === undefined && SPECIES[a.sp].snatch && a.hunt.wind > HUNT.wind / 2 && Math.abs(a.x - b.x) < SPECIES[a.sp].snatch.reach / 2) && Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
+const caught = (a, b, state, derived) => b.sp === undefined && SPECIES[a.sp].snatch?.run && Math.abs(a.x - b.x) >= SPECIES[a.sp].snatch.reach / 2 && Math.abs(a.x - b.x) <= SPECIES[a.sp].snatch.reach + SPECIES[a.sp].snatch.run && Math.abs(a.y - b.y) <= 1.25 && !!spotFor(state, derived, a, b) || !(b.sp === undefined && SPECIES[a.sp].snatch && !SPECIES[a.sp].snatch.leaps && a.hunt.wind > HUNT.wind / 2 && Math.abs(a.x - b.x) < SPECIES[a.sp].snatch.reach / 2) && Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
 function wayAt(state, derived, a, b) {
   const g = state.grid, gait = a.escaped ? (SPECIES[a.sp].life ? "both" : "land") : gaitOf(a.sp), r = lunge(a, b), x = Math.floor(b.x), y = Math.floor(b.y), at = [];
   for (let v = -1; v <= 1; v++) for (let u = -r; u <= r; u++) {
@@ -197,7 +197,7 @@ function seize(state, derived, a, m) {
   a.act = to ? "snatch" : "scrap"; a.path = []; a.t = 0; delete a.hunt; if (to) a.face = to[2];
   m.caught = a.id; m.path = []; m.going = false;
   const c = { id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: to ? "snatch" : "person", stage: "strike", t: to ? SCRAP.lineUp : SCRAP.strike };
-  if (to) { c.to = to; if (to[4]) c.t = to[4]; if (to[3]) { c.back = to[3]; m.fx = to[4] ? to[2] : -to[2]; if (to[4]) m.face = to[2]; m.fy = 0; m.backs = 1; } }
+  if (to) { c.to = to; if (to[4]) c.t = to[4]; if (to[3]) { c.back = to[3]; if (to[5]) { c.leap = to[5]; c.row = to[6]; } m.fx = to[4] ? to[2] : -to[2]; if (to[4]) m.face = to[2]; m.fy = 0; m.backs = 1; } }
   state.scraps.push(c); return true;
 }
 // Where it has to stand to pick them up the way its scene shows, and facing which way, if there's room there. With shoo, one who's too close
@@ -213,6 +213,7 @@ function spotFor(state, derived, a, m) {
     for (let u = a.x; toward * (end - u) > 0; u += toward * 0.5) if (!clear(tile(u, y)) || !clear(tile(u, m.y))) return null;
     return [x, y, toward, goes, mins];
   }
+  if (S.leaps) return leapFor(g, derived, a, m, S, toward);
   if (S.shoo && toward * (far - m.x) > 0 && clear(tile(a.x, y))) {
     let ok = true; for (let x = m.x; ok && toward * (far - x) > 0; x += toward * 0.5) ok = clear(tile(x, m.y));
     if (ok && clear(tile(far, m.y))) return [a.x, y, toward, far];
@@ -220,6 +221,17 @@ function spotFor(state, derived, a, m) {
   for (const face of S.temper ? [way, -way] : [way]) {
     const x = m.x - face * S.reach;
     if (clear(tile(x, y))) return [x, y, face];
+  }
+  return null;
+}
+// In a tank: they swim on ahead of it, out into the open if that's anywhere near (S.open tiles from the front wall, whose rail would hide the best of it), as far as the scene starts from,
+// with room in front for the longest of its leaps that fits. The last two items are that leap, and the row they swim to.
+function leapFor(g, derived, a, m, S, way) {
+  const wet = (x, y) => { const i = x >= 0 && x < g.w && y >= 0 && y < g.h ? idx(g, Math.floor(x), Math.floor(y)) : -1; return i >= 0 && derived.exOf[i] === a.ex && walkable(g, i, "swim"); };
+  const clear = (from, to, y) => { for (let x = from; way * (to - x) > 0; x += way * 0.5) if (!wet(x, y)) return false; return wet(to, y); };
+  for (const open of [S.open, 0]) for (const leap of S.leaps) for (const back of [0, 1, 2, 3, 4]) for (let up = 0; up <= 8; up += 0.5) {
+    const x = a.x - way * back, y = m.y + S.under - up, far = x + way * S.reach, row = y - S.under; if (way * (far - m.x) < 0 || !wet(x, y + open)) continue;
+    if (clear(x, x + way * leap, y) && clear(m.x, far + way * leap, row) && wet(m.x, (m.y + row) / 2) && wet(a.x, (a.y + y) / 2)) return [x, y, way, far, Math.max(0.6, Math.hypot(far - m.x, m.y - row) / S.surge, Math.hypot(x - a.x, y - a.y) / S.surge), leap, row];
   }
   return null;
 }
@@ -252,12 +264,12 @@ function snatching(state, bus, c, dt) {
   }
   if (c.stage === "strike") {
     const to = c.to || [a.x, a.y], k = Math.min(1, dt / c.t);
-    a.x += (to[0] - a.x) * k; a.y += (to[1] - a.y) * k; if (c.back) m.x += (c.back - m.x) * k;
+    a.x += (to[0] - a.x) * k; a.y += (to[1] - a.y) * k; if (c.back) m.x += (c.back - m.x) * k; if (c.row) m.y += (c.row - m.y) * k;
     if ((c.t -= dt) > 1e-9) return;
     dt = SPECIES[a.sp].snatch.steps ? -Math.min(0, c.t) : 0; c.stage = "snatch"; delete m.backs; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y;   // one on the run doesn't break stride
     if (!dt) return;
   }
-  c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t));
+  c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t)) * (c.leap || 1);
   if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; const { scene } = SPECIES[a.sp].snatch; killPerson(state, bus, a, m, scene === "eat" || scene); a.act = "snatch"; }
   if (c.t <= 0) { a.act = "idle"; a.t = 1; c.done = true; if (SPECIES[a.sp].snatch.turns) a.face = -a.face; }
 }

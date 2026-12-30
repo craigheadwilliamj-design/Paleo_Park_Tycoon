@@ -15,6 +15,7 @@ import { filterWall, mirrored } from "../sim/water.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawSnatch, snatchSheet } from "./snatch.js";
+import { drawChomp, chompReady, chompStart } from "./chomp.js";
 import { drawSlam, SLAM } from "./slam.js";
 import { drawSwat, swatReady } from "./swat.js";
 import { drawButt, buttReady } from "./butt.js";
@@ -157,14 +158,15 @@ export function draw(ctx, world, cam, ui) {
     const def = BUILDINGS[b.type], im = def.plant && b.id !== movingId && sunk(b) && rawImg(def.sprite); if (!im) continue;
     const [u, v] = offShore(b, def); weeds.push({ x: b.x + u, y: b.y + def.h - 1 + v, w: def.w, ex: derived.exOf[b.y * g.w + b.x], im, flip: !!(b.rot & 1), sways: 0 });
   }
+  for (const c of state.scraps) if (c.leap && c.stage === "strike") { const a = state.animals.find(a => a.id === c.a), m = state.staff.find(m => m.id === c.who); if (a && m) { const [u, v] = driftOf(m), [x, y] = driftOf(a); apart.set(c, [m.x * TILE + u - a.x * TILE - x, m.y * TILE + v - a.y * TILE - y]); } }
   const water = fillTanks(ctx, world, cam, animT, {
     plants: id => weeds.filter(w => w.ex === id),
     rain: q => drawSplashes(q, world, cam, sky, animT),
-    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) }))
+    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a), clear: clearFor(state, a) }))
       .concat([...divers].filter(([m]) => derived.exOf[tileOf(g, m)] === id && !eaten(m)).map(([m, d]) => ({ a: m, box: diverBox(m).map((v, k) => v + d.push[k % 2]), diver: true, ...d }))),
     low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && !BUILDINGS[b.type].plant && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
-    shade: (q, a, x, y) => { if (a.sp) shadeAnimal(q, a, x, y, z, true); else { q.fillStyle = "#06263f"; const w = a.fx && !busy(a) ? 13 : 7; for (const [d, v] of [[4, -3], [1, -2], [0, -1], [0, 0], [1, 1], [4, 2]]) q.fillRect(x - (w - d) * z, y + v * z, 2 * (w - d) * z, z); } }, body: (q, a, x, y) => a.sp ? drawAnimal(q, a, x, y, z, false, true) : swimDiver(q, a, x, y, z, animT), selected: ui.selected,
+    shade: (q, a, x, y) => { if (a.sp) shadeAnimal(q, a, x, y, z, true); else { q.fillStyle = "#06263f"; const w = a.fx && !busy(a) ? 13 : 7; for (const [d, v] of [[4, -3], [1, -2], [0, -1], [0, 0], [1, 1], [4, 2]]) q.fillRect(x - (w - d) * z, y + v * z, 2 * (w - d) * z, z); } }, body: (q, a, x, y) => a.sp ? eating(a) && drawChomping(q, state, eating(a), a, x, y, z) || drawAnimal(q, a, x, y, z, false, true) : swimDiver(q, a, x, y, z, animT), selected: ui.selected,
   });
   const walkers = [
     ...water,
@@ -437,7 +439,7 @@ function climbOf(g, m) {
 // An aquarist off the ground: art/people/divers.png (tools/sprites/people.py), 44 x 36 cells: swimming side on, towards us and away, 8 each,
 // then at work, up a ladder, and up one facing us, 4 each, and the jump: side on, towards us and away, 2 each. A row a look, then the same with a pail.
 const DIVER = { w: 44, h: 36, foot: 35, side: [-20, -29, 15, -11], up: [-8, -32, 8, -1], cycle: 1.3 };
-const busy = m => !m.path.length;
+const busy = m => !m.path.length && !m.backs;   // backs: swimming on ahead of what has it (sim/hunts.js)
 const divers = new Map();   // those in a tank now -> { up: how near its surface the ladder has them, 0 to 1, top: how high that is, face: 1 east, -1 west }
 const diverBox = m => { const [l, t, r, b] = !busy(m) && m.fx ? DIVER.side : DIVER.up, x = m.x * TILE, y = m.y * TILE, back = m.fx < 0 && !busy(m); return [x + (back ? -r : l), y + t, x + (back ? -l : r), y + b]; };
 function drawDiver(ctx, m, fx, fy, z, cell) {
@@ -796,7 +798,7 @@ function stillFrame(a, sp, w) {
   if (toys.has(a) && act === "attack" && sp.attack) return ["attack", loop("attack", off)];
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
   if (a.act === "hunt" && a.hunt && a.hunt.run) return ["walk", Math.floor(w.d / sp.cycle * sp.frames) % sp.frames];   // between one look at the way and the next: no break in its stride
-  if (a.act === "snatch") return SPECIES[a.sp].snatch.run ? ["walk", Math.floor(w.d / sp.cycle * sp.frames) % sp.frames] : ["stand", 0];
+  if (a.act === "snatch") return SPECIES[a.sp].snatch.run || SPECIES[a.sp].snatch.leaps ? ["walk", Math.floor(w.d / sp.cycle * sp.frames) % sp.frames] : ["stand", 0];
   if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
   if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
   return sp.idle ? ["idle", loop("idle", off)] : ["stand", 0];
@@ -897,12 +899,21 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 }
 
 // An animal with a scene of its own, and whoever it has (a species' snatch.scene). False until the pictures are in.
-const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt] };
+const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], chomp: [chompReady] };
 const sceneOf = sp => { const [ready, draw] = SCENES[SPECIES[sp].snatch.scene], name = spriteOf(sp).name; return [() => ready(name), draw]; };
 function drawEating(ctx, state, c, a, fx, fy, z) {
   const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), [ready, draw] = sceneOf(a.sp), im = ready(), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
   if (!im || !people) return false;
   draw(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0, Math.abs(a.x - c.x));
+  return true;
+}
+// The same in a tank (chomp.js), inside its water. apart: how far they were drawn from it just before, so nobody jumps as it starts.
+const apart = new WeakMap();
+function clearFor(state, a) { const c = a.act === "snatch" && state.scraps.find(c => c.a === a.id && c.leap); return !c ? 0 : c.stage === "strike" ? Math.max(0, 1 - c.t) * 0.4 : Math.min(1, 0.4 + (SPECIES[a.sp].snatch.mins - c.t) * 0.8, c.t); }
+function drawChomping(q, state, c, a, fx, fy, z) {
+  const who = c.victim || state.staff.find(m => m.id === c.who), im = rawImg("art/people/divers.png"), name = spriteOf(a.sp).name; if (!who || !im || !chompReady(name)) return false;
+  const way = a.face || 1, [u, v] = apart.get(c) || [way * chompStart[0], chompStart[1]];
+  drawChomp(q, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, who.look || 0, fx, fy, z, way > 0, Math.abs(a.x - c.x), c.leap, [way * u - chompStart[0], v - chompStart[1]]);
   return true;
 }
 // A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.
