@@ -79,7 +79,7 @@ export function draw(ctx, world, cam, ui) {
   const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
   const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea" || BUILDINGS[b.type].feeds) && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
-  settleDivers(state, under);
+  settleDivers(state, under, animT);
   for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a), inMud(world, a), !!logOf(world, a), mudDepth(world, a));
   for (const b of state.buildings) if (BUILDINGS[b.type].floats) logTick(world, b, animT);
   const reaches = b => { ctx.fillStyle = BUILDINGS[b.type].climate === "cold" ? "#ff9a3c40" : "#7fd0f540"; for (const i of reachOf(state, derived, b)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); };   // what a lamp or fan takes care of
@@ -97,7 +97,7 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else if (indoors(a)) throughDoor(q, state, a, sx, sy, z, false, m => shadeAnimal(q, m, Math.round((m.x * TILE - cam.x) * z), at(a)[1], z, false)); else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p) && !eaten(p) && !divers.has(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p) && !eaten(p) && !divers.has(p) && !(p.role && climbs(g, tileOf(g, p)))) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
   const running = state.buildings.filter(b => b.on && BUILDINGS[b.type].climate && b.id !== movingId), further = effect(state, "climateReach");
@@ -161,7 +161,7 @@ export function draw(ctx, world, cam, ui) {
     plants: id => weeds.filter(w => w.ex === id),
     rain: q => drawSplashes(q, world, cam, sky, animT),
     swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) }))
-      .concat([...divers].filter(([m]) => derived.exOf[tileOf(g, m)] === id && !eaten(m)).map(([m, d]) => ({ a: m, box: diverBox(m), diver: true, ...d }))),
+      .concat([...divers].filter(([m]) => derived.exOf[tileOf(g, m)] === id && !eaten(m)).map(([m, d]) => ({ a: m, box: diverBox(m).map((v, k) => v + d.push[k % 2]), diver: true, ...d }))),
     low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && !BUILDINGS[b.type].plant && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
     shade: (q, a, x, y) => { if (a.sp) shadeAnimal(q, a, x, y, z, true); else { q.fillStyle = "#06263f"; const w = a.fx && !busy(a) ? 13 : 7; for (const [d, v] of [[4, -3], [1, -2], [0, -1], [0, 0], [1, 1], [4, 2]]) q.fillRect(x - (w - d) * z, y + v * z, 2 * (w - d) * z, z); } }, body: (q, a, x, y) => a.sp ? drawAnimal(q, a, x, y, z, false, true) : swimDiver(q, a, x, y, z, animT), selected: ui.selected,
@@ -173,7 +173,7 @@ export function draw(ctx, world, cam, ui) {
     // What stands in front of whoever's in it (front, data.js) goes down again after them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].front).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
-    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.filter(s => !eaten(s) && !divers.has(s)).map(s => ({ k: "s", m: s })), ...state.guests.filter(m => !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
+    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.filter(s => !eaten(s) && !divers.has(s)).map(s => ({ k: "s", m: s, sort: climbs(g, tileOf(g, s)) ? Math.floor(s.y) + 0.95 : undefined })), ...drops.map(d => ({ k: "j", m: { x: d.x / TILE, y: d.row }, b: d })), ...state.guests.filter(m => !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
   const put = (ctx, { k, m, ty, art, c, b, own, front, r, seat }) => {
     if (k === "w") { drawPiece(ctx, r, cam); return; }
@@ -222,7 +222,8 @@ export function draw(ctx, world, cam, ui) {
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
     if (k === "a" && eating(m) && drawEating(ctx, state, eating(m), m, Math.round((m.x * TILE - cam.x) * z), Math.round((m.y * TILE - cam.y) * z), z)) return;
-    if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); return; }
+    if (k === "j") { drawDrop(ctx, b, cam, z, animT); return; }
+    if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE, (seas.get(derived.exOf[tileOf(g, b)]) || {}).water); return; }
     const raft = k === "a" && logOf(world, m), fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z) + (raft ? logDown(raft, animT) * z : 0);
     if (k === "a" && derived.slabs.has(tileOf(g, m))) { ctx.save(); if (raft) { const def = BUILDINGS[raft.type]; ctx.beginPath(); ctx.rect(sx(raft.x + 0.4), sy(raft.y) + 16 * z, (def.w - 0.8) * T, def.h * T - 16 * z); ctx.clip(); } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the rock it's up on covered the first one
     if (k === "a" && indoors(m)) { throughDoor(ctx, state, m, sx, sy, z, true, m2 => drawAnimal(ctx, m2, Math.round((m2.x * TILE - cam.x) * z), fy, z, ui.selected === m, false)); return; }
@@ -357,12 +358,31 @@ function placeIn(x, y, isFence) {
   let a = 0, b = 0; while (isFence(x - a - 1, y)) a++; while (isFence(x + b + 1, y)) b++;
   return a % 4 || (b > 0 && b < 2) ? a % 4 || 2 : 0;
 }
-// The ladder over a tank wall: a placeholder, up the front of it, or on whichever side of one running down the map is outside.
-function drawLadder(ctx, px, py, T, z, tall, down, right) {
-  const h = Math.round((tall - (down ? 4 : 0)) * z), w = Math.round(8 * z), x = down ? px + (right ? T - w / 2 : -w / 2) : px + (T - w) / 2, y = py + T - h - Math.round(3 * z), r = Math.max(1, Math.round(z));
-  ctx.fillStyle = "#3a2413"; ctx.fillRect(x - r, y - r, w + 2 * r, h + r);
-  ctx.fillStyle = "#c08a4e"; for (const u of [0, w - 2 * r]) ctx.fillRect(x + u, y, 2 * r, h);
-  for (let v = 3 * r; v < h - r; v += 5 * r) ctx.fillRect(x, y + v, w, 2 * r);
+// Which way the water is from a tank wall's tile, and where its ladder has you, in map px from the middle of the tile's bottom edge: foot (on the
+// ground outside), top (on the platform, at the ladder), edge (where they step off), water (where they go in, on the surface).
+function ladderAt(g, i) {
+  const wet = [[0, -1], [0, 1], [1, 0], [-1, 0]].find(([x, y]) => { const k = i + y * g.w + x; return g.struct[k] !== S_FENCE && g.water[k] !== W_NONE; });
+  const [dx, dy] = wet || (g.struct[i + 1] === S_FENCE ? [0, -1] : [1, 0]), tall = FENCES[fenceId(g, i)].tank;
+  if (dx) return { dx, dy, foot: [-12 * dx, -5], top: [-10 * dx, 3 - tall], edge: [5 * dx, 3 - tall], water: [18 * dx, 8 - tall] };
+  return dy < 0 ? { dx, dy, foot: [0, 0], top: [0, -tall - 4], edge: [0, -tall - 7], water: [0, -tall - 20] } : { dx, dy, foot: [0, -16], top: [0, -tall - 4], edge: [0, -tall - 2], water: [0, 24 - tall] };
+}
+// The ladder over a tank wall: steel, up to a platform on the rim with a yellow edge on the water's side. Behind a back wall only its top shows.
+const STEEL = { line: "#1c2a33", lit: "#eef4f6", mid: "#b3c1c8", dark: "#73858f", slot: "#4c5d67", edge: "#ecc23f" };
+function drawLadder(ctx, g, i, px, py, T, z) {
+  const { dx, dy, foot, top, edge } = ladderAt(g, i), X = px + T / 2, Y = py + T, at = top[0], deck = top[1] + 2;
+  const box = (x, y, w, h, c) => { ctx.fillStyle = STEEL[c]; ctx.fillRect(Math.round(X + x * z), Math.round(Y + y * z), Math.round(w * z), Math.round(h * z)); };
+  const [l, r] = dx ? [Math.min(-14 * dx, 7 * dx), Math.max(-14 * dx, 7 * dx)] : [-10, 10], back = deck - 7, u = dx ? foot[0] : at;
+  if (dy <= 0) {   // up the outside, from the ground
+    box(u - 5, deck, 10, foot[1] - deck, "line"); for (let v = foot[1] - 4; v > deck + 1; v -= 4) { box(u - 4, v, 8, 1, "lit"); box(u - 4, v + 1, 8, 1, "dark"); }
+    box(u - 4, deck, 2, foot[1] - deck - 1, "mid"); box(u + 2, deck, 2, foot[1] - deck - 1, "mid"); box(u - 4, deck, 1, foot[1] - deck - 1, "lit"); box(u + 2, deck, 1, foot[1] - deck - 1, "lit");
+  }
+  for (const x of dx ? [l, r - 2] : [l, r - 2]) { box(x - 1, back - 7, 4, 9, "line"); box(x, back - 6, 2, 8, "mid"); box(x, back - 6, 1, 8, "lit"); }   // the posts at the far side, with a rail between them
+  if (dx) { box(l - 1, back - 8, r - l + 2, 3, "line"); box(l, back - 7, r - l, 1, "lit"); }
+  box(l - 1, back - 1, r - l + 2, 11, "line"); box(l, back, r - l, 6, "mid"); box(l, back, r - l, 1, "lit");
+  for (let x = l + 2; x < r - 2; x += 3) for (const v of [2, 4]) box(x, back + v, 2, 1, "slot");
+  box(l, back + 6, r - l, 1, "lit"); box(l, back + 7, r - l, 2, "dark");
+  if (dx) box(dx > 0 ? r - 2 : l, back, 2, 6, "edge"); else box(l, dy < 0 ? back : back + 5, r - l, 1, "edge");
+  if (!dx) for (const x of [l, r - 2]) { box(x - 1, deck - 8, 4, 10, "line"); box(x, deck - 7, 2, 8, "mid"); box(x, deck - 7, 1, 8, "lit"); }
 }
 // One tile of a sea wall. The pen is drawn as a raised tank: a rim at the wall's height with the pen's water up to it,
 // and along the front a window. Each half of the tile is front or back depending on which side its pen is. Where a
@@ -385,52 +405,87 @@ function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
   }
   const im = spriteImg(me.sprite), backs = [0, 1].map(k => !!(sides[k].on ? sides[k].below : sides[1 - k].below));
   for (const k of [0, 1]) part(im, mask + (backs[k] ? 16 : 0), row, k);
-  if (flags & F_GATE) drawLadder(ctx, px, py, T, z, me.tank, down, g.water[i + 1] === W_NONE || g.struct[i + 1] === S_FENCE);
+  if (flags & F_GATE) drawLadder(ctx, g, i, px, py, T, z);
   if (flags & F_CHUTE) for (const k of [0, 1]) part(im, down ? 37 : backs[k] ? 36 : 35, row, k);
 }
 
-// A member of staff. On a tank wall they're up its ladder: a climb from the ground to the rim, then down into the water, or back.
+// A member of staff. On a tank wall: up its ladder, across the platform and a big step into the water; or out of it, and down.
 function drawStaff(ctx, g, m, fx, fy, z) {
-  const i = tileOf(g, m), wall = climbs(g, i); if (!wall) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : "")); return; }
-  const wet = [i - g.w, i + g.w, i - 1, i + 1].find(k => g.struct[k] !== S_FENCE && g.water[k] !== W_NONE) ?? i, [dx, dy] = [wet % g.w - i % g.w, Math.floor(wet / g.w) - Math.floor(i / g.w)];
-  const far = dx ? (m.x - Math.floor(m.x) - 0.5) * dx : dy ? (m.y - Math.floor(m.y) - 0.5) * dy : 0;   // across it: -0.5 at the foot, 0.5 at the water
-  const up = Math.round(Math.min(1, (far + 0.5) * 2) * (wall - 16)) * z;
-  if (dx || dy > 0) drawPerson(ctx, m, fx, fy - up, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));   // over the side of one, or the back
-  else drawDiver(ctx, m, fx, fy - up, z, 28 + Math.floor(((far + 0.5) * 12 % 4 + 4) % 4));
+  const c = climbOf(g, m), row = staffRow(m.role, m.look, m.carry ? "Full" : ""); if (!c) { drawPerson(ctx, m, fx, fy, z, "staff", row); return; }
+  const X = Math.round(fx + (c.x - m.x * TILE) * z), Y = Math.round(fy + (c.y - m.y * TILE) * z), line = Math.round(fy + (c.line - m.y * TILE) * z);
+  ctx.save(); if (c.line !== undefined) { ctx.beginPath(); ctx.rect(X - 60 * z, line - 200 * z, 120 * z, 200 * z); ctx.clip(); }
+  if (c.cell === undefined) drawPerson(ctx, m, X, Y, z, "staff", row); else drawDiver(ctx, m, X, Y, z, c.cell);
+  ctx.restore();
+}
+// Where the ladder has whoever's on it: { x, y: their feet on the map, px, cell: of divers.png, or none while they walk the platform, line: nothing
+// under this row shows }. How far across the wall's tile they are is how far through it all they are.
+const CLIMB = { up: 0.5, step: 0.68, out: 0.72, hop: 13, under: 15 };
+function climbOf(g, m) {
+  const i = tileOf(g, m); if (!climbs(g, i)) return null;
+  const { dx, dy, foot, top, edge, water } = ladderAt(g, i), X = (i % g.w + 0.5) * TILE, Y = (Math.floor(i / g.w) + 1) * TILE;
+  const u = 0.5 + (dx ? (m.x - Math.floor(m.x) - 0.5) * dx : (m.y - Math.floor(m.y) - 0.5) * dy), into = m.fx * dx + m.fy * dy >= 0;
+  const on = (a, b, k) => ({ x: X + a[0] + (b[0] - a[0]) * k, y: Y + a[1] + (b[1] - a[1]) * k });
+  if (u < CLIMB.up) { const p = on([top[0] && foot[0], foot[1]], top, u / CLIMB.up); if (top[0]) p.x = X + (u > CLIMB.up * 0.85 ? top[0] : foot[0]); return { ...p, cell: (dy > 0 ? 32 : 28) + Math.floor((Y - p.y) / 4) % 4, line: dy > 0 ? Y + top[1] + 3 : undefined }; }
+  const sink = [water[0], water[1] + CLIMB.under], line = Y + water[1] + 2;
+  if (into) {
+    if (u < CLIMB.step) return on(top, edge, (u - CLIMB.up) / (CLIMB.step - CLIMB.up));
+    const k = (u - CLIMB.step) / (1 - CLIMB.step), p = on(edge, sink, k); return { x: p.x, y: p.y - 4 * CLIMB.hop * k * (1 - k), cell: (dx ? 36 : dy > 0 ? 38 : 40) + (k > 0.55 ? 1 : 0), line: k > 0.5 ? line : undefined };
+  }
+  if (u < CLIMB.out) return on(top, edge, (u - CLIMB.up) / (CLIMB.out - CLIMB.up));
+  const k = (u - CLIMB.out) / (1 - CLIMB.out), p = on(edge, sink, k); return { ...p, cell: (dy > 0 ? 28 : 32) + Math.floor(k * 6) % 4, line: k > 0.35 ? line : undefined };
 }
 // An aquarist off the ground: art/people/divers.png (tools/sprites/people.py), 44 x 36 cells: swimming side on, towards us and away, 8 each,
-// then at work and up a ladder, 4 each. A row a look, then the same with a pail.
+// then at work, up a ladder, and up one facing us, 4 each, and the jump: side on, towards us and away, 2 each. A row a look, then the same with a pail.
 const DIVER = { w: 44, h: 36, foot: 35, side: [-20, -29, 15, -11], up: [-8, -32, 8, -1], cycle: 1.3 };
 const busy = m => !m.path.length;
 const divers = new Map();   // those in a tank now -> { up: how near its surface the ladder has them, 0 to 1, top: how high that is, face: 1 east, -1 west }
 const diverBox = m => { const [l, t, r, b] = !busy(m) && m.fx ? DIVER.side : DIVER.up, x = m.x * TILE, y = m.y * TILE, back = m.fx < 0 && !busy(m); return [x + (back ? -r : l), y + t, x + (back ? -l : r), y + b]; };
 function drawDiver(ctx, m, fx, fy, z, cell) {
   const im = spriteImg("art/people/divers.png"); if (!im) return;
-  ctx.save(); ctx.translate(fx, fy); if (cell < 8 && m.fx < 0 || cell >= 24 && cell < 28 && divers.get(m).face < 0) ctx.scale(-1, 1);
+  ctx.save(); ctx.translate(fx, fy); if ((cell < 8 || cell === 36 || cell === 37) && m.fx < 0 || cell >= 24 && cell < 28 && divers.get(m).face < 0) ctx.scale(-1, 1);
   ctx.drawImage(im, cell * DIVER.w, (m.look + (m.carry ? 10 : 0)) * DIVER.h, DIVER.w, DIVER.h, -DIVER.w / 2 * z, -DIVER.foot * z, DIVER.w * z, DIVER.h * z); ctx.restore();
 }
 function swimDiver(ctx, m, fx, fy, z, animT) {
   let w = steps.get(m); if (!w) steps.set(m, w = { x: m.x, y: m.y, d: 0 });
   w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
-  const cell = busy(m) ? 24 + Math.floor(animT * 4 + m.id) % 4 : (m.fx ? 0 : m.fy < 0 ? 16 : 8) + Math.floor(w.d / DIVER.cycle * 8) % 8;
+  const cell = divers.get(m).falls || (busy(m) ? 24 + Math.floor(animT * 4 + m.id) % 4 : (m.fx ? 0 : m.fy < 0 ? 16 : 8) + Math.floor(w.d / DIVER.cycle * 8) % 8);
   drawDiver(ctx, m, fx, fy, z, cell);
 }
-// Who's in the water of a tank, and how near the surface: they come up to a ladder they're off to, and go down from one they came in by.
-const cameIn = new WeakMap();   // the ladder they came by
-function settleDivers(state, under) {
-  const g = state.grid; divers.clear();
+// Who's in the water of a tank, and how near the surface: they come up to a ladder they're off to, and drop from where they jumped in.
+const cameIn = new WeakMap(), drops = [];   // the ladder they came by; splashes: { x, y (map px), row, big, t }
+function settleDivers(state, under, t) {
+  const g = state.grid; divers.clear(); while (drops.length && t - drops[0].t > SPLASH) drops.shift();
   for (const m of state.staff) {
     if (m.role !== "aquarist") continue;
-    const i = tileOf(g, m); if (climbs(g, i)) { cameIn.set(m, i); continue; }
+    const i = tileOf(g, m), was = wasOn.get(m), on = climbs(g, i); wasOn.set(m, on ? i : under(m) ? -1 : -2);
+    const wet = k => { const { water } = ladderAt(g, k); drops.push({ x: (k % g.w + 0.5) * TILE + water[0], y: (Math.floor(k / g.w) + 1) * TILE + water[1], row: ladderAt(g, k).dy < 0 ? Math.floor(k / g.w) : Math.floor(k / g.w) + 0.9, big: !on, t }); };
+    if (on) { cameIn.set(m, i); if (was === -1) wet(i); continue; }
     if (!under(m)) { cameIn.delete(m); continue; }
-    const near = k => Math.max(0, Math.min(1, 1.9 - Math.hypot(k % g.w + 0.5 - m.x, Math.floor(k / g.w) + 0.5 - m.y))), off = m.path.find(k => climbs(g, k)), from = cameIn.get(m);
-    if (from !== undefined && !near(from)) cameIn.delete(m);
-    const at = off ?? from, wall = at === undefined ? 0 : climbs(g, at), n = Math.max(off === undefined ? 0 : near(off), from === undefined ? 0 : near(from));
+    if (was >= 0 && climbs(g, was)) wet(was);
+    const from = cameIn.get(m), gap = k => Math.max(0, Math.hypot(k % g.w + 0.5 - m.x, Math.floor(k / g.w) + 0.5 - m.y) - 0.5), off = m.path.find(k => climbs(g, k));
+    if (from !== undefined && gap(from) > 2.2) cameIn.delete(m);
+    const at = off !== undefined && gap(off) < 2.2 ? off : from !== undefined && gap(from) < 2.2 ? from : undefined, near = at === undefined ? 0 : 1 - gap(at) / 2.2, l = at !== undefined && ladderAt(g, at);
     // At a job they face what they're working on: the thing it's for, or the nearest feeder.
-    const job = busy(m) && m.job && state.jobs.find(j => j.id === m.job), mid = b => b.x + BUILDINGS[b.type].w / 2 - m.x, gap = b => Math.abs(mid(b)) + Math.abs(b.y - m.y);
-    const on = job && (job.bld ? state.buildings.find(b => b.id === job.bld) : job.kind === "feed" && state.buildings.filter(b => BUILDINGS[b.type].feeds).sort((a, b) => gap(a) - gap(b))[0]);
-    divers.set(m, { face: (on && Math.sign(mid(on))) || m.fx || 1, up: Math.min(1, n / 0.9), top: Math.max(0, wall - 16) });
+    const job = busy(m) && m.job && state.jobs.find(j => j.id === m.job), mid = b => b.x + BUILDINGS[b.type].w / 2 - m.x, span = b => Math.abs(mid(b)) + Math.abs(b.y - m.y);
+    const it = job && (job.bld ? state.buildings.find(b => b.id === job.bld) : job.kind === "feed" && state.buildings.filter(b => BUILDINGS[b.type].feeds).sort((a, b) => span(a) - span(b))[0]);
+    divers.set(m, { face: (it && Math.sign(mid(it))) || m.fx || 1, up: near, top: l ? Math.max(0, climbs(g, at) - 16 - CLIMB.under) : 0, push: l ? [l.dx * 10 * near, l.dy * (l.dy < 0 ? 19 : 10) * near] : [0, 0], falls: l && from === at && off === undefined && gap(at) < 0.35 ? (l.dx ? 37 : l.dy > 0 ? 39 : 41) : 0 });
   }
+}
+// The splash where one jumps in: a crown of drops thrown up and falling back, and rings going out. A small one where they climb out.
+const wasOn = new WeakMap(), SPLASH = 0.9;
+function drawDrop(ctx, { x, y, big, t: from }, cam, z, t) {
+  const k = (t - from) / SPLASH, X = Math.round((x - cam.x) * z), Y = Math.round((y - cam.y) * z), n = big ? 13 : 5; if (k < 0 || k > 1) return;
+  const px = (u, v, w, h) => ctx.fillRect(X + Math.round(u) * z, Y + Math.round(v) * z, w * z, h * z);
+  ctx.save(); ctx.fillStyle = "#d8f6fb";
+  for (const lag of big ? [0, 0.22] : [0]) { const q = k - lag; if (q < 0) continue; const rx = 5 + q * (big ? 20 : 10), ry = rx * 0.4; ctx.globalAlpha = 0.8 * (1 - k); for (let a = 0; a < 26; a++) if (hash(a, 3) > q * 0.6) px(Math.cos(a / 26 * 6.283) * rx, Math.sin(a / 26 * 6.283) * ry, 2, 1); }
+  ctx.globalAlpha = Math.min(1, 2.4 * (1 - k));
+  for (let a = 0; a < n; a++) { const v = (a / (n - 1) * 2 - 1) * (big ? 15 : 7), up = (big ? 15 + hash(a, 7) * 15 : 7) * (1 - 0.35 * Math.abs(v) / 15), h = 4 * up * Math.min(1, k * 1.25) * (1 - k * 1.25); if (h < 0) continue; ctx.fillStyle = a % 3 ? "#d8f6fb" : "#ffffff"; px(v * (0.4 + k), -h, a % 2 ? 1 : 2, a % 2 ? 2 : 3); }
+  // The spout in the middle: thin jets of uneven height, tallest in the middle, that thin out as they fall.
+  if (big && k < 0.4) for (let c = -5; c <= 5; c++) {
+    const rise = Math.sin(Math.min(1, k / 0.4 + 0.12) * 3.14), h = Math.round((17 - Math.abs(c) * 2.4 - hash(c + 9, 5) * 6) * rise); if (h < 2 || k > 0.2 && hash(c + 9, 8) < (k - 0.2) * 4) continue;
+    ctx.globalAlpha = 0.9; ctx.fillStyle = c % 3 === 0 ? "#a9e4ee" : c % 2 ? "#d8f6fb" : "#ffffff"; px(c, -h, 1, h - (k > 0.2 ? Math.round((k - 0.2) * 40 * hash(c + 9, 2)) : 0));
+  }
+  ctx.restore();
 }
 const climbs = (g, i) => g.struct[i] === S_FENCE && FENCES[fenceId(g, i)].tank || 0;   // how tall the wall is that they're on
 
@@ -829,7 +884,8 @@ function drawEating(ctx, state, c, a, fx, fy, z) {
   return true;
 }
 // A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.
-function drawScrap(ctx, state, c, fx, fy, z, wet) {
+let dyed = null;
+function drawScrap(ctx, state, c, fx, fy, z, wet, water) {
   const pair = [c.a, c.b].map(id => state.animals.find(a => a.id === id));
   if (closed(c)) for (const p of glimpses(c, pair, animT)) {
     const sp = spriteOf(p.m.sp);
@@ -837,7 +893,15 @@ function drawScrap(ctx, state, c, fx, fy, z, wet) {
     const x = tip - ((p.side > 0 ? b[2] : b[0]) - sp.anchor[0]) * k, y = mid - (end.mid - sp.anchor[1]) * k, tall = Math.ceil(end.half * k + 3) * z, at = fy + Math.round(mid) * z;   // its feet, so its tip and its height land there
     const line = fx + Math.round(cut) * z, m = { ...p.m, face: p.face, path: [], fx: 0, fy: 0, act: "scrap" };
     ctx.save(); ctx.beginPath(); ctx.rect(p.side > 0 ? line : line - 999 * z, at - tall, 999 * z, 2 * tall); ctx.clip();
-    drawAnimal(ctx, m, fx + Math.round(x) * z, fy + Math.round(y) * z, z, false, wet); ctx.restore();
+    const X = fx + Math.round(x) * z, Y = fy + Math.round(y) * z;
+    if (!water) drawAnimal(ctx, m, X, Y, z, false, wet);
+    else {   // in a tank: with the water's color over it
+      const w = 480 * z, h = 300 * z; dyed = dyed || document.createElement("canvas"); if (dyed.width !== w || dyed.height !== h) { dyed.width = w; dyed.height = h; }
+      const q = dyed.getContext("2d"); q.clearRect(0, 0, w, h); q.imageSmoothingEnabled = false; drawAnimal(q, m, w / 2, h * 0.7, z, false, wet);
+      q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.4; q.fillStyle = `rgb(${water[1].map(Math.round)})`; q.fillRect(0, 0, w, h); q.globalAlpha = 1; q.globalCompositeOperation = "source-over";
+      ctx.drawImage(dyed, X - w / 2, Y - h * 0.7);
+    }
+    ctx.restore();
   }
   drawCloud(ctx, c, pair, fx, fy + 3 * z, z, animT, wet);
 }
@@ -935,7 +999,7 @@ function drawVendor(ctx, b, px, py, z, t) {
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
 const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 };
 // A member of staff on the map, in map pixels, for taps and the marks around whoever's picked.
-export const personBox = (m, state) => { if (divers.has(m)) { const [u, v] = driftOf(m), b = diverBox(m); return [b[0] + u, b[1] + v, b[2] + u, b[3] + v]; } const at = state && spotOf(state, m) || m; return [at.x * TILE - 8, at.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], at.x * TILE + 8, at.y * TILE + 1]; };
+export const personBox = (m, state) => { const up = m.role && state && climbOf(state.grid, m); if (up) return [up.x - 8, up.y - 32, up.x + 8, up.y + 1]; if (divers.has(m)) { const [u, v] = driftOf(m), b = diverBox(m); return [b[0] + u, b[1] + v, b[2] + u, b[3] + v]; } const at = state && spotOf(state, m) || m; return [at.x * TILE - 8, at.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], at.x * TILE + 8, at.y * TILE + 1]; };
 const SINK = [3, 3, 3];   // how much lower they are sitting than standing
 const KID_STEP = [1, 0.6, 0.45];   // a kid's stride against a grown up's
 const steps = new WeakMap();

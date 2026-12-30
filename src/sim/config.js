@@ -82,7 +82,7 @@ export const WATER = {
   clog: 25, unclogAt: 45, clogged: 75, unclogMin: 25,   // clog a day for a filter working flat out, when a mechanic comes, when it can't wait, and minutes it takes
   slime: 30, scrubAt: 40, scrubMin: 25,   // slime a day where it grows, when an aquarist comes, and minutes it takes
   // Cleaning by hand, where the filters can't keep up: how dirty before an aquarist starts, minutes a round takes, and the dirt it gets out, in the
-  // same units as a filter's `cleans` a day (30). One who does nothing else all day about makes up for one filter.
+  // same units as a filter's `cleans` a day (30). One can only just feed and clean a medium tank (the user's target).
   hand: { from: 25, mins: 60, takes: 3 },
   turnCost: 10, turnDays: 1,   // dollars a tile of water to change the sea, and how long it takes
   spells: {
@@ -374,7 +374,7 @@ export const STAFF = {
   starWage: 0.08, starHire: 0.25,   // and dearer
   flawChance: 0.35, secondTrait: 0.35,
   thinkMin: 2,           // minutes between looks at the job board while free
-  swim: 0.6, climb: 0.35, flee: 1,   // an aquarist in the water and on the ladder, times walking speed, and in the water with an animal after them, times running speed
+  swim: 0.6, climb: 0.1, flee: 1,   // an aquarist in the water and on the ladder, times walking speed, and in the water with an animal after them, times running speed
   fillMin: 2, pourMin: 3, fixMin: 20,   // minutes to load up at the shed, fill a feeder and mend a fence tile
   idleMin: [20, 45],     // minutes spent at one spot with nothing to do
   priTiles: 40,          // a step of priority is worth walking this many tiles further

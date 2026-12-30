@@ -22,7 +22,7 @@ What's in the game now is only a stand-in for each.
 | A scientist's observation | the research value x 0.5, less if one was studied in the last 0.75 days |
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
-| An aquarist | $800 to hire, $90 a day, before skill. Cleaning by hand for one Dunkleosteus with no filter, one was at it 58% of the time and took the water from 40 to 25 murk in four days (74 with nobody). In a tank whose animal never calms down, over 56 days: 0.4 attacks a day and no deaths (Dunkleosteus), 0.9 and 0.5 (Mosasaurus). Attacked by surprise at the feeder, in the middle of the tank, 27 of 60 died |
+| An aquarist | $800 to hire, $90 a day, before skill. The user's target: annoying, and one can only just feed and clean a medium tank by hand. No filter, starting cloudy (25 murk), eight days: busy 53% of the time with one Dunkleosteus, 90% with two, 99% with one Mosasaurus, and all three tanks stay about 25; two Mosasaurus reach 100 and die. A Clumsy aquarist loses a medium tank too (75 to 90 murk); a Handy one has a quarter of the day to spare. In a tank whose animal never calms down, over 56 days: 0.4 attacks a day and no deaths (Dunkleosteus), 0.9 and 0.5 (Mosasaurus). Attacked by surprise at the feeder, in the middle of the tank, 27 of 60 died |
 
 Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 14,700 points (9,360 before fences and Research Storage).
 
