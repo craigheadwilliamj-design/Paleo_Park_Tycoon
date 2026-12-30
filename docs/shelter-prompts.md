@@ -38,7 +38,7 @@ A small, sturdy zoo hut. The walls are neat, squared grey stone blocks in even r
 
 ## Medium: about 128 x 110 px in the game, doorway about 48 x 84
 
-### Rock Den (picture in: 188 x 90 px, on 12 x 3 tiles)
+### Rock Den (picture in: 230 x 132 px, on 14 x 3 tiles)
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of anything in it.
@@ -48,7 +48,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 A zoo den made of smooth, sculpted artificial rock in grey-tan, built as one solid, rounded rock mass with a few large, simple ledges and cracks. The doorway is a clean, tall cave opening with straight sides and a rounded top. Two small green ferns and a little moss sit on top of the rock. No loose boulders. The building is seen flat from the front, slightly wider than it is tall, with a flat bottom edge. It has one doorway, at the far right end of the front. The doorway is about a third of the width and three quarters of the height, reaches the ground, and is open, empty and almost black inside. Everything left of the doorway is solid wall. No windows, no second doorway, no sign, no writing, no people, no animals, no plants beside it.
 ```
 
-### Stable (picture in: 240 x 108 px, on 14 x 3 tiles)
+### Stable (picture in: 240 x 138 px, on 14 x 3 tiles)
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of anything in it.
@@ -58,7 +58,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 A zoo stable. The walls are dark brown vertical boards on a low base of grey stone blocks. The roof is low and sloped, covered in green shingles. A straight black steel rail runs along the wall above the doorway, and one wide wooden sliding door with a diagonal brace hangs from it, pushed all the way open to the left of the doorway, flat against the wall. The building is seen flat from the front, slightly wider than it is tall, with a flat bottom edge. It has one doorway, at the far right end of the front. The doorway is about a third of the width and three quarters of the height, reaches the ground, and is open, empty and almost black inside. Everything left of the doorway is solid wall. No windows, no second doorway, no sign, no writing, no people, no animals, no plants beside it.
 ```
 
-### Night House (picture in: 242 x 105 px, on 14 x 3 tiles)
+### Night House (picture in: 242 x 125 px, on 14 x 3 tiles)
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of anything in it.
@@ -70,7 +70,7 @@ A modern zoo night house. The walls are smooth, pale grey concrete, with one wid
 
 ## Large: about 192 x 150 px in the game, doorway about 48 x 118
 
-### Great Barn (picture in: 312 x 132 px, on 18 x 3 tiles)
+### Great Barn (picture in: 312 x 161 px, on 18 x 3 tiles)
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of anything in it.
@@ -80,7 +80,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 A great tall zoo barn. The walls are wide vertical boards in warm orange-brown between thick, heavy timber posts and beams, on a base of grey stone blocks. The roof is broad and sloped, covered in green shingles, with thick timber beam ends showing under its edge. The doorway has a very thick timber frame. The building is huge, seen flat from the front, wider than it is tall, with a flat bottom edge. It has one giant doorway, at the far right end of the front. The doorway is about a quarter of the width and four fifths of the height, reaches the ground, and is open, empty and almost black inside. Everything left of the doorway is solid wall. No windows, no second doorway, no sign, no writing, no people, no animals, no plants beside it.
 ```
 
-### Elephant House (picture in: 328 x 120 px, on 18 x 3 tiles)
+### Elephant House (picture in: 328 x 138 px, on 18 x 3 tiles)
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of anything in it.
@@ -90,7 +90,7 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 A modern zoo elephant house. One big, low, smoothly curved roof of warm brown timber strips covers the whole building like a shallow shell, coming down lower on the left side than on the right. Under it is a solid wall of large grey stone blocks. The doorway is very tall, with a thick dark steel frame. The building is huge, seen flat from the front, wider than it is tall, with a flat bottom edge. It has one giant doorway, at the far right end of the front. The doorway is about a quarter of the width and four fifths of the height, reaches the ground, and is open, empty and almost black inside. Everything left of the doorway is solid wall. No windows, no second doorway, no sign, no writing, no people, no animals, no plants beside it.
 ```
 
-### Snow Cave (picture in: 292 x 116 px, on 18 x 3 tiles)
+### Snow Cave (picture in: 290 x 132 px, on 18 x 3 tiles)
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of anything in it.

@@ -1,8 +1,9 @@
 """The doorways of the shelters. Each picture is the user's own, brought down with `shrink_art.py` to this height in px (don't draw over them):
-Night Box (timber-s) 64, Planted Den (thatch-s) 54, Stone Hut (rock-s) 52, Rock Den (rock-m) 90, Stable (timber-m) 108, Night House (thatch-m) 105,
-Great Barn (timber-l) 132, Snow Cave (rock-l) 116, Elephant House (thatch-l) 120.
+Night Box (timber-s) 64, Planted Den (thatch-s) 54, Stone Hut (rock-s) 52. The bigger ones had their plain wall stretched (height, from, to, extra) so the
+tallest animal that fits clears the doorway, 87 px or more above the ground with a T. rex (82) in it: Rock Den (rock-m) 132 348 688 144, Stable (timber-m) 138 361 576 189,
+Night House (thatch-m) 125 280 490 122, Great Barn (timber-l) 161 451 626 163, Snow Cave (rock-l) 132 341 661 95, Elephant House (thatch-l) 138 315 627 96.
 
-  python3 tools/sprites/shelters.py rock-m 12     (12: its footprint's width in tiles)
+  python3 tools/sprites/shelters.py rock-m 14     (14: its footprint's width in tiles)
 
 writes art/buildings/shelter-rock-m-door.png, solid where an animal going in shows (the dark opening and everything right of it), and prints
 `door` for data.js. Everything west of the doorway has to be solid front wall: that's what hides the animal. Then run sheets.py.
