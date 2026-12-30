@@ -18,7 +18,7 @@ import { newWater, fillWith, filterPen, waterTick } from "./water.js";
 import { newPrestige, prestigeHour, prestigeNight, prestigeUp, rate } from "./prestige.js";
 import { upkeepOf } from "./upkeep.js";
 import { climateTick, climateBill } from "./climate.js";
-import { protestHour, fineEscape, fineDeath } from "./protests.js";
+import { protestHour, fineEscape, fineDeath, finePerson } from "./protests.js";
 import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates, ashore } from "./animals.js";
@@ -54,6 +54,7 @@ export class World {
     this.bus.on("caught", ({ animal }) => this.caught(animal));
     this.bus.on("rolled", ({ id }) => this.roll(id));
     this.bus.on("escaped", ({ animal }) => { const n = fineEscape(this.state, this.state.animals.find(a => a.id === animal)); if (n) this.note(`Fined $${n.toLocaleString("en-US")} for the escape.`, true); });
+    this.bus.on("personDied", ({ id, by }) => this.personDied(id, by));
     this.bus.on("animalDied", ({ animal, by }) => this.died(animal, by));
     this.changed();
     freeCrates(this.state);
@@ -497,6 +498,14 @@ export class World {
     if (killer && a.ex) sawKill(s, a.ex, killer.sp, a.sp);
     leavePile(s, a);
     gone(s, this.bus, a);
+  }
+
+  // A loose animal (by) killed a guest or one of the staff: they're gone, and so is a fine.
+  personDied(id, by) {
+    const s = this.state, st = s.staff.find(m => m.id === id), killer = s.animals.find(a => a.id === by);
+    if (st) this.fire(id); else s.guests = s.guests.filter(m => m.id !== id);
+    s.books.today.killed = (s.books.today.killed || 0) + 1;
+    this.note(`${called(killer)} killed ${st ? st.name : "a guest"}. Fined $${finePerson(s).toLocaleString("en-US")}.`, true);
   }
 
   // ---- crates, moving and selling animals ----

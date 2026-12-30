@@ -576,7 +576,7 @@ const ACTIONS = {
     },
     finish: amused,
   },
-  hunt: {   // after a smaller animal in the pen; hunts.js has it from there
+  hunt: {   // after a smaller animal in the pen, or people once it's loose; hunts.js has it from there
     score: (a, c) => huntScore(c.state, c.derived, a, c.ex ? c.ex.food[c.s.foodType] || 0 : 0),
     start: (a, c) => startHunt(c.state, c.derived, c.bus, a),
     finish() {},
@@ -749,7 +749,7 @@ export function settleAnimals(state, derived, bus) {
         if (!(state.openPens || []).some(e => e.id === a.ex)) { crateUp(state, derived, a); bus.emit("notify", { text: `${called(a)} is in a crate.` }); }
         continue;
       }
-      a.home = a.ex; a.escaped = true; a.ex = 0; a.path = []; a.act = "idle"; a.t = 0;
+      a.home = a.ex; a.escaped = true; delete a.noHunt; a.ex = 0; a.path = []; a.act = "idle"; a.t = 0;
       bus.emit("notify", { text: `${called(a)} has escaped!`, urgent: true });
       bus.emit("escaped", { animal: a.id });
     }

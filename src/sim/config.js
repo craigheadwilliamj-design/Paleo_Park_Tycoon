@@ -157,6 +157,12 @@ export const HUNT = {
   scare: 7, calm: 8,               // tiles from which the others run too, and how long they keep running
   pant: 20, every: [150, 300],     // how long it stands panting after losing one, and before it tries again
   fun: 70,                         // boredom a kill or a fight takes off
+  // A loose one of this danger or more goes after people. What's different then: the urge it takes, how near they have to be (tiles) and from how near they seem alone,
+  people: { danger: 3, from: 35, reach: 60, alone: 3,
+    stalk: 2, sprint: 1.3,         // times its walking speed after them, and times the speed of someone running once it charges
+    every: [12, 35],               // how long before it tries again, whether it got them or not
+    meat: 15, fun: 25,             // food in a person (a big hunter isn't full after one), and the boredom it takes off
+    seen: 12 },                    // tiles from which others see it happen, and run
 };
 export const SCRAP = {
   strike: 3, cloud: 9, settle: 2.5,   // the lunge, the cloud of dust, and the cloud thinning out
@@ -251,7 +257,7 @@ export const PROTEST = {
   keeps: 0.3,            // share of the crowd at the gate that still comes with a protest at every pen
   stars: 1.5,            // the most stars a protester gives
 };
-export const FINES = { escape: 500, death: 0.5, deathMost: 5000 };   // for each step of danger of what got out, the share of its price when one dies, and the most that is
+export const FINES = { escape: 500, death: 0.5, deathMost: 5000, person: 5000 };   // for each step of danger of what got out, the share of its price when one dies, the most that is, and for a guest or one of the staff killed
 
 // How guests walk and stand (crowd.js). Distances in tiles.
 export const CROWD = {

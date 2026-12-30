@@ -2,7 +2,7 @@
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
 import { seen, hidden } from "./dens.js";
-import { SPEED, SHORE, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
+import { SPEED, SHORE, GUESTS, HOURS, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
 import { benches, freeSeats, benchOf } from "./seats.js";
 import { ridesTick } from "./rides.js";
@@ -13,6 +13,7 @@ import { neighbours } from "./grid.js";
 import { crowdMap, amble, goWatch, goTo, goStroll, fidget, picket } from "./crowd.js";
 import { animalsIn } from "./animals.js";
 import { isHiding } from "./shore.js";
+import { panicFrom } from "./hunts.js";
 import { rand, range } from "./rng.js";
 import { newParty, parties, keepPace } from "./parties.js";
 import { comfort } from "./prestige.js";
@@ -185,9 +186,9 @@ export function guestTick(state, derived, bus, dt) {
   const rain = pouring(state), easy = 1 - effect(state, "tiredCut");
   if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
   tidyLines(state); ridesTick(state, bus, dt);
-  const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3).map(a => [a, isHiding(state, a) ? SHORE.unseen : STAFF.panicTiles]);
+  const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3).map(a => [a, isHiding(state, a) ? SHORE.unseen : panicFrom(a)]);
   for (const party of parties(state)) {
-    if (party.some(m => !m.panic) && loose.some(([a, near]) => party.some(m => Math.hypot(a.x - m.x, a.y - m.y) < near)))
+    if (party.some(m => !m.panic) && (party.some(m => m.fright) || loose.some(([a, near]) => party.some(m => Math.hypot(a.x - m.x, a.y - m.y) < near))))
       for (const m of party) { m.panic = true; m.until = 0; goHome(state, m); }   // nobody gets left behind
     if (party[0].plan !== "protest") for (const m of party) {   // protesters brought sandwiches
       m.hunger = Math.min(100, m.hunger + dt * 100 / 300);
@@ -234,6 +235,7 @@ function glance(state, derived, party) {
 }
 // Get on with what they're up to. True once it's done.
 function doing(state, derived, crowd, m, dt) {
+  if (m.caught) { m.going = false; return false; }
   const now = state.day * DAY_MIN + state.clock, food = m.kid && m.going && !m.panic && BUILDINGS[eating(state, m)];
   if (m.sob > now && !m.panic) { m.going = false; return false; }   // standing there in tears
   if (food && food.drops && rand(m) < GUESTS.oops * food.drops * dt) {   // oh no

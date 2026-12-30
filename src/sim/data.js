@@ -662,6 +662,7 @@ export const GRUMBLES = {
   costly: { text: "Pricey shops.", icon: "coin", say: ["For THAT much? I'll starve.", "Everything costs a fortune in there."] },
   line: { text: "Long lines.", icon: "guest", say: ["I spent the whole day in line.", "That line never moved."] },
   crowd: { text: "Too crowded.", icon: "guest", say: ["I saw a lot of the backs of heads.", "You couldn't move in there."] },
+  death: { text: "Saw someone killed.", icon: "alert", say: ["It ATE a guy. An actual guy.", "There was a man there. Then there wasn't.", "We came for a nice day out. Someone DIED."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
 // Everything else they say. {a}: the animal they liked best.

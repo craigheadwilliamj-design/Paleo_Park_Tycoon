@@ -73,4 +73,5 @@ export function fineEscape(state, a) {
   at[a.home] = (at[a.home] || 0) + due; return fine(state, due);
 }
 export const fineDeath = (state, a) => fine(state, Math.min(FINES.deathMost, Math.round(SPECIES[a.sp].price * FINES.death / 50) * 50));
+export const finePerson = state => fine(state, FINES.person);
 function fine(state, n) { charge(state, n); state.books.today.fines = (state.books.today.fines || 0) + n; return n; }

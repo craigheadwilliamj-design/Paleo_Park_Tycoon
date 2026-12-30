@@ -3,7 +3,7 @@
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. A scientist has no jobs: they go from pen to pen and study. Who they are is people.js.
 import { takeOut, putBack } from "./stores.js";
 import { effect, bestStudy, scientistStudies } from "./science.js";
-import { SPEED, FOOD, COND, STAFF, PLAY, WATER, RIDES, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
+import { SPEED, FOOD, COND, STAFF, PLAY, WATER, RIDES, CROWD, S_PATH, S_STAFF, DAY_MIN } from "./config.js";
 import { BIOMES, SPECIES, DANGEROUS, BUILDINGS } from "./data.js";
 import { neighbours, walkable, idx, isFence, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
@@ -15,6 +15,7 @@ import { walk, tileOf, placeAt } from "./movers.js";
 import { waterJobs } from "./water.js";
 import { rideJobs } from "./rides.js";
 import { banksOf } from "./shore.js";
+import { charging } from "./hunts.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
 
 // ---- jobs ----
@@ -391,6 +392,19 @@ export function reroute(state, derived, s) {
   if (job) startStage(state, derived, s, job);
 }
 
+// Anyone but a guard runs from a loose animal that's charging at them, and picks their work up again after.
+function running(state, derived, s, dt) {
+  const a = s.role !== "guard" && state.animals.find(a => charging(a) && a.hunt.who === s.id);
+  if (!a) { if (s.fled) { delete s.fled; reroute(state, derived, s); } return false; }
+  if (!s.fled) { s.fled = true; s.path = []; }
+  if (!s.path.length) {
+    const g = state.grid, dist = flood(g, tileOf(g, s), "staff", staffAllow(state, derived, s)); let best = -1, most = 0;
+    dist.forEach((d, i) => { if (d > 0 && d <= 14) { const far = Math.hypot(i % g.w + 0.5 - a.x, ((i / g.w) | 0) + 0.5 - a.y); if (far > most) { most = far; best = i; } } });
+    if (best >= 0) s.path = route(g, tileOf(g, s), [best], "staff", staffAllow(state, derived, s)) || [];
+  }
+  walk(state.grid, s, SPEED.guest * CROWD.run, dt);
+  return true;
+}
 const speedOf = (state, s) => SPEED.staff * walkSpeed(s) * (1 + effect(state, "staffWalk"));
 export function staffTick(state, derived, bus, dt) {
   const g = state.grid;
@@ -398,6 +412,7 @@ export function staffTick(state, derived, bus, dt) {
   for (const s of state.staff) {
     const cheer = total(s, "cheer") * dt / 60;
     if (cheer) for (const gst of state.guests) if (Math.hypot(gst.x - s.x, gst.y - s.y) < 4) gst.fun += cheer;
+    if (s.caught || running(state, derived, s, dt)) continue;
     const job = s.job && state.jobs.find(j => j.id === s.job);
     if (!job) {   // free, on the way somewhere or standing about: keep an eye on the board
       if (s.job) { s.job = 0; s.stage = ""; s.path = []; s.t = 0; setDown(state, derived, s); }

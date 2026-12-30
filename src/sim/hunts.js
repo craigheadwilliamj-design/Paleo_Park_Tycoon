@@ -1,7 +1,8 @@
 // Hunts, fights and what they leave. A hunter stalks its prey, runs it down, strikes, and the two vanish into a cloud of dust: a scrap in
 // state.scraps { id, a, b, x, y, t, kind: "hunt" or "fight", stage: "strike", "cloud" or "settle" }. Bitter rivals end up in one too (social.js).
+// A loose hunter goes after people the same way (HUNT.people): its hunt and its scrap keep `who`, the person's id, in place of the prey's.
 // Every dead animal leaves a pile in state.piles { id, x, y, size, sea, shell, n: meat left, full, until: when it rots }, food for whoever eats meat or fish.
-import { DAY_MIN, HUNT, SCRAP, PILE, SPEED } from "./config.js";
+import { DAY_MIN, HUNT, SCRAP, PILE, SPEED, STAFF, CROWD } from "./config.js";
 import { SPECIES, gaitOf } from "./data.js";
 import { idx, walkable } from "./grid.js";
 import { walk, tileOf } from "./movers.js";
@@ -48,30 +49,63 @@ export function pilesTick(state) {
 }
 
 // ---- hunting ----
-const free = b => !b.crated && !(b.within > 0) && !b.escaped && b.act !== "scrap" && b.act !== "held";
+const free = b => !b.sp ? edible(b) : !b.crated && !(b.within > 0) && !b.escaped && b.act !== "scrap" && b.act !== "held";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const preyOf = (state, a) => state.animals.filter(b => b !== a && b.ex === a.ex && free(b) && preysOn(a.sp, b.sp));
 // Hunger and boredom together: a fed, busy hunter leaves its pen-mates alone.
-const desire = a => a.need.hunger * HUNT.hunger + a.need.enrich * (1 - HUNT.hunger);
+export const desire = a => a.need.hunger * HUNT.hunger + a.need.enrich * (1 - HUNT.hunger);
 export function huntScore(state, derived, a, food, from = HUNT.from) {
-  if (a.escaped || !a.ex || !eatsMeat(a.sp) || desire(a) < from || (a.noHunt || 0) > now(state)) return 0;
+  if (a.escaped) return manhunter(a) && desire(a) >= HUNT.people.from && !((a.noHunt || 0) > now(state)) && peopleNear(state, derived, a).length ? HUNT.want + desire(a) / 2 : 0;
+  if (!a.ex || !eatsMeat(a.sp) || desire(a) < from || (a.noHunt || 0) > now(state)) return 0;
   if (food > 0 && a.need.hunger >= a.need.enrich) return 0;   // plain hungry with a full feeder: it eats
   if (!preyOf(state, a).length || pilesIn(state, derived, a.ex).length) return 0;
   return HUNT.want + desire(a) / 2;
 }
 // Pen tiles from which it can get its teeth into b.
-const lunge = (a, b) => Math.floor((SPECIES[a.sp].body[0] + SPECIES[b.sp].body[0]) / 2);
+const lunge = (a, b) => Math.floor((SPECIES[a.sp].body[0] + (b.sp ? SPECIES[b.sp].body[0] : 1)) / 2);
 const caught = (a, b) => Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
 function wayAt(state, derived, a, b) {
-  const g = state.grid, r = lunge(a, b), x = Math.floor(b.x), y = Math.floor(b.y), at = [];
+  const g = state.grid, gait = a.escaped ? (SPECIES[a.sp].life ? "both" : "land") : gaitOf(a.sp), r = lunge(a, b), x = Math.floor(b.x), y = Math.floor(b.y), at = [];
   for (let v = -1; v <= 1; v++) for (let u = -r; u <= r; u++) {
     if (x + u < 0 || x + u >= g.w || y + v < 0 || y + v >= g.h) continue;
-    const i = idx(g, x + u, y + v); if (derived.exOf[i] === a.ex && walkable(g, i, gaitOf(a.sp))) at.push(i);
+    const i = idx(g, x + u, y + v); if (derived.exOf[i] === a.ex && walkable(g, i, gait)) at.push(i);
   }
   return at.length ? wayTo(state, derived, a, at) : null;
 }
+// ---- people ----
+const manhunter = a => SPECIES[a.sp].danger >= HUNT.people.danger && eatsMeat(a.sp) && SPECIES[a.sp].moves !== "swim";
+// Fair game: grown-ups out in the open. Not the kids, nor anyone on a ride, at a counter or on their way through the gate.
+const edible = m => !m.kid && !m.gate && !m.caught && !(m.stage === "desk" && !m.panic);
+const personOf = (state, id) => state.guests.find(m => m.id === id) || state.staff.find(m => m.id === id);
+function peopleNear(state, derived, a) {
+  return [...state.guests, ...state.staff].filter(m => edible(m) && gap(a, m) < HUNT.people.reach && !derived.exOf[tileOf(state.grid, m)]);
+}
+function startManhunt(state, derived, bus, a) {
+  const near = peopleNear(state, derived, a).sort((p, q) => gap(a, p) - gap(a, q)).slice(0, 12);
+  const ease = m => gap(a, m) - (near.some(o => o !== m && gap(o, m) < HUNT.people.alone) ? 0 : HUNT.easy);
+  for (const m of near.sort((p, q) => ease(p) - ease(q)).slice(0, 4)) {
+    const path = wayAt(state, derived, a, m); if (!path) continue;
+    a.path = path; a.t = HUNT.stalk; a.hunt = { who: m.id, run: false, wind: HUNT.wind, look: HUNT.look };
+    bus.emit("notify", { text: `${called(a)} is hunting ${m.role ? m.name : "guests"}.`, urgent: true });
+    return true;
+  }
+  return false;
+}
+// Is this one charging at somebody, and how near does it have to be before people run from it?
+export const charging = a => !!(a.act === "hunt" && a.hunt && a.hunt.who && a.hunt.run);
+export const panicFrom = a => STAFF.panicTiles + (charging(a) ? lunge(a, {}) : 0);
+// Got them. Everyone who saw it runs.
+function killPerson(state, bus, a, m) {
+  const P = HUNT.people;
+  a.act = "idle"; a.t = HUNT.pant / 4; a.noHunt = now(state) + range(state, ...P.every);
+  a.need.hunger = Math.max(0, a.need.hunger - 100 * P.meat / SPECIES[a.sp].food); a.need.enrich = Math.max(0, a.need.enrich - P.fun);
+  for (const o of state.guests) if (o !== m && gap(o, m) < P.seen) o.fright = true;
+  bus.emit("personDied", { id: m.id, by: a.id });
+}
+
 // Off after the easiest one it can get to: near, sick or on its own. within: only one that close, tiles, and it's running from the start.
 export function startHunt(state, derived, bus, a, within = 0) {
+  if (a.escaped) return startManhunt(state, derived, bus, a);
   const all = preyOf(state, a).filter(b => !within || gap(a, b) <= lunge(a, b) + within), alone = b => (animalsIn(state, b.ex).some(o => o !== b && o.sp === b.sp && gap(o, b) < HUNT.alone) ? 0 : HUNT.easy);
   const ease = b => gap(a, b) + b.health / 100 * HUNT.easy - alone(b);
   for (const b of all.map(b => [ease(b), b]).sort((p, q) => p[0] - q[0]).map(p => p[1])) {
@@ -82,24 +116,24 @@ export function startHunt(state, derived, bus, a, within = 0) {
   }
   return false;
 }
-const give = (state, a, rest) => { a.path = []; a.act = "idle"; a.t = rest; delete a.hunt; a.noHunt = now(state) + range(state, ...HUNT.every); };
+const give = (state, a, rest) => { a.path = []; a.act = "idle"; a.t = rest; delete a.hunt; a.noHunt = now(state) + range(state, ...(a.escaped ? HUNT.people : HUNT).every); };
 const pace = a => SPEED.animal * (SPECIES[a.sp].speed || 1) * quirk(a, "walk");
 // A step of the hunt, or of running from one. Returns true while it has the animal busy.
 export function huntTick(state, derived, a, dt) {
   if (a.act === "scrap") return true;
   if (a.act === "flee") return fleeTick(state, derived, a, dt);
   if (a.act !== "hunt") return false;
-  const h = a.hunt, b = h && state.animals.find(b => b.id === h.prey);
-  if (!b || !free(b) || b.ex !== a.ex || a.escaped) { a.path = []; a.act = "idle"; a.t = 1; delete a.hunt; return true; }   // sold, crated, or another got it first
-  if (caught(a, b)) { scrap(state, a, b, "hunt"); return true; }
+  const h = a.hunt, b = h && (h.who ? personOf(state, h.who) : state.animals.find(b => b.id === h.prey)), P = h && h.who && HUNT.people;
+  if (!b || !free(b) || (P ? !a.escaped || derived.exOf[tileOf(state.grid, b)] : b.ex !== a.ex || a.escaped)) { a.path = []; a.act = "idle"; a.t = 1; delete a.hunt; return true; }   // sold, crated, or another got it first
+  if (caught(a, b)) { (P ? seize : scrap)(state, a, b, "hunt"); return true; }
   if (!h.run && gap(a, b) < lunge(a, b) + HUNT.rush) { h.run = true; h.look = 0; }
-  if (h.run) scare(state, a, b);
+  if (h.run && !P) scare(state, a, b);
   if (h.run ? (h.wind -= dt) <= 0 : (a.t -= dt) <= 0) { give(state, a, HUNT.pant); return true; }   // out of breath: it got away
   if ((h.look -= dt) <= 0 || !a.path.length) {
     const path = wayAt(state, derived, a, b); if (!path) { give(state, a, HUNT.pant); return true; }
     a.path = path; h.look = h.run ? 1 : HUNT.look;
   }
-  walk(state.grid, a, pace(a) * (h.run ? HUNT.sprint : 1), dt);
+  walk(state.grid, a, P ? (h.run ? Math.max(pace(a) * HUNT.sprint, SPEED.guest * CROWD.run * P.sprint) : pace(a) * P.stalk) : pace(a) * (h.run ? HUNT.sprint : 1), dt);
   return true;
 }
 // The prey bolts, and so does anyone near who'd be next.
@@ -131,10 +165,17 @@ export function scrap(state, a, b, kind) {
   }
   state.scraps.push({ id: state.nextId++, a: a.id, b: b.id, x: a.x + (b.x - a.x) * (kind === "hunt" ? 0.65 : 0.5), y: Math.max(a.y, b.y), kind, stage: "strike", t: SCRAP.strike });
 }
+// The same with a person, who can't get away once it has them.
+function seize(state, a, m) {
+  a.act = "scrap"; a.path = []; a.t = 0; if (m.x !== a.x) a.face = m.x > a.x ? 1 : -1; delete a.hunt;
+  m.caught = a.id; m.path = []; m.going = false;
+  state.scraps.push({ id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: "person", stage: "strike", t: SCRAP.strike });
+}
 // Two bitter rivals in a bad way stop squabbling and mean it.
 export const badBlood = (a, b, feeling) => feeling <= SCRAP.hate && Math.max(a.stress, b.stress) >= SCRAP.stress;
 export function scrapsTick(state, bus, dt) {
   for (const c of state.scraps) {
+    if (c.kind === "person") { mauling(state, bus, c, dt); continue; }
     const a = state.animals.find(m => m.id === c.a), b = state.animals.find(m => m.id === c.b);
     if (c.stage !== "settle" && !(a && b && a.act === "scrap" && b.act === "scrap")) {   // one was crated, sold or has died: it's off
       for (const m of [a, b]) if (m && m.act === "scrap") { m.act = "idle"; m.t = 1; }
@@ -148,11 +189,24 @@ export function scrapsTick(state, bus, dt) {
   }
   if (state.scraps.some(c => c.done)) state.scraps = state.scraps.filter(c => !c.done);
 }
+function mauling(state, bus, c, dt) {
+  const a = state.animals.find(m => m.id === c.a), m = personOf(state, c.who);
+  if (c.stage !== "settle" && !(a && m && a.act === "scrap" && m.caught === a.id)) {   // it was darted in time, or they've gone
+    if (a && a.act === "scrap") { a.act = "idle"; a.t = 1; }
+    if (m) delete m.caught;
+    c.stage = "settle"; c.t = SCRAP.settle; return;
+  }
+  if (c.stage === "strike" && c.t <= SCRAP.pounce) pounce(state, c, a, m, dt);
+  if ((c.t -= dt) > 0) return;
+  if (c.stage === "strike") { c.stage = "cloud"; c.t = SCRAP.cloud; }
+  else if (c.stage === "cloud") { c.stage = "settle"; c.t = SCRAP.settle; killPerson(state, bus, a, m); }
+  else c.done = true;
+}
 // The hunter leaps onto its prey, or two rivals at each other, so the cloud closes over both.
 function pounce(state, c, a, b, dt) {
   const g = state.grid, dx = b.x - a.x, step = Math.abs(dx) > 1 ? dx * (1 - SCRAP.close ** (Math.min(dt, c.t) / SCRAP.pounce)) : 0;
   const move = (m, x) => { const i = tileOf(g, { x, y: m.y }); if (walkable(g, i, gaitOf(m.sp))) m.x = x; };
-  if (c.kind === "hunt") move(a, a.x + step); else { move(a, a.x + step / 2); move(b, b.x - step / 2); }
+  if (c.kind !== "fight") move(a, a.x + step); else { move(a, a.x + step / 2); move(b, b.x - step / 2); }
 }
 function kill(state, bus, a, b) {
   // What's left of it lies at the hunter's mouth, if that's still in the pen.
