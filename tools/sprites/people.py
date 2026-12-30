@@ -6,7 +6,7 @@ foot on the ground moves back 10 px in half a cycle, so a cycle covers 20 px (1.
 put together from parts (legs, arms, head, hair or hat, bag, what they carry), so a change here changes everybody.
 staff.png rows: ten faces for each of keeper, keeper with a feed pail, keeper with both arms out pushing a cart, mechanic, guard, aquarist, aquarist with a feed pail, aquarist pushing a cart (display.js staffRow).
 divers.png: the aquarists off the ground, 44 x 36 cells, a row each and then each with a pail. 32 columns: swimming side on, towards us and away (8 each),
-at work (4), up a ladder (4).
+at work (4), up a ladder (4), up one behind a wall, facing us (4), and the jump in, a big step and then falling, side on, towards us and away (2 each).
 
   python3 tools/sprites/people.py
 """
@@ -297,7 +297,7 @@ class Wide(Cell):
 
 
 def diver(kind, f, look):
-    pal, extra = look["pal"], look["extra"]; c = Wide(pal); pail = "pail" in extra; ph = 2 * math.pi * f / (8 if kind < 3 else 4); s = shade
+    pal, extra = look["pal"], look["extra"]; c = Wide(pal); pail = "pail" in extra; ph = 2 * math.pi * f / (8 if kind < 3 else 4); s = shade      # kind: as in the columns, 0 to 8
     styles = {"s": (LONG_S, CURLY_S, 7), "f": (LONG_F, CURLY_F, 4), "b": (LONG_B, CURLY_B, 4)}
     def hair(key, x, y):
         long, curly, down = styles[key]
@@ -318,7 +318,15 @@ def diver(kind, f, look):
         if pail: line(arm, 26, 17, 30, 20 + d, 2, "T", "T"); arm[(31, round(20 + d))] = "s"; arm[(31, round(21 + d))] = "s"; c.part(arm); c.rows(PAIL, 28, round(21 + d))
         else: line(arm, 25, 17, 20, 20 + d, 2, "T", "T"); arm[(18, round(20 + d))] = "s"; arm[(19, round(20 + d))] = "s"; arm[(18, round(21 + d))] = "S"; c.part(arm)
         return c.im
-    X = 15; up = 4 if kind == 4 else TOP - 3
+    X = 15; up = 4
+    if kind == 6:      # one big step off the platform, a hand on the mask
+        near, far = (((26, up + 19), (29, up + 24), (36, up + 23)), ((15, up + 21), (11, up + 25), (7, up + 30))) if f == 0 else (((22, up + 21), (22, up + 26), (27, up + 30)), ((18, up + 21), (17, up + 26), (13, up + 31)))
+        for (knee, foot, tip), dark in ((far, True), (near, False)):
+            leg = {}; fin = {}; line(leg, 20, up + 17, *knee, 3, "P" if dark else "p", "P"); line(leg, *knee, *foot, 2, "P" if dark else "p", "P"); line(fin, *foot, *tip, 2, "K" if dark else "k", "K"); c.part(fin); c.part(leg)
+        c.rows(TANK_S, X - 1, up + 8); c.rows(s(BODY_S), X, up + 9); c.rows(s(HEAD_S), X, up); hair("s", X, up); c.rows(MASK_S, X, up + 3); c.rows(["k"] * 6, X + 8, up + 11)
+        arm = {}; line(arm, 21, up + 12, 26, up + 10, 2, "T", "T"); arm[(26, up + 8)] = "s"; arm[(26, up + 9)] = "s"; arm[(25, up + 8)] = "s"; c.part(arm)
+        if pail: c.rows(PAIL, 9 if f == 0 else 11, up + 13 - 3 * f)
+        return c.im
     if kind == 3:      # upright at a job, facing east, one hand out to it
         for far in (True, False):
             a = ph + (math.pi if far else 0); leg = {}; fin = {}; k = 1.5 * math.sin(a); line(leg, 20, up + 17, 18.5 + k * .5, up + 21, 3, "P" if far else "p", "P"); line(leg, 18.5 + k * .5, up + 21, 16.5 + k, up + 25, 2, "P" if far else "p", "P")
@@ -327,22 +335,24 @@ def diver(kind, f, look):
         r = [0, 1, 2, 1][f]; arm = {}; line(arm, 21, up + 11, 26 + r, up + 13 - r // 2, 2, "T", "T"); arm[(27 + r, up + 13 - r // 2)] = "s"; arm[(28 + r, up + 13 - r // 2)] = "s"; arm[(27 + r, up + 14 - r // 2)] = "s"; c.part(arm)
         if pail: c.rows(PAIL, 14, up + 16)
         return c.im
-    back = kind != 1; k = math.sin(ph)
+    back = kind not in (1, 5, 7); climb = kind in (4, 5); jump = kind > 6; k = 0 if jump else math.sin(ph)
     for sgn, x0 in ((1, 19), (-1, 23)):
-        out = -1 if x0 < 21 else 1; a = sgn * k; leg = {}; fin = {}; n = round((5 if kind == 1 else 7) + 1.6 * a) if kind != 4 else 8 - (3 if a > .1 else 0)
+        out = -1 if x0 < 21 else 1; a = sgn * k; leg = {}; fin = {}; n = round((5 if kind == 1 else 7) + 1.6 * a) if not climb else 8 - (3 if a > .1 else 0)
+        wide = out * (3 if f == 0 else 0) if jump else 0      # legs apart as they step off
         for y in range(up + 17, up + 17 + n):
-            for i in range(2): leg[x0 + i, y] = "P" if i else "p"
-        for j in range(6 if kind == 2 else 4 if kind == 1 else 3):
-            for i in range(2 + (j > 0) + (j > 2)): fin[(x0 + 1 - i if out < 0 else x0 + i), up + 17 + n + j] = "K" if j % 2 and i else "k"
+            for i in range(2): leg[x0 + i + round(wide * (y - up - 17) / n), y] = "P" if i else "p"
+        for j in range(6 if kind == 2 else 4 if kind == 1 or jump else 3):
+            for i in range(2 + (j > 0) + (j > 2)): fin[(x0 + 1 - i if out < 0 else x0 + i) + wide, up + 17 + n + j] = "K" if j % 2 and i else "k"
         c.part(fin); c.part(leg)
     c.rows(["...opppppPPo.."] * 2, X, up + 17)
     for sgn, x0 in ((1, X + 2), (-1, X + 11)):
-        if kind == 4: break      # up on the ladder: drawn last, over the head
+        if climb: break      # up on the ladder: drawn last, over the head
         arm = {}; out = -1 if x0 < 21 else 1; a = sgn * k
-        line(arm, x0, up + 10, x0 + out * 2, up + 15 + round(a), 1, "T", "T"); arm[(x0 + out * 2, up + 16 + round(a))] = "s"; c.part(arm)
+        hand = (x0 + out * 5, up + 8 - 2 * f) if jump else (x0 + out * 2, up + 16 + round(a))
+        line(arm, x0, up + 10, hand[0], hand[1] + (0 if jump else -1), 1, "T", "T"); arm[hand] = "s"; c.part(arm)
     c.rows(s(BODY_F), X, up + 9); c.rows(TANK_B if back else STRAPS, X, up + 9)
     c.rows(s(HEAD_B if back else HEAD_F), X, up); hair("b" if back else "f", X, up); c.rows(MASK_B if back else MASK_F, X, up + (5 if back else 3))
-    if kind == 4:
+    if climb:
         for sgn, x0 in ((1, X + 1), (-1, X + 12)):
             h = 7 if sgn * k > .1 else 3; c.part({(x0, y): "s" if y < up + 12 - h else "T" for y in range(up + 10 - h, up + 12)})
     if pail: c.rows(PAIL, X - 3 if back else X + 10, up + 16)
@@ -350,9 +360,9 @@ def diver(kind, f, look):
 
 
 def divers():
-    looks = crew("aquarist", "dive") + crew("aquarist", "dive", "pail"); a = Image.new("RGBA", (DW * 32, H * len(looks)))
+    looks = crew("aquarist", "dive") + crew("aquarist", "dive", "pail"); a = Image.new("RGBA", (DW * 42, H * len(looks)))
     for y, k in enumerate(looks):
-        for x, (kind, f) in enumerate([(v, f) for v in (0, 1, 2) for f in range(8)] + [(v, f) for v in (3, 4) for f in range(4)]): a.paste(diver(kind, f, k), (x * DW, y * H))
+        for x, (kind, f) in enumerate([(v, f) for v in (0, 1, 2) for f in range(8)] + [(v, f) for v in (3, 4, 5) for f in range(4)] + [(v, f) for v in (6, 7, 8) for f in range(2)]): a.paste(diver(kind, f, k), (x * DW, y * H))
     return a
 
 

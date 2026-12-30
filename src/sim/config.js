@@ -374,7 +374,7 @@ export const STAFF = {
   starWage: 0.08, starHire: 0.25,   // and dearer
   flawChance: 0.35, secondTrait: 0.35,
   thinkMin: 2,           // minutes between looks at the job board while free
-  swim: 0.6, climb: 0.35, flee: 1,   // an aquarist in the water and on the ladder, times walking speed, and in the water with an animal after them, times running speed
+  swim: 0.6, climb: 0.1, flee: 1,   // an aquarist in the water and on the ladder, times walking speed, and in the water with an animal after them, times running speed
   fillMin: 2, pourMin: 3, fixMin: 20,   // minutes to load up at the shed, fill a feeder and mend a fence tile
   idleMin: [20, 45],     // minutes spent at one spot with nothing to do
   priTiles: 40,          // a step of priority is worth walking this many tiles further

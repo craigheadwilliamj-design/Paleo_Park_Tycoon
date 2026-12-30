@@ -37,7 +37,7 @@ const ICON = {
   path: patch(0),
   gate: wall(FENCES.palisade, [16, 10]),
   chute: wall(FENCES.palisade, [10, 10], 18),
-  ladder: `<g fill="none" stroke="#7a5230" stroke-width="2"><path d="M8 2v20M16 2v20M8 6h8M8 11h8M8 16h8"/></g>`,   // placeholder
+  ladder: `<g fill="none" stroke="#1c2a33" stroke-width="4"><path d="M6 6v17M14 6v17M3 6h19"/></g><g fill="none" stroke="#c3d0d6" stroke-width="2"><path d="M6 7v15M14 7v15M6 12h8M6 17h8"/></g><path d="M3 5h15v2H3z" fill="#eef4f6"/><path d="M18 5h4v2h-4z" fill="#ecc23f"/>`,
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: fencePic,
   building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(artUrl(b.sprite), 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
