@@ -3,10 +3,10 @@
 // (research), and works at once. ui.rsCat and ui.rsTech are what's picked.
 import { artUrl } from "./art.js";
 import { CATEGORIES, TECHS } from "../sim/progress.js";
-import { SCIENCE, PRICE } from "../sim/config.js";
+import { SCIENCE, PRICE, STAFF } from "../sim/config.js";
 import { PERIOD_COLOR, BUILDINGS, FENCES } from "../sim/data.js";
 import { effect, hasTech, techReady, hasPoints, periodOpen, researchProblem, speciesIn, INTERVALS, nothingNow, nextFind, scouting, samplesOf, qualityOf, pointsRoom, pointsFull } from "../sim/science.js";
-import { esc, ico } from "./icons.js";
+import { esc, face, ico } from "./icons.js";
 import { fencePic, toolPic } from "./menu.js";
 
 const num = n => Math.floor(n).toLocaleString("en-US");
@@ -33,6 +33,7 @@ const EFFECT = {
   shedRoom: ["crate", v => `Food sheds hold ${pct(v)} more.`],
   staffWalk: ["path", v => `Staff walk ${pct(v)} faster.`],
   fixCut: ["hammer", v => `Mechanics' jobs take ${pct(v)} less time.`],
+  aquarists: ["drop", () => `Aquarists can be hired from the Staff shelf, for $${STAFF.hire.aquarist} and $${STAFF.wage.aquarist} a day. Opens the Ladder, their way into a tank.`],
   scientists: ["flask", () => "Scientists can be hired from the Staff shelf."],
   studyCut: ["flask", v => `Observations take ${pct(v)} less time.`],
   studyMore: ["flask", v => `${pct(v)} more research points from each observation.`],
@@ -45,12 +46,12 @@ const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
 // SHELF: where a building is built from, by its menu.
 const shot = b => b.sprite ? `<img src="${artUrl(b.card || b.sprite)}" alt="">` : ico("sun", 40);
 const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment", climate: "Fences, Climate", exhibits: "Fences, Gates & Feeding" };
-const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : t.tool ? `<span class="wall">${toolPic(t.tool)}</span>` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
+const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : t.tool ? `<span class="wall">${toolPic(t.tool)}</span>` : t.role ? face({ role: t.role, look: 3 }).replace("<svg", '<svg style="position:static"') : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
 function does(state, t) {
   if (t.builds) { const b = BUILDINGS[t.builds]; return `$${b.price.toLocaleString("en-US")} each, under ${SHELF[b.menu]}.`; }
-  if (t.fence) { const f = FENCES[t.fence]; return `Security tier ${f.tier}${f.power ? " with power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}. $${f.price} a tile.${t.kit ? ` Also opens: ${t.kit.join(", ")}.` : ""}`; }
+  if (t.fence) { const f = FENCES[t.fence]; return `Security tier ${f.tier}${f.power ? " with power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}. $${f.price} a tile.`; }
   if (t.tool) return `$${PRICE[t.tool]} each, under Fences, Gates & Feeding. A dangerous pen without one is fed on foot.`;
   if (!t.opens) return own(t).map(([k, v]) => EFFECT[k][1](v, before(t, k))).join(" ");
   const iv = INTERVALS[t.opens], n = speciesIn(iv).length;
@@ -86,7 +87,7 @@ function tree(ui, state, { root, at, rows, cols }) {
   const ids = Object.keys(at), w = cols * (W + GAP) - GAP, h = rows * (H + ROW) - ROW;
   const links = ids.flatMap(id => TECHS[id].needs.map(n => { const a = at[n], b = at[id], x0 = left(a) + W, y0 = top(a) + H / 2, x1 = left(b), y1 = top(b) + H / 2, m = (x0 + x1) / 2;
     return `<path class="${hasTech(state, n) ? "on" : ""}" d="M${x0} ${y0}H${m}V${y1}H${x1}"/>`; })).join("");
-  return `<div class="tree" data-keep="tree-${root}"><div class="grow" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}" aria-hidden="true">${links}</svg>${ids.map(id => node(ui, state, id, at[id])).join("")}</div></div>`;
+  return `<div class="tree" data-keep="tree-${root}"${cols > 3 ? ' style="grid-column:1/-1"' : ""}><div class="grow" style="width:${w}px;height:${h}px"><svg width="${w}" height="${h}" aria-hidden="true">${links}</svg>${ids.map(id => node(ui, state, id, at[id])).join("")}</div></div>`;
 }
 const times = (ui, state) => `<h3>Temporal Calibration</h3><div class="cals">${Object.entries(TECHS).filter(([, t]) => t.opens).map(([id, t]) => { const open = periodOpen(state, t.opens);
   return `<button class="cal${open ? " open" : ""}" data-tech="${id}" aria-pressed="${ui.rsTech === id}"><i class="stripe" style="background:${PERIOD_COLOR[t.opens]}"></i><b>${t.opens}</b><span class="foot">${open ? `${ico("check", 20)}Open` : cost(state, id)}</span></button>`; }).join("")}</div>`;

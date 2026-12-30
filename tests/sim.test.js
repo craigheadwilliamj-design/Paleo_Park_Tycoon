@@ -375,7 +375,7 @@ test("placeProblem says why place would refuse, without changing anything", () =
 test("fences are researched, whatever the stars, and the first two are open from the start", () => {
   const w = newPark(11), s = w.state; s.money = 1e6; s.prestige.best = 5;
   assert.deepEqual(Object.keys(FENCES).filter(id => !FENCE_TECH[id]), ["hedge", "palisade"]);
-  for (const [id, t] of Object.entries(FENCE_TECH)) { if (id === "lagoon") assert.equal(t, "fence:aquarium"); else { assert.equal(TECHS[t].name, FENCES[id].name); assert.equal(TECHS[t].fence, id); } assert.equal(FENCES[id].stars, undefined); assert.equal(w.paint("fence:" + id, [[5, 30]]), "Not researched yet.", id); }
+  for (const [id, t] of Object.entries(FENCE_TECH)) { assert.equal(TECHS[t].name, FENCES[id].name); assert.equal(TECHS[t].fence, id); assert.equal(FENCES[id].stars, undefined); assert.equal(w.paint("fence:" + id, [[5, 30]]), "Not researched yet.", id); }
   assert.equal(w.paint("fence:palisade", [[4, 30]]), ""); s.prestige.best = 0; s.science.points = TECHS["fence:glass"].cost;
   assert.equal(w.research("fence:stone"), "Needs Glass Wall."); assert.equal(w.research("fence:glass"), "");
   const cash = s.money; assert.equal(w.paint("fence:glass", [[5, 30]]), ""); assert.equal(cash - s.money, FENCES.glass.price, "open, not free");
@@ -403,8 +403,8 @@ test("everything can be researched without ever holding more than the park has r
 test("a save from when stars opened the fences keeps the ones it had, and its points", () => {
   const { w } = buildPark("lagoon"), s = w.state, old = JSON.parse(serialize(s)); old.version = 19; old.prestige.best = 2.5; old.science.done = ["tough"]; old.science.kept = ["concrete"]; old.science.points = 18668;
   const back = new World(deserialize(JSON.stringify(old))), sc = back.state.science;
-  assert.deepEqual([...sc.done].sort(), ["fence:aquarium", "fence:concrete", "fence:electric", "fence:glass", "fence:stone", "tough"]); assert.equal(sc.points, 18668); assert.ok(!("kept" in sc)); assert.equal(back.state.version, SAVE_VERSION);
-  old.prestige.best = 1; old.science.kept = []; assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.science.done.sort(), ["fence:aquarium", "fence:glass", "fence:stone", "tough"]);
+  assert.deepEqual([...sc.done].sort(), ["aquarists", "fence:aquarium", "fence:concrete", "fence:electric", "fence:glass", "fence:lagoon", "fence:stone", "tough", "water:filter"]); assert.equal(sc.points, 18668); assert.ok(!("kept" in sc)); assert.equal(back.state.version, SAVE_VERSION);
+  old.prestige.best = 1; old.science.kept = []; assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.science.done.sort(), ["aquarists", "fence:aquarium", "fence:glass", "fence:lagoon", "fence:stone", "tough", "water:filter"]);
 });
 
 test("the technologies: every one costs points, does something, and can be reached without another being given up", () => {
@@ -546,7 +546,7 @@ test("the fancier enrichment and the Fossil Dig are researched, but there's alwa
 test("one food, one drink and one gift shop are open from the start; the rest are researched, and an older park keeps the kinds it has", () => {
   const w = newPark(5), s = w.state, shops = Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === "shop"), shut = shops.filter(id => w.placeProblem(id, 20, 20) === "Not researched yet.");
   assert.deepEqual(shops.filter(id => !shut.includes(id)).sort(), ["burger", "plush", "soda"]); assert.equal(shut.length, 16);
-  for (const [id, t] of Object.entries(BUILD_TECH)) { if (id === "filter") assert.equal(t, "fence:aquarium"); else { assert.equal(TECHS[t].name, BUILDINGS[id].name); assert.equal(TECHS[t].builds, id); } }
+  for (const [id, t] of Object.entries(BUILD_TECH)) { assert.equal(TECHS[t].name, BUILDINGS[id].name); assert.equal(TECHS[t].builds, id); }
   assert.equal(w.place("restroom", 30, 30), "", "nothing else is"); s.science.points = 65; assert.match(w.research("shop:fries"), /Needs Hot Dog Cart/); assert.equal(w.research("shop:hotdog"), ""); assert.equal(w.place("hotdog", 20, 20), "");
   assert.equal(w.research("shop:fries"), ""); assert.equal(s.science.points, 0); assert.equal(w.place("taco", 40, 30), "Not researched yet."); s.sandbox = true; assert.equal(w.place("taco", 40, 30), "", "open in sandbox mode"); s.sandbox = false;
   s.version = 11; s.science.done = []; const old = new World(deserialize(serialize(s))); assert.deepEqual(old.state.science.done.sort(), ["shop:hotdog", "shop:taco"]); assert.equal(old.state.version, SAVE_VERSION); assert.equal(old.placeProblem("pizza", 40, 40), "Not researched yet."); assert.equal(old.placeProblem("taco", 40, 40), "");
@@ -2561,9 +2561,9 @@ test("bigger filters: a Sand Filter keeps a medium tank clear alone, a Pump Hous
 
 test("an older park's better-filter technologies are the bigger filters now, and the rinsing one is paid back", () => {
   const load = done => { const w = newPark(5), s = w.state; s.science.done = ["fence:glass", "fence:aquarium", ...done]; s.science.points = 10; s.version = 27; return new World(deserialize(serialize(s))).state.science; };
-  const all = load(["filter1", "filter2", "rinse"]); assert.deepEqual(all.done.sort(), ["fence:aquarium", "fence:glass", "water:pumphouse", "water:sandfilter"]); assert.equal(all.points, 130);
+  const all = load(["filter1", "filter2", "rinse"]); assert.deepEqual(all.done.sort(), ["aquarists", "fence:aquarium", "fence:glass", "fence:lagoon", "water:filter", "water:pumphouse", "water:sandfilter"]); assert.equal(all.points, 130);
   const one = load(["filter1"]); assert.ok(one.done.includes("water:sandfilter") && !one.done.includes("water:pumphouse")); assert.equal(one.points, 10);
-  assert.deepEqual(load([]).done.sort(), ["fence:aquarium", "fence:glass"]);
+  assert.deepEqual(load([]).done.sort(), ["aquarists", "fence:aquarium", "fence:glass", "fence:lagoon", "water:filter"]);
 });
 
 test("mechanics mend every wall, from across the water or the pen where there's nowhere to stand beside it", () => {
@@ -3765,10 +3765,12 @@ test("sea animals never go for their walls: a tank that's wrong for them makes t
   assert.ok(!acts.has("test") && !acts.has("maul") && !a.escaped && !a.crated); assert.ok(least < 60, "ill: " + least); assert.ok(g.water.some(Boolean)); assert.deepEqual(s.testing, {});
 });
 
-test("the first tank wall opens everything for a tank, aquarists too", () => {
+test("aquarists (with their ladder), the filter and the Lagoon Wall are each researched after the Aquarium Wall, for 200 points in all", () => {
   const w = newPark(11), s = w.state; s.money = 1e6; s.science.done = ["fence:glass"]; s.science.points = 200;
   for (const why of [w.paint("fence:lagoon", [[5, 30]]), w.paint("ladder", [[5, 30]]), w.placeProblem("filter", 20, 20)]) assert.equal(why, "Not researched yet.");
-  assert.notEqual(w.hire("aquarist"), ""); assert.equal(w.research("fence:aquarium"), ""); assert.equal(w.hire("aquarist"), "");
+  const parts = ["aquarists", "water:filter", "fence:lagoon"]; assert.notEqual(w.hire("aquarist"), ""); for (const id of parts) assert.match(w.research(id), /Needs Aquarium Wall/);
+  assert.equal(w.research("fence:aquarium"), ""); assert.notEqual(w.hire("aquarist"), ""); assert.equal(w.placeProblem("filter", 24, 18), "Not researched yet.");
+  for (const id of parts) assert.equal(w.research(id), ""); assert.equal(s.science.points, 0); assert.equal(w.hire("aquarist"), "");
   assert.equal(w.paint("fence:lagoon", ring(20, 20, 31, 29)), ""); assert.equal(w.place("filter", 24, 18), "");
   assert.equal(w.paint("fence:palisade", [[5, 30]]), ""); assert.equal(w.paint("ladder", [[5, 30]]), "Ladders go on tank walls."); assert.equal(w.paint("ladder", [[6, 30]]), "Ladders go on tank walls.");
   s.science.done.push("gear:chute"); for (const t of ["gate", "chute"]) assert.equal(w.paint(t, [[31, 25]]), "Not on a tank wall.");
@@ -3824,6 +3826,6 @@ test("a stressed dangerous sea animal goes for an aquarist in its water, never a
 test("an older park's tank gates are ladders, its tank chutes are paid back, and it gets the research", () => {
   const { w, e } = tank(), s = w.state, g = s.grid, at = idx(g, s.grid.w / 2 - 4 | 0, 39); g.flags[at] = 2; s.staff[0].role = "keeper"; w.spawn("dunk", e.id);
   s.jobs = [{ id: 9001, key: `feed:${e.id}:fish`, kind: "feed", role: "keeper", ex: e.id, type: "fish", pri: 2, by: 0, why: "", at: 0 }]; s.science.done = ["fence:glass", "fence:lagoon"]; s.version = 26;
-  const back = new World(deserialize(serialize(s))), b = back.state; assert.equal(b.grid.flags[at], 0); assert.equal(b.money, s.money + 50); assert.deepEqual(b.science.done.sort(), ["fence:aquarium", "fence:glass"]);
+  const back = new World(deserialize(serialize(s))), b = back.state; assert.equal(b.grid.flags[at], 0); assert.equal(b.money, s.money + 50); assert.deepEqual(b.science.done.sort(), ["aquarists", "fence:aquarium", "fence:glass", "fence:lagoon", "water:filter"]);
   assert.equal(back.derived.ex.get(e.id).gates.length, 1); back.advance(60); assert.equal(b.jobs.find(j => j.kind === "feed").role, "aquarist"); assert.equal(aquarist(back), ""); back.advance(DAY_MIN / 2); assert.ok(b.exhibits[0].food.fish > 0);
 });
