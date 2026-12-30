@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "6b1647715b3ec9a2e9d1781ffceae5f0ec98a7bd64b85536c943113034c2aeef";
+export const MADE_FROM = "3a42936b5aca9b2a21c1c82c45be701e0dd1277beaf4250d2dc7f3b852fc4209";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 0, 304, 320, 112],
@@ -7,7 +7,7 @@ export const CUTS = {
   "art/animals/ankylosaurus-stand-east.png": ["stands", 320, 304, 320, 112],
   "art/animals/anomalocaris-stand-east.png": ["stands", 784, 864, 224, 96],
   "art/animals/arctodus-stand-east.png": ["stands", 272, 0, 200, 144],
-  "art/animals/arthropleura-stand-east.png": ["stands", 144, 1152, 112, 60],
+  "art/animals/arthropleura-stand-east.png": ["stands", 432, 1152, 112, 60],
   "art/animals/basilosaurus-stand-east.png": ["stands", 640, 304, 256, 112],
   "art/animals/cameroceras-stand-east.png": ["stands", 0, 968, 240, 96],
   "art/animals/carcharodontosaurus-stand-east.png": ["stands", 0, 416, 248, 112],
@@ -23,7 +23,7 @@ export const CUTS = {
   "art/animals/erythrosuchus-stand-east.png": ["stands", 0, 528, 320, 112],
   "art/animals/iguanodon-stand-east.png": ["stands", 472, 0, 200, 136],
   "art/animals/inostrancevia-stand-east.png": ["stands", 240, 176, 232, 120],
-  "art/animals/lystrosaurus-stand-east.png": ["stands", 880, 1064, 112, 64],
+  "art/animals/lystrosaurus-stand-east.png": ["stands", 176, 1152, 112, 64],
   "art/animals/mammoth-stand-east.png": ["stands", 0, 864, 192, 104],
   "art/animals/mastodon-stand-east.png": ["stands", 320, 528, 320, 112],
   "art/animals/megaloceros-stand-east.png": ["stands", 0, 0, 272, 176],
@@ -33,7 +33,7 @@ export const CUTS = {
   "art/animals/plateosaurus-stand-east.png": ["stands", 192, 864, 192, 104],
   "art/animals/prionosuchus-stand-east.png": ["stands", 448, 968, 224, 96],
   "art/animals/purussaurus-stand-east.png": ["stands", 672, 968, 240, 96],
-  "art/animals/sacabambaspis-stand-east.png": ["stands", 256, 1152, 96, 42],
+  "art/animals/sacabambaspis-stand-east.png": ["stands", 0, 1152, 176, 72],
   "art/animals/scelidosaurus-stand-east.png": ["stands", 0, 640, 320, 112],
   "art/animals/scutosaurus-stand-east.png": ["stands", 320, 640, 224, 112],
   "art/animals/smilodon-stand-east.png": ["stands", 160, 1064, 160, 88],
@@ -41,7 +41,7 @@ export const CUTS = {
   "art/animals/styracosaurus-stand-east.png": ["stands", 384, 864, 176, 104],
   "art/animals/tanystropheus-stand-east.png": ["stands", 0, 752, 320, 112],
   "art/animals/tiktaalik-stand-east.png": ["stands", 320, 1064, 192, 80],
-  "art/animals/trilobite-stand-east.png": ["stands", 0, 1152, 144, 64],
+  "art/animals/trilobite-stand-east.png": ["stands", 288, 1152, 144, 64],
   "art/animals/tyrannosaurus-stand-east.png": ["stands", 472, 176, 240, 120],
   "art/animals/velociraptor-stand-east.png": ["stands", 320, 752, 192, 112],
   "art/buildings/ball-plain.png": ["buildings", 462, 1308, 32, 32],
@@ -311,7 +311,7 @@ export const CLIPS = {
   "plateosaurus": {"box": [12, 4, 168, 92], "attack": [0, 0], "eat": [0, 92], "idle": [0, 184], "lie": [0, 460], "rest": [0, 276], "walk": [0, 368]},
   "prionosuchus": {"box": [24, 48, 176, 40], "attack": [0, 160], "eat": [0, 200], "idle": [0, 0], "lie": [0, 240], "rest": [0, 40], "swim": [0, 80], "walk": [0, 120]},
   "purussaurus": {"box": [20, 28, 192, 60], "attack": [0, 300], "eat": [0, 0], "idle": [0, 60], "lie": [0, 360], "rest": [0, 120], "swim": [0, 180], "walk": [0, 240]},
-  "sacabambaspis": {"box": [4, 8, 88, 32], "attack": [0, 0], "eat": [0, 32], "idle": [0, 64], "walk": [0, 96]},
+  "sacabambaspis": {"box": [16, 12, 160, 48], "attack": [0, 0], "eat": [0, 48], "idle": [0, 96], "walk": [0, 144]},
   "scelidosaurus": {"box": [56, 8, 212, 100], "attack": [0, 400], "eat": [0, 0], "idle": [0, 100], "lie": [0, 500], "rest": [0, 200], "walk": [0, 300]},
   "scutosaurus": {"box": [8, 16, 204, 88], "attack": [0, 0], "eat": [0, 88], "idle": [0, 176], "lie": [0, 440], "rest": [0, 264], "walk": [0, 352]},
   "smilodon": {"box": [12, 4, 132, 80], "attack": [0, 0], "eat": [0, 80], "idle": [0, 160], "lie": [0, 400], "rest": [0, 240], "walk": [0, 320]},

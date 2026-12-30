@@ -78,6 +78,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // herd (optional): it moves and rests as a herd, round a leader. Without it, a loner that can still make friends (social.js).
 // rests (optional): false for a fish or the Anomalocaris, which never lies down or sleeps: it stops and hovers instead (its sprite needs no lie or rest).
 // body: tiles it covers, long (always east to west, the way it's drawn) by deep. Its room comes from that: habitat.js.
+// room (optional): body tiles it counts as for room instead, for a small animal drawn long (the Sacabambaspis).
 export const SPECIES = survey({
   arth: { name: "Arthropleura", plush: "bug", legs: "many", size: 2, active: "night", period: "Carboniferous", stars: 0, starter: true, len: 2.5, danger: 1, biomes: ["wetland", "tropical"], water: 0,
           body: [5, 1], group: [1, 6], foodType: "greens", toys: ["forage"], food: 4, appeal: 4, price: 4250, moves: "land", color: "#5a3b2a",
@@ -109,10 +110,10 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.5 }, eat: { frames: 16, s: 2.7 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [40, 22, 184, 70], west: [39, 22, 183, 70] } } },
   saca: { name: "Sacabambaspis", herd: true, size: 1, active: "day", rests: false, period: "Ordovician", stars: 0.5, len: 0.25, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 2550, moves: "swim", sea: true, seas: ["lime", "slime"], scenery: ["hide", "thread"], cruise: true, color: "#8a7a3a",
-          sprite: { name: "sacabambaspis", frame: [96, 42], frames: 16, anchor: [48, 34], scale: 0.25, cycle: 0.5,   // box: without the lunge
-                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.6 },
-                    box: { east: [12, 11, 85, 34], west: [11, 11, 84, 34] } } },
+          body: [2, 1], room: 1, group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 6, price: 2550, moves: "swim", sea: true, seas: ["lime", "slime"], scenery: ["hide", "thread"], cruise: true, color: "#5d5552",
+          sprite: { name: "sacabambaspis", frame: [176, 72], frames: 16, anchor: [88, 50], scale: 0.25, cycle: 0.5,   // box: without the lunge
+                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [20, 22, 150, 50], west: [26, 22, 156, 50] } } },
   dunk: { name: "Dunkleosteus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Devonian", stars: 3.5, len: 6, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 13, price: 22100, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["nose"], cruise: true, color: "#575048",
           sprite: { name: "dunkleosteus", frame: [160, 88], frames: 16, anchor: [80, 76], cycle: 1.8,   // box: without the lunge
