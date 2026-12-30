@@ -102,11 +102,9 @@ export function minds(a, sky) {
   if (s.moves === "swim" || sky.amount < WEATHER.from) return 0;
   return ((s.weather || {})[sky.kind] ?? WEATHER.minds[sky.kind] ?? 0) * quirk(a, sky.kind);
 }
-// Is it standing under a roof its size?
-export const underRoof = (state, derived, a) => derived.roofs.has(tileOf(state.grid, a));
-// The same, for where it is now: 0 under a roof, or in the water for one that swims.
+// The same, for where it is now: 0 in a shelter, or in the water for one that swims, and no snow by a heat lamp that's on.
 export function exposure(state, derived, a, sky) {
-  if (!sky.kind || underRoof(state, derived, a)) return 0;
+  if (!sky.kind || a.within > 0 || sky.kind === "snow" && derived.eased.cold.has(tileOf(state.grid, a))) return 0;
   const n = minds(a, sky);
   return n > 0 && SPECIES[a.sp].moves !== "land" && state.grid.water[tileOf(state.grid, a)] !== W_NONE ? 0 : n;
 }
@@ -121,8 +119,8 @@ export function airFor(state, a) {
   const off = f > hi ? f - hi : Math.min(0, f + sun - lo), n = Math.max(-1, Math.min(1, off / HEAT.full));
   return Math.abs(n) < HEAT.from ? 0 : n;
 }
-// The same where it is now: nothing under a roof or in the water, and or by a heat lamp or misting fan that's on (climate.js), and no heat in the shade of a tree or with mud on.
+// The same where it is now: nothing in a shelter or in the water, or by a heat lamp or misting fan that's on (climate.js), and no heat in the shade of a tree or with mud on.
 export function feels(state, derived, a, air = airFor(state, a)) {
   const i = tileOf(state.grid, a);
-  return !air || derived.roofs.has(i) || state.grid.water[i] !== W_NONE || derived.eased[air < 0 ? "cold" : "hot"].has(i) || air > 0 && (derived.shade.has(i) || a.mud > 0) ? 0 : air;
+  return !air || a.within > 0 || state.grid.water[i] !== W_NONE || derived.eased[air < 0 ? "cold" : "hot"].has(i) || air > 0 && (derived.shade.has(i) || a.mud > 0) ? 0 : air;
 }

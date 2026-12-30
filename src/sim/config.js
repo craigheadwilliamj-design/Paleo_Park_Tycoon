@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 192, MAP_H = 128;   // tiles
@@ -123,6 +123,11 @@ export const HEAT = {
   shown: 0.3,             // how bad it is before their page says so
   stress: 25, happy: -8,  // stress target and happiness for one out in it, times how bad it is
   shade: 2,               // tiles round a tree's foot that are in its shade
+};
+export const DEN = {
+  brisk: 2,      // how much faster than its walk an animal goes through a shelter's doorway
+  queue: 12,     // how far out from the doorway they line up, in half bodies
+  clear: 0.3,    // how far in one going out may still be (0 to 1) when the next sets off
 };
 export const SHORE = {
   want: { bask: 24, dive: 32, lurk: 26, wade: 17, wallow: 20 },   // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35), and up to 10 by how much land or deep it likes

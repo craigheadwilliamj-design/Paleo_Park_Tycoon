@@ -173,6 +173,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   }
   if (s.version < 23 && growMap(s, w, h)) s.bell.unshift({ text: "The park has four times the land now: more on both sides, and out behind.", day: s.day, clock: s.clock });
   if (s.version < 24) trimBacks(s);
+  if (s.version < 25) swapShelters(s);
   s.version = SAVE_VERSION;
   return s;
 }
@@ -211,6 +212,22 @@ function trimBacks(s) {
     const keep = new Set(bldTiles(g, b.x, b.y, def, rot));
     for (const i of own) if (!keep.has(i)) { g.struct[i] = 0; g.bld[i] = 0; }
   }
+}
+
+// v24 -> v25: shelters are smaller and solid, with a doorway at one end. Each new one stands on the front row of the old, at the end away from its doorway,
+// so what's freed is the way in. Whoever was in the way stands on the freed ground.
+const OLD_DEN = { s: [7, 3], m: [12, 3], l: [15, 4] };
+function swapShelters(s) {
+  const g = s.grid;
+  for (const b of s.buildings || []) {
+    const def = BUILDINGS[b.type]; if (!def.den) continue;
+    const [ow, oh] = b.type === "shelter_thatch_m" ? [11, 3] : OLD_DEN[b.type.slice(-1)], x = b.x, y = b.y, west = b.rot & 1;
+    for (let i = 0; i < g.bld.length; i++) if (g.bld[i] === b.id) { g.bld[i] = 0; g.struct[i] = 0; }
+    b.x = west ? x + ow - def.w : x; b.y = y + oh - def.h;
+    for (const i of bldTiles(g, b.x, b.y, def, b.rot)) { clearTile(g, i); g.water[i] = 0; g.decor[i] = 0; g.struct[i] = S_BUILDING; g.bld[i] = b.id; }
+    for (const a of [...s.animals, ...s.staff]) if (!a.carried && a.x >= x && a.x < x + ow && a.y >= y && a.y < y + oh) { a.x = (west ? b.x - 1 : b.x + def.w) + 0.5; a.y = b.y + def.h - 0.5; if (a.sp) a.act = "idle"; a.t = 0; }
+  }
+  for (const a of s.animals || []) if (!a.crated) { a.path = []; if (a.act === "rest" || a.act === "shelter") { a.act = "idle"; a.t = 0; } }   // old routes may run through one
 }
 
 // v9 -> v10: the entrance is seven tiles wide, not five. It takes the tile each side of it where that's free.

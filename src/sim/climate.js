@@ -1,9 +1,9 @@
 // Heat lamps and misting fans (`climate`, data.js): what they reach, when they're on, and what they cost to run. weather.js says what an animal feels in reach of one.
 import { BUILDINGS } from "./data.js";
-import { DAY_MIN } from "./config.js";
+import { DAY_MIN, WEATHER } from "./config.js";
 import { bldSize } from "./grid.js";
 import { effect } from "./science.js";
-import { airFor } from "./weather.js";
+import { airFor, minds, skyNow } from "./weather.js";
 
 const penOf = (state, derived, b) => derived.exOf[b.y * state.grid.w + b.x];
 // The tiles of its pen one standing at x, y takes care of.
@@ -15,15 +15,16 @@ export function reachOf(state, derived, { type, x, y, rot }) {
   }
   return out;
 }
-// Turn each on or off for the animals in its pen, and mark what those that are on reach: derived.eased, { cold, hot }, sets of tiles. mins: park minutes since the last time, to pay for.
+// Turn each on or off for the animals in its pen, and mark what those that are on reach: derived.eased, { cold, hot }, sets of tiles, and lamps, the pens with a lamp on. A lamp is for snow too. mins: park minutes since the last time, to pay for.
 export function climateTick(state, derived, mins = 0) {
-  const eased = derived.eased = { cold: new Set(), hot: new Set() }, need = new Map();
+  const eased = derived.eased = { cold: new Set(), hot: new Set(), lamps: new Set() }, need = new Map(), sky = skyNow(state);
   for (const b of state.buildings) {
     const { climate } = BUILDINGS[b.type]; if (!climate) continue;
     if (b.on) b.ran = (b.ran || 0) + mins;
     const pen = penOf(state, derived, b);
-    if (!need.has(pen)) need.set(pen, state.animals.filter(a => a.ex === pen && !a.crated && !a.escaped).map(a => airFor(state, a)));
+    if (!need.has(pen)) need.set(pen, state.animals.filter(a => a.ex === pen && !a.crated && !a.escaped).map(a => sky.kind === "snow" && minds(a, sky) >= WEATHER.felt ? Math.min(-1, airFor(state, a)) : airFor(state, a)));
     b.on = !!pen && state.power.on && need.get(pen).some(n => (climate === "cold" ? n < 0 : n > 0));
+    if (b.on && climate === "cold") eased.lamps.add(pen);
     if (b.on) for (const i of reachOf(state, derived, b)) eased[climate].add(i);
   }
 }

@@ -70,12 +70,10 @@ function smooth(size, cells, seed) {
   return out.map(v => v / whole);
 }
 // The air: over everything standing, under the hour's light. t: seconds on the view's clock.
-// dry: boxes on screen [x, y, w, h] it doesn't fall in, the insides of shelters.
-export function drawAir(ctx, cam, { kind, amount }, t, dry = []) {
+export function drawAir(ctx, cam, { kind, amount }, t) {
   if (!amount) return;
   const level = Math.ceil(amount * LEVELS) / LEVELS;
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  if (dry.length && kind !== "fog") { ctx.beginPath(); ctx.rect(0, 0, ctx.canvas.width, ctx.canvas.height); for (const r of dry) ctx.rect(...r); ctx.clip("evenodd"); }
   if (wetSky(kind)) (kind === "storm" ? STORM : RAIN).forEach((l, k) => slide(ctx, cam, sheet(kind + k + level, SIZE, q => {
     q.fillStyle = l.color;
     dots(q, l.n * level, 100 + k, (q, x, y) => { for (let j = 0; j < l.len; j++) q.fillRect(x + Math.round(j * l.v[0] / l.v[1]), y + j, 1, 1); });

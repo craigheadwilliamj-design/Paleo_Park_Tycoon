@@ -1,6 +1,7 @@
 // Guests: arrive at the entrance, pay, walk the paths to exhibits they haven't seen, watch, eat, and leave.
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
+import { seen, hidden } from "./dens.js";
 import { SPEED, SHORE, GUESTS, HOURS, STAFF, CROWD, SHOPS, DAY_MIN, S_PATH } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
 import { benches, freeSeats, benchOf } from "./seats.js";
@@ -40,9 +41,9 @@ export function guestsReach(state, b) {
   return !!ent && pathsBeside(state, ent).some(i => route(state.grid, i, front, "guest"));
 }
 
-// How much an exhibit draws guests right now: its animals' appeal, scaled by how happy they are and how well a tank shows them (a.view, water.js), more for those that have just been playing.
+// How much an exhibit draws guests right now: its animals' appeal, scaled by how happy they are and how well a tank shows them (seen, dens.js: not at all in a shelter), more for those that have just been playing.
 export function exhibitDraw(state, exId) {
-  return animalsIn(state, exId).reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * (a.lively > 0 ? GUESTS.lively : 1) * (a.view ?? 1), 0);
+  return animalsIn(state, exId).reduce((d, a) => d + SPECIES[a.sp].appeal * (0.4 + 0.6 * a.happy / 100) * (a.lively > 0 ? GUESTS.lively : 1) * seen(a), 0);
 }
 export const parkDraw = (state, derived) =>
   state.exhibits.reduce((d, e) => d + (derived.ex.get(e.id)?.viewing.length ? exhibitDraw(state, e.id) : 0), 0);
@@ -214,7 +215,7 @@ export function guestTick(state, derived, bus, dt) {
 
 // Has seen a pen: what they thought of it.
 function looked(state, derived, m) {
-  const here = animalsIn(state, m.at), crush = state.guests.length / comfort(state, derived);
+  const here = animalsIn(state, m.at).filter(a => !hidden(a)), crush = state.guests.length / comfort(state, derived);
   if (crush > 1) { m.crush = Math.max(m.crush || 0, crush); grumble(state, m, "crowd"); }
   m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here); guestStudies(state, m, here);
   m.outrage = m.at;
@@ -246,7 +247,7 @@ function doing(state, derived, crowd, m, dt) {
     m.until = 0; return true;   // off home
   }
   if (!m.plan) return false;   // the ground changed under them: think again next time round
-  if (m.plan === "watch") fidget(state, derived, m, animalsIn(state, m.at), dt);
+  if (m.plan === "watch") fidget(state, derived, m, animalsIn(state, m.at).filter(a => !hidden(a)), dt);
   if (m.sit && m.plan === "use") {
     const b = benchOf(state, m);
     if (!b || !pathsBeside(state, b).includes(tileOf(state.grid, m))) { m.sit = null; m.t = 0; return true; }   // it's gone, or moved off: no rest

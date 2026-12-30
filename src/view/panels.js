@@ -6,7 +6,8 @@ import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filter
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
 import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom } from "../sim/habitat.js";
-import { animalsIn, needsOf, hasShelter } from "../sim/animals.js";
+import { animalsIn, needsOf } from "../sim/animals.js";
+import { hasShelter, roomFor, hidden } from "../sim/dens.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../sim/social.js";
 import { preysOn, preyFor } from "../sim/hunts.js";
 import { condition, worstFence } from "../sim/exhibits.js";
@@ -80,6 +81,7 @@ export function exhibitPanel(ui, e) {
   if (!t.gates.length) wrong.push("No keeper gate.");
   if (here.length && !t.feeders.length) wrong.push("No feeder.");
   if (here.some(a => SPECIES[a.sp].moves !== "swim" && !hasShelter(s, t, a.sp))) wrong.push(t.shelters.length ? "Shelter too small." : "No shelter.");
+  else if (!roomFor(s, t, here.filter(a => SPECIES[a.sp].moves !== "swim").length) && t.shelters.length) wrong.push("Not enough shelter.");
   for (const a of here) if (a.need.enrich >= ANIMAL.boredAt) {
     const toys = s.buildings.filter(b => t.props.includes(b.id) && canPlay(a.sp, b.type));
     wrong.push(!toys.length ? "Nothing to play with." : toys.every(b => BUILDINGS[b.type].hangs && !(b.left > 0)) ? "Out of treats." : "Tired of the same toys.");
@@ -135,7 +137,7 @@ export function animalPage(ui, a) {
   const sp = SPECIES[a.sp], s = ui.world.state, e = s.exhibits.find(e => e.id === a.ex);
   const job = s.jobs.find(j => j.kind === "haul" && j.animal === a.id);
   const why = job && (job.why || (!job.by && !s.staff.some(x => x.role === "keeper") ? "No keeper." : ""));
-  const where = a.carried ? "Being carried" : a.crated ? `In a crate${e ? ", " + e.name : ""}` : a.escaped ? "Escaped" : e ? e.name : "Nowhere";
+  const where = a.carried ? "Being carried" : a.crated ? `In a crate${e ? ", " + e.name : ""}` : a.escaped ? "Escaped" : hidden(a) ? "In a shelter" : e ? e.name : "Nowhere";
   // One scale for both, so the keeper really is as big beside it as on the map: 34 px of person.
   const look = spriteOf(a.sp), box = look.box.east, k = look.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
   const t = troubles(a), stale = Object.keys(a.stale).filter(k => tiredOf(a, k));

@@ -84,7 +84,7 @@ export function gone(state, bus, a) {
 // A rival close by, standing about with nothing better to do, if it's in the mood.
 export function pickFight(state, a) {
   if ((a.cool || 0) > now(state) || !settled(a)) return null;
-  return rivalsOf(state, a).find(b => together(a, b) && !b.path.length && ["wander", "idle", "wait", "hover"].includes(b.act)
+  return rivalsOf(state, a).find(b => together(a, b) && !(b.within > 0) && !b.path.length && ["wander", "idle", "wait", "hover"].includes(b.act)
     && Math.hypot(a.x - b.x, a.y - b.y) < SPECIES[a.sp].body[0] + SOCIAL.spat.reach) || null;
 }
 export const coolOff = (state, a) => { a.cool = now(state) + range(state, ...SOCIAL.spat.every); };

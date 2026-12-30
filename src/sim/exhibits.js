@@ -31,10 +31,10 @@ export function rebuildExhibits(state, derived) {
   derived.paved = new Map();   // tile -> the path that runs on under a building (its `under`)
   for (const b of state.buildings) for (const [i, kind] of Object.entries(b.under || {})) derived.paved.set(+i, kind);
   for (const b of state.buildings) if (BUILDINGS[b.type].gate) for (const i of gateTiles(state.grid, b)) derived.paved.set(i, S_PATH);
-  derived.gaps = new Map(); derived.roofs = new Map(); derived.slabs = new Map(); derived.shade = shadeIn(state);   // (shade: tiles by a tree) tile -> the biggest size that fits through there, tile -> the shelter over it, and tile -> the basking rock or wallow it can lie on there
+  derived.gaps = new Map(); derived.slabs = new Map(); derived.shade = shadeIn(state);   // (shade: tiles by a tree) tile -> the biggest size that fits through there, and tile -> the basking rock or wallow it can lie on there
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type]; if (!def.gap && !def.open) continue;
-    for (const i of bldTiles(state.grid, b.x, b.y, def, b.rot, true)) { derived.gaps.set(i, def.roof || (def.flat ? 9 : ANIMAL.gapSize)); if (def.roof) derived.roofs.set(i, b); if (def.top) derived.slabs.set(i, b); }
+    for (const i of bldTiles(state.grid, b.x, b.y, def, b.rot, true)) { derived.gaps.set(i, def.flat ? 9 : ANIMAL.gapSize); if (def.top) derived.slabs.set(i, b); }
   }
   const g = state.grid, { region, list } = findRegions(g), prev = g.ex, n = g.w * g.h;
   const old = new Map([...state.exhibits, ...(state.openPens || [])].map(e => [e.id, e])), claimed = new Set(), next = [];
@@ -82,7 +82,7 @@ export function tally(state, derived, e) {
   for (let i = 0; i < derived.exOf.length; i++) if (derived.exOf[i] === e.id) {
     t.tiles.push(i);
     if (g.water[i] === W_SHALLOW) t.shallow++; else if (g.water[i] === W_DEEP) t.deep++; else t.land++;
-    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = BUILDINGS[b.type].feeds ? t.feeders : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].roof ? t.shelters : null; if (list && !list.includes(b.id)) list.push(b.id); } }
+    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = BUILDINGS[b.type].feeds ? t.feeders : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].den ? t.shelters : null; if (list && !list.includes(b.id)) list.push(b.id); } }
     for (const j of neighbours(g, i)) if (isFence(g, j)) fenceSet.add(j);
   }
   for (const f of fenceSet) {

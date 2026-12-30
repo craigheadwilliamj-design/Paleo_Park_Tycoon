@@ -24,7 +24,7 @@ const MOST_FACES = 6;   // more staff than this and they stand together by job
 const WANT = { Parched: "drop", Thirsty: "drop", Bored: "ball", Cramped: "fence", Sickly: "meh", Stressed: "meh", Sad: "sad" };
 // What's in an animal's bubble: what it's missing, or now and then a heart when all is well.
 function thought(state, a) {
-  if (a.carried || a.crated) return "";
+  if (a.carried || a.crated || a.within > 0) return "";
   if (a.escaped) return "alert";
   const t = troubles(a).find(t => !t.startsWith("Too "));   // the heat and the cold stay on its page
   if (t === "Soaked" || t === "Cold") return a.out;

@@ -1992,7 +1992,8 @@ test("weather follows the day and hour: dry at first, snow only in winter and ly
 });
 
 // ---- weather and shelters ----
-const { forceWeather, skyNow, minds, underRoof } = await import("../src/sim/weather.js");
+const { forceWeather, skyNow, minds } = await import("../src/sim/weather.js");
+const { hidden, indoors, doorstep, hasShelter, roomFor } = await import("../src/sim/dens.js");
 // A roomy grassland pen with n of a species that have settled in, their needs kept low by fine().
 function stormPark(sp, n, shelters = [], biome = "grassland") {
   const w = newPark(11), s = w.state; researchAll(w); s.sandbox = true;
@@ -2002,21 +2003,44 @@ function stormPark(sp, n, shelters = [], biome = "grassland") {
   for (let k = 0; k < n; k++) w.spawn(sp, e.id);
   for (const a of s.animals) a.traits = [];
   const fine = mins => { for (let k = 0; k < mins / 5; k++) { w.advance(5); for (const a of s.animals) Object.assign(a.need, { hunger: 10, thirst: 10, enrich: 10 }); } };
-  return { w, s, e, fine, roofed: () => s.animals.filter(a => underRoof(s, w.derived, a)).length };
+  return { w, s, e, fine, roofed: () => s.animals.filter(hidden).length };
 }
 const under = (sky, f) => { forceWeather(sky); try { return f(); } finally { forceWeather(null); } };
 
-test("a shelter opens at the front only, goes in a pen, and takes animals its size", () => {
-  const { w, s, e } = stormPark("lyst", 1, [["shelter_timber_s", 30, 20]]), g = s.grid, d = w.derived;
+test("a shelter is solid with a doorway at one end, goes in a pen, and takes animals its size", () => {
+  const { w, s, e } = stormPark("lyst", 1, [["shelter_timber_s", 30, 20]]), g = s.grid, t = () => w.derived.ex.get(e.id), b = s.buildings.find(b => b.type === "shelter_timber_s");
   assert.equal(w.placeProblem("shelter_timber_s", 60, 20), "Small Barns go inside an exhibit.");
-  for (let x = 30; x < 37; x++) assert.equal(walkable(g, idx(g, x, 20), "land"), false, "back wall");
-  assert.equal(walkable(g, idx(g, 30, 22), "land"), false, "post"); assert.ok(walkable(g, idx(g, 33, 22), "land"));
-  assert.ok(d.roofs.has(idx(g, 33, 21)) && [...d.roofs.keys()].every(i => wildDecor(g, d.exOf, i) < 0), "a bare floor"); assert.deepEqual(d.ex.get(e.id).shelters, [s.buildings.find(b => b.type === "shelter_timber_s").id]);
-  const lyst = s.animals[0]; lyst.x = 33.5; lyst.y = 26.5; lyst.path = [];
-  assert.ok(wayTo(s, d, lyst, [idx(g, 33, 21)]).length > 0);
-  w.spawn("coty", e.id); const big = s.animals.find(a => a.sp === "coty"); big.x = 33.5; big.y = 26.5; big.path = [];
-  assert.equal(wayTo(s, d, big, [idx(g, 33, 21)]), null, "too big for a small one");
-  for (const id of Object.keys(BUILDINGS)) if (BUILDINGS[id].roof) for (const k of ["sprite", "front"]) assert.ok(existsSync(BUILDINGS[id][k]), BUILDINGS[id][k]);
+  for (let x = 30; x < 35; x++) for (const y of [20, 21]) assert.equal(walkable(g, idx(g, x, y), "land"), false);
+  assert.deepEqual(t().shelters, [b.id]); assert.equal(doorstep(g, b), idx(g, 35, 21)); assert.equal(doorstep(g, { ...b, rot: 1 }), idx(g, 29, 21));
+  assert.equal(w.frontProblem(b.type, 30, 20, 0), ""); assert.equal(w.frontProblem(b.type, 45, 20, 0), "Doorway is blocked."); assert.equal(w.frontProblem(b.type, 45, 20, 1), "");
+  assert.ok(hasShelter(s, t(), "lyst") && !hasShelter(s, t(), "coty")); assert.ok(roomFor(s, t(), 4) && !roomFor(s, t(), 5));
+  const dens = Object.values(BUILDINGS).filter(d => d.den); assert.equal(dens.length, 9);
+  for (const d of dens) { assert.ok(existsSync(d.sprite), d.sprite); const same = dens.filter(o => o.den.size === d.den.size); assert.ok(same.every(o => o.price === d.price && o.w === d.w && o.den.holds === d.den.holds), "looks are only looks"); }
+});
+test("a full shelter takes no more; guests can't see who's inside; the biggest fit; selling or turning it puts them outside", async () => {
+  const { exhibitDraw } = await import("../src/sim/guests.js"), storm = { kind: "storm", amount: 1 };
+  const p = stormPark("lyst", 6, [["shelter_rock_s", 28, 20]]), b = p.s.buildings.find(b => b.type === "shelter_rock_s"); p.s.bonds = {};
+  under({ kind: "", amount: 0 }, () => p.fine(10)); const before = exhibitDraw(p.s, p.e.id);
+  under(storm, () => p.fine(200)); assert.equal(p.roofed(), 4); assert.equal(p.s.animals.filter(a => a.out).length, 2);
+  const at = exhibitDraw(p.s, p.e.id); assert.ok(at > 0 && at < before * 0.5, `${before} ${at}`);
+  assert.equal(p.w.rotateBuilding(b.id), ""); assert.equal(p.roofed(), 0); assert.ok(p.s.animals.every(a => !a.escaped && walkable(p.s.grid, idx(p.s.grid, Math.floor(a.x), Math.floor(a.y)), "land")));
+  under(storm, () => p.fine(200)); assert.equal(p.roofed(), 4);
+  under({ kind: "", amount: 0 }, () => { p.s.day = 1; p.s.clock = 300; p.fine(120); }); assert.equal(p.s.animals.filter(indoors).length, 0, "out again");
+  const big = stormPark("argt", 1, [["shelter_thatch_l", 14, 20]]); under(storm, () => big.fine(300)); assert.equal(big.roofed(), 1); assert.ok(!big.s.animals[0].escaped);
+});
+test("a lamp keeps them out on show in the cold and the snow; a storm still sends them in", () => {
+  const live = (kit, sky) => { const p = stormPark("dime", 3, [["shelter_timber_m", 14, 20], ...kit], "desert"); p.s.bonds = {}; p.s.day = 5; p.s.clock = 300; let n = 0, k = 0; under(sky, () => { p.fine(90); for (let i = 0; i < 24; i++) { p.fine(5); n += p.roofed(); k += 3; } }); return n / k; };
+  const lamps = [["heatlamp", 30, 20], ["heatlamp", 38, 20], ["heatlamp", 34, 27]];
+  for (const sky of [{ kind: "", amount: 0, temp: 5 }, { kind: "snow", amount: 1, temp: 10 }]) { const bare = live([], sky), lit = live(lamps, sky); assert.ok(bare > 0.6 && lit < 0.15, `${sky.kind} ${bare} ${lit}`); }
+  const storm = live(lamps, { kind: "storm", amount: 1, temp: 60 }); assert.ok(storm > 0.6, `${storm}`);
+});
+test("an old save's shelters become the new ones, with the way in clear", () => {
+  const { w, s } = stormPark("coty", 2), g = s.grid, id = s.nextId++, b = { id, type: "shelter_timber_l", x: 20, y: 18, rot: 0 };
+  s.buildings.push(b); for (let y = 18; y < 22; y++) for (let x = 20; x < 35; x++) if (y === 18 || x < 22 || x > 32) { g.struct[idx(g, x, y)] = 3; g.bld[idx(g, x, y)] = id; }
+  Object.assign(s.animals[0], { x: 26.5, y: 20.5, act: "rest", t: 30, path: [] }); s.version = 24;
+  const n = new World(deserialize(serialize(s))), h = n.state.grid, c = n.state.buildings.find(b => b.id === id);
+  assert.deepEqual([c.x, c.y], [20, 19]); assert.equal([...h.bld].filter(i => i === id).length, 36); assert.equal(n.frontProblem(c.type, c.x, c.y, 0), "");
+  assert.ok(n.state.animals.every(a => !a.escaped && walkable(h, idx(h, Math.floor(a.x), Math.floor(a.y)), "land"))); n.advance(30);
 });
 test("in a storm the herd gets under a roof and stays calm; without one it bunches up, stressed but never ill from it", () => {
   const storm = { kind: "storm", amount: 1 };
@@ -2099,9 +2123,9 @@ test("weather is taken by species and nerves: rain sends in the skittish, Tiktaa
 test("a T. rex fits a large shelter only, and animals sleep under a roof in fine weather", () => {
   const { w, s, fine } = stormPark("trex", 1, [["shelter_thatch_m", 14, 18], ["shelter_rock_l", 32, 20]], "temperate"), rex = s.animals[0];
   under({ kind: "storm", amount: 1 }, () => fine(120));
-  assert.equal(w.derived.roofs.get(idx(s.grid, Math.floor(rex.x), Math.floor(rex.y)))?.type, "shelter_rock_l");
+  assert.ok(hidden(rex)); assert.equal(s.buildings.find(b => b.id === rex.den).type, "shelter_rock_l");
   const p = stormPark("coty", 2, [["shelter_timber_m", 26, 20]]); let naps = 0, slept = 0;
-  under({ kind: "", amount: 0 }, () => { for (let k = 0; k < 288; k++) { p.fine(5); const h = hourOf(p.s.clock); if (h < 5) for (const a of p.s.animals) if (a.act === "rest" && !a.path.length) { naps++; if (underRoof(p.s, p.w.derived, a)) slept++; } } });
+  under({ kind: "", amount: 0 }, () => { for (let k = 0; k < 288; k++) { p.fine(5); const h = hourOf(p.s.clock); if (h < 5) for (const a of p.s.animals) if (a.act === "rest" && !a.path.length) { naps++; if (indoors(a)) slept++; } } });
   assert.ok(naps > 10 && slept > naps * 0.8, `${slept} of ${naps}`);
   assert.deepEqual(skyNow({ day: 1, clock: 300 }), { kind: "", amount: 0 });
 });
