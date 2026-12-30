@@ -138,7 +138,8 @@ const sized = (c, w, h) => { c = c || document.createElement("canvas"); if (c.wi
 // A diver (an aquarist) is one of them too: { a, box, up: 0 to 1, how near the surface the ladder has them, top: how high the wall is }. clear: how far the water has cleared for a scene (chomp.js), 0 to 1.
 // plants: a pen's plants on the bottom, { x, y (tile), w (tiles wide, 1 if left out), im, flip, sways }, drawn among the animals.
 // shade(q, a, x, y) and body(q, a, x, y) draw an animal's shadow and the animal, its feet at a screen spot. rain(q): drops landing. Returns pieces for the walkers' pass.
-export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, shade, body, selected }) {
+// loose(q, id): draws what floats free in front of them all.
+export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, shade, body, selected, loose }) {
   const z = cam.zoom, W = ctx.canvas.width, H = ctx.canvas.height, sx = X => Math.round((X - cam.x) * z), sy = Y => Math.round((Y - cam.y) * z), out = []; now.clear();
   const pens = seaPens(world).filter(p => sx(p.x) < W && sy(p.y) < H && sx(p.x + p.w) > 0 && sy(p.y + p.h) > 0); if (!pens.length) return out;
   if (!sheet || sheet.width !== W || sheet.height !== H) { sheet = document.createElement("canvas"); sheet.width = W; sheet.height = H; }
@@ -182,7 +183,7 @@ export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, sha
       if (selected === s.a && !s.diver) { q.strokeStyle = "#ffffff"; q.lineWidth = 1; q.strokeRect(sx(s.box[0]) - 2, sy(s.box[1] - s.lift) - 2, (s.box[2] - s.box[0]) * z + 4, s.tall * z + 4); }
       if (!s.bed) breath(q, s, sx, sy, z, t);
     }
-    grow(1e9);
+    grow(1e9); loose(q, p.id);
     // The light falls on the floor and on their backs alike.
     q.globalAlpha = p.deep ? 0.16 : 0.3; const im = net(t), S = NET.size;
     for (let y = Math.floor(p.y / S) * S; y < p.y + p.h; y += S) for (let x = Math.floor(p.x / S) * S; x < p.x + p.w; x += S) if (sx(x + S) > 0 && sx(x) < W && sy(y + S) > 0 && sy(y) < H) q.drawImage(im, sx(x), sy(y), S * z, S * z);

@@ -70,7 +70,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a labelled placeholder block (view/placeholder.js), `body` long and `tall` times that high.
 // provisional: which of its values are still first guesses (roster.js). Those without it are settled.
-// snatch (optional): it has a scene of its own for killing a person: which one ("eat": view/snatch.js, "slam": view/slam.js, "swat": view/swat.js, "butt": view/butt.js, "chomp": view/chomp.js, in a tank), park minutes it takes, when in it they're gone, and tiles from its middle to where they stand in front of it. turns: it ends with its back to them. shoo: one who's nearer than that backs away. run: it starts this many tiles further off, while both are still running, and gets there at `surge` tiles a minute; steps: when it's on the move in its scene, [from, to, tiles, slows to a halt?]. leaps: how far it may come at them, tiles, the first that fits (steps then count in leaps), under: how far below them it starts, and open: how far from the front wall it would rather be. temper: it does it when it's stressed, not hungry. doing: what its page says meanwhile.
+// snatch (optional): it has a scene of its own for killing a person: which one ("eat": view/snatch.js, "slam": view/slam.js, "swat": view/swat.js, "butt": view/butt.js, "chomp": view/chomp.js and "thrash": view/thrash.js, in a tank), park minutes it takes, when in it they're gone, and tiles from its middle to where they stand in front of it. turns: it ends with its back to them. shoo: one who's nearer than that backs away. run: it starts this many tiles further off, while both are still running, and gets there at `surge` tiles a minute; steps: when it's on the move in its scene, [from, to, tiles, slows to a halt?]. leaps: how far it may come at them, tiles, the first that fits (steps then count in leaps), under: how far below them it starts, open: how far from the front wall it would rather be, and room: how much water it would rather have left ahead of it at the end. after: park minutes the scene goes on without it (what it spat out). temper: it does it when it's stressed, not hungry. doing: what its page says meanwhile.
 // hunts (optional): species it hunts besides anything a size class smaller, which every meat and fish eater does (hunts.js).
 // comfort (optional): the °F it's comfortable in, [from, to], where that isn't its favorite biome's (BIOMES).
 // weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
@@ -131,7 +131,7 @@ export const SPECIES = survey({
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [28, 26, 213, 113], west: [27, 26, 212, 113] } } },
   mosa: { name: "Mosasaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Cretaceous", stars: 4.5, len: 15, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 59500, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#447f92",
+          body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "ball"], food: 45, appeal: 22, price: 59500, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#447f92", snatch: { scene: "thrash", mins: 11.2, down: 7.84, reach: 7.25, surge: 3.5, leaps: [6, 4.5, 3, 2, 1.5], under: 1.4, open: 5, room: 5, steps: [[1.1, 2, 0.55], [2, 3, 0.45]], after: 9.6 },
           sprite: { name: "mosasaurus", frame: [240, 112], frames: 12, anchor: [120, 84], cycle: 1.6,   // box: without the lunge
                     idle: { frames: 16, s: 4.0 }, lie: { frames: 17, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 2.6 },
                     attack: { frames: 16, s: 1.6 },
@@ -672,6 +672,7 @@ export const GRUMBLES = {
   swat: { text: "Saw someone swatted.", icon: "alert", say: ["He went SIDEWAYS.", "He bounced. TWICE.", "I heard it from the gift shop.", "It turned its back on him. He thought it was over."] },
   butt: { text: "Saw someone eaten.", icon: "alert", say: ["It knocked him right out of his SHOES.", "His shoes were still standing there.", "It ran him DOWN. Like a BULL.", "He was WAVING. The whole way down."] },
   chomp: { text: "Saw a diver eaten.", icon: "alert", say: ["Three gulps. I COUNTED.", "It burped up a FLIPPER.", "They looked right at each other first.", "My kid asked when the diver's coming back out."] },
+  thrash: { text: "Saw a diver eaten.", icon: "alert", say: ["It shook them like a RAG.", "It spat the air tank OUT.", "I felt that through the GLASS.", "The diver just went all floppy."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
 // Everything else they say. {a}: the animal they liked best.

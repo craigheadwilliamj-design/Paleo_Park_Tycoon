@@ -197,7 +197,7 @@ function seize(state, derived, a, m) {
   a.act = to ? "snatch" : "scrap"; a.path = []; a.t = 0; delete a.hunt; if (to) a.face = to[2];
   m.caught = a.id; m.path = []; m.going = false;
   const c = { id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: to ? "snatch" : "person", stage: "strike", t: to ? SCRAP.lineUp : SCRAP.strike };
-  if (to) { c.to = to; if (to[4]) c.t = to[4]; if (to[3]) { c.back = to[3]; if (to[5]) { c.leap = to[5]; c.row = to[6]; } m.fx = to[4] ? to[2] : -to[2]; if (to[4]) m.face = to[2]; m.fy = 0; m.backs = 1; } }
+  if (to) { c.to = to; if (to[4]) c.t = to[4]; if (to[3]) { c.back = to[3]; if (to[5]) { c.leap = to[5]; c.row = to[6]; c.sp = a.sp; } m.fx = to[4] ? to[2] : -to[2]; if (to[4]) m.face = to[2]; m.fy = 0; m.backs = 1; } }
   state.scraps.push(c); return true;
 }
 // Where it has to stand to pick them up the way its scene shows, and facing which way, if there's room there. With shoo, one who's too close
@@ -224,14 +224,14 @@ function spotFor(state, derived, a, m) {
   }
   return null;
 }
-// In a tank: they swim on ahead of it, out into the open if that's anywhere near (S.open tiles from the front wall, whose rail would hide the best of it), as far as the scene starts from,
-// with room in front for the longest of its leaps that fits. The last two items are that leap, and the row they swim to.
+// In a tank: they swim on ahead of it, out into the open if that's anywhere near (S.open tiles from the front wall, or half that, whose rail would hide the best of it), as far as the scene starts from,
+// with room in front for the longest of its leaps that fits, and S.room more beyond it if a good leap leaves that. The last two items are that leap, and the row they swim to.
 function leapFor(g, derived, a, m, S, way) {
   const wet = (x, y) => { const i = x >= 0 && x < g.w && y >= 0 && y < g.h ? idx(g, Math.floor(x), Math.floor(y)) : -1; return i >= 0 && derived.exOf[i] === a.ex && walkable(g, i, "swim"); };
   const clear = (from, to, y) => { for (let x = from; way * (to - x) > 0; x += way * 0.5) if (!wet(x, y)) return false; return wet(to, y); };
-  for (const open of [S.open, 0]) for (const leap of S.leaps) for (const back of [0, 1, 2, 3, 4]) for (let up = 0; up <= 8; up += 0.5) {
+  for (const open of [S.open, S.open / 2, 0]) for (const room of S.room ? [S.room, 0] : [0]) for (const leap of room ? S.leaps.slice(0, 3) : S.leaps) for (const back of [0, 1, 2, 3, 4]) for (let up = 0; up <= 12; up += 0.5) {
     const x = a.x - way * back, y = m.y + S.under - up, far = x + way * S.reach, row = y - S.under; if (way * (far - m.x) < 0 || !wet(x, y + open)) continue;
-    if (clear(x, x + way * leap, y) && clear(m.x, far + way * leap, row) && wet(m.x, (m.y + row) / 2) && wet(a.x, (a.y + y) / 2)) return [x, y, way, far, Math.max(0.6, Math.hypot(far - m.x, m.y - row) / S.surge, Math.hypot(x - a.x, y - a.y) / S.surge), leap, row];
+    if (clear(x, x + way * leap, y) && clear(m.x, far + way * (leap + room), row) && wet(m.x, (m.y + row) / 2) && wet(a.x, (a.y + y) / 2)) return [x, y, way, far, Math.max(0.6, Math.hypot(far - m.x, m.y - row) / S.surge, Math.hypot(x - a.x, y - a.y) / S.surge), leap, row];
   }
   return null;
 }
@@ -256,6 +256,7 @@ export function scrapsTick(state, bus, dt) {
 }
 // One with a scene of its own: it steps into place, then the scene runs. c.victim is who they were, for the view, once they're gone.
 function snatching(state, bus, c, dt) {
+  if (c.stage === "after") { if ((c.t -= dt) <= 0) c.done = true; return; }   // it has swum off: only what it spat out is left
   const a = state.animals.find(m => m.id === c.a), m = c.who && personOf(state, c.who);
   if (!a || a.act !== "snatch" || !c.victim && !(m && m.caught === a.id)) {   // darted in time, or they've gone
     if (a && a.act === "snatch") { a.act = "idle"; a.t = 1; }
@@ -271,7 +272,7 @@ function snatching(state, bus, c, dt) {
   }
   c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t)) * (c.leap || 1);
   if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; const { scene } = SPECIES[a.sp].snatch; killPerson(state, bus, a, m, scene === "eat" || scene); a.act = "snatch"; }
-  if (c.t <= 0) { a.act = "idle"; a.t = 1; c.done = true; if (SPECIES[a.sp].snatch.turns) a.face = -a.face; }
+  if (c.t <= 0) { const { after, turns } = SPECIES[a.sp].snatch; a.act = "idle"; a.t = 1; if (after) { c.stage = "after"; c.t += after; } else c.done = true; if (turns) a.face = -a.face; }
 }
 // How far one that moves about in its scene (snatch.steps) has come, tiles, so many park minutes in. stops: that step slows to a halt.
 export const strideOf = (S, mins) => S.steps.reduce((n, [from, to, by, stops]) => { const u = Math.min(1, Math.max(0, (mins - from) / (to - from))); return n + by * (stops ? 1 - (1 - u) ** 2 : u); }, 0);
