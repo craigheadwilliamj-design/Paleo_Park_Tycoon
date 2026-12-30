@@ -159,11 +159,22 @@ function trouble(state, bus, e, s, t, dt, filtered, volume) {
   w.air = w.air > to ? Math.max(to, w.air - step) : Math.min(to, w.air + step);
 }
 
+// A round of cleaning by hand, done.
+export function handClean(state, derived, e) {
+  const { volume } = waterLoad(state, derived, e);
+  if (volume) e.water.murk = Math.max(0, e.water.murk - WATER.hand.takes * WATER.dirt / volume);
+}
+
 // What needs doing in the tanks: job, or null, for one kind of work at one place (staff.js posts them).
 export function waterJobs(state, derived) {
   const out = [];
   for (const b of state.buildings) if (BUILDINGS[b.type].cleans && (b.clog || 0) >= WATER.unclogAt) out.push({ key: `unclog:${b.id}`, kind: "unclog", role: "mechanic", ex: filterPen(state, derived, b), bld: b.id, pri: b.clog >= WATER.clogged ? 3 : 1 });
-  for (const e of state.exhibits) if (isTank(e) && e.water.slime >= WATER.scrubAt) out.push({ key: `scrub:${e.id}`, kind: "scrub", role: "keeper", ex: e.id, pri: 1 });
+  for (const e of state.exhibits) if (isTank(e)) {
+    if (e.water.slime >= WATER.scrubAt) out.push({ key: `scrub:${e.id}`, kind: "scrub", role: "aquarist", ex: e.id, pri: 1 });
+    // Dirtier than its filters can help: by hand, as many at it at once as it's short of filters.
+    const { dirt, cleans } = waterLoad(state, derived, e), short = dirt - cleans;
+    if (e.water.murk >= WATER.hand.from && dirt > 0 && short >= 0) for (let k = 0; k < Math.max(1, Math.ceil(short / BUILDINGS.filter.cleans)); k++) out.push({ key: `clean:${e.id}:${k}`, kind: "clean", role: "aquarist", ex: e.id, pri: murkStage(e) >= 2 ? 2 : 1 });
+  }
   return out;
 }
 
@@ -171,7 +182,7 @@ export function waterJobs(state, derived) {
 export function waterFlags(state, derived, e) {
   if (!isTank(e) || !animalsIn(state, e.id).length) return [];
   const { dirt, filters, could } = waterLoad(state, derived, e), out = [];
-  if (!filters.length) out.push("No filter."); else if (could < dirt) out.push("Too few filters.");
+  if (!filters.length) { if (murkStage(e) || !state.staff.some(s => s.role === "aquarist")) out.push("No filter."); }   // an aquarist may be keeping up else if (could < dirt) out.push("Too few filters.");
   if (filters.length && !state.power.on) out.push("Filters have no power.");
   if (filters.some(b => (b.clog || 0) >= WATER.clogged)) out.push("Clogged filter.");
   if (murkStage(e) >= 2) out.push(`${MURK[murkStage(e)]} water.`);

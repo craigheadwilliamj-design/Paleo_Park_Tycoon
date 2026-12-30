@@ -114,10 +114,12 @@ export class World {
         if (g.water[i]) { why = "Not on water."; continue; }
         if (!(s === S_FENCE && g.fence[i] - 1 === Object.keys(FENCES).indexOf(id))) { ops.push(() => setFence(g, i, id)); cost += f.price; }
       }
-      else if (tool === "gate" || tool === "chute") {
+      else if (tool === "gate" || tool === "chute" || tool === "ladder") {
         const early = toolProblem(this.state, tool); if (early) return early;
-        if (s !== S_FENCE) { why = "Gates and chutes go on a fence."; continue; }
-        const bit = tool === "gate" ? F_GATE : F_CHUTE;
+        if (s !== S_FENCE) { why = tool === "ladder" ? "Ladders go on tank walls." : "Gates and chutes go on a fence."; continue; }
+        const tank = !!FENCES[fenceId(g, i)]?.holds;   // the way over a tank wall is a ladder, and nothing goes through one
+        if (tank !== (tool === "ladder")) { why = tank ? "Not on a tank wall." : "Ladders go on tank walls."; continue; }
+        const bit = tool === "chute" ? F_CHUTE : F_GATE;
         if (g.flags[i] & bit) continue;
         ops.push(() => { g.flags[i] = (g.flags[i] & ~(F_GATE | F_CHUTE)) | bit; }); cost += PRICE[tool];
       }
@@ -549,10 +551,11 @@ export class World {
     const i = idx(g, x, y), ex = d.exOf[i] || 0;
     if (g.struct[i] === S_BUILDING || g.struct[i] === S_FENCE || (g.water[i] === W_DEEP && !ex)) return "Can't put it there.";
     if (crateOn(s, i, a)) return "A crate is there.";
-    if (a.ex && !d.ex.get(a.ex)?.gates.length) return "No keeper gate.";
+    const shut = id => !d.ex.get(id)?.gates.length && (isTank(s.exhibits.find(e => e.id === id)) ? "No ladder." : "No keeper gate.");
+    if (a.ex && shut(a.ex)) return shut(a.ex);
     if (!ex) return "";
     if (!a.crated && ex === a.ex) return "Already lives here.";
-    if (!d.ex.get(ex).gates.length) return "No keeper gate.";
+    if (shut(ex)) return shut(ex);
     const misfit = penProblem(s, d, a.sp, ex);
     if (misfit) return misfit;
     if (!walkable(g, i, gaitOf(a.sp))) return SPECIES[a.sp].moves === "swim" ? "Needs water." : "Can't stand there.";
@@ -562,10 +565,12 @@ export class World {
   moveAnimal(id, x, y) {
     const why = this.dropProblem(id, x, y);
     if (why) return why;
-    const s = this.state, i = idx(s.grid, x, y), ex = this.derived.exOf[i] || 0;
+    const s = this.state, a = s.animals.find(a => a.id === id), i = idx(s.grid, x, y), ex = this.derived.exOf[i] || 0;
     const job = s.jobs.find(j => j.kind === "haul" && j.animal === id);
+    const role = [a.ex, ex].some(id => id && isTank(s.exhibits.find(e => e.id === id))) ? "aquarist" : "keeper";   // in or out of a tank
+    if (job && !job.by) job.role = role;
     if (job) { job.ex = ex; job.tile = i; job.why = ""; job.wait = 0; return ""; }
-    postJob(s, { key: `haul:${id}`, kind: "haul", role: "keeper", animal: id, ex, tile: i, pri: 3 });
+    postJob(s, { key: `haul:${id}`, kind: "haul", role, animal: id, ex, tile: i, pri: 3 });
     return "";
   }
   // Call off a move the keeper hasn't picked up yet.
@@ -616,7 +621,7 @@ export class World {
   syncPrices(type, on, id = 0) { setSync(this.state, type, on, this.state.buildings.find(b => b.id === id)); return ""; }
   setPower(on) { this.state.power.on = !!on; this.changed(); }
   // Sandbox: unlimited money for testing. The bank stays where it was while it's on.
-  setSandbox(on) { this.state.sandbox = !!on; this.note(on ? "Sandbox on: money is unlimited." : "Sandbox off."); return ""; }
+  setSandbox(on) { this.state.sandbox = !!on; newFaces(this.state); this.note(on ? "Sandbox on: money is unlimited." : "Sandbox off."); return ""; }
 
   // ---- time ----
   // Advance by minutes of park time in fixed steps.

@@ -19,7 +19,7 @@ import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
 import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
-import { stars, wageOf, workTime, walkSpeed } from "../src/sim/people.js";
+import { stars, wageOf, workTime, walkSpeed, newFaces } from "../src/sim/people.js";
 import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { isUnder, isHiding } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
@@ -43,6 +43,8 @@ const newPark = seed => fullPark(seed, 96, 64), deserialize = text => load(text,
 
 // Every research step done, so tests can build any fence.
 const allPlants = s => { for (const id of Object.keys(PLANTS)) s.science.plants[id] = 100; };
+// Someone for the tanks: applicants for a job research opens turn up when it's researched, or overnight.
+const aquarist = w => { newFaces(w.state); return w.hire("aquarist"); };
 const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH), ...Object.values(FENCE_TECH), ...Object.values(TOOL_TECH)]; };   // every fence open, and the everyday park technologies
 
 // A rectangle's outline as [x, y] tiles.
@@ -62,7 +64,7 @@ function buildPark(fence = "palisade") {
   assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
   assert.equal(w.paint("path", line(ex - 20, 40, ex, 40)), "");
   assert.equal(w.paint(`fence:${fence}`, ring(ex - 18, 28, ex - 6, 39)), "");   // bottom wall sits on row 39, beside the path on row 40
-  assert.equal(w.paint("gate", [[ex - 12, 39]]), "");
+  assert.equal(w.paint(FENCES[fence].holds ? "ladder" : "gate", [[ex - 12, 39]]), "");
   if (FENCES[fence].holds) assert.equal(w.paint("water:none", line(ex - 17, 29, ex - 7, 38)), "");   // a tank fills itself: start dry like the others
   assert.equal(w.paint("water:shallow", line(ex - 16, 30, ex - 14, 32)), "");
   assert.equal(w.state.exhibits.length, 1, "closing the ring makes one exhibit");
@@ -373,7 +375,7 @@ test("placeProblem says why place would refuse, without changing anything", () =
 test("fences are researched, whatever the stars, and the first two are open from the start", () => {
   const w = newPark(11), s = w.state; s.money = 1e6; s.prestige.best = 5;
   assert.deepEqual(Object.keys(FENCES).filter(id => !FENCE_TECH[id]), ["hedge", "palisade"]);
-  for (const [id, t] of Object.entries(FENCE_TECH)) { assert.equal(TECHS[t].name, FENCES[id].name); assert.equal(TECHS[t].fence, id); assert.equal(FENCES[id].stars, undefined); assert.equal(w.paint("fence:" + id, [[5, 30]]), "Not researched yet.", id); }
+  for (const [id, t] of Object.entries(FENCE_TECH)) { if (id === "lagoon") assert.equal(t, "fence:aquarium"); else { assert.equal(TECHS[t].name, FENCES[id].name); assert.equal(TECHS[t].fence, id); } assert.equal(FENCES[id].stars, undefined); assert.equal(w.paint("fence:" + id, [[5, 30]]), "Not researched yet.", id); }
   assert.equal(w.paint("fence:palisade", [[4, 30]]), ""); s.prestige.best = 0; s.science.points = TECHS["fence:glass"].cost;
   assert.equal(w.research("fence:stone"), "Needs Glass Wall."); assert.equal(w.research("fence:glass"), "");
   const cash = s.money; assert.equal(w.paint("fence:glass", [[5, 30]]), ""); assert.equal(cash - s.money, FENCES.glass.price, "open, not free");
@@ -386,9 +388,9 @@ test("a park holds only so many research points, and research makes room for mor
   assert.equal(pointsRoom(s), hold); sc.points = hold - 0.01; const was = sc.earned.today.guests; look();
   assert.ok(Math.abs(sc.points - hold) < 1e-9); assert.ok(sc.earned.today.guests - was < 0.011, "only what fits is counted"); assert.ok(pointsFull(s));
   w.advance(5); assert.equal(said(), 1); w.advance(60); assert.equal(said(), 1, "said once");
-  sc.done = ["fence:glass", "fence:aquarium"]; assert.equal(w.research("fence:lagoon"), "Costs more points than the park can hold.");
+  sc.done = ["fence:glass", "fence:stone"]; assert.equal(w.research("fence:electric"), "Costs more points than the park can hold.");
   assert.equal(w.research("hold1"), ""); assert.equal(pointsRoom(s), hold + TECHS.hold1.effect.hold); assert.ok(!pointsFull(s));
-  sc.points = 5000; look(); assert.equal(sc.points, 5000, "more than fits is kept, and doesn't grow"); assert.equal(w.research("fence:lagoon"), "", "and can be spent");
+  sc.points = 5000; look(); assert.equal(sc.points, 5000, "more than fits is kept, and doesn't grow"); assert.equal(w.research("fence:electric"), "", "and can be spent");
   s.sandbox = true; assert.equal(pointsRoom(s), Infinity);
 });
 
@@ -401,8 +403,8 @@ test("everything can be researched without ever holding more than the park has r
 test("a save from when stars opened the fences keeps the ones it had, and its points", () => {
   const { w } = buildPark("lagoon"), s = w.state, old = JSON.parse(serialize(s)); old.version = 19; old.prestige.best = 2.5; old.science.done = ["tough"]; old.science.kept = ["concrete"]; old.science.points = 18668;
   const back = new World(deserialize(JSON.stringify(old))), sc = back.state.science;
-  assert.deepEqual([...sc.done].sort(), ["fence:aquarium", "fence:concrete", "fence:electric", "fence:glass", "fence:lagoon", "fence:stone", "tough"]); assert.equal(sc.points, 18668); assert.ok(!("kept" in sc)); assert.equal(back.state.version, SAVE_VERSION);
-  old.prestige.best = 1; old.science.kept = []; assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.science.done.sort(), ["fence:glass", "fence:lagoon", "fence:stone", "tough"]);
+  assert.deepEqual([...sc.done].sort(), ["fence:aquarium", "fence:concrete", "fence:electric", "fence:glass", "fence:stone", "tough"]); assert.equal(sc.points, 18668); assert.ok(!("kept" in sc)); assert.equal(back.state.version, SAVE_VERSION);
+  old.prestige.best = 1; old.science.kept = []; assert.deepEqual(new World(deserialize(JSON.stringify(old))).state.science.done.sort(), ["fence:aquarium", "fence:glass", "fence:stone", "tough"]);
 });
 
 test("the technologies: every one costs points, does something, and can be reached without another being given up", () => {
@@ -534,7 +536,7 @@ test("version 18 saves: the prehistoric plants a park has stay for sale, the res
 test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
   const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
   assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig", "playground", "touchpool", "tower"]);
-  for (const m of ["staff", "shelter", "exhibits", "plants"]) assert.deepEqual(shut(m), []);
+  for (const m of ["staff", "shelter", "plants"]) assert.deepEqual(shut(m), []); assert.deepEqual(shut("exhibits"), ["filter"]);
   for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
   s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
   oldPlace(w, "carcass", 10, 10, 4, 1); s.version = 12; const old = new World(deserialize(serialize(s)));
@@ -544,7 +546,7 @@ test("the fancier enrichment and the Fossil Dig are researched, but there's alwa
 test("one food, one drink and one gift shop are open from the start; the rest are researched, and an older park keeps the kinds it has", () => {
   const w = newPark(5), s = w.state, shops = Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === "shop"), shut = shops.filter(id => w.placeProblem(id, 20, 20) === "Not researched yet.");
   assert.deepEqual(shops.filter(id => !shut.includes(id)).sort(), ["burger", "plush", "soda"]); assert.equal(shut.length, 16);
-  for (const [id, t] of Object.entries(BUILD_TECH)) { assert.equal(TECHS[t].name, BUILDINGS[id].name); assert.equal(TECHS[t].builds, id); }
+  for (const [id, t] of Object.entries(BUILD_TECH)) { if (id === "filter") assert.equal(t, "fence:aquarium"); else { assert.equal(TECHS[t].name, BUILDINGS[id].name); assert.equal(TECHS[t].builds, id); } }
   assert.equal(w.place("restroom", 30, 30), "", "nothing else is"); s.science.points = 65; assert.match(w.research("shop:fries"), /Needs Hot Dog Cart/); assert.equal(w.research("shop:hotdog"), ""); assert.equal(w.place("hotdog", 20, 20), "");
   assert.equal(w.research("shop:fries"), ""); assert.equal(s.science.points, 0); assert.equal(w.place("taco", 40, 30), "Not researched yet."); s.sandbox = true; assert.equal(w.place("taco", 40, 30), "", "open in sandbox mode"); s.sandbox = false;
   s.version = 11; s.science.done = []; const old = new World(deserialize(serialize(s))); assert.deepEqual(old.state.science.done.sort(), ["shop:hotdog", "shop:taco"]); assert.equal(old.state.version, SAVE_VERSION); assert.equal(old.placeProblem("pizza", 40, 40), "Not researched yet."); assert.equal(old.placeProblem("taco", 40, 40), "");
@@ -1038,17 +1040,17 @@ test("a Mosasaurus lives in a deep sea lagoon: eats and plays from the water's e
   assert.equal(w.paint("path", line(ex - 22, 40, ex + 2, 40)), "");
   assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
   assert.equal(w.paint("fence:lagoon", ring(ex - 20, 24, ex - 2, 39)), "");
-  assert.equal(w.paint("chute", [[ex - 4, 39]]), "");
+  assert.equal(w.paint("ladder", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
   assert.equal(w.paint("water:none", line(ex - 4, 25, ex - 3, 38)), "");
   for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 18 + k * 3, 22), "");
   assert.equal(w.place("feeder", ex - 4, 37), "");   // on the land strip, beside the water
   assert.equal(w.place("log", ex - 4, 30), "");
-  assert.equal(w.place("jet", ex - 14, 31), "");   // a log alone gets old, and a bored one breaks out
+  assert.equal(w.place("jet", ex - 14, 31), "");   // a log alone gets old
   assert.equal(w.place("shed", ex + 2, 42), "");
   assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
-  assert.equal(w.hire("keeper"), "");
+  assert.equal(aquarist(w), "");
   w.spawn("mosa", e.id); w.spawn("mosa", e.id);
   const acts = new Set();
   for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
@@ -1085,7 +1087,7 @@ test("a shoal of Sacabambaspis lives in a shallow aquarium: eats and plays from 
   assert.equal(w.paint("path", line(ex - 22, 40, ex + 2, 40)), "");
   assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
   assert.equal(w.paint("fence:aquarium", ring(ex - 14, 30, ex - 2, 39)), "");
-  assert.equal(w.paint("gate", [[ex - 4, 39]]), "");
+  assert.equal(w.paint("ladder", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
   assert.equal(w.paint("water:shallow", line(ex - 13, 31, ex - 3, 37)), ""); assert.equal(w.paint("water:none", line(ex - 13, 38, ex - 3, 38)), "");
@@ -1094,7 +1096,7 @@ test("a shoal of Sacabambaspis lives in a shallow aquarium: eats and plays from 
   assert.equal(w.place("log", ex - 12, 38), "");
   assert.equal(w.place("shed", ex + 2, 42), "");
   assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
-  assert.equal(w.hire("keeper"), "");
+  assert.equal(aquarist(w), "");
   for (let i = 0; i < 6; i++) w.spawn("saca", e.id);
   const acts = new Set();
   for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
@@ -1111,7 +1113,7 @@ test("a herd of Trilobites lives in a shallow Lime Sea aquarium: eats, plays and
   assert.equal(w.paint("path", line(ex - 22, 40, ex + 2, 40)), "");
   assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
   assert.equal(w.paint("fence:aquarium", ring(ex - 14, 30, ex - 2, 39)), "");
-  assert.equal(w.paint("gate", [[ex - 4, 39]]), "");
+  assert.equal(w.paint("ladder", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
   assert.equal(w.paint("water:shallow", line(ex - 13, 31, ex - 3, 37)), ""); assert.equal(w.paint("water:none", line(ex - 13, 38, ex - 3, 38)), "");
@@ -1120,7 +1122,7 @@ test("a herd of Trilobites lives in a shallow Lime Sea aquarium: eats, plays and
   assert.equal(w.place("log", ex - 12, 38), "");
   assert.equal(w.place("shed", ex + 2, 42), "");
   assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
-  assert.equal(w.hire("keeper"), "");
+  assert.equal(aquarist(w), "");
   for (let i = 0; i < 6; i++) w.spawn("tril", e.id);
   w.state.science.waters.lime = true; assert.equal(w.setSea(e.id, "lime"), "");   // its own site unlocks its favorite sea
   const acts = new Set();
@@ -1138,7 +1140,7 @@ test("a pair of Dunkleosteus lives in a deep sea lagoon: eats and plays from the
   assert.equal(w.paint("path", line(ex - 16, 40, ex + 2, 40)), "");
   assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
   assert.equal(w.paint("fence:lagoon", ring(ex - 15, 27, ex - 2, 39)), "");
-  assert.equal(w.paint("chute", [[ex - 4, 39]]), "");
+  assert.equal(w.paint("ladder", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
   assert.equal(w.paint("water:none", line(ex - 4, 28, ex - 3, 38)), "");
@@ -1147,7 +1149,7 @@ test("a pair of Dunkleosteus lives in a deep sea lagoon: eats and plays from the
   assert.equal(w.place("log", ex - 4, 31), "");
   assert.equal(w.place("shed", ex + 2, 42), "");
   assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
-  assert.equal(w.hire("keeper"), "");
+  assert.equal(aquarist(w), "");
   w.spawn("dunk", e.id); w.spawn("dunk", e.id);
   const acts = new Set();
   for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
@@ -1171,8 +1173,8 @@ test("sea animals go only in sea exhibits, and land animals never do", () => {
   assert.equal(w.paint("water:shallow", line(ex + 5, 25, ex + 13, 33)), "");
   assert.equal(w.buyAnimal("lyst", sea.id), "Not a sea animal.");
   const wet = w.derived.ex.get(sea.id).tiles.find(i => w.state.grid.water[i]);
-  assert.equal(w.dropProblem(crate.id, wet % w.state.grid.w, (wet / w.state.grid.w) | 0), "No keeper gate.");
-  assert.equal(w.paint("gate", [[ex + 9, 34]]), "");
+  assert.equal(w.dropProblem(crate.id, wet % w.state.grid.w, (wet / w.state.grid.w) | 0), "No ladder.");
+  assert.equal(w.paint("ladder", [[ex + 9, 34]]), "");
   assert.equal(w.dropProblem(crate.id, wet % w.state.grid.w, (wet / w.state.grid.w) | 0), "");
   crate.x = wet % w.state.grid.w + 0.5; crate.y = ((wet / w.state.grid.w) | 0) + 0.5; w.changed();   // as if a keeper had carried it in
   assert.equal(w.uncrate(crate.id), "");
@@ -1313,14 +1315,14 @@ test("old saves' off-map crates land on the map", () => {
   assert.ok(b.crated && b.x > 0 && b.y > 0);
 });
 
-test("keepers deliver swimmers into deep water and collect them through the gate", () => {
+test("aquarists deliver swimmers into deep water and collect them, from the ladder", () => {
   for (const sp of ["anom", "dunk"]) {
     const { w, e, ex } = buildPark("lagoon"), g = w.state.grid;
     w.state.money = 1e6;
     assert.equal(w.setBiome(e.id, "sea"), "");
     assert.equal(w.paint("water:deep", line(ex - 17, 29, ex - 7, 34)), "");
     const a = w.spawn(sp, 0); a.crated = true; a.x = ex + 2.5; a.y = 38.5;
-    assert.equal(w.hire("keeper"), "");
+    assert.equal(aquarist(w), "");
     const keeper = w.state.staff[0];
     const finish = () => {
       for (let n = 0; n < 600 && w.state.jobs.some(j => j.animal === a.id); n++) {
@@ -1777,7 +1779,7 @@ test("staff from an older save become people and keep their jobs", () => {
   raw.staff = raw.staff.map((m, i) => ({ id: m.id, role: m.role, name: `Keeper ${i + 1}`, x: m.x, y: m.y, face: 1, fx: 0, fy: 0, path: [], job: 0, stage: "", carry: null, t: 0 }));
   const w2 = new World(deserialize(JSON.stringify(raw)));
   assert.deepEqual(w2.state.staff.map(m => m.role), ["keeper", "guard"]);
-  assert.ok(w2.state.staff.every(m => !/\d/.test(m.name) && m.traits.length && m.look >= 0)); assert.equal(w2.state.hr.applicants.length, 9);
+  assert.ok(w2.state.staff.every(m => !/\d/.test(m.name) && m.traits.length && m.look >= 0)); assert.equal(w2.state.hr.applicants.length, 12);
   w2.advance(300);
 });
 
@@ -2432,41 +2434,41 @@ test("keepers bring more treats, only what fits, into water from the bank, and n
   assert.ok(top > 14, "brought " + top + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why]))); assert.ok(had - shed.stock.fish <= 33, "nothing thrown away: " + (had - shed.stock.fish));
 });
 
-test("a pen that's all water gets its frozen fish from the gate", () => {
+test("a tank that's all water gets its frozen fish from an aquarist", () => {
   const { w, e } = pen("anom", 34, 18), a = w.spawn("anom", e.id);
-  assert.equal(w.paint("gate", [[36, 39]]), ""); w.paint("path", line(36, 40, 36, 41)); w.paint("path", line(30, 41, 59, 41));
-  assert.equal(w.place("shed", 48, 43), ""); assert.equal(w.place("fishice", 35, 28), ""); w.hire("keeper");
+  assert.equal(w.paint("ladder", [[36, 39]]), ""); w.paint("path", line(36, 40, 36, 41)); w.paint("path", line(30, 41, 59, 41));
+  assert.equal(w.place("shed", 48, 43), ""); assert.equal(w.place("fishice", 35, 28), ""); assert.equal(aquarist(w), "");
   const b = w.state.buildings.find(b => b.type === "fishice"); b.left = 0; let top = 0;
   for (let k = 0; k < 400; k++) { w.advance(1); a.need.hunger = 0; a.health = 100; a.stale = {}; top = Math.max(top, b.left); }
   assert.ok(top > 14, "brought " + top + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
 });
 
-test("a tank that's all water has its feeder on the bottom: filled from the gate, with nobody wading in", () => {
+test("a tank that's all water has its feeder on the bottom: filled by an aquarist, and by nobody else", () => {
   const { w, e } = pen("saca", 14, 9), g = w.state.grid;   // no beach at all
   assert.equal(w.paint("water:shallow", w.derived.ex.get(e.id).tiles.map(i => [i % g.w, Math.floor(i / g.w)])), "");
   assert.equal(w.place("clam", 27, 25), ""); assert.equal(w.place("jet", 23, 27), "");
-  assert.equal(w.paint("gate", [[27, 30]]), ""); w.paint("path", line(20, 31, 44, 31));
-  assert.equal(w.place("shed", 38, 33), ""); w.hire("keeper");
+  assert.equal(w.paint("ladder", [[27, 30]]), ""); w.paint("path", line(20, 31, 44, 31));
+  assert.equal(w.place("shed", 38, 33), ""); w.hire("keeper"); assert.equal(aquarist(w), "");
   for (let i = 0; i < 6; i++) w.spawn("saca", e.id);
-  let ate = false, waded = false;
+  let ate = false, waded = false, swam = false;
   for (let m = 0; m < DAY_MIN * 4; m++) {
     w.advance(1); ate ||= w.state.animals.some(a => a.act === "eat");
-    waded ||= w.state.staff.some(s => g.water[Math.floor(s.y) * g.w + Math.floor(s.x)] > 0);
+    const wet = w.state.staff.filter(s => g.water[Math.floor(s.y) * g.w + Math.floor(s.x)] > 0).map(s => s.role); swam ||= wet.includes("aquarist"); waded ||= wet.includes("keeper");
   }
   assert.ok(ate && e.food.greens > 0, "fed: " + e.food.greens + " " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
-  assert.ok(!waded, "keepers stay out of the tank");
+  assert.ok(swam && !waded, "keepers stay out of the tank");
   assert.ok(w.state.animals.length === 6 && w.state.animals.every(a => a.health > 90 && a.need.hunger < 90), "all six well fed: " + JSON.stringify(w.state.animals.map(a => [a.act, Math.round(a.health), Math.round(a.need.hunger)])));
 });
 
-test("a Dunkleosteus in a tank that's all deep water is fed through the chute", () => {
+test("a Dunkleosteus in a tank that's all deep water is fed by an aquarist it leaves alone", () => {
   const { w, e } = pen("dunk", 20, 12), g = w.state.grid;
   assert.equal(w.paint("water:deep", w.derived.ex.get(e.id).tiles.map(i => [i % g.w, Math.floor(i / g.w)])), "");
-  assert.equal(w.place("clam", 30, 27), "");
-  assert.equal(w.paint("chute", [[30, 33]]), ""); w.paint("path", line(20, 34, 50, 34));
-  assert.equal(w.place("shed", 44, 36), ""); w.hire("keeper");
+  assert.equal(w.place("clam", 30, 27), ""); assert.equal(w.place("jet", 24, 24), "");
+  assert.equal(w.paint("ladder", [[30, 33]]), ""); w.paint("path", line(20, 34, 50, 34));
+  assert.equal(w.place("shed", 44, 36), ""); assert.equal(aquarist(w), "");
   const a = w.spawn("dunk", e.id); let ate = false;
   for (let m = 0; m < DAY_MIN * 4; m++) { w.advance(1); ate ||= a.act === "eat"; }
-  assert.ok(ate && a.health > 90 && a.need.hunger < 90, "fed: " + JSON.stringify([a.health, a.need.hunger, w.state.jobs.map(j => [j.kind, j.why])]));
+  assert.equal(w.state.staff.length, 1); assert.ok(ate && a.health > 90 && a.need.hunger < 90, "fed: " + JSON.stringify([a.health, a.need.hunger, w.state.jobs.map(j => [j.kind, j.why])]));
 });
 
 test("a clam feeder goes in any exhibit's water, a plain one never in water", () => {
@@ -2521,8 +2523,8 @@ function tank(kind = "deep") {
   const w = newPark(3), g = w.state.grid, ex = Math.floor(g.w / 2), top = kind === "deep" ? 26 : 31;
   researchAll(w); w.state.money = 1e6;
   for (const why of [w.paint("path", line(ex - 22, 40, ex + 2, 40)), w.paint("path", line(ex, 40, ex, g.h - 3)), w.paint(kind === "deep" ? "fence:lagoon" : "fence:aquarium", ring(ex - 18, top, ex - 2, 39)),
-    w.paint("chute", [[ex - 4, 39]]), w.paint("gate", [[ex - 6, 39]]), w.setBiome(w.state.exhibits[0].id, "sea"), w.paint(`water:${kind}`, line(ex - 17, top + 1, ex - 3, 38)),
-    w.place("clam", ex - 9, 37), w.place("shed", ex + 2, 42), w.paint("path", line(ex + 1, 41, ex + 1, 44)), w.hire("keeper")]) assert.equal(why, "");
+    w.paint("ladder", [[ex - 6, 39]]), w.setBiome(w.state.exhibits[0].id, "sea"), w.paint(`water:${kind}`, line(ex - 17, top + 1, ex - 3, 38)),
+    w.place("clam", ex - 9, 37), w.place("shed", ex + 2, 42), w.paint("path", line(ex + 1, 41, ex + 1, 44)), aquarist(w)]) assert.equal(why, "");
   return { w, e: w.state.exhibits[0], ex, top, derived: w.derived };
 }
 const scoutAll = w => { for (const s of SITES) if (s.sea) w.state.science.waters[s.sea] = true; };
@@ -2530,8 +2532,9 @@ const scoutAll = w => { for (const s of SITES) if (s.sea) w.state.science.waters
 test("a tank fouls with nothing to clean it, filters keep it clear, and a mechanic unclogs them", () => {
   const { w, e, ex, top } = tank();
   assert.equal(w.place("filter", ex + 6, 30), "Not against a tank.");
-  w.spawn("dunk", e.id); w.spawn("dunk", e.id);
+  w.spawn("dunk", e.id); w.spawn("dunk", e.id); w.fire(w.state.staff[0].id); e.food.fish = 500;   // nobody to clean it by hand
   for (let d = 0; d < 5; d++) w.advance(DAY_MIN);
+  assert.equal(aquarist(w), "");
   assert.ok(murkStage(e) >= 2 && clearness(e) < 0.8, "murky, and harder to see into: " + e.water.murk);
   assert.ok(w.state.bell.some(n => /^Murky water in/.test(n.text)));
   for (let k = 0; k < 3; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
@@ -2567,7 +2570,7 @@ test("mechanics mend every wall, from across the water or the pen where there's 
   mend(both(ring(20, 20, 30, 30), ring(30, 20, 40, 30)), "", "trex");   // and side by side
 });
 
-test("a pair of Megalodon lives in deep Modern Sea water: fed from the gate, never lying down, healthy and home", () => {
+test("a pair of Megalodon lives in deep Modern Sea water: fed by an aquarist, never lying down, healthy and home", () => {
   const { w, e, ex, top } = tank(), g = w.state.grid, acts = new Set();
   for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
   assert.equal(w.place("ball", ex - 14, 34), ""); assert.equal(w.place("jet", ex - 9, 30), ""); w.hire("mechanic");
@@ -2638,7 +2641,7 @@ test("an oxygen crash hurts fish, not a Mosasaurus, and Bubble Jets keep the air
   assert.ok(jets.low > 50 && jets.dunk === 100, JSON.stringify(jets));
 });
 
-test("slime covers the glass until a keeper scrubs it, lime clogs filters, chalk blooms hide a tank and hurt nobody", () => {
+test("slime covers the glass until an aquarist scrubs it, lime clogs filters, chalk blooms hide a tank and hurt nobody", () => {
   const a = tank("shallow"); scoutAll(a.w); a.w.setSea(a.e.id, "slime"); let most = 0;
   a.w.advance(DAY_MIN * 1.5); most = a.e.water.slime; assert.ok(most > 10); for (let k = 0; k < 96; k++) { a.w.advance(15); if (a.e.water.slime < most) break; most = a.e.water.slime; }
   assert.ok(a.e.water.slime < 10 && most >= 40, "scrubbed: " + most);
@@ -3369,9 +3372,9 @@ test("the roster in docs/plan.md is exactly the species in the game, and what's 
   assert.ok(Object.entries(SPECIES).every(([id, s]) => ROSTER[id] || !s.provisional), "the first thirty are settled");
 });
 
-test("a harmless animal in deep water is fed from the gate", () => {
-  const { w, e } = pen("stel", 16, 9, { feeder: [30, 25] }); assert.equal(w.paint("gate", [[24, 30]]), ""); w.paint("staffpath", line(24, 31, 48, 31)); w.paint("path", line(48, 32, 48, w.state.grid.h - 3));
-  assert.equal(w.place("shed", 50, 42), ""); w.hire("keeper"); w.spawn("stel", e.id); w.advance(360);
+test("a harmless animal in deep water is fed by an aquarist", () => {
+  const { w, e } = pen("stel", 16, 9, { feeder: [30, 25] }); assert.equal(w.paint("ladder", [[24, 30]]), ""); w.paint("staffpath", line(24, 31, 48, 31)); w.paint("path", line(48, 32, 48, w.state.grid.h - 3));
+  assert.equal(w.place("shed", 50, 42), ""); assert.equal(aquarist(w), ""); w.spawn("stel", e.id); w.advance(360);
   assert.ok(e.food.greens > 0, "fed: " + JSON.stringify(w.state.jobs.map(j => [j.kind, j.why])));
 });
 
@@ -3738,8 +3741,57 @@ test("a tank opened into a land pen empties, whichever is bigger, and nobody the
   }
 });
 
-test("an animal that breaks its own tank ends up in a crate, not loose", () => {
-  const w = rich(), s = w.state; assert.equal(w.paint("fence:aquarium", ring(20, 20, 41, 33)), ""); const a = w.spawn("dunk", s.exhibits[0].id);
-  for (let k = 0; k < 24 * 5 && !a.crated; k++) { a.need.hunger = 0; a.health = 100; w.advance(30); }
-  assert.ok(a.crated && !a.escaped && !a.path.length); assert.ok(!s.grid.water.some(Boolean));
+test("sea animals never go for their walls: a tank that's wrong for them makes them ill", () => {
+  const w = rich(), s = w.state, g = s.grid; assert.equal(w.paint("fence:aquarium", ring(20, 20, 41, 33)), ""); const a = w.spawn("mosa", s.exhibits[0].id), acts = new Set(); let least = 100;
+  for (let k = 0; k < 24 * 8 && s.animals.length; k++) { a.need.hunger = 0; a.need.enrich = 95; w.advance(30); acts.add(a.act); least = Math.min(least, a.health); }
+  assert.ok(!acts.has("test") && !acts.has("maul") && !a.escaped && !a.crated); assert.ok(least < 60, "ill: " + least); assert.ok(g.water.some(Boolean)); assert.deepEqual(s.testing, {});
+});
+
+test("the first tank wall opens everything for a tank, aquarists too", () => {
+  const w = newPark(11), s = w.state; s.money = 1e6; s.science.done = ["fence:glass"]; s.science.points = 200;
+  for (const why of [w.paint("fence:lagoon", [[5, 30]]), w.paint("ladder", [[5, 30]]), w.placeProblem("filter", 20, 20)]) assert.equal(why, "Not researched yet.");
+  assert.notEqual(w.hire("aquarist"), ""); assert.equal(w.research("fence:aquarium"), ""); assert.equal(w.hire("aquarist"), "");
+  assert.equal(w.paint("fence:lagoon", ring(20, 20, 31, 29)), ""); assert.equal(w.place("filter", 24, 18), "");
+  assert.equal(w.paint("fence:palisade", [[5, 30]]), ""); assert.equal(w.paint("ladder", [[5, 30]]), "Ladders go on tank walls."); assert.equal(w.paint("ladder", [[6, 30]]), "Ladders go on tank walls.");
+  s.science.done.push("gear:chute"); for (const t of ["gate", "chute"]) assert.equal(w.paint(t, [[31, 25]]), "Not on a tank wall.");
+  assert.equal(w.paint("ladder", [[31, 25]]), ""); assert.equal(w.derived.ex.get(s.exhibits[0].id).gates.length, 1); const had = s.money; assert.equal(w.bulldoze([[31, 25]]), ""); assert.ok(s.money > had); assert.equal(s.grid.struct[idx(s.grid, 31, 25)], S_FENCE, "the wall stays");
+});
+
+test("an aquarist keeps to tanks: up the ladder, not across a lake or into another tank", () => {
+  const { w, e, ex } = tank(), s = w.state, g = s.grid; w.paint("water:deep", line(ex + 4, 30, ex + 12, 38)); assert.equal(w.paint("fence:aquarium", ring(ex + 14, 28, ex + 24, 38)), ""); assert.equal(w.paint("ladder", [[ex + 14, 33]]), "");
+  w.spawn("saca", e.id); let inside = 0;
+  for (let m = 0; m < DAY_MIN * 2; m++) { w.advance(1); const k = s.staff[0], i = idx(g, Math.floor(k.x), Math.floor(k.y)); if (g.water[i]) { inside++; assert.equal(w.derived.exOf[i], e.id); } }
+  assert.ok(inside > 0); assert.equal(s.staff.length, 1);
+});
+
+test("an aquarist does a filter's work by hand, and it takes them all day", () => {
+  const murk = (role, filters = 0) => {
+    const { w, e, ex, top } = tank(), s = w.state; s.staff = []; if (role) assert.equal(aquarist(w), ""); for (let k = 0; k < filters; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
+    const a = w.spawn("dunk", e.id); let busy = 0; e.water.murk = 40;
+    for (let m = 0; m < DAY_MIN * 4; m += 5) { w.advance(5); Object.assign(a.need, { hunger: 10, enrich: 10 }); a.stress = 0; const j = s.staff[0] && s.jobs.find(j => j.id === s.staff[0].job); if (j && j.kind === "clean") busy++; }
+    return { murk: e.water.murk, busy: busy / (DAY_MIN * 4 / 5) };
+  };
+  const none = murk(""), hand = murk("aquarist"), one = murk("aquarist", 2);
+  assert.ok(none.murk > 70, "nobody: " + none.murk); assert.ok(hand.murk < none.murk - 25, "by hand: " + hand.murk); assert.ok(hand.busy > 0.5, "busy: " + hand.busy); assert.ok(one.murk < 5 && one.busy < 0.1, "filters: " + JSON.stringify(one));
+});
+
+test("a stressed dangerous sea animal goes for an aquarist in its water, never a calm or a harmless one, and nobody outside", () => {
+  const run = (sp, stress) => {
+    let hunts = 0, dead = 0, out = 0;
+    for (let k = 0; k < 4; k++) {
+      const { w, e } = tank(), s = w.state, g = s.grid; s.seed += k * 977; const a = w.spawn(sp, e.id); e.water.murk = 60;
+      for (let m = 0; m < DAY_MIN && s.staff.length; m++) { Object.assign(a.need, { hunger: 40, enrich: 40 }); a.stress = stress; a.health = 100; w.advance(1); if (a.act === "hunt") { hunts++; const m = s.staff[0]; if (m && !g.water[idx(g, Math.floor(m.x), Math.floor(m.y))] && !w.derived.exOf[idx(g, Math.floor(m.x), Math.floor(m.y))]) out++; } }
+      if (!s.staff.length) dead++; assert.ok(!a.escaped && s.animals.length === 1);
+    }
+    return { hunts, dead, out };
+  };
+  const mad = run("dunk", 85); assert.ok(mad.hunts > 0, JSON.stringify(mad)); assert.ok(mad.out <= mad.hunts / 4, "lets go once they're out: " + JSON.stringify(mad));
+  assert.equal(run("dunk", 20).hunts, 0); assert.equal(run("saca", 85).hunts, 0);
+});
+
+test("an older park's tank gates are ladders, its tank chutes are paid back, and it gets the research", () => {
+  const { w, e } = tank(), s = w.state, g = s.grid, at = idx(g, s.grid.w / 2 - 4 | 0, 39); g.flags[at] = 2; s.staff[0].role = "keeper"; w.spawn("dunk", e.id);
+  s.jobs = [{ id: 9001, key: `feed:${e.id}:fish`, kind: "feed", role: "keeper", ex: e.id, type: "fish", pri: 2, by: 0, why: "", at: 0 }]; s.science.done = ["fence:glass", "fence:lagoon"]; s.version = 26;
+  const back = new World(deserialize(serialize(s))), b = back.state; assert.equal(b.grid.flags[at], 0); assert.equal(b.money, s.money + 50); assert.deepEqual(b.science.done.sort(), ["fence:aquarium", "fence:glass"]);
+  assert.equal(back.derived.ex.get(e.id).gates.length, 1); back.advance(60); assert.equal(b.jobs.find(j => j.kind === "feed").role, "aquarist"); assert.equal(aquarist(back), ""); back.advance(DAY_MIN / 2); assert.ok(b.exhibits[0].food.fish > 0);
 });

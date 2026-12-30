@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 192, MAP_H = 128;   // tiles
@@ -18,7 +18,7 @@ export const W_NONE = 0, W_SHALLOW = 1, W_DEEP = 2;
 export const F_GATE = 1, F_CHUTE = 2;
 
 // Prices a tile. Fences and buildings carry their own price in data.js.
-export const PRICE = { path: 10, staffpath: 10, water: 15, gate: 50, chute: 50, decor: 10 };
+export const PRICE = { path: 10, staffpath: 10, water: 15, gate: 50, ladder: 50, chute: 50, decor: 10 };
 export const REFUND = 0.25;   // share of what something cost that bulldozing it gives back
 
 // Fence condition, 0 to 100.
@@ -32,6 +32,9 @@ export const WEAR = {
 
 // Animals (animals.js). Needs run 0 (met) to 100 (desperate).
 export const ANIMAL = {
+  // Swimmers never go for their walls: from this stress they fall ill, losing up to `stressed` health an hour at the worst, and the dangerous ones go for
+  // an aquarist in their water (hunts.js). walls: stress for a deep sea animal behind walls that only hold a shallow one.
+  sea: { from: 50, stressed: 2, walls: 0.5 },
   secondTrait: 0.35,  // share of animals with two traits
   gapSize: 3,         // the biggest size that fits through a gap in a rock
   fullDays: { hunger: 3, thirst: 2, enrich: 2 },   // park days for a need to go from met to desperate
@@ -77,7 +80,10 @@ export const WATER = {
   stress: 0.5, sick: 3,  // at the worst: added to the stress target (of 1), and health lost an hour once it's foul
   happy: [10, 5], draw: [0.2, 0.1],   // in its favorite sea and its second choice: happier, and that much better to watch
   clog: 25, unclogAt: 45, clogged: 75, unclogMin: 25,   // clog a day for a filter working flat out, when a mechanic comes, when it can't wait, and minutes it takes
-  slime: 30, scrubAt: 40, scrubMin: 25,   // slime a day where it grows, when a keeper comes, and minutes it takes
+  slime: 30, scrubAt: 40, scrubMin: 25,   // slime a day where it grows, when an aquarist comes, and minutes it takes
+  // Cleaning by hand, where the filters can't keep up: how dirty before an aquarist starts, minutes a round takes, and the dirt it gets out, in the
+  // same units as a filter's `cleans` a day (30). One who does nothing else all day about makes up for one filter.
+  hand: { from: 25, mins: 60, takes: 3 },
   turnCost: 10, turnDays: 1,   // dollars a tile of water to change the sea, and how long it takes
   spells: {
     crash: { every: [3, 5], mins: 240, says: "Oxygen crash" },   // days between them, and park minutes one lasts
@@ -166,6 +172,9 @@ export const HUNT = {
     seen: 12 },                    // tiles from which others see it happen, and run
   // One with a temper (a species' snatch.temper), loose or with a keeper in its pen: the stress from which it goes for whoever's too near, how near (tiles), how long it keeps after them, how long it leaves people alone after getting one, and the stress it lets off.
   temper: { stress: 50, reach: 11, wind: 10, every: [60, 120], calm: 25 },
+  // A stressed swimmer that went for an aquarist: how long before it tries again, when it got them and when they got out, and the stress it takes off. Long
+  // enough to get the tank fed and cleaned in between.
+  sour: { every: [360, 720], dodged: [180, 360], calm: 25 },
 };
 export const SCRAP = {
   lineUp: 1,                       // one with a scene of its own for eating people stepping into place for it
@@ -353,18 +362,19 @@ export const SCIENCE = {
 };
 
 export const STAFF = {
-  wage: { keeper: 60, mechanic: 70, guard: 80, scientist: 120 },   // a day
-  hire: { keeper: 500, mechanic: 600, guard: 700, scientist: 900 },   // scientist: provisional
-  needs: { scientist: "scientists" },   // research before anyone applies
+  wage: { keeper: 60, mechanic: 70, guard: 80, scientist: 120, aquarist: 90 },   // a day
+  hire: { keeper: 500, mechanic: 600, guard: 700, scientist: 900, aquarist: 800 },   // scientist and aquarist: provisional
+  needs: { scientist: "scientists", aquarist: "fence:aquarium" },   // research before anyone applies
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
-  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, service: 2, haul: 2, catch: 6, study: 1 },
+  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, clean: 2, service: 2, haul: 2, catch: 6, study: 1 },
   startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
   starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
   starWage: 0.08, starHire: 0.25,   // and dearer
   flawChance: 0.35, secondTrait: 0.35,
   thinkMin: 2,           // minutes between looks at the job board while free
+  swim: 0.6, climb: 0.35, flee: 1,   // an aquarist in the water and on the ladder, times walking speed, and in the water with an animal after them, times running speed
   fillMin: 2, pourMin: 3, fixMin: 20,   // minutes to load up at the shed, fill a feeder and mend a fence tile
   idleMin: [20, 45],     // minutes spent at one spot with nothing to do
   priTiles: 40,          // a step of priority is worth walking this many tiles further

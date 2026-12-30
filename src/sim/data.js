@@ -295,7 +295,7 @@ export const BUILDINGS = {
   entrance: { name: "Entrance", lit: true, natural: true, still: true, sprite: "art/buildings/entrance.png", vendor: 2, windows: { apart: 78, w: 16, up: [14, 31] }, gate: [2, 3], w: 7, h: 2, price: 0, fixed: true, color: "#c9a16a" },
   shed:     { name: "Food Shed", lit: true, sprite: "art/buildings/shed.png", spriteBack: "art/buildings/shed-back.png", spriteSide: "art/buildings/shed-side.png",  w: 4, h: 3, broad: true, price: 2500, ask: true, menu: "staff", tip: "Keepers fetch food here. Restocked every night.", color: "#8a6a4a" },
   feeder:   { name: "Feeder", sprite: "art/buildings/feeder.png", spriteBack: "art/buildings/feeder.png", spriteSide: "art/buildings/feeder.png", frames: 7, high: 18, w: 1, h: 1, price: 300, inside: true, anySide: true, feeds: true, menu: "exhibits", tip: "Goes inside an exhibit. Keepers fill it.", color: "#c2a35a" },
-  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 7, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: true, water: "on", menu: "exhibits", tip: "Stands on the bottom, in fresh water or a sea exhibit. Keepers fill it.", color: "#f2bb8f" },
+  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 7, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: true, water: "on", menu: "exhibits", tip: "Stands on the bottom, in fresh water or a sea exhibit. Keepers fill it, or aquarists in a tank.", color: "#f2bb8f" },
   filter:   { name: "Water Filter", sprite: "art/buildings/filter.png", still: true, w: 2, h: 2, price: 800, upkeep: 20, anySide: true, cleans: 30, against: "tank", menu: "exhibits", tip: "Cleans a tank. Goes outside, against its wall. Mechanics unclog it.", color: "#8fa3ad" },
   heatlamp: { name: "Heat Lamp", sprite: "art/buildings/heatlamp.png", off: "art/buildings/heatlamp-off.png", natural: true, still: true, tall: true, climate: "cold", reach: 4, run: 40, bulb: 59, w: 2, h: 1, price: 600, inside: true, anySide: true, menu: "climate", tip: "Keeps animals near it warm. Comes on when one is cold. Needs power.", color: "#8a4a2a" },
   mistfan:  { name: "Misting Fan", sprite: "art/buildings/mistfan.png", spin: { sprite: "art/buildings/mistfan-spin.png", n: 4 }, natural: true, still: true, tall: true, climate: "hot", reach: 4, run: 40, hub: 50, w: 2, h: 1, price: 600, inside: true, anySide: true, menu: "climate", tip: "Keeps animals near it cool. Comes on when one is hot. Needs power.", color: "#7a9ab0" },
@@ -613,11 +613,11 @@ export const DECOR_IDS = Object.keys(DECOR);
 export const TRAITS = {
   quick: { name: "Quick feet", icon: "path", walk: 1.3, cost: 1.2 },
   handy: { name: "Handy", icon: "hammer", work: 0.7, cost: 1.2 },
-  strong: { name: "Strong", icon: "crate", carry: 1.5, roles: ["keeper"], cost: 1.2 },
-  gentle: { name: "Gentle", icon: "heart", calm: 1.5, roles: ["keeper"], cost: 1.2 },
+  strong: { name: "Strong", icon: "crate", carry: 1.5, roles: ["keeper", "aquarist"], cost: 1.2 },
+  gentle: { name: "Gentle", icon: "heart", calm: 1.5, roles: ["keeper", "aquarist"], cost: 1.2 },
   learner: { name: "Fast learner", icon: "flask", learn: 1.6, cost: 1.1 },
   favorite: { name: "Crowd favorite", icon: "happy", cheer: 0.6, cost: 1.15 },
-  brave: { name: "Predator pro", icon: "alert", danger: 0.6, roles: ["keeper", "guard"], cost: 1.25 },
+  brave: { name: "Predator pro", icon: "alert", danger: 0.6, roles: ["keeper", "guard", "aquarist"], cost: 1.25 },
   clumsy: { name: "Clumsy", icon: "meh", work: 1.5, flaw: true, cost: 0.6 },
   slow: { name: "Takes it easy", icon: "sun", walk: 0.8, flaw: true, cost: 0.6 },
 };

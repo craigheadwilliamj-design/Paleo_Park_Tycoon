@@ -190,14 +190,17 @@ const WALLS = [
   ["stone", "Stone Wall", 150, "glass", "Holds dangerous animals."],
   ["electric", "Electric", 400, "stone", "The strongest there is, while the power is on."],
   ["concrete", "Concrete", 500, "stone", "Holds almost anything, and lasts."],
-  ["aquarium", "Aquarium Wall", 200, "glass", "For small sea animals."],
-  ["lagoon", "Lagoon Wall", 900, "aquarium", "For the giants of the deep sea."],
+  ["aquarium", "Aquarium Wall", 200, "glass", "Everything it takes to keep sea animals."],
 ];
 export const FENCE_TECH = {};   // fence -> the technology that opens it
 for (const [id, name, cost, after, about] of WALLS) TECHS[FENCE_TECH[id] = `fence:${id}`] = { name, line: "Fences", cat: "habitats", cost, needs: after ? [`fence:${after}`] : [], fence: id, about };
+// The first tank brings everything that goes with one: kit is what else it opens, for the Research screen. Aquarists apply from then on (STAFF.needs).
+TECHS["fence:aquarium"].kit = ["Lagoon Wall", "Ladder", "Water Filter", "Aquarists"];
+FENCE_TECH.lagoon = BUILD_TECH.filter = "fence:aquarium";
 // Fence tools, the same way, `tool` being the one it opens (world.js paint). Until there's a chute, keepers feed dangerous animals on foot.
 const GEAR = [["chute", "Feeding Chute", 120, "", "Keepers feed dangerous animals from outside the pen."]];
 export const TOOL_TECH = {};   // tool -> the technology that opens it
 for (const [id, name, cost, after, about] of GEAR) TECHS[TOOL_TECH[id] = `gear:${id}`] = { name, line: "Feeding", cat: "habitats", cost, needs: after ? [`gear:${after}`] : [], tool: id, about };
+TOOL_TECH.ladder = "fence:aquarium";
 // One for every period: `opens` lets drones go there for good. None needs another.
 for (const [id, cost] of Object.entries(CALIBRATION)) TECHS[`cal:${id}`] = { name: `${id} Calibration`, line: "Temporal Calibration", cat: "timetravel", cost, needs: [], opens: id, about: `Tune the Time Travel Lab to the ${id}.` };

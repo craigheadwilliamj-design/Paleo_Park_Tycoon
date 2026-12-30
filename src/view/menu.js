@@ -14,7 +14,7 @@ import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } fr
 // Every tool and how it takes the pointer: "rect" fills the dragged box, "ring" outlines it, "tile" is one tile,
 // "place" puts a building down, "decor" a piece of ground clutter, "click" picks, "move" drags a building, "buy" puts a bought animal in a pen.
 export const TOOL_KIND = {
-  select: "click", bulldoze: "rect", move: "move", crate: "drop", path: "rect", staffpath: "rect", gate: "tile", chute: "tile", "water:shallow": "rect", "water:deep": "rect",
+  select: "click", bulldoze: "rect", move: "move", crate: "drop", path: "rect", staffpath: "rect", gate: "tile", ladder: "tile", chute: "tile", "water:shallow": "rect", "water:deep": "rect",
   ...Object.fromEntries(Object.keys(FENCES).map(id => [`fence:${id}`, "ring"])),
   ...Object.fromEntries(Object.keys(BUILDINGS).filter(id => !BUILDINGS[id].fixed).map(id => [`place:${id}`, "place"])),
   ...Object.fromEntries(Object.keys(DECOR).map(id => [`decor:${id}`, "decor"])),
@@ -37,6 +37,7 @@ const ICON = {
   path: patch(0),
   gate: wall(FENCES.palisade, [16, 10]),
   chute: wall(FENCES.palisade, [10, 10], 18),
+  ladder: `<g fill="none" stroke="#7a5230" stroke-width="2"><path d="M8 2v20M16 2v20M8 6h8M8 11h8M8 16h8"/></g>`,   // placeholder
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: fencePic,
   building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(artUrl(b.sprite), 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
@@ -74,7 +75,8 @@ const HIRES = Object.keys(STAFF.hire);
 const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([
     { tool: "gate", label: "Gate", cost: PRICE.gate, icon: ICON.gate, tip: "Keepers walk in through it. Goes on a fence." },
-    { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside, not on foot. Goes on a fence." },
+    { tool: "ladder", label: "Ladder", cost: PRICE.ladder, icon: ICON.ladder, tip: "Aquarists climb in over it. Goes on an aquarium or lagoon wall." },
+    { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside, not on foot. Goes on a fence, not on a tank." },
     ...buildingTools("exhibits")])], ["Enrichment", cards(buildingTools("enrich"))], ["Shelters", cards(buildingTools("shelter"))], ["Climate", cards(buildingTools("climate"))]] },
   { id: "build", label: "Buildings", icon: "hammer", tabs: [["Shops", cards(buildingTools("shop"))], ["Guests", cards(buildingTools("guest"))], ["Staff", cards(buildingTools("staff"))], ["Science", cards(buildingTools("science"))]] },
   { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", periodTabs("plants")], ["Modern", biomeTabs("modern")], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([

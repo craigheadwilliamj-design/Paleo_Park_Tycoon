@@ -22,8 +22,9 @@ What's in the game now is only a stand-in for each.
 | A scientist's observation | the research value x 0.5, less if one was studied in the last 0.75 days |
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
+| An aquarist | $800 to hire, $90 a day, before skill. Cleaning by hand for one Dunkleosteus with no filter, one was at it 58% of the time and took the water from 40 to 25 murk in four days (74 with nobody). In a tank whose animal never calms down, over 56 days: 0.4 attacks a day and no deaths (Dunkleosteus), 0.9 and 0.5 (Mosasaurus). Attacked by surprise at the feeder, in the middle of the tank, 27 of 60 died |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 15,600 points (9,360 before fences and Research Storage).
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 14,700 points (9,360 before fences and Research Storage).
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -87,8 +88,7 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 | Stone Wall | 150 | Glass Wall | Opens the fence. |
 | Electric | 400 | Stone Wall | Opens the fence. |
 | Concrete | 500 | Stone Wall | Opens the fence. |
-| Aquarium Wall | 200 | Glass Wall | Opens the fence. |
-| Lagoon Wall | 900 | Aquarium Wall | Opens the fence. |
+| Aquarium Wall | 200 | Glass Wall | Opens the fence, the Lagoon Wall, the Ladder, the Water Filter and aquarists. The Lagoon Wall used to cost 900 more. |
 | Feeding Chute | 120 |  | Opens the chute. Until then keepers feed dangerous animals on foot. Keepers eaten per pen a week, measured over 40 days with fences that can't break: with enrichment none; with nothing to do 0.5 (Carnotaurus), 0.7 (Dimetrodon, Smilodon, T. rex), 1 (dire wolf), about 2 (Velociraptor, Allosaurus). $5,000 each (`FINES.person`). |
 | Hardwearing Fences | 60 |  | Fences last longer. (25%) |
 | Hardwearing Fences II | 160 | Hardwearing Fences | Fences last longer. (25%) |
