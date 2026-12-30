@@ -27,14 +27,14 @@ function flight(t) {
 }
 const middle = ang => 5 + 10 * Math.abs(Math.cos(ang));   // how far their middle is off the ground when they touch it turned this way
 
-function disc(q, x, y, r, color) { q.fillStyle = color; for (let v = -Math.ceil(r); v <= r; v++) { const h = Math.sqrt(Math.max(0, r * r - v * v)); if (h > 0) q.fillRect(Math.round(x - h), Math.round(y + v), Math.max(1, Math.round(2 * h)), 1); } }
-function burst(q, x, y, r, color) {   // a comic book star: eight points, every other one short
+export function disc(q, x, y, r, color) { q.fillStyle = color; for (let v = -Math.ceil(r); v <= r; v++) { const h = Math.sqrt(Math.max(0, r * r - v * v)); if (h > 0) q.fillRect(Math.round(x - h), Math.round(y + v), Math.max(1, Math.round(2 * h)), 1); } }
+export function burst(q, x, y, r, color) {   // a comic book star: eight points, every other one short
   q.fillStyle = color;
   for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) {
     const a = Math.atan2(v, u) + 0.2, k = Math.abs(((a / Math.PI * 4) % 1 + 1) % 1 - 0.5) * 2; if (Math.hypot(u, v) <= r * (0.42 + 0.58 * k ** 1.6)) q.fillRect(Math.round(x + u), Math.round(y + v), 1, 1);
   }
 }
-function stars(q, x, y, t) {
+export function stars(q, x, y, t) {
   for (let i = 0; i < 3; i++) {
     const a = t * 6 + i * 2.1, u = Math.round(x + 9 * Math.cos(a)), v = Math.round(y + 3 * Math.sin(a));
     q.fillStyle = "#face48"; q.fillRect(u - 1, v, 3, 1); q.fillRect(u, v - 1, 1, 3); q.fillStyle = "#fffad2"; q.fillRect(u, v, 1, 1);

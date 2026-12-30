@@ -75,7 +75,7 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 12, s: 1.5 },
                     box: { east: [45, 25, 273, 105], west: [47, 25, 275, 105] } } },
   cnot: { name: "Carnotaurus", plush: "biter", size: 4, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Cretaceous", stars: 4, len: 8, danger: 5, biomes: ["grassland", "desert"], water: 0.05,
-          body: [8, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 36, appeal: 16, price: 30600, moves: "land", color: "#a5302a",
+          body: [8, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "ball"], food: 36, appeal: 16, price: 30600, moves: "land", color: "#a5302a", snatch: { scene: "butt", mins: 15.14, down: 6.68, reach: 3.875, run: 2.5, surge: 5, steps: [[0, 0.24, 1.2], [0.48, 1.08, 0.8, true], [2.4, 5, 2.625]] },
           provisional: DRAWN,
           sprite: { name: "carnotaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.65,   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 13, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 13, s: 1.6 },

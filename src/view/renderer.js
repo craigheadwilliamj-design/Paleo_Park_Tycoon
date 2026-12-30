@@ -17,6 +17,7 @@ import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCru
 import { drawSnatch, snatchSheet } from "./snatch.js";
 import { drawSlam, SLAM } from "./slam.js";
 import { drawSwat, swatReady } from "./swat.js";
+import { drawButt, buttReady } from "./butt.js";
 import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
@@ -662,7 +663,8 @@ function stillFrame(a, sp, w) {
   const act = toys.has(a) && clipAt(toys.get(a)) || a.act, feed = act === "drink" && !sp.drink ? "eat" : act;   // drinking borrows the eating loop unless it has its own
   if (toys.has(a) && act === "attack" && sp.attack) return ["attack", loop("attack", off)];
   if ((feed === "eat" || feed === "drink") && sp[feed]) return [feed, loop(feed, off)];
-  if (a.act === "snatch") return ["stand", 0];
+  if (a.act === "hunt" && a.hunt && a.hunt.run) return ["walk", Math.floor(w.d / sp.cycle * sp.frames) % sp.frames];   // between one look at the way and the next: no break in its stride
+  if (a.act === "snatch") return SPECIES[a.sp].snatch.run ? ["walk", Math.floor(w.d / sp.cycle * sp.frames) % sp.frames] : ["stand", 0];
   if (a.act === "scrap" && sp.attack) return ["attack", loop("attack", 0)];
   if ((a.act === "maul" || a.act === "spat" && a.spat && a.spat.on) && sp.attack) return ["attack", loop("attack", off)];   // biting at the fence, or squabbling
   return sp.idle ? ["idle", loop("idle", off)] : ["stand", 0];
@@ -763,12 +765,12 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 }
 
 // An animal with a scene of its own, and whoever it has (a species' snatch.scene). False until the pictures are in.
-const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat] };
+const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt] };
 const sceneOf = sp => { const [ready, draw] = SCENES[SPECIES[sp].snatch.scene], name = spriteOf(sp).name; return [() => ready(name), draw]; };
 function drawEating(ctx, state, c, a, fx, fy, z) {
   const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), [ready, draw] = sceneOf(a.sp), im = ready(), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
   if (!im || !people) return false;
-  draw(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0);
+  draw(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0, Math.abs(a.x - c.x));
   return true;
 }
 // A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.
