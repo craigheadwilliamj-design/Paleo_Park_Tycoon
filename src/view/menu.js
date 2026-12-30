@@ -6,7 +6,7 @@ import { artUrl } from "./art.js";
 import { FENCES, BUILDINGS, BIOMES, DECOR, SPECIES, PERIODS } from "../sim/data.js";
 import { PRICE, REFUND, STAFF } from "../sim/config.js";
 import { PLANTS } from "../sim/progress.js";
-import { hasStars, needsStars, buildProblem, fenceProblem, unlearned, knownAs, genomeOf, plantGenome, plantKnown, plantProblem } from "../sim/science.js";
+import { hasStars, needsStars, buildProblem, fenceProblem, toolProblem, unlearned, knownAs, genomeOf, plantGenome, plantKnown, plantProblem } from "../sim/science.js";
 import { afford } from "../sim/money.js";
 import { stars, roleOpen } from "../sim/people.js";
 import { esc, fmtMoney as money, ico, animalPic, person, starRow, traitRows } from "./icons.js";
@@ -32,6 +32,7 @@ const PATCH = [1, 3, 2, 5, 15, 10, 4, 12, 8];
 const patch = (row, hole, deep) => box(PATCH.map((c, i) => crop("art/ground/terrain.png", 256, 352, (hole ? 15 - c : c) * 16, row * 16, 16, 16, 2 + i % 3 * 12, 2 + Math.floor(i / 3) * 12, 12)).join("")
   + (deep ? [14, 13, 11, 7].map((c, i) => crop("art/ground/terrain.png", 256, 352, c * 16, 48, 16, 16, 10 + i % 2 * 10, 10 + (i >> 1) * 10, 10)).join("") : ""));
 export const fencePic = f => wall(f, [10, 10]);
+export const toolPic = tool => ICON[tool];
 const ICON = {
   path: patch(0),
   gate: wall(FENCES.palisade, [16, 10]),
@@ -73,7 +74,7 @@ const HIRES = Object.keys(STAFF.hire);
 const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([
     { tool: "gate", label: "Gate", cost: PRICE.gate, icon: ICON.gate, tip: "Keepers walk in through it. Goes on a fence." },
-    { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside. Goes on a fence." },
+    { tool: "chute", label: "Feeding Chute", cost: PRICE.chute, icon: ICON.chute, tip: "Keepers feed dangerous animals through it from outside, not on foot. Goes on a fence." },
     ...buildingTools("exhibits")])], ["Enrichment", cards(buildingTools("enrich"))], ["Shelters", cards(buildingTools("shelter"))], ["Climate", cards(buildingTools("climate"))]] },
   { id: "build", label: "Buildings", icon: "hammer", tabs: [["Shops", cards(buildingTools("shop"))], ["Guests", cards(buildingTools("guest"))], ["Staff", cards(buildingTools("staff"))], ["Science", cards(buildingTools("science"))]] },
   { id: "land", label: "Nature", icon: "leaf", tabs: [["Prehistoric", periodTabs("plants")], ["Modern", biomeTabs("modern")], ["Rocks", cards(buildingTools("rock"))], ["Water", cards([
@@ -158,7 +159,7 @@ export class BuildMenu {
     this.lastKey = key;
     this.el.querySelectorAll("[data-tool]").forEach(x => {
       const t = x.dataset.tool, f = t.startsWith("fence:") && FENCES[t.slice(6)], d = t.startsWith("place:") && BUILDINGS[t.slice(6)];
-      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast ? hasStars(state, beast.stars) ? "" : needsStars(beast.stars) : d ? buildProblem(state, t.slice(6), d) : f ? fenceProblem(state, t.slice(6)) : "", built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
+      const beast = t.startsWith("buy:") && SPECIES[t.slice(4)], early = beast ? hasStars(state, beast.stars) ? "" : needsStars(beast.stars) : d ? buildProblem(state, t.slice(6), d) : f ? fenceProblem(state, t.slice(6)) : toolProblem(state, t), built = d && d.unique && state.buildings.some(b => b.type === t.slice(6));
       x.classList.toggle("locked", !!(early || built)); x.classList.toggle("unlearned", !!d && unlearned(state, t.slice(6)));
       if (early || built || x.dataset.tip) x.title = early || (built ? "Already built." : x.dataset.tip);
     });

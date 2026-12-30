@@ -19,7 +19,7 @@ import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFig
 import { waterFelt } from "./water.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
 import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudSuits, lengthOn, mudTick } from "./shore.js";
-import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, scrap, badBlood } from "./hunts.js";
+import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, turnOn, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
 // The needs this species has: swimmers never get thirsty.
@@ -576,7 +576,7 @@ const ACTIONS = {
     },
     finish: amused,
   },
-  hunt: {   // after a smaller animal in the pen, or people once it's loose; hunts.js has it from there
+  hunt: {   // after a smaller animal in the pen, or people: a keeper who's walked in, or anyone once it's loose; hunts.js has it from there
     score: (a, c) => huntScore(c.state, c.derived, a, c.ex ? c.ex.food[c.s.foodType] || 0 : 0),
     start: (a, c) => startHunt(c.state, c.derived, c.bus, a),
     finish() {},
@@ -650,7 +650,7 @@ export function animalTick(state, derived, bus, dt) {
     }
     playTick(a, dt, 1 + effect(state, "fresh")); mudTick(state, a, sky, dt);
     if (denTick(state, a, dt)) continue;
-    if (huntTick(state, derived, a, dt)) continue;
+    if (huntTick(state, derived, a, dt) || ["idle", "wander", "test", "maul"].includes(a.act) && turnOn(state, derived, bus, a)) continue;
     if (hidden(a) && a.act === "rest" && a.t > 12 && isOpen(state) && !minds(a, sky) && !airFor(state, a)) a.t = 2 + a.id % 10;   // up for the visitors
     if ((a.act === "rest" || a.act === "bask") && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt, wayOn(s))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }

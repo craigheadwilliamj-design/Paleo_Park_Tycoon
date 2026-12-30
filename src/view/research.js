@@ -3,11 +3,11 @@
 // (research), and works at once. ui.rsCat and ui.rsTech are what's picked.
 import { artUrl } from "./art.js";
 import { CATEGORIES, TECHS } from "../sim/progress.js";
-import { SCIENCE } from "../sim/config.js";
+import { SCIENCE, PRICE } from "../sim/config.js";
 import { PERIOD_COLOR, BUILDINGS, FENCES } from "../sim/data.js";
 import { effect, hasTech, techReady, hasPoints, periodOpen, researchProblem, speciesIn, INTERVALS, nothingNow, nextFind, scouting, samplesOf, qualityOf, pointsRoom, pointsFull } from "../sim/science.js";
 import { esc, ico } from "./icons.js";
-import { fencePic } from "./menu.js";
+import { fencePic, toolPic } from "./menu.js";
 
 const num = n => Math.floor(n).toLocaleString("en-US");
 const pct = v => `${Math.round(v * 100)}%`;
@@ -47,12 +47,13 @@ const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);
 // SHELF: where a building is built from, by its menu.
 const shot = b => b.sprite ? `<img src="${artUrl(b.card || b.sprite)}" alt="">` : ico("sun", 40);
 const SHELF = { shop: "Buildings, Shops", guest: "Buildings, Guests", enrich: "Fences, Enrichment", climate: "Fences, Climate" };
-const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
+const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span class="wall">${fencePic(FENCES[t.fence])}</span>` : t.tool ? `<span class="wall">${toolPic(t.tool)}</span>` : ico(t.opens ? "sun" : own(t).map(([k]) => EFFECT[k][0])[0] || "flask", 40);
 // What comes before this one in its line, whether it's bought or not.
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
 function does(state, t) {
   if (t.builds) { const b = BUILDINGS[t.builds]; return `$${b.price.toLocaleString("en-US")} each, under ${SHELF[b.menu]}.`; }
   if (t.fence) { const f = FENCES[t.fence]; return `Security tier ${f.tier}${f.power ? " with power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}. $${f.price} a tile.`; }
+  if (t.tool) return `$${PRICE[t.tool]} each, under Fences, Gates & Feeding. A dangerous pen without one is fed on foot.`;
   if (!t.opens) return own(t).map(([k, v]) => EFFECT[k][1](v, before(t, k))).join(" ");
   const iv = INTERVALS[t.opens], n = speciesIn(iv).length;
   return `Drones can go to the ${t.opens}, for good.${scouting(state) >= 1 ? ` ${n} kinds of animals.` : ""}${!periodOpen(state, t.opens) && nothingNow(state, iv) ? ` Nothing to find there under ${nextFind(state, iv)} ${nextFind(state, iv) === 1 ? "star" : "stars"}.` : ""}`;

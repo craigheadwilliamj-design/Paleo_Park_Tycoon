@@ -72,7 +72,7 @@ Escapes cut across all of it: an animal outside its exhibit scares guests and po
 - **People (built):** staff have names, faces, traits, a favorite animal and stars earned by working. The player picks from three applicants a job, new each morning; after that staff run themselves. The user chose this over zones, morale and more jobs for now (2026-12-25).
 - **Zones (not built):** each staff member can be given a painted work zone and then only takes jobs inside it; unzoned staff take anything. A heatmap view shows coverage per role.
 - **Roles:** keeper (food, water, cleaning pens), mechanic (fences, power), custodian (trash, restrooms), security guard (escapes, and rowdy guests who vandalize). The slice needs only keepers.
-- Keepers enter pens only through keeper gates, and feed carnivore pens through a feeding chute (see Food).
+- Keepers enter pens only through keeper gates, and feed dangerous pens through a feeding chute once there is one (see Food).
 - **Morale:** staff tire as they work and rest in a **break room**; a far-off or missing break room wears morale down, and low morale makes them slower and eventually makes them quit.
 - **Security:** unhappy, rowdy guests vandalize props and buildings; guards patrol their zone, deter it and catch vandals, and they're the ones who recapture escaped animals.
 
@@ -83,7 +83,7 @@ One hop, no supply chain. The only food decisions are where the sheds go and how
 - **Food types (3):** greens, meat, fish. A species eats one.
 - **Upgrades, not new chains:** paleoflora from the Botany Lab (a happiness bonus for herbivores of that period) and whole carcasses for big carnivores (costs more, counts as enrichment, guests watch).
 - **Browsing:** herbivores also eat the plants in their pen when the tags and heights match. Plants get eaten down and grow back slowly, so a well-planted pen needs fewer keeper trips.
-- **Feeding chute:** a fence tile with a flag, like a gate or a window. A keeper drops food through it from outside. Pens with dangerous animals are fed only through a chute; keepers walk in only through a keeper gate, and only into safe pens.
+- **Feeding chute:** a fence tile with a flag, like a gate or a window. A keeper drops food through it from outside. It has to be researched. A dangerous pen with a chute is fed only through it; one without is fed on foot through the keeper gate, and a hungry, bored hunter (or a stressed animal with a temper) goes for the keeper. That's the user's idea (2026-12-30): managing around staff being attacked is funny. Feeding is the only thing keepers go into a dangerous pen for.
 - **Shortages** happen on their own: out of money, a shed out of reach, too few keepers, or a new animal the delivery hasn't caught up with yet.
 
 ## 6. Guests
@@ -169,7 +169,7 @@ The user's design (Research, Time Travel & Full Roster Overhaul). Three kinds of
 ## Open questions
 - Research: everything under "Needs your decision" in `docs/balance.md`.
 - Which plants are starters: living fossils (horsetails, ferns, cycads, ginkgo, Araucaria, Metasequoia) count as modern, or only plants that look modern?
-- Which species count as dangerous (chute only).
+- Which species count as dangerous (fed by chute, or at the keeper's risk).
 - Terrain height: flat for now, hills or cliffs decided later.
 - Game mode: sandbox only, or star goals or scenarios too?
 - How long a day is, and how fast the needs drain.

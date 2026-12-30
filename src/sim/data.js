@@ -255,7 +255,7 @@ export const SPECIES = survey({
   ...ROSTER,
 });
 export const FOOD_TYPES = ["greens", "meat", "fish"];
-export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed only through a chute
+export const DANGEROUS = 3;   // a pen holding an animal of this danger or more is fed through its chute, if it has one; without one a keeper walks in and takes their chances
 
 // Buildings. w and h in tiles (sized against people, who are 28 px tall: a stand's eaves sit just over a head), facing south (a placed building turns: b.rot, grid.js). Feeders stand inside exhibits; everything else on park ground.
 // People use a building only from the tiles in front of it; anySide: from any side (feeders and props).

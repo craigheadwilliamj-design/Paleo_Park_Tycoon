@@ -23,7 +23,7 @@ What's in the game now is only a stand-in for each.
 | An observation takes | 18 to 30 park minutes |
 | A scientist | $900 to hire, $120 a day, before skill |
 
-Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 14,560 points (9,360 before fences and Research Storage).
+Measured in the real game over three days: 3 species at 1 star, 61 points a day; 6 at 2 stars, about 250; 14 at 3 stars, about 380; 24 at 4 stars, about 425. Two scientists in the 6-species park add 26 a day, three in the 24-species park 72. Everything there is to research comes to 15,600 points (9,360 before fences and Research Storage).
 
 ## Periods
 | Period | Animals | To open | Trip cost | Days | Comes back empty |
@@ -89,6 +89,7 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 | Concrete | 500 | Stone Wall | Opens the fence. |
 | Aquarium Wall | 200 | Glass Wall | Opens the fence. |
 | Lagoon Wall | 900 | Aquarium Wall | Opens the fence. |
+| Feeding Chute | 120 |  | Opens the chute. Until then keepers feed dangerous animals on foot. Keepers eaten per pen a week, measured over 40 days with fences that can't break: with enrichment none; with nothing to do 0.5 (Carnotaurus), 0.7 (Dimetrodon, Smilodon, T. rex), 1 (dire wolf), about 2 (Velociraptor, Allosaurus). $5,000 each (`FINES.person`). |
 | Hardwearing Fences | 60 |  | Fences last longer. (25%) |
 | Hardwearing Fences II | 160 | Hardwearing Fences | Fences last longer. (25%) |
 | Finer Filters | 80 |  | Water filters clean more. (25%) |

@@ -2,7 +2,7 @@
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { newRide } from "./rides.js";
 import { newWater } from "./water.js";
-import { SAVE_VERSION, MAP_W, MAP_H } from "./config.js";
+import { SAVE_VERSION, F_CHUTE, MAP_W, MAP_H } from "./config.js";
 import { doorstep } from "./dens.js";
 import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
 import { newScience } from "./science.js";
@@ -12,7 +12,7 @@ import { newHr, newPerson } from "./people.js";
 import { newSelf } from "./quirks.js";
 import { crateBeside } from "./animals.js";
 import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES } from "./data.js";
-import { TECHS, BUILD_TECH, FENCE_TECH, PLANTS } from "./progress.js";
+import { TECHS, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS } from "./progress.js";
 import { S_BUILDING, S_PATH } from "./config.js";
 import { rebuildExhibits } from "./exhibits.js";
 
@@ -175,6 +175,10 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   if (s.version < 23 && growMap(s, w, h)) s.bell.unshift({ text: "The park has four times the land now: more on both sides, and out behind.", day: s.day, clock: s.clock });
   if (s.version < 24) trimBacks(s);
   if (s.version < 25) swapShelters(s);
+  if (s.version < 26) {   // v25 -> v26: the feeding chute is researched. A park that has built one keeps it
+    if (s.grid.flags.some(f => f & F_CHUTE) && !s.science.done.includes(TOOL_TECH.chute)) s.science.done.push(TOOL_TECH.chute);
+    s.bell.unshift({ text: `Feeding chutes are researched now${s.science.done.includes(TOOL_TECH.chute) ? ". Yours stay, and you can build more" : ""}. In a dangerous pen without one, keepers walk in.`, day: s.day, clock: s.clock });
+  }
   s.version = SAVE_VERSION;
   return s;
 }

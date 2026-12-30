@@ -4,7 +4,7 @@
 // world.js wraps the commands. What there is to research, and when each species lived, is progress.js.
 import { DAY_MIN, SCIENCE } from "./config.js";
 import { SPECIES, SEAS, SITES, PERIODS, BUILDINGS, TIMELINE_FLOOR, TIMELINE_MAPS } from "./data.js";
-import { TECHS, AGES, START_PERIODS, BUILD_TECH, FENCE_TECH, PLANTS } from "./progress.js";
+import { TECHS, AGES, START_PERIODS, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS } from "./progress.js";
 import { newAnimal, crateBeside } from "./animals.js";
 import { rand, chance } from "./rng.js";
 import { afford, charge } from "./money.js";
@@ -72,6 +72,8 @@ export const unlearned = (state, id) => !!BUILD_TECH[id] && !state.sandbox && !h
 export const buildProblem = (state, id, def) => unlearned(state, id) ? "Not researched yet." : plantProblem(state, id) || starProblem(state, def);
 // The same for a fence.
 export const fenceProblem = (state, id) => !FENCE_TECH[id] || state.sandbox || hasTech(state, FENCE_TECH[id]) ? "" : "Not researched yet.";
+// And for a fence tool (the feeding chute).
+export const toolProblem = (state, tool) => !TOOL_TECH[tool] || state.sandbox || hasTech(state, TOOL_TECH[tool]) ? "" : "Not researched yet.";
 // A prehistoric plant is sold once its genome is whole (always, in sandbox mode).
 export const plantGenome = (state, id) => PLANTS[id].starter ? 100 : state.science.plants[id] || 0;
 export const plantProblem = (state, id) => !Object.hasOwn(PLANTS, id) || state.sandbox || plantGenome(state, id) >= 100 ? "" : plantGenome(state, id) ? "Genome incomplete." : "Not discovered yet.";

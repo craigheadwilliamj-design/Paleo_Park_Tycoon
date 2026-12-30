@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 192, MAP_H = 128;   // tiles
@@ -157,13 +157,14 @@ export const HUNT = {
   scare: 7, calm: 8,               // tiles from which the others run too, and how long they keep running
   pant: 20, every: [150, 300],     // how long it stands panting after losing one, and before it tries again
   fun: 70,                         // boredom a kill or a fight takes off
-  // A loose one of this danger or more goes after people. What's different then: the urge it takes, how near they have to be (tiles) and from how near they seem alone,
+  // A loose one of this danger or more goes after people, and so does one in its pen after a keeper who walks in. What's different then: the urge it takes, how near they have to be (tiles) and from how near they seem alone,
   people: { danger: 3, from: 35, reach: 60, alone: 3,
     stalk: 2, sprint: 1.3,         // times its walking speed after them, and times the speed of someone running once it charges
     every: [12, 35],               // how long before it tries again, whether it got them or not
+    dodged: [3, 12],               // the same when a keeper it was after in its pen got out of the gate
     meat: 15, fun: 25,             // food in a person (a big hunter isn't full after one), and the boredom it takes off
     seen: 12 },                    // tiles from which others see it happen, and run
-  // One with a temper (a species' snatch.temper), loose: the stress from which it goes for whoever's too near, how near (tiles), how long it keeps after them, how long it leaves people alone after getting one, and the stress it lets off.
+  // One with a temper (a species' snatch.temper), loose or with a keeper in its pen: the stress from which it goes for whoever's too near, how near (tiles), how long it keeps after them, how long it leaves people alone after getting one, and the stress it lets off.
   temper: { stress: 50, reach: 11, wind: 10, every: [60, 120], calm: 25 },
 };
 export const SCRAP = {

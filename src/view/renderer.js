@@ -70,7 +70,7 @@ export function draw(ctx, world, cam, ui) {
   toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
   for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
   const hidden = a => inDen(a) || a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // in a shelter, or inside a cloud of dust
-  for (const a of state.animals) if (a.escaped && SPECIES[a.sp].snatch) sceneOf(a.sp)[0]();   // ready before it's needed
+  for (const a of state.animals) if (SPECIES[a.sp].snatch && (a.escaped || a.ex && state.staff.some(m => derived.exOf[tileOf(g, m)] === a.ex))) sceneOf(a.sp)[0]();   // ready before it's needed
   const eaten = m => !!m.caught && state.scraps.some(c => (closed(c) || c.stage === "snatch") && c.who === m.id), eating = a => a.act === "snatch" && state.scraps.find(c => c.stage === "snatch" && c.a === a.id);
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Map(seaPens(world).map(p => [p.id, p]));

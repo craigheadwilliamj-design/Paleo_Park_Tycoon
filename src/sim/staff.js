@@ -80,9 +80,14 @@ const dangerousPen = (state, exId) => animalsIn(state, exId).some(a => SPECIES[a
 const haulFromGate = (state, exId, a, tile) => exId && (SPECIES[a.sp].danger >= DANGEROUS
   || SPECIES[a.sp].moves === "swim" || dangerousPen(state, exId) || !walkable(state.grid, tile, "staff"));
 
+// A dangerous pen with a chute is fed through it. Without one a keeper takes the food in on foot, whatever's in there (hunts.js).
+const byChute = (state, derived, exId) => !!derived.ex.get(exId)?.chutes.length && dangerousPen(state, exId);
+const goesInto = (state, derived, stage, job) => (bringsFood(job) && stage === "deliver" && dangerousPen(state, job.ex) && !byChute(state, derived, job.ex) ? job.ex : 0);
+
 // Where staff may walk: anywhere outside, and inside pens that hold nothing dangerous. One already in such a pen may walk out of it.
-function staffAllow(state, derived, s) {
-  const here = derived.exOf[tileOf(state.grid, s)], bad = new Set(state.exhibits.filter(e => e.id !== here && dangerousPen(state, e.id)).map(e => e.id));
+// into: a dangerous pen they're feeding on foot.
+function staffAllow(state, derived, s, into = 0) {
+  const here = derived.exOf[tileOf(state.grid, s)], bad = new Set(state.exhibits.filter(e => e.id !== here && e.id !== into && dangerousPen(state, e.id)).map(e => e.id));
   return i => !bad.has(derived.exOf[i]);
 }
 
@@ -106,7 +111,7 @@ function goals(state, derived, stage, job) {
   if (bringsFood(job) && stage === "deliver") {
     const t = derived.ex.get(job.ex);
     if (!t) return [];
-    if (dangerousPen(state, job.ex))   // a chute: stand outside the pen, beside the chute
+    if (byChute(state, derived, job.ex))   // a chute: stand outside the pen, beside the chute
       return t.chutes.flatMap(c => neighbours(g, c).filter(j => derived.exOf[j] !== job.ex && walkable(g, j, "staff")));
     const to = state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))), afloat = to.find(b => g.water[idx(g, b.x, b.y)]);
     const beside = to.filter(b => !g.water[idx(g, b.x, b.y)]).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
@@ -164,7 +169,7 @@ function whyNot(state, derived, stage, job) {
   if (bringsFood(job)) {
     const t = derived.ex.get(job.ex);
     if (!job.bld && t && !t.feeders.length) return "No feeder.";
-    if (dangerousPen(state, job.ex)) return t && t.chutes.length ? "Can't reach the chute." : "No feeding chute.";
+    if (byChute(state, derived, job.ex)) return "Can't reach the chute.";
     return t && t.gates.length ? (job.bld ? `Can't reach the ${BUILDINGS[state.buildings.find(b => b.id === job.bld)?.type]?.name || "spot"}.` : "Can't reach the feeder.") : "No keeper gate.";
   }
   if (job.kind === "haul") {
@@ -184,7 +189,7 @@ function giveUp(state, derived, s, job, why) {
 }
 
 function startStage(state, derived, s, job) {
-  const g = state.grid, here = tileOf(g, s), allow = staffAllow(state, derived, s);
+  const g = state.grid, here = tileOf(g, s), allow = staffAllow(state, derived, s, goesInto(state, derived, s.stage, job));
   let p = route(g, here, goals(state, derived, s.stage, job), "staff", allow);
   if (!p && job.kind === "repair") p = route(g, here, reachOver(g, derived, job.tile, flood(g, here, "staff", allow)), "staff", allow);
   if (!p) { giveUp(state, derived, s, job, whyNot(state, derived, s.stage, job)); return false; }
@@ -196,11 +201,12 @@ function startStage(state, derived, s, job) {
 function claim(state, derived, s) {
   const g = state.grid, open = state.jobs.filter(j => j.role === s.role && !j.by && !(j.wait > 0));
   if (!open.length) return false;
-  const dist = flood(g, tileOf(g, s), "staff", staffAllow(state, derived, s));
+  const floods = new Map(), reach = into => floods.get(into) || floods.set(into, flood(g, tileOf(g, s), "staff", staffAllow(state, derived, s, into))).get(into);
   let best = null, most = -Infinity;
   for (const job of open) {
     let walk = -1, bad = "";
     for (const leg of legs(job)) {
+      const dist = reach(goesInto(state, derived, leg, job));
       const nearest = list => list.reduce((n, i) => (dist[i] >= 0 && dist[i] < n ? dist[i] : n), Infinity);
       let near = nearest(goals(state, derived, leg, job));
       if (near === Infinity && job.kind === "repair") near = nearest(reachOver(g, derived, job.tile, dist));
@@ -392,10 +398,10 @@ export function reroute(state, derived, s) {
   if (job) startStage(state, derived, s, job);
 }
 
-// Anyone but a guard runs from a loose animal that's charging at them, and picks their work up again after.
+// Anyone but a guard runs from an animal that's charging at them, and picks their work up again after.
 function running(state, derived, s, dt) {
   const a = s.role !== "guard" && state.animals.find(a => charging(a) && a.hunt.who === s.id);
-  if (!a) { if (s.fled) { delete s.fled; reroute(state, derived, s); } return false; }
+  if (!a) { if (s.fled) { delete s.fled; if (s.stage === "pour") s.stage = "deliver"; if (s.stage === "fill") s.stage = "fetch"; reroute(state, derived, s); } return false; }
   if (!s.fled) { s.fled = true; s.path = []; }
   if (!s.path.length) {
     const g = state.grid, dist = flood(g, tileOf(g, s), "staff", staffAllow(state, derived, s)); let best = -1, most = 0;

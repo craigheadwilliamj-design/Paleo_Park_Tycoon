@@ -32,7 +32,7 @@ import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
 import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, clonePrice, waiting, nothingNow, recovered } from "../src/sim/science.js";
 import { climateBill } from "../src/sim/climate.js";
-import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
+import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
 import { upkeepOf } from "../src/sim/upkeep.js";
 import { isClosed } from "../src/sim/money.js";
 import { picketing, wordOfMouth } from "../src/sim/protests.js";
@@ -43,7 +43,7 @@ const newPark = seed => fullPark(seed, 96, 64), deserialize = text => load(text,
 
 // Every research step done, so tests can build any fence.
 const allPlants = s => { for (const id of Object.keys(PLANTS)) s.science.plants[id] = 100; };
-const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH), ...Object.values(FENCE_TECH)]; };   // every fence open, and the everyday park technologies
+const researchAll = w => { w.state.science.done = ["incub1", "incub2", "stores1", "stores2", "stores3", "tough", "feedcarts", ...Object.values(BUILD_TECH), ...Object.values(FENCE_TECH), ...Object.values(TOOL_TECH)]; };   // every fence open, and the everyday park technologies
 
 // A rectangle's outline as [x, y] tiles.
 const ring = (x0, y0, x1, y1) => {
@@ -182,18 +182,48 @@ test("a dangerous animal tests a weak fence and breaks out", () => {
   assert.ok(w.state.animals[0].escaped, "Dimetrodon (danger 3) gets through a hedge (tier 1)");
 });
 
-test("keepers feed a dangerous pen only through a chute", () => {
-  const { w, e, ex } = buildPark("concrete");
-  w.setBiome(e.id, "desert");
-  w.spawn("dime", e.id);
-  w.hire("keeper");
-  w.advance(180);
-  const job = w.state.jobs.find(j => j.kind === "feed");
-  assert.ok(job && job.why === "No feeding chute.", "no chute: the job says why");
-  w.paint("chute", [[ex - 9, 39]]);
-  w.advance(240);
-  assert.ok((e.food.meat || 0) > 0 || w.state.books.today.eaten.meat > 0, "fed through the chute");
-  assert.ok(!w.state.animals[0].escaped, "concrete holds Dimetrodon");
+// A concrete pen with one of these in it and a keeper, kept at this much hunger and boredom.
+const onFoot = (sp, urge) => {
+  const { w, e, ex } = buildPark("concrete"), s = w.state; w.setBiome(e.id, "desert"); const a = w.spawn(sp, e.id); w.hire("keeper");
+  const penned = m => w.derived.exOf[idx(s.grid, Math.floor(m.x), Math.floor(m.y))] === e.id;
+  return { w, s, e, ex, a, penned, run: (mins, stop = () => false) => { for (let k = 0; k < mins * 2 && !stop(); k++) { Object.assign(a.need, { hunger: urge, enrich: urge, thirst: 0 }); w.advance(0.5); } } };
+};
+test("a dangerous pen is fed on foot through its gate until it has a chute, and only through the chute after that", () => {
+  const { w, s, e, ex, penned, run } = onFoot("dime", 5); let inside = false;
+  run(240, () => { inside = inside || s.staff.some(penned); return e.food.meat > 0; });
+  assert.ok(inside && e.food.meat > 0, "walked in and filled it"); run(60, () => !s.staff.some(penned)); assert.ok(!s.staff.some(penned), "and came out again");
+  assert.equal(w.paint("chute", [[ex - 9, 39]]), ""); e.food.meat = 0; inside = false;
+  run(240, () => { inside = inside || s.staff.some(penned); return e.food.meat > 0; });
+  assert.ok(!inside && e.food.meat > 0, "fed through the chute");
+  assert.ok(!s.animals[0].escaped, "concrete holds Dimetrodon");
+});
+test("a dangerous pen with no gate and no chute can't be fed, and says why", () => {
+  const { w, s, ex, run } = onFoot("dime", 5); w.bulldoze([[ex - 12, 39]]); run(180);
+  assert.equal(s.jobs.find(j => j.kind === "feed")?.why, "No keeper gate.");
+});
+test("a hungry, bored hunter goes for a keeper who walks in, never for anyone outside, and leaves one at the chute alone", () => {
+  const { w, s, ex, a, run } = onFoot("trex", 95), k = s.staff[0]; w.bulldoze([[ex - 12, 39]]); assert.equal(w.paint("gate", [[ex - 17, 39]]), "");   // a long way from the gate to the feeder
+  const fined = s.books.today.fines; let hunted = false;
+  run(1400, () => { hunted = hunted || !!(a.act === "hunt" && a.hunt.who); s.grid.cond.fill(100); return !s.staff.includes(k); });
+  assert.ok(hunted && !s.staff.includes(k)); assert.ok(!a.escaped); assert.equal(s.books.today.fines - fined, FINES.person); assert.ok(s.bell.some(n => n.text.includes(`killed ${k.name}.`)));
+  const safe = onFoot("trex", 95); safe.w.paint("chute", [[safe.ex - 9, 39]]); let went = false;
+  safe.run(400, () => { went = went || safe.a.act === "hunt"; return false; }); assert.ok(!went && safe.s.staff.length === 1 && safe.s.staff[0].done.feed > 0);
+});
+test("a keeper who makes it to the gate is safe, and goes back in to finish the job", () => {
+  const { w, s, e, a, penned, run } = onFoot("dime", 95), k = s.staff[0]; run(400, () => a.act === "hunt" && penned(k)); assert.equal(a.hunt?.who, k.id);
+  const gate = w.derived.ex.get(e.id).gates[0]; Object.assign(k, { x: gate % s.grid.w + 0.5, y: Math.floor(gate / s.grid.w) + 0.5, path: [] });
+  w.advance(0.5); assert.notEqual(a.act, "hunt"); assert.ok(a.noHunt > s.day * DAY_MIN + s.clock, "it leaves off for a while");
+  a.need.hunger = a.need.enrich = 0; w.advance(120); assert.ok(s.staff.includes(k) && k.done.feed > 0);
+});
+test("a stressed Mammoth goes for a keeper in its pen, a calm one doesn't", () => {
+  for (const stress of [90, 0]) { const { s, a, run } = onFoot("mamm", 5); let mad = false; run(300, () => { a.stress = stress; mad = mad || !!(a.act === "hunt" && a.hunt.who); return mad; }); assert.equal(mad, !!stress); }
+});
+test("the feeding chute is researched, and an older park keeps the ones it has", () => {
+  const { w, ex } = buildPark(), s = w.state, id = TOOL_TECH.chute, at = [[ex - 9, 39]]; s.science.done = s.science.done.filter(t => t !== id);
+  assert.equal(w.paint("chute", at), "Not researched yet."); assert.equal(w.paint("gate", at), "", "gates aren't");
+  const older = () => { const text = JSON.parse(serialize(s)); text.version = 25; return new World(deserialize(JSON.stringify(text))); };
+  assert.ok(!older().state.science.done.includes(id)); s.sandbox = true; assert.equal(w.paint("chute", at), "", "open in sandbox mode"); s.sandbox = false;
+  assert.ok(older().state.science.done.includes(id)); s.science.points = TECHS[id].cost; assert.equal(w.research(id), ""); assert.equal(w.paint("chute", [[ex - 8, 39]]), "");
 });
 
 test("save and load round-trip", () => {
@@ -376,7 +406,7 @@ test("a save from when stars opened the fences keeps the ones it had, and its po
 
 test("the technologies: every one costs points, does something, and can be reached without another being given up", () => {
   const w = newPark(1), left = new Set(Object.keys(TECHS)); w.state.science.points = 1e6;
-  for (const [id, t] of Object.entries(TECHS)) { assert.ok(CATEGORIES[t.cat] && t.cost > 0 && t.about && (t.opens || BUILDINGS[t.builds] || FENCES[t.fence] || Object.keys(t.effect).length), id); for (const n of t.needs) assert.ok(TECHS[n] && TECHS[n].cat === t.cat, id + " needs " + n); }
+  for (const [id, t] of Object.entries(TECHS)) { assert.ok(CATEGORIES[t.cat] && t.cost > 0 && t.about && (t.opens || BUILDINGS[t.builds] || FENCES[t.fence] || t.tool || Object.keys(t.effect).length), id); for (const n of t.needs) assert.ok(TECHS[n] && TECHS[n].cat === t.cat, id + " needs " + n); }
   for (const p of START_PERIODS) { assert.equal(w.research("cal:" + p), "Already done."); left.delete("cal:" + p); }
   for (let k = 0; k < 10 && left.size; k++) for (const id of [...left]) if (!w.research(id)) left.delete(id);
   assert.deepEqual([...left], []); assert.equal(effect(w.state, "precision"), 2);
@@ -2381,7 +2411,6 @@ test("a carcass feeds as it amuses, and a keeper brings more through the chute",
   a.need.enrich = 80; a.need.hunger = 60; hadGo(w.state, a, b); assert.ok(b.left < 40 && w.state.books.today.eaten.meat > 0);
   if (!w.state.staff.some(s => s.role === "keeper")) w.hire("keeper");
   b.left = 0; assert.equal(treat(a, b), 0, "nothing left on it"); e.food.meat = 120;
-  w.advance(40); assert.equal(w.state.jobs.find(j => j.kind === "hang")?.why, "No feeding chute.");
   assert.equal(w.paint("chute", [[ex - 10, 39]]), "");
   const had = shed.stock.meat; let filled = 0;
   for (let k = 0; k < 300; k++) { w.advance(1); a.need.enrich = a.need.hunger = 0; filled = Math.max(filled, b.left); }
