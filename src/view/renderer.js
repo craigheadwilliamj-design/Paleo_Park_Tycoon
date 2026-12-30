@@ -627,20 +627,21 @@ function drawHung(ctx, b, px, py, T, z) {
 }
 // full: what's left of the food on it, 1 to 0 (hangs).
 // A water filter, plumbed into the tank wall it stands against: turned so its big pipe is on that side, and a branch of it run to a collar on the wall.
-const PIPE = ["#1e1414", "#54b7bb", "#388e91", "#29696f", "#1e1414"], COLLAR = ["#1e1414", "#9cb4ca", "#839eb5", "#536e87"], REACH = 37;   // REACH: where the wall starts, px from the filter's far edge
+const PIPE = ["#1e1414", "#54b7bb", "#388e91", "#29696f", "#1e1414"], COLLAR = ["#1e1414", "#9cb4ca", "#839eb5", "#536e87"];
 function drawFilter(ctx, def, px, py, z, wall) {
+  const T = TILE * z;
   const im = spriteImg(def.sprite); if (!im) return;
-  const w = im.naturalWidth, top = def.h * TILE - im.naturalHeight, flip = wall && (wall.dx < 0 || wall.dy < 0 && !wall.end);
-  ctx.save(); ctx.translate(px + (flip ? w * z : 0), py); ctx.scale(flip ? -z : z, z);
+  const P = def.pipe, reach = def.w * TILE + 5, w = im.naturalWidth, top = def.h * TILE - im.naturalHeight, flip = wall && (wall.dx < 0 || wall.dy < 0 && !wall.end);
+  ctx.save(); ctx.translate(px + (flip ? def.w * T : 0), py); ctx.scale(flip ? -z : z, z);
   ctx.drawImage(im, 0, top);
   const dot = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); };
   if (wall && wall.dx) {
-    const y = top + (wall.end ? 19 : 8);
-    PIPE.forEach((c, k) => dot(c, k === 0 || k === 4 ? 30 : 29, y + k, REACH - 32, 1));
-    dot(COLLAR[0], REACH - 4, y - 2, 4, 9); COLLAR.slice(1).forEach((c, k) => dot(c, REACH - 3, y - 1 + k * 2 + (k ? 1 : 0), 3, k ? 2 : 3));
+    const y = top + (wall.end ? P.lo : P.hi);
+    PIPE.forEach((c, k) => dot(c, P.x + (k === 0 || k === 4 ? 1 : 0), y + k, reach - 3 - P.x, 1));
+    dot(COLLAR[0], reach - 4, y - 2, 4, 9); COLLAR.slice(1).forEach((c, k) => dot(c, reach - 3, y - 1 + k * 2 + (k ? 1 : 0), 3, k ? 2 : 3));
   } else if (wall && wall.dy < 0) {
-    PIPE.forEach((c, k) => dot(c, 26 + k, top - 6, 1, k === 0 || k === 4 ? 9 : 11));
-    dot(COLLAR[0], 24, top - 9, 9, 4); COLLAR.slice(1).forEach((c, k) => dot(c, 25 + k * 2 + (k ? 1 : 0), top - 8, k ? 2 : 3, 2));
+    PIPE.forEach((c, k) => dot(c, P.up + k, top - 6, 1, P.deep + (k === 0 || k === 4 ? 0 : 2)));
+    dot(COLLAR[0], P.up - 2, top - 9, 9, 4); COLLAR.slice(1).forEach((c, k) => dot(c, P.up - 1 + k * 2 + (k ? 1 : 0), top - 8, k ? 2 : 3, 2));
   }
   ctx.restore();
 }
