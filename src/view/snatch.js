@@ -1,7 +1,7 @@
 // An animal eating a person (sim/hunts.js, kind "snatch"): it scoops them up, throws them, catches them and gulps them down. Slapstick, never gore.
 // The animal is its own sheet (tools/sprites/snatch.py). The person is a rag doll: their own front view cut into six pieces that swing about, so it's
 // always the one it caught. Everything is in the pixels of a 256 x 176 window facing east; facing west is the whole scene mirrored.
-const PEOPLE = { w: 24, h: 36, front: 9, cheer: 7 };
+export const PEOPLE = { w: 24, h: 36, front: 9, cheer: 7 };
 const EATS = {
   tyrannosaurus: {
     path: "art/effects/tyrannosaurus-snatch.png", w: 256, h: 136, top: 34, cols: 8, lining: 4, anchor: [120, 162], floor: 166, shade: 62,
@@ -21,7 +21,7 @@ function frameAt(S, t) { for (const [n, d] of S.play) { if (t < d - 1e-9) return
 const PIECES = { legL: [6, 24, 12, 36, 10, 24], legR: [12, 24, 18, 36, 14, 24], armL: [6, 16, 9, 26, 8, 17], armR: [15, 16, 18, 26, 15, 17], torso: [8, 15, 16, 25, 12, 20], head: [5, 0, 19, 17, 12, 16] }, SHOE = [12, 33, 18, 36, 15, 35];
 const N = 64, cells = new WeakMap();
 let doll = null;
-function cellOf(im, row) {   // a person's front view, as pixels
+export function cellOf(im, row) {   // a person's front view, as pixels
   let rows = cells.get(im); if (!rows) cells.set(im, rows = new Map());
   if (!rows.has(row)) { const c = document.createElement("canvas"); c.width = PEOPLE.w; c.height = PEOPLE.h; const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(im, PEOPLE.front * PEOPLE.w, row * PEOPLE.h, PEOPLE.w, PEOPLE.h, 0, 0, PEOPLE.w, PEOPLE.h); rows.set(row, new Uint32Array(q.getImageData(0, 0, PEOPLE.w, PEOPLE.h).data.buffer)); }
   return rows.get(row);
@@ -42,12 +42,12 @@ function stamp(q, x, y, draw) {
   q.drawImage(doll, Math.round(x) - N / 2, Math.round(y) - N / 2);
 }
 // x, y: their middle. ang: 0 upright, clockwise. wild: how much they flail.
-function flail(q, cell, x, y, ang, t, wild) {
+export function flail(q, cell, x, y, ang, t, wild) {
   const s = (k, p) => Math.sin(t * k + p) * wild, cos = Math.cos(ang), sin = Math.sin(ang);
   const by = { legL: 0.35 * wild + 0.75 * s(13, 0), legR: -0.35 * wild + 0.75 * s(13, 2.2), armL: 1.6 * wild + 0.9 * s(17, 1), armR: -1.6 * wild + 0.9 * s(17, 3.4), torso: 0, head: 0.4 * s(9, 0.6) };
   stamp(q, x, y, out => { for (const [k, p] of Object.entries(PIECES)) { const dx = p[4] - 12, dy = p[5] - 20; turn(out, cell, p, ang + by[k], N / 2 + dx * cos - dy * sin, N / 2 + dx * sin + dy * cos); } });
 }
-const oval = (q, x, y, r) => { q.fillStyle = "rgba(38,46,30,0.37)"; for (let v = -2; v <= 2; v++) { const h = Math.round(r * Math.sqrt(1 - v * v / 6.5)); q.fillRect(Math.round(x) - h, y + v, 2 * h, 1); } };
+export const oval = (q, x, y, r) => { q.fillStyle = "rgba(38,46,30,0.37)"; for (let v = -2; v <= 2; v++) { const h = Math.round(r * Math.sqrt(1 - v * v / 6.5)); q.fillRect(Math.round(x) - h, y + v, 2 * h, 1); } };
 
 // The scene t seconds in. fx, fy: the animal's feet on screen. im: the animal's sheet; people, posed: the sheets the person is on (posed may be null), and their row.
 export function drawSnatch(ctx, name, t, im, people, posed, row, fx, fy, z, east) {

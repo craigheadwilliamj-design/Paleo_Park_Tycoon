@@ -38,6 +38,7 @@ function thought(state, a) {
 const NEEDS = [["bladder", "bladder"], ["hunger", "hunger"], ["thirst", "thirst"], ["tired", "tired"]];
 const shaken = (m, now) => m.kill && m.kill.until > now;   // they've just seen a kill
 function guestThought(m, now) {
+  if (m.caught) return "";
   if (m.panic) return "alert";
   if (m.sob > now) return "sad";
   if (shaken(m, now)) return { love: "heart", gasp: "alert", hate: "sad" }[m.kill.how];

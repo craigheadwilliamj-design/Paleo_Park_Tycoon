@@ -24,6 +24,7 @@ import { friendsOf, rivalsOf, leaderOf, isNew } from "../src/sim/social.js";
 import { isUnder, isHiding } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { lasts } from "../src/view/snatch.js";
+import { slamLasts } from "../src/view/slam.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
@@ -2211,6 +2212,19 @@ test("the T. rex eats people in a scene of its own: stood where it needs them, g
   run(300, on); const c = on(), m = s.guests.find(m => m.id === c.who); assert.ok(c && m && a.act === "snatch"); assert.ok(Math.abs(m.x - a.x - a.face * shot.reach) < 0.01 && Math.abs(m.y - a.y - 0.25) < 0.01);
   run(shot.mins, () => c.victim); assert.equal(c.victim.id, m.id); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.act === "snatch");
   run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length && a.act !== "snatch");
+});
+test("a loose mammoth that's stressed slams whoever comes too near: it kills them, and lets off steam", () => {
+  const shot = SPECIES.mamm.snatch, park = n => { const p = loosePark("mamm", 5); p.on = () => { p.a.stress = Math.max(n, n < 50 ? 0 : p.a.stress); return p.s.scraps.find(c => c.stage === "snatch"); }; return p; }; assert.ok(Math.abs(slamLasts * 2 - shot.mins) < 1e-6);
+  const calm = park(30); let charged = false; calm.run(120, () => { charged = charged || calm.a.act === "hunt"; return calm.on(); }); assert.ok(!charged && !calm.on());   // it leaves them be
+  const { s, a, run, on } = park(80); run(200, on); const c = on(), m = c && s.guests.find(m => m.id === c.who); assert.ok(m && a.act === "snatch" && m.caught === a.id); a.stress = 80;
+  const full = a.need.hunger; run(shot.mins, () => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.act === "snatch"); assert.ok(a.stress < 60 && a.noHunt > 0 && a.need.hunger >= full);   // it's not eating them
+  assert.ok(s.bell.some(n => /killed a guest\. Fined/.test(n.text))); run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length);
+  assert.equal(review(s, Object.assign({ ...m }, { fright: "slam", panic: true })).about, "slam");
+});
+test("a mammoth with no room to swing gives up", () => {
+  const { w, s, a } = loosePark("mamm", 5, { crowd: 1 }), m = s.guests[0]; s.science.done = ["fence:stone", "fence:glass", "fence:concrete"]; Object.assign(m, { x: 50.5, y: 35.5, t: 999, plan: "watch" }); Object.assign(a, { x: 48.5, y: 35.5, stress: 90 });
+  assert.equal(w.paint("fence:concrete", [...line(45, 34, 47, 36), ...line(53, 34, 54, 36)]), ""); a.act = "hunt"; a.hunt = { who: m.id, run: true, wind: 10, look: 0 }; w.advance(0.5);
+  assert.ok(!m.caught && !s.scraps.length && a.act !== "snatch" && a.noHunt > 0);
 });
 test("a charging hunter takes whoever ends up in front of it, not only the one it set off after", () => {
   const { w, s, a } = loosePark("trex", 95, { crowd: 2 }), [far, near] = s.guests; Object.assign(far, { x: 60.5, y: 35.5, t: 999, plan: "watch" }); Object.assign(near, { x: a.x + 5, y: a.y, t: 999, plan: "watch" });

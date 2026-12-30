@@ -15,6 +15,7 @@ import { filterWall } from "../sim/water.js";
 import { lightNow, lampsOf, drawLamp, drawLight } from "./light.js";
 import { drawPile, pileBox, drawCloud, cloudIs, closed, glimpses, reach, drawCrumbs, drawBubbles, drawPuddle, drawDrips, drawBurst, BURST } from "./effects.js";
 import { drawSnatch, snatchSheet } from "./snatch.js";
+import { drawSlam, SLAM } from "./slam.js";
 import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
@@ -67,7 +68,7 @@ export function draw(ctx, world, cam, ui) {
   toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
   for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
   const hidden = a => inDen(a) || a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // in a shelter, or inside a cloud of dust
-  for (const a of state.animals) if (a.escaped && SPECIES[a.sp].snatch) rawImg(snatchSheet(spriteOf(a.sp).name));   // ready before it's needed
+  for (const a of state.animals) if (a.escaped && SPECIES[a.sp].snatch) rawImg(sceneSheet(a.sp));   // ready before it's needed
   const eaten = m => !!m.caught && state.scraps.some(c => (closed(c) || c.stage === "snatch") && c.who === m.id), eating = a => a.act === "snatch" && state.scraps.find(c => c.stage === "snatch" && c.a === a.id);
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Map(seaPens(world).map(p => [p.id, p]));
@@ -760,11 +761,13 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
   drawBlock(ctx, a, s, fx, fy, z, sel);
 }
 
-// The T. rex and whoever it has. False until the pictures are in.
+// The T. rex or the mammoth, and whoever it has. False until the pictures are in.
+const sceneSheet = sp => SPECIES[sp].snatch.temper ? SLAM.path : snatchSheet(spriteOf(sp).name);
 function drawEating(ctx, state, c, a, fx, fy, z) {
-  const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), im = rawImg(snatchSheet(name)), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
+  const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), im = rawImg(sceneSheet(a.sp)), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
   if (!im || !people) return false;
-  drawSnatch(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0);
+  const draw = SPECIES[a.sp].snatch.temper ? drawSlam : drawSnatch;
+  draw(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0);
   return true;
 }
 // A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.

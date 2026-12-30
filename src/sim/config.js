@@ -163,6 +163,8 @@ export const HUNT = {
     every: [12, 35],               // how long before it tries again, whether it got them or not
     meat: 15, fun: 25,             // food in a person (a big hunter isn't full after one), and the boredom it takes off
     seen: 12 },                    // tiles from which others see it happen, and run
+  // One with a temper (a species' snatch.temper), loose: the stress from which it goes for whoever's too near, how near (tiles), how long it keeps after them, how long it leaves people alone after getting one, and the stress it lets off.
+  temper: { stress: 50, reach: 11, wind: 10, every: [60, 120], calm: 25 },
 };
 export const SCRAP = {
   lineUp: 1,                       // one with a scene of its own for eating people stepping into place for it

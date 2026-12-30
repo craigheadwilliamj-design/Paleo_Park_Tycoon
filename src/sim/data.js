@@ -70,7 +70,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a labelled placeholder block (view/placeholder.js), `body` long and `tall` times that high.
 // provisional: which of its values are still first guesses (roster.js). Those without it are settled.
-// snatch (optional): it has a scene of its own for eating a person (view/snatch.js): park minutes it takes, when in it they're gone, and tiles from its middle to where they stand.
+// snatch (optional): it has a scene of its own for eating a person (view/snatch.js): park minutes it takes, when in it they're gone, and tiles from its middle to where they stand. temper: it does it when it's stressed, not hungry (view/slam.js).
 // hunts (optional): species it hunts besides anything a size class smaller, which every meat and fish eater does (hunts.js).
 // comfort (optional): the °F it's comfortable in, [from, to], where that isn't its favorite biome's (BIOMES).
 // weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
@@ -136,7 +136,7 @@ export const SPECIES = survey({
                     attack: { frames: 16, s: 1.6 },
                     box: { east: [26, 29, 210, 86], west: [30, 29, 214, 86] } } },
   mamm: { name: "Woolly Mammoth", plush: "tusks", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3.5, len: 5.5, danger: 3, biomes: ["tundra", "grassland"], water: 0.05, weather: { snow: -1 },
-          body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 36, appeal: 16, price: 34000, moves: "land", color: "#b8472a",
+          body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 36, appeal: 16, price: 34000, moves: "land", color: "#b8472a", snatch: { mins: 19.08, down: 13.88, reach: 3.3, temper: true },
           sprite: { name: "mammoth", frame: [192, 104], frames: 16, anchor: [96, 92], cycle: 2.5,   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
@@ -664,6 +664,7 @@ export const GRUMBLES = {
   line: { text: "Long lines.", icon: "guest", say: ["I spent the whole day in line.", "That line never moved."] },
   crowd: { text: "Too crowded.", icon: "guest", say: ["I saw a lot of the backs of heads.", "You couldn't move in there."] },
   death: { text: "Saw someone killed.", icon: "alert", say: ["It ATE a guy. An actual guy.", "There was a man there. Then there wasn't.", "We came for a nice day out. Someone DIED."] },
+  slam: { text: "Saw someone slammed.", icon: "alert", say: ["It picked him up. By his FEET.", "Five times. It slammed him FIVE times.", "It stopped. It looked at him. Then it did it AGAIN."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
 // Everything else they say. {a}: the animal they liked best.
