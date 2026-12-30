@@ -8,7 +8,7 @@ export const displayPx = m => Math.max(FLOOR_PX, Math.round(PERSON_PX * Math.pow
 export const personPx = () => PERSON_PX;
 
 // The row of art/people/staff.png (tools/sprites/people.py) for a member of staff: ten faces for each of these, in this order.
-const STAFF_ART = ["keeper", "keeperFull", "keeperPush", "mechanic", "guard"], FACES = 10;
+const STAFF_ART = ["keeper", "keeperFull", "keeperPush", "mechanic", "guard", "aquarist", "aquaristFull", "aquaristPush"], FACES = 10;
 export const STAFF_SHEET = [648, STAFF_ART.length * FACES * 36];
 // A job with no art of its own yet borrows another's, and its name is written over it on the map (renderer.js).
 const BORROWS = { scientist: "guard" };

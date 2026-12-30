@@ -9,6 +9,7 @@ import { DAY_MIN } from "../../src/sim/config.js";
 import { researchValue, isFound, genomeOf, INTERVALS, speciesIn } from "../../src/sim/science.js";
 import { rate } from "../../src/sim/prestige.js";
 import { needsOf } from "../../src/sim/animals.js";
+import { newFaces } from "../../src/sim/people.js";
 import { exhibitDraw } from "../../src/sim/guests.js";
 
 const box = (x0, y0, x1, y1) => { const out = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push([x, y]); return out; };
@@ -21,13 +22,13 @@ function live(id) {
   ok(w.paint("path", box(48, 41, 48, st.grid.h - 3))); ok(w.paint("path", box(x0, 41, 48, 41)));
   ok(w.paint("fence:" + (s.sea ? "lagoon" : "concrete"), box(x0, y0, x0 + pw + 1, 40).filter(([x, y]) => x === x0 || x === x0 + pw + 1 || y === y0 || y === 40)), id + " fence");
   const e = st.exhibits[0]; ok(w.setBiome(e.id, s.biomes[0]));
-  ok(w.paint("gate", [[x0 + 3, 40]])); ok(w.paint("chute", [[x0 + (pw >> 1), 40]]));
-  ok(w.place("feeder", x0 + (pw >> 1) + 2, 37), id + " feeder");
+  ok(w.paint(s.sea ? "ladder" : "gate", [[x0 + 3, 40]])); if (!s.sea) ok(w.paint("chute", [[x0 + (pw >> 1), 40]]));
+  ok(w.place(s.sea ? "clam" : "feeder", x0 + (pw >> 1) + 2, 37), id + " feeder");
   if (s.moves === "swim") ok(w.paint(s.waterKind === "deep" ? "water:deep" : "water:shallow", box(x0 + 1, y0 + 1, x0 + pw, 39)));
   else ok(w.paint("water:shallow", box(x0 + 1, y0 + 1, x0 + Math.max(3, Math.round(pw * s.water)), y0 + ph - 2)));
   for (const toy of s.toys) { const at = box(x0 + 1, y0 + 1, x0 + pw, 39).find(([x, y]) => !w.place(toy, x, y)); assert.ok(at, `${id} ${toy} fits`); }
   ok(w.place("shed", 50, 42)); ok(w.place("timetravel", 52, 48)); ok(w.place("genetics", 62, 48)); ok(w.paint("path", box(49, 47, 75, 47)));
-  ok(w.hireCrew("geneticist")); ok(w.hire("keeper")); ok(w.hire("mechanic"));
+  ok(w.hireCrew("geneticist")); newFaces(st); ok(w.hire(s.sea ? "aquarist" : "keeper")); ok(w.hire("mechanic"));
   // Found, collected, cloned.
   const when = Object.values(INTERVALS).filter(iv => speciesIn(iv).includes(id)).sort((x, y) => speciesIn(x).length - speciesIn(y).length)[0].id;
   for (let k = 0; k < 90 && !isFound(st, id); k++) ok(w.expedition(when), id + " expedition");
@@ -35,7 +36,7 @@ function live(id) {
   for (let k = 0; k < 60 && genomeOf(st, id) < 100; k++) ok(w.expedition(when, id), id + " targeted"); assert.equal(genomeOf(st, id), 100, id + " genome");
   ok(w.clone(id), id + " clone");
   const a = st.animals[0]; assert.ok(a && a.crated && a.sp === id, id + " crate");
-  // Into the pen, by the keeper; then two days of its life.
+  // Into the pen, by the keeper or the aquarist; then two days of its life.
   const spot = box(x0 + 1, y0 + 1, x0 + pw, 39).find(([x, y]) => !w.dropProblem(a.id, x, y)); assert.ok(spot, id + " fits its pen");
   ok(w.moveAnimal(a.id, ...spot));
   for (let k = 0; k < 40 && a.crated; k++) w.advance(15);

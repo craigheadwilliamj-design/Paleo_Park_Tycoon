@@ -1,8 +1,8 @@
 // The water in sea exhibits: which sea each is filled with, how dirty it gets, the filters that clean it, and what each sea does wrong.
 // An exhibit's water is e.water (newWater); everything a sea does differently is a field of its entry in SEAS (data.js).
-import { DAY_MIN, W_SHALLOW, W_DEEP, WATER } from "./config.js";
+import { DAY_MIN, W_NONE, W_SHALLOW, W_DEEP, S_NONE, S_PATH, S_BUILDING, WATER } from "./config.js";
 import { SEAS, SITES, SPECIES, BIOMES, BUILDINGS, DECOR, FENCES } from "./data.js";
-import { neighbours, isFence, fenceId, bldTiles } from "./grid.js";
+import { neighbours, isFence, fenceId, bldTiles, walkable, xy } from "./grid.js";
 import { placedDecor } from "./decor.js";
 import { range } from "./rng.js";
 import { animalsIn } from "./animals.js";
@@ -19,6 +19,51 @@ const seaOf = e => SEAS[e.water.sea];
 // A sea is there to pick once an animal has been discovered from a site it's known from.
 export const seaKnown = (state, id) => !SITES.some(s => s.sea === id) || !!state.science.waters[id];
 export const seaPrice = t => WATER.turnCost * (t ? t.shallow + t.deep : 0);
+
+// Tanks fill themselves with deep water, and one with a hole in its wall is empty at once (it waits in openPens) until the wall is back.
+// before: which exhibit each tile was in until now, and seas: the ids of those that were full tanks, so a tank keeps whatever has been painted
+// in it, and only ground that's new to it fills. e.dry: an empty one's tiles that weren't deep, { tile: water }. True if anything changed.
+export function fillTanks(state, derived, before, seas) {
+  const g = state.grid; let any = false;
+  for (const e of state.openPens) if (isTank(e) && !e.dry) {
+    any = true; e.dry = {}; e.water = newWater({ sea: e.water.sea, was: e.water.sea });
+    g.ex.forEach((id, i) => { if (id === e.id) { if (g.water[i] !== W_DEEP) e.dry[i] = g.water[i]; g.water[i] = W_NONE; } });
+  }
+  for (const e of state.exhibits) {
+    const t = derived.ex.get(e.id);
+    if (e.dry) {   // closed again: full, as it was, or if its walls don't hold water now, just a pen
+      const { dry } = e; delete e.dry; any = true;
+      if (!isAquarium(state, derived, t)) { e.biome = "none"; continue; }
+      soak(state, t.tiles.filter(i => !seas.has(before[i])));
+      for (const [i, w] of Object.entries(dry)) if (derived.exOf[i] === e.id && g.struct[i] !== S_PATH) g.water[i] = w;
+      continue;
+    }
+    if (e.biome === "none" && isAquarium(state, derived, t)) { e.biome = "sea"; e.water = newWater(); any = true; }
+    if (isTank(e)) any = soak(state, t.tiles.filter(i => !seas.has(before[i]))) || any;
+  }
+  return any;
+}
+// Behind nothing but tank walls, with no land animal in it and no building that belongs out in the park.
+function isAquarium(state, derived, t) {
+  const g = state.grid, inIt = m => derived.exOf[Math.floor(m.y) * g.w + Math.floor(m.x)] === t.id;
+  return t.fences.length > 0 && t.fences.every(f => FENCES[fenceId(g, f)].holds) && !state.animals.some(a => !a.crated && !SPECIES[a.sp].sea && inIt(a))
+    && !state.buildings.some(b => !BUILDINGS[b.type].inside && !BUILDINGS[b.type].anywhere && inIt(b));
+}
+// Deep water on these tiles, under what's built there too; paths stay dry. Staff caught in it get out at the nearest dry spot.
+export function soak(state, tiles) {
+  const g = state.grid, wet = new Set(tiles.filter(i => (g.struct[i] === S_NONE || g.struct[i] === S_BUILDING) && g.water[i] !== W_DEEP));
+  for (const i of wet) g.water[i] = W_DEEP;
+  for (const s of state.staff) {
+    const i = Math.floor(s.y) * g.w + Math.floor(s.x); if (!wet.has(i)) continue;
+    const seen = new Set([i]); for (const j of seen) { if (walkable(g, j, "staff")) { const [x, y] = xy(g, j); s.x = x + 0.5; s.y = y + 0.5; s.path = []; break; } for (const k of neighbours(g, j)) seen.add(k); }
+  }
+  return wet.size > 0;
+}
+// A tank that's a land pen from now on: dry, but for what a building there stands in.
+export function drain(state, tiles) {
+  const g = state.grid, stands = i => g.struct[i] === S_BUILDING && [undefined, "any"].indexOf(BUILDINGS[state.buildings.find(b => b.id === g.bld[i]).type].water) < 0;
+  for (const i of tiles) if (!stands(i)) g.water[i] = W_NONE;
+}
 
 // The tank wall a filter at b's place stands against: { ex: the sea exhibit behind it, dx, dy: which way it is, end: it runs along as far as the
 // filter's lower or right end }. null: none. A wall at its side comes before one behind or in front of it.
@@ -114,11 +159,22 @@ function trouble(state, bus, e, s, t, dt, filtered, volume) {
   w.air = w.air > to ? Math.max(to, w.air - step) : Math.min(to, w.air + step);
 }
 
+// A round of cleaning by hand, done.
+export function handClean(state, derived, e) {
+  const { volume } = waterLoad(state, derived, e);
+  if (volume) e.water.murk = Math.max(0, e.water.murk - WATER.hand.takes * WATER.dirt / volume);
+}
+
 // What needs doing in the tanks: job, or null, for one kind of work at one place (staff.js posts them).
 export function waterJobs(state, derived) {
   const out = [];
   for (const b of state.buildings) if (BUILDINGS[b.type].cleans && (b.clog || 0) >= WATER.unclogAt) out.push({ key: `unclog:${b.id}`, kind: "unclog", role: "mechanic", ex: filterPen(state, derived, b), bld: b.id, pri: b.clog >= WATER.clogged ? 3 : 1 });
-  for (const e of state.exhibits) if (isTank(e) && e.water.slime >= WATER.scrubAt) out.push({ key: `scrub:${e.id}`, kind: "scrub", role: "keeper", ex: e.id, pri: 1 });
+  for (const e of state.exhibits) if (isTank(e)) {
+    if (e.water.slime >= WATER.scrubAt) out.push({ key: `scrub:${e.id}`, kind: "scrub", role: "aquarist", ex: e.id, pri: 1 });
+    // Dirtier than its filters can help: by hand, as many at it at once as it's short of filters.
+    const { dirt, cleans } = waterLoad(state, derived, e), short = dirt - cleans;
+    if (e.water.murk >= WATER.hand.from && dirt > 0 && short >= 0) for (let k = 0; k < Math.max(1, Math.ceil(short / BUILDINGS.filter.cleans)); k++) out.push({ key: `clean:${e.id}:${k}`, kind: "clean", role: "aquarist", ex: e.id, pri: murkStage(e) >= 2 ? 2 : 1 });
+  }
   return out;
 }
 
@@ -126,7 +182,7 @@ export function waterJobs(state, derived) {
 export function waterFlags(state, derived, e) {
   if (!isTank(e) || !animalsIn(state, e.id).length) return [];
   const { dirt, filters, could } = waterLoad(state, derived, e), out = [];
-  if (!filters.length) out.push("No filter."); else if (could < dirt) out.push("Too few filters.");
+  if (!filters.length) { if (murkStage(e) || !state.staff.some(s => s.role === "aquarist")) out.push("No filter."); }   // an aquarist may be keeping up else if (could < dirt) out.push("Too few filters.");
   if (filters.length && !state.power.on) out.push("Filters have no power.");
   if (filters.some(b => (b.clog || 0) >= WATER.clogged)) out.push("Clogged filter.");
   if (murkStage(e) >= 2) out.push(`${MURK[murkStage(e)]} water.`);

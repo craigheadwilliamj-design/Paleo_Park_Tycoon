@@ -90,18 +90,19 @@ export function lift(g, b) {
 }
 
 export function setFence(g, i, id) {
-  g.struct[i] = S_FENCE; g.fence[i] = FENCE_IDS.indexOf(id) + 1; g.cond[i] = 100; g.flags[i] = 0; g.water[i] = W_NONE;
+  g.struct[i] = S_FENCE; g.fence[i] = FENCE_IDS.indexOf(id) + 1; g.cond[i] = 100; g.flags[i] = 0; g.water[i] = W_NONE; g.ex[i] = 0;
 }
 export function clearTile(g, i) {
   g.struct[i] = S_NONE; g.fence[i] = 0; g.cond[i] = 0; g.flags[i] = 0;
 }
 
-// Who may stand on a tile. Fences block everyone (staff pass gates); buildings block everyone. Guests keep to guest paths;
+// Who may stand on a tile. Fences block everyone (staff pass gates, and climb the ladder on a tank wall: a gate that goes over it); buildings block everyone. Guests keep to guest paths;
 // staff walk staff paths, guest paths and open ground.
 export function walkable(g, i, who) {
   const s = g.struct[i];
   if (s === S_BUILDING) return false;
-  if (s === S_FENCE) return who === "staff" && isGate(g, i);
+  if (s === S_FENCE) return (who === "staff" || who === "dive") && isGate(g, i);
+  if (who === "dive") return true;   // an aquarist, wet or dry (staff.js keeps them to the tanks)
   if (who === "guest") return s === S_PATH;
   if (who === "staff") return g.water[i] !== W_DEEP;
   if (who === "swim") return g.water[i] !== W_NONE;

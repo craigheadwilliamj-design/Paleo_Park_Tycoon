@@ -79,6 +79,7 @@ export function draw(ctx, world, cam, ui) {
   const dry = (x, y) => g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] === W_NONE, offShore = (b, def) => [dry(b.x - 1, b.y) ? 0.5 : dry(b.x + def.w, b.y) ? -0.5 : 0, dry(b.x, b.y + def.h) ? -0.5 : 0];
   const sunk = b => (BUILDINGS[b.type].bubbles || BUILDINGS[b.type].water === "sea" || BUILDINGS[b.type].feeds) && seas.has(derived.exOf[b.y * g.w + b.x]);
   const lost = p => seas.has(derived.exOf[tileOf(g, p)]) && g.water[tileOf(g, p)] !== W_NONE;   // a pile on the bottom of one
+  settleDivers(state, under);
   for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a), inMud(world, a), !!logOf(world, a), mudDepth(world, a));
   for (const b of state.buildings) if (BUILDINGS[b.type].floats) logTick(world, b, animT);
   const reaches = b => { ctx.fillStyle = BUILDINGS[b.type].climate === "cold" ? "#ff9a3c40" : "#7fd0f540"; for (const i of reachOf(state, derived, b)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); };   // what a lamp or fan takes care of
@@ -96,7 +97,7 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else if (indoors(a)) throughDoor(q, state, a, sx, sy, z, false, m => shadeAnimal(q, m, Math.round((m.x * TILE - cam.x) * z), at(a)[1], z, false)); else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p) && !eaten(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const p of [...state.staff, ...state.guests]) if (near(p) && !eaten(p) && !divers.has(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
   const running = state.buildings.filter(b => b.on && BUILDINGS[b.type].climate && b.id !== movingId), further = effect(state, "climateReach");
@@ -159,10 +160,11 @@ export function draw(ctx, world, cam, ui) {
   const water = fillTanks(ctx, world, cam, animT, {
     plants: id => weeds.filter(w => w.ex === id),
     rain: q => drawSplashes(q, world, cam, sky, animT),
-    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) })),
+    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a) }))
+      .concat([...divers].filter(([m]) => derived.exOf[tileOf(g, m)] === id && !eaten(m)).map(([m, d]) => ({ a: m, box: diverBox(m), diver: true, ...d }))),
     low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && !BUILDINGS[b.type].plant && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
-    shade: (q, a, x, y) => shadeAnimal(q, a, x, y, z, true), body: (q, a, x, y) => drawAnimal(q, a, x, y, z, false, true), selected: ui.selected,
+    shade: (q, a, x, y) => { if (a.sp) shadeAnimal(q, a, x, y, z, true); else { q.fillStyle = "#06263f"; const w = a.fx && !busy(a) ? 13 : 7; for (const [d, v] of [[4, -3], [1, -2], [0, -1], [0, 0], [1, 1], [4, 2]]) q.fillRect(x - (w - d) * z, y + v * z, 2 * (w - d) * z, z); } }, body: (q, a, x, y) => a.sp ? drawAnimal(q, a, x, y, z, false, true) : swimDiver(q, a, x, y, z, animT), selected: ui.selected,
   });
   const walkers = [
     ...water,
@@ -171,7 +173,7 @@ export function draw(ctx, world, cam, ui) {
     // What stands in front of whoever's in it (front, data.js) goes down again after them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].front).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
-    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.filter(s => !eaten(s)).map(s => ({ k: "s", m: s })), ...state.guests.filter(m => !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
+    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.filter(s => !eaten(s) && !divers.has(s)).map(s => ({ k: "s", m: s })), ...state.guests.filter(m => !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
   const put = (ctx, { k, m, ty, art, c, b, own, front, r, seat }) => {
     if (k === "w") { drawPiece(ctx, r, cam); return; }
@@ -237,7 +239,7 @@ export function draw(ctx, world, cam, ui) {
       if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
-    else if (k === "s") drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));
+    else if (k === "s") drawStaff(ctx, g, m, fx, fy, z);
     else {
       const has = carried(state, m, sky), toss = tossOf(state, m);
       if (seat && has) has.sit = seat.up > 0.6;
@@ -278,7 +280,7 @@ export function draw(ctx, world, cam, ui) {
 
   // The names of those with no art yet, over everything so water and walls don't hide them.
   for (const a of state.animals) if (isPlaceholder(a.sp) && !indoors(a) && !a.crated && !a.carried && a.act !== "scrap") { const b = bodyBox(a); drawLabel(ctx, SPECIES[a.sp].name, Math.round(((b[0] + b[2]) / 2 - cam.x) * z), Math.round((b[1] - cam.y) * z), z); }
-  for (const m of state.staff) if (noStaffArt(m.role)) drawLabel(ctx, m.role[0].toUpperCase() + m.role.slice(1), sx(m.x), sy(m.y) - personPx() * z, z);
+  for (const m of state.staff) if (noStaffArt(m.role) && !m.caught) drawLabel(ctx, m.role[0].toUpperCase() + m.role.slice(1), sx(m.x), sy(m.y) - personPx() * z, z);
 
   // Tool preview and hover.
   if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
@@ -315,7 +317,7 @@ export function draw(ctx, world, cam, ui) {
     if (t) {
       const all = [...t.tiles, ...t.fences], xs = all.map(i => i % g.w), ys = all.map(i => (i / g.w) | 0), x = Math.min(...xs), y = Math.min(...ys);
       brackets(ctx, sx(x), sy(y) - 14 * z, (Math.max(...xs) + 1 - x) * T, (Math.max(...ys) + 1 - y) * T + 14 * z, z);
-      const danger = Math.max(0, ...state.animals.filter(a => a.ex === ui.selectedEx && !a.crated).map(a => SPECIES[a.sp].danger));
+      const danger = Math.max(0, ...state.animals.filter(a => a.ex === ui.selectedEx && !a.crated && SPECIES[a.sp].moves !== "swim").map(a => SPECIES[a.sp].danger));
       if (t.weakest >= 0 && danger > t.security) {   // mark the tile that will give way
         ctx.strokeStyle = "#ff5a3a"; ctx.lineWidth = 2; ctx.strokeRect(sx(t.weakest % g.w) + 1, sy((t.weakest / g.w) | 0) + 1, T - 2, T - 2); } }
   }
@@ -355,6 +357,13 @@ function placeIn(x, y, isFence) {
   let a = 0, b = 0; while (isFence(x - a - 1, y)) a++; while (isFence(x + b + 1, y)) b++;
   return a % 4 || (b > 0 && b < 2) ? a % 4 || 2 : 0;
 }
+// The ladder over a tank wall: a placeholder, up the front of it, or on whichever side of one running down the map is outside.
+function drawLadder(ctx, px, py, T, z, tall, down, right) {
+  const h = Math.round((tall - (down ? 4 : 0)) * z), w = Math.round(8 * z), x = down ? px + (right ? T - w / 2 : -w / 2) : px + (T - w) / 2, y = py + T - h - Math.round(3 * z), r = Math.max(1, Math.round(z));
+  ctx.fillStyle = "#3a2413"; ctx.fillRect(x - r, y - r, w + 2 * r, h + r);
+  ctx.fillStyle = "#c08a4e"; for (const u of [0, w - 2 * r]) ctx.fillRect(x + u, y, 2 * r, h);
+  for (let v = 3 * r; v < h - r; v += 5 * r) ctx.fillRect(x, y + v, w, 2 * r);
+}
 // One tile of a sea wall. The pen is drawn as a raised tank: a rim at the wall's height with the pen's water up to it,
 // and along the front a window. Each half of the tile is front or back depending on which side its pen is. Where a
 // wall of another height joins one running down the map, that half shows it running in behind this one.
@@ -375,9 +384,55 @@ function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
     if (it.other) part(spriteImg(kind.sprite), floor ? 26 : 10, row % (12 * ch), k);
   }
   const im = spriteImg(me.sprite), backs = [0, 1].map(k => !!(sides[k].on ? sides[k].below : sides[1 - k].below));
-  for (const k of [0, 1]) part(im, flags & F_GATE ? (down ? 34 : backs[k] ? 33 : 32) : mask + (backs[k] ? 16 : 0), row, k);
+  for (const k of [0, 1]) part(im, mask + (backs[k] ? 16 : 0), row, k);
+  if (flags & F_GATE) drawLadder(ctx, px, py, T, z, me.tank, down, g.water[i + 1] === W_NONE || g.struct[i + 1] === S_FENCE);
   if (flags & F_CHUTE) for (const k of [0, 1]) part(im, down ? 37 : backs[k] ? 36 : 35, row, k);
 }
+
+// A member of staff. On a tank wall they're up its ladder: a climb from the ground to the rim, then down into the water, or back.
+function drawStaff(ctx, g, m, fx, fy, z) {
+  const i = tileOf(g, m), wall = climbs(g, i); if (!wall) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : "")); return; }
+  const wet = [i - g.w, i + g.w, i - 1, i + 1].find(k => g.struct[k] !== S_FENCE && g.water[k] !== W_NONE) ?? i, [dx, dy] = [wet % g.w - i % g.w, Math.floor(wet / g.w) - Math.floor(i / g.w)];
+  const far = dx ? (m.x - Math.floor(m.x) - 0.5) * dx : dy ? (m.y - Math.floor(m.y) - 0.5) * dy : 0;   // across it: -0.5 at the foot, 0.5 at the water
+  const up = Math.round(Math.min(1, (far + 0.5) * 2) * (wall - 16)) * z;
+  if (dx || dy > 0) drawPerson(ctx, m, fx, fy - up, z, "staff", staffRow(m.role, m.look, m.carry ? "Full" : ""));   // over the side of one, or the back
+  else drawDiver(ctx, m, fx, fy - up, z, 28 + Math.floor(((far + 0.5) * 12 % 4 + 4) % 4));
+}
+// An aquarist off the ground: art/people/divers.png (tools/sprites/people.py), 44 x 36 cells: swimming side on, towards us and away, 8 each,
+// then at work and up a ladder, 4 each. A row a look, then the same with a pail.
+const DIVER = { w: 44, h: 36, foot: 35, side: [-20, -29, 15, -11], up: [-8, -32, 8, -1], cycle: 1.3 };
+const busy = m => !m.path.length;
+const divers = new Map();   // those in a tank now -> { up: how near its surface the ladder has them, 0 to 1, top: how high that is, face: 1 east, -1 west }
+const diverBox = m => { const [l, t, r, b] = !busy(m) && m.fx ? DIVER.side : DIVER.up, x = m.x * TILE, y = m.y * TILE, back = m.fx < 0 && !busy(m); return [x + (back ? -r : l), y + t, x + (back ? -l : r), y + b]; };
+function drawDiver(ctx, m, fx, fy, z, cell) {
+  const im = spriteImg("art/people/divers.png"); if (!im) return;
+  ctx.save(); ctx.translate(fx, fy); if (cell < 8 && m.fx < 0 || cell >= 24 && cell < 28 && divers.get(m).face < 0) ctx.scale(-1, 1);
+  ctx.drawImage(im, cell * DIVER.w, (m.look + (m.carry ? 10 : 0)) * DIVER.h, DIVER.w, DIVER.h, -DIVER.w / 2 * z, -DIVER.foot * z, DIVER.w * z, DIVER.h * z); ctx.restore();
+}
+function swimDiver(ctx, m, fx, fy, z, animT) {
+  let w = steps.get(m); if (!w) steps.set(m, w = { x: m.x, y: m.y, d: 0 });
+  w.d += Math.hypot(m.x - w.x, m.y - w.y); w.x = m.x; w.y = m.y;
+  const cell = busy(m) ? 24 + Math.floor(animT * 4 + m.id) % 4 : (m.fx ? 0 : m.fy < 0 ? 16 : 8) + Math.floor(w.d / DIVER.cycle * 8) % 8;
+  drawDiver(ctx, m, fx, fy, z, cell);
+}
+// Who's in the water of a tank, and how near the surface: they come up to a ladder they're off to, and go down from one they came in by.
+const cameIn = new WeakMap();   // the ladder they came by
+function settleDivers(state, under) {
+  const g = state.grid; divers.clear();
+  for (const m of state.staff) {
+    if (m.role !== "aquarist") continue;
+    const i = tileOf(g, m); if (climbs(g, i)) { cameIn.set(m, i); continue; }
+    if (!under(m)) { cameIn.delete(m); continue; }
+    const near = k => Math.max(0, Math.min(1, 1.9 - Math.hypot(k % g.w + 0.5 - m.x, Math.floor(k / g.w) + 0.5 - m.y))), off = m.path.find(k => climbs(g, k)), from = cameIn.get(m);
+    if (from !== undefined && !near(from)) cameIn.delete(m);
+    const at = off ?? from, wall = at === undefined ? 0 : climbs(g, at), n = Math.max(off === undefined ? 0 : near(off), from === undefined ? 0 : near(from));
+    // At a job they face what they're working on: the thing it's for, or the nearest feeder.
+    const job = busy(m) && m.job && state.jobs.find(j => j.id === m.job), mid = b => b.x + BUILDINGS[b.type].w / 2 - m.x, gap = b => Math.abs(mid(b)) + Math.abs(b.y - m.y);
+    const on = job && (job.bld ? state.buildings.find(b => b.id === job.bld) : job.kind === "feed" && state.buildings.filter(b => BUILDINGS[b.type].feeds).sort((a, b) => gap(a) - gap(b))[0]);
+    divers.set(m, { face: (on && Math.sign(mid(on))) || m.fx || 1, up: Math.min(1, n / 0.9), top: Math.max(0, wall - 16) });
+  }
+}
+const climbs = (g, i) => g.struct[i] === S_FENCE && FENCES[fenceId(g, i)].tank || 0;   // how tall the wall is that they're on
 
 // An animal's crate, standing on fx, fy: timber, or a glass tank for one that lives in water, in three sizes by its size
 // class. Returns its width and height on screen.
@@ -394,7 +449,7 @@ function drawCrate(ctx, spec, fx, fy, z) {
 // with the ground covered (turn: px of travel for the half turn after which a wheel looks the same).
 const CART = { w: 32, h: 18, bed: 8, ahead: 24, turn: 9.4 };
 function drawHaul(ctx, m, spec, fx, fy, z) {
-  if (!crateSize(spec)) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow("keeper", m.look)); drawCrate(ctx, spec, fx, fy - (personPx() - 3) * z, z); return; }
+  if (!crateSize(spec)) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look)); drawCrate(ctx, spec, fx, fy - (personPx() - 3) * z, z); return; }
   const im = spriteImg("art/buildings/cart.png"), dir = m.fx, up = !dir && m.fy < 0, step = steps.get(m);
   const cart = (cx, cy, cell) => {
     if (im) { ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); if (dir < 0) ctx.scale(-1, 1); ctx.drawImage(im, cell * CART.w, 0, CART.w, CART.h, -CART.w / 2 * z, -CART.h * z, CART.w * z, CART.h * z); ctx.restore(); }
@@ -402,7 +457,7 @@ function drawHaul(ctx, m, spec, fx, fy, z) {
   };
   if (up) cart(fx, fy - 9 * z, 5);
   if (dir) cart(fx + dir * CART.ahead * z, fy, Math.floor(((step ? step.d : 0) * TILE / CART.turn % 1) * 4));
-  drawPerson(ctx, m, fx, fy, z, "staff", staffRow("keeper", m.look, "Push"));
+  drawPerson(ctx, m, fx, fy, z, "staff", staffRow(m.role, m.look, "Push"));
   if (!dir && !up) cart(fx, fy + 11 * z, 4);
 }
 
@@ -880,7 +935,7 @@ function drawVendor(ctx, b, px, py, z, t) {
 // mirrors it), front and back, each standing then 8 walking frames. The frame follows the distance walked, like the animals'.
 const PERSON = { w: 24, h: 36, foot: 35, frames: 8, cycle: 1.6 };
 // A member of staff on the map, in map pixels, for taps and the marks around whoever's picked.
-export const personBox = (m, state) => { const at = state && spotOf(state, m) || m; return [at.x * TILE - 8, at.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], at.x * TILE + 8, at.y * TILE + 1]; };
+export const personBox = (m, state) => { if (divers.has(m)) { const [u, v] = driftOf(m), b = diverBox(m); return [b[0] + u, b[1] + v, b[2] + u, b[3] + v]; } const at = state && spotOf(state, m) || m; return [at.x * TILE - 8, at.y * TILE - PERSON.foot + KID_SHORT[m.kid || 0], at.x * TILE + 8, at.y * TILE + 1]; };
 const SINK = [3, 3, 3];   // how much lower they are sitting than standing
 const KID_STEP = [1, 0.6, 0.45];   // a kid's stride against a grown up's
 const steps = new WeakMap();

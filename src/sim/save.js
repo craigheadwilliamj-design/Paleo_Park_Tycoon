@@ -2,16 +2,16 @@
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { newRide } from "./rides.js";
 import { newWater } from "./water.js";
-import { SAVE_VERSION, F_CHUTE, MAP_W, MAP_H } from "./config.js";
+import { SAVE_VERSION, F_CHUTE, PRICE, MAP_W, MAP_H } from "./config.js";
 import { doorstep } from "./dens.js";
-import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx } from "./grid.js";
+import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx, isFence, fenceId } from "./grid.js";
 import { newScience } from "./science.js";
 import { newPrestige } from "./prestige.js";
 import { newOpinion } from "./opinions.js";
 import { newHr, newPerson } from "./people.js";
 import { newSelf } from "./quirks.js";
 import { crateBeside } from "./animals.js";
-import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES } from "./data.js";
+import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES, FENCES, BIOMES } from "./data.js";
 import { TECHS, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS } from "./progress.js";
 import { S_BUILDING, S_PATH } from "./config.js";
 import { rebuildExhibits } from "./exhibits.js";
@@ -178,6 +178,18 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   if (s.version < 26) {   // v25 -> v26: the feeding chute is researched. A park that has built one keeps it
     if (s.grid.flags.some(f => f & F_CHUTE) && !s.science.done.includes(TOOL_TECH.chute)) s.science.done.push(TOOL_TECH.chute);
     s.bell.unshift({ text: `Feeding chutes are researched now${s.science.done.includes(TOOL_TECH.chute) ? ". Yours stay, and you can build more" : ""}. In a dangerous pen without one, keepers walk in.`, day: s.day, clock: s.clock });
+  }
+  if (s.version < 27) {   // v26 -> v27: the first tank wall opens all that goes with a tank. A gate in a tank wall is its ladder now, the chutes in them go (paid back), and what's done in the water is an aquarist's
+    const g = s.grid, at = i => isFence(g, i) && !!FENCES[fenceId(g, i)]?.holds, had = s.science.done.includes("fence:lagoon");
+    s.science.done = s.science.done.filter(id => id !== "fence:lagoon");
+    let chutes = 0; for (let i = 0; i < g.flags.length; i++) if (g.flags[i] & F_CHUTE && at(i)) { g.flags[i] &= ~F_CHUTE; chutes++; }
+    s.money += chutes * PRICE.chute;
+    const tanks = g.struct.some((_, i) => at(i)), kept = had || tanks || (s.buildings || []).some(b => b.type === "filter");
+    if (kept && !s.science.done.includes(FENCE_TECH.aquarium)) s.science.done.push(FENCE_TECH.aquarium);
+    const sea = id => (s.exhibits || []).some(e => e.id === id && BIOMES[e.biome]?.sea);
+    s.jobs = (s.jobs || []).filter(j => !(["feed", "hang", "scrub"].includes(j.kind) && sea(j.ex)));
+    for (const j of s.jobs) if (j.kind === "haul" && (sea(j.ex) || sea((s.animals.find(a => a.id === j.animal) || {}).ex))) j.role = "aquarist";
+    if (kept) s.bell.unshift({ text: "Tanks have ladders instead of gates, and only an aquarist goes in the water.", day: s.day, clock: s.clock });
   }
   s.version = SAVE_VERSION;
   return s;

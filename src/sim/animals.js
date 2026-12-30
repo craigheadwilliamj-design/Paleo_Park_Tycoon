@@ -3,11 +3,11 @@
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay, isOpen } from "./day.js";
 import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, HEAT, DAY_MIN } from "./config.js";
-import { SPECIES, BUILDINGS, DANGEROUS, gaitOf } from "./data.js";
+import { SPECIES, BUILDINGS, BIOMES, DANGEROUS, gaitOf } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
-import { habitatScore, fitProblem, roomShare } from "./habitat.js";
+import { habitatScore, fitProblem, roomShare, lowWalls } from "./habitat.js";
 import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick, chance } from "./rng.js";
 import { newSelf, quirk, quirkSum, called } from "./quirks.js";
@@ -23,6 +23,9 @@ import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, turnOn, scr
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
 // The needs this species has: swimmers never get thirsty.
+// Swimmers never test or break their walls: stress makes them ill, and dangerous to an aquarist in their water (hunts.js).
+export const swims = sp => SPECIES[sp].moves === "swim";
+export const stressedAt = sp => (swims(sp) ? ANIMAL.sea.from : ANIMAL.health.stressFrom);
 export const needsOf = s => NEEDS.filter(k => k !== "thirst" || s.moves !== "swim");
 
 export function newAnimal(state, sp, exId) {
@@ -296,7 +299,7 @@ const diveTo = (a, c) => { const spots = deepOf(c.state, a, idleSpots(c.state, c
 // or "wait" if it stands by for a turn; finish: what doing it changes, once its time runs out at the spot. ctx: { state, derived, bus, s, t, ex }.
 const ACTIONS = {
   test: {   // push on the pen's weakest fence tile; only when the fence is under its danger, likelier when bored
-    score: (a, c) => (c.t && c.t.security < c.s.danger ? 60 + Math.max(a.need.enrich, ANIMAL.bored) * 0.5 * quirk(a, "fence") : 0),
+    score: (a, c) => (c.t && !swims(a.sp) && c.t.security < c.s.danger ? 60 + Math.max(a.need.enrich, ANIMAL.bored) * 0.5 * quirk(a, "fence") : 0),
     start(a, c) {
       const t = c.t; if (!headTo(c.state, c.derived, a, [t.weakest], { squeeze: true })) return false;
       a.t = 60;
@@ -343,7 +346,7 @@ const ACTIONS = {
     finish(a) { a.need.thirst = 0; },
   },
   maul: {   // a big bored animal attacks a fence tile: wear only, so a kept-up fence still holds
-    score: (a, c) => (c.t && c.t.fences.length && c.s.size >= ANIMAL.big && a.need.enrich * quirk(a, "fence") >= ANIMAL.maulFrom ? a.need.enrich * 0.9 : 0),
+    score: (a, c) => (c.t && !swims(a.sp) && c.t.fences.length && c.s.size >= ANIMAL.big && a.need.enrich * quirk(a, "fence") >= ANIMAL.maulFrom ? a.need.enrich * 0.9 : 0),
     start(a, c) {
       if (headTo(c.state, c.derived, a, [pick(c.state, c.t.fences)], { beside: false }) !== true && !headTo(c.state, c.derived, a, c.t.fences, { beside: false, squeeze: true })) return false;
       const f = a.look;
@@ -650,7 +653,7 @@ export function animalTick(state, derived, bus, dt) {
     }
     playTick(a, dt, 1 + effect(state, "fresh")); mudTick(state, a, sky, dt);
     if (denTick(state, a, dt)) continue;
-    if (huntTick(state, derived, a, dt) || ["idle", "wander", "test", "maul"].includes(a.act) && turnOn(state, derived, bus, a)) continue;
+    if (huntTick(state, derived, a, dt) || ["idle", "wander", "hover", "test", "maul"].includes(a.act) && turnOn(state, derived, bus, a)) continue;
     if (hidden(a) && a.act === "rest" && a.t > 12 && isOpen(state) && !minds(a, sky) && !airFor(state, a)) a.t = 2 + a.id % 10;   // up for the visitors
     if ((a.act === "rest" || a.act === "bask") && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt, wayOn(s))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
@@ -667,7 +670,7 @@ export function animalTick(state, derived, bus, dt) {
 // An animal at its pen's weakest tile wears it down; after enough hours under its danger, the tile breaks.
 function testFence(state, derived, bus, a, dt) {
   const t = derived.ex.get(a.ex), g = state.grid;
-  if (!t || t.weakest < 0 || t.security >= SPECIES[a.sp].danger) return;
+  if (!t || swims(a.sp) || t.weakest < 0 || t.security >= SPECIES[a.sp].danger) return;
   const f = t.weakest, h = (state.testing[f] = (state.testing[f] || 0) + dt / 60);
   g.cond[f] = Math.max(0, g.cond[f] - (WEAR.testedPerHour * dt) / 60);
   if (h >= WEAR.breakHours) {
@@ -698,7 +701,7 @@ export function updateWellbeing(state, derived, bus) {
     // Short of its minimum room: 1 at half of it, and past that how many times over full the pen is.
     const share = t ? roomShare(state, a.sp, t, here) : 1, cramped = share < 1 ? Math.min(H.crampedMax, Math.max(2 * (1 - share), 1 / share - 1)) : 0;
     const w = waterFelt(state, t && state.exhibits.find(e => e.id === a.ex), a); a.view = w.view;
-    const calls = 100 * Math.min(1, w.stress + S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
+    const calls = 100 * Math.min(1, w.stress + (t && lowWalls(state, t, a.sp) ? ANIMAL.sea.walls : 0) + S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
     // Caught out in weather it minds. a.out: which, for the view.
     const felt = exposure(state, derived, a, sky), wet = felt >= WEATHER.felt ? felt : 0;
     a.out = wet ? sky.kind : "";
@@ -707,16 +710,17 @@ export function updateWellbeing(state, derived, bus) {
     a.feel = bad >= HEAT.shown ? (temp < 0 ? "cold" : "hot") : "";
     // Its nerves and its friends raise or lower that, but the weather, the heat or cold, being skittish or missing someone never by itself makes it ill.
     const pal = friendsOf(state, a).some(b => together(a, b));
-    const target = Math.min(calls * quirk(a, "stress") * (pal ? SOCIAL.calm : 1) + (a.missing ? SOCIAL.grief : 0) + Math.max(WEATHER.stress * wet, HEAT.stress * bad), Math.max(calls, H.stressFrom - 1));
+    const target = Math.min(calls * quirk(a, "stress") * (pal ? SOCIAL.calm : 1) + (a.missing ? SOCIAL.grief : 0) + Math.max(WEATHER.stress * wet, HEAT.stress * bad), Math.max(calls, stressedAt(a.sp) - 1));
     a.stress += (target - a.stress) * S.ease;
     // Hunger and thirst past starveFrom cost health, faster the closer they get to 100.
     const starving = ["hunger", "thirst"].filter(k => keys.includes(k))
       .reduce((n, k) => n + Math.max(0, (a.need[k] - H.starveFrom) / (100 - H.starveFrom)), 0);
-    // Small animals bored past starveFrom get sick (big ones attack the fence instead).
-    const sick = s.size < ANIMAL.big ? Math.max(0, (a.need.enrich - H.starveFrom) / (100 - H.starveFrom)) : 0;
+    // Small animals bored past starveFrom get sick, and so do swimmers (other big ones attack the fence instead).
+    const sick = s.size < ANIMAL.big || swims(a.sp) ? Math.max(0, (a.need.enrich - H.starveFrom) / (100 - H.starveFrom)) : 0;
     // Disease from crowding takes some sooner than others (by id, 0.5 to 1.5), so a full pen thins out instead of dying at once.
     const frail = 0.5 + ((a.id * 0.618) % 1);
-    if (starving || sick || cramped || w.hurt || a.stress >= H.stressFrom) a.health -= w.hurt + starving * H.starve + sick * H.boredSick + cramped * frail * H.cramped + (a.stress >= H.stressFrom ? H.stressed : 0);
+    const strained = a.stress < stressedAt(a.sp) ? 0 : swims(a.sp) ? ANIMAL.sea.stressed * (a.stress - ANIMAL.sea.from) / (100 - ANIMAL.sea.from) : H.stressed;
+    if (starving || sick || cramped || w.hurt || strained) a.health -= w.hurt + starving * H.starve + sick * H.boredSick + cramped * frail * H.cramped + strained;
     else if (a.stress < H.stressFrom / 2) a.health += H.heal * (1 + effect(state, "heal"));
     a.health = Math.max(0, Math.min(100, a.health));
     if (a.health < H.weak && !a.weak) { a.weak = true; bus.emit("notify", { text: `${called(a)} is sickly.`, urgent: true }); }
@@ -735,14 +739,15 @@ export function updateWellbeing(state, derived, bus) {
 }
 
 // After the grid changes: an animal no longer standing in its exhibit has escaped. Swimmers can't leave the
-// water, so they never escape: an open pen keeps them (it waits in openPens) until it closes again, and one that's
-// gone for good puts them in a crate.
+// water, so they never escape: a tank that's opened is empty (water.js), and they're in crates where they were. In a pond, an open pen
+// keeps them (it waits in openPens) until it closes again, and one that's gone for good puts them in a crate.
 export function settleAnimals(state, derived, bus) {
-  const g = state.grid; checkDens(state);
+  const g = state.grid, boxed = new Map(); checkDens(state);
   for (const a of state.animals) {
     if (a.crated) { if (!a.carried) a.ex = derived.exOf[tileOf(g, a)] || 0; continue; }
     const here = derived.exOf[tileOf(g, a)];
     if (!a.escaped && here !== a.ex) {
+      if (SPECIES[a.sp].sea && !BIOMES[state.exhibits.find(e => e.id === here)?.biome]?.sea) { boxed.set(a.ex, [...(boxed.get(a.ex) || []), a]); continue; }
       if (here && state.exhibits.some(e => e.id === here)) { a.ex = here; continue; }
       if (SPECIES[a.sp].moves === "swim") {
         a.path = []; a.act = "idle"; a.t = 0;
@@ -753,5 +758,18 @@ export function settleAnimals(state, derived, bus) {
       bus.emit("notify", { text: `${called(a)} has escaped!`, urgent: true });
       bus.emit("escaped", { animal: a.id });
     }
+  }
+  for (const [id, them] of boxed) {
+    const e = state.openPens.find(e => e.id === id);
+    for (const a of them) { ownSpot(state, a); crateUp(state, derived, a); }
+    bus.emit("notify", { text: `${e ? `${e.name} is empty. ` : ""}${them.length > 1 ? `${them.length} animals are in crates.` : `${called(them[0])} is in a crate.`}`, urgent: true });
+  }
+}
+// The nearest open tile to where it is without a crate on it, inside the same walls.
+function ownSpot(state, a) {
+  const g = state.grid, seen = new Set([tileOf(g, a)]);
+  for (const i of seen) {
+    if (!g.struct[i] && !crateOn(state, i, a)) { if (i !== tileOf(g, a)) placeAt(g, a, i); return; }
+    for (const j of neighbours(g, i)) if (g.struct[j] !== S_FENCE) seen.add(j);
   }
 }

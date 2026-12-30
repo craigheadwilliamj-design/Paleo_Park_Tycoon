@@ -12,6 +12,9 @@ export function seaHeld(state, t) {
   return null;
 }
 
+// A deep sea animal behind walls that only hold a shallow one.
+export const lowWalls = (state, t, sp) => !!SPECIES[sp].sea && SPECIES[sp].waterKind === "deep" && seaHeld(state, t) !== "deep";
+
 // Tiles one animal needs to stay well.
 export const minRoom = sp => SPECIES[sp].body[0] * SPECIES[sp].body[1] * ANIMAL.room.min;
 // The pen's tiles over what everyone in it needs: under 1 is cramped. count: how many of this species.

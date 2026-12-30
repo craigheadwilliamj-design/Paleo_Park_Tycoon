@@ -4,7 +4,9 @@ A sheet has one row a person and 27 columns of 24 x 36 px: side (facing east; th
 back, each a standing frame and then 8 walking frames. guests.png holds 40 adults, 10 big kids and 10 little ones. Feet stand on row 34, the middle of the cell. In the side view a
 foot on the ground moves back 10 px in half a cycle, so a cycle covers 20 px (1.25 tiles). Every person is the same body
 put together from parts (legs, arms, head, hair or hat, bag, what they carry), so a change here changes everybody.
-staff.png rows: ten faces for each of keeper, keeper with a feed pail, keeper with both arms out pushing a cart, mechanic, guard (display.js staffRow).
+staff.png rows: ten faces for each of keeper, keeper with a feed pail, keeper with both arms out pushing a cart, mechanic, guard, aquarist, aquarist with a feed pail, aquarist pushing a cart (display.js staffRow).
+divers.png: the aquarists off the ground, 44 x 36 cells, a row each and then each with a pail. 32 columns: swimming side on, towards us and away (8 each),
+at work (4), up a ladder (4).
 
   python3 tools/sprites/people.py
 """
@@ -21,7 +23,7 @@ def palette(skin, hair, top, leg, shoe="#3a2f2a", hat="#c9a86a", bag="#a8583a"):
     p = {}
     for k, c, f in (("s", skin, .8), ("h", hair, .72), ("t", top, .76), ("p", leg, .76), ("b", shoe, .7), ("k", hat, .76), ("g", bag, .74)):
         p[k] = hx(c); p[k.upper()] = dk(hx(c), f)
-    p.update(o=hx("#1c1512"), e=hx("#1c1512"), w=hx("#f4efe2"), m=hx("#8b9298"), M=hx("#5c646b"), r=hx("#b0584a"), R=hx("#7c3a30"), y=hx("#e8c24a"), Y=hx("#b8862c"))
+    p.update(o=hx("#1c1512"), e=hx("#1c1512"), w=hx("#f4efe2"), m=hx("#8b9298"), M=hx("#5c646b"), r=hx("#b0584a"), R=hx("#7c3a30"), y=hx("#e8c24a"), Y=hx("#b8862c"), c=hx("#a9e4ee"), C=hx("#5fa9bd"))
     return p
 
 
@@ -47,6 +49,15 @@ BAG_F = ["...g......g..."] * 4
 BAG_B = ["...oooooooo...", "...oggggggo...", "...oggggggo...", "...ogGGGGgo...", "...oggggggo...", "...oggggggo...", "...oooooooo..."]
 PAIL = ["...o...", "..o.o..", ".o...o.", "ooooooo", "oryrRro", "ommmmMo", "ommmmMo", ".omMMo.", ".ooooo."]
 BOX = ["..ooo..", "ooo.ooo", "orrrrRo", "orrrrRo", "oRRRRRo", "ooooooo"]
+
+
+# Scuba gear, on from the shed to the tank and back: mask, mouthpiece, tank and fins. The mask, the suit's stripe and the fins are in the diver's own color (k).
+MASK_F = ["..okkkkkkkko..", "..okcccccCko..", "..okceccecko..", "...okkkkkko...", ".....ommo.....", "......oo......"]
+MASK_B = ["..okkkkkkkko.."]
+MASK_S = ["......okkko...", "...kkkkccCko..", "......kceCko..", "......okkkoo..", ".......soMmo..", ".........oo..."]
+TANK_S = [".oo..", ".mMo.", "oyyYo", "oywYo", "oyyYo", "oyyYo", "ommMo", "oyyYo", "oyyYo", ".ooo."]
+TANK_B = [".....ommo.....", "....oyyyYo....", "....oywyYo....", "....oywyYo....", "....oyyyYo....", "....ommmMo....", "....oyyyYo....", "....oyyyYo....", ".....oooo....."]
+STRAPS = ["...M......M...", "...M......M...", "...M.kkKK.M...", "...MMMyYMMM..."]
 
 
 def shade(rows):      # the right end of each run of cloth, skin or hair is in shade
@@ -79,7 +90,7 @@ class Cell:
         for (x, y), ch in px.items(): self.put(x, y, ch)
 
 
-def side_leg(phase, far, bob, still=False, stride=STRIDE):
+def side_leg(phase, far, bob, still=False, stride=STRIDE, fins=False):
     """One leg seen from the side, as pixels: hip at row 24, foot on row 34 while it carries the weight."""
     hip = (11, TOP + 17 + bob)
     if still: fx, lift, knee = 0, 0, 0
@@ -91,6 +102,11 @@ def side_leg(phase, far, bob, still=False, stride=STRIDE):
         t = k / max(1, n - 1); x = round(hip[0] + fx * t + knee * math.sin(math.pi * t))
         for i in range(3): px[x - 1 + i, hip[1] + k] = "P" if far or i == 2 else "p"
     x = round(hip[0] + fx)
+    if fins:      # flat on the ground, or hanging from a lifted foot
+        for i in range(8):
+            drop = round(max(0, i - 2) * min(1, lift / 3) * .6)
+            for j in range(2 if i < 7 else 1): px[x - 1 + i, min(TOP + 27, foot + j + drop)] = "K" if far or j else "k"
+        return px
     for i in range(4):
         px[x - 1 + i, foot] = "B" if far else "b"
         if i < 3 or lift < 1: px[x - 1 + i, foot + 1] = "B"
@@ -161,10 +177,12 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
         elif walking: c.part(side_arm(-swing, True, bob))
         if "bag" in extra: c.rows(s(BAG_S), X - 2, TOP + 10 + bob)
         if "sit" in extra: c.part(SIT_S)
-        else: c.part(side_leg((ph + .5) % 1, True, bob, not walking, st)); c.part(side_leg(ph, False, bob, not walking, st))
+        else: c.part(side_leg((ph + .5) % 1, True, bob, not walking, st, "dive" in extra)); c.part(side_leg(ph, False, bob, not walking, st, "dive" in extra))
+        if "dive" in extra: c.rows(TANK_S, X - 1, TOP + 8 + bob)
         c.rows(s(BODY_S), X, TOP + 9 + bob); c.rows(s(HEAD_S), X, TOP + bob)
         for name, rows, y in (("long", LONG_S, 7), ("curly", CURLY_S, 0), ("cap", CAP_S, 0), ("hat", HAT, -2)):
             if name in extra: c.rows(s(rows), X, TOP + y + bob)
+        if "dive" in extra: c.rows(MASK_S, X, TOP + 3 + bob); c.rows(["k"] * 6, X + 8, TOP + 11 + bob)
         if push: c.part(push_arm(False, bob)); return c.im
         if "armless" in extra: return c.im
         if "hold" in extra: c.part({(x, y + bob): ch for (x, y), ch in HOLD_S.items()}); return c.im
@@ -188,6 +206,10 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
             for i in range(2): px[x0 + i, y] = "P" if (x0 > 10 and i) or lift == 2 and y > foot - 4 else "p"
         for i in range(2): px[x0 + i, foot] = "b"; px[x0 + i, foot + 1] = "B"
         px[x0 - 1 if x0 < 10 else x0 + 2, foot + 1] = "B"
+        if "dive" in extra:
+            out = -1 if x0 < 10 else 1
+            for j, wide in enumerate((2, 3, 4) if view == "front" else (2, 3)):
+                for i in range(wide): px[(x0 + 1 - i if out < 0 else x0 + i), foot - 1 + j + (view == "back")] = "K" if i == wide - 1 or j == 2 else "k"
         c.part({k: v for k, v in px.items()})
     if "sit" in extra and view == "front": c.rows(["..oppppPpppPo.", "..oppPooppPPo."], X, TOP + 18 + bob)      # knees towards us
     c.rows(["...oppPppPpo..."[:14]], X, TOP + 17 + bob)
@@ -201,10 +223,12 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     back = view == "back"
     if "hold" in extra: c.part({(x if not back else 23 - x, y + bob): ch for (x, y), ch in HOLD_F.items()})
     if "badge" in extra and not back: c.rows(["yy", "yY"], X + 8, TOP + 11 + bob)
+    if "dive" in extra: c.rows(TANK_B if back else STRAPS, X, TOP + 9 + bob)
     if "bag" in extra: c.rows(s(BAG_B if back else BAG_F), X, TOP + 9 + bob)
     c.rows(s(HEAD_B if back else HEAD_F), X, TOP + bob)
     for name, f, b, y in (("long", LONG_F, LONG_B, 4), ("curly", CURLY_F, CURLY_B, 0), ("cap", CAP_F, CAP_B, 0), ("hat", HAT, HAT, -2)):
         if name in extra: c.rows(s(b if back else f), X, TOP + y + bob)
+    if "dive" in extra: c.rows(MASK_B if back else MASK_F, X, TOP + (5 if back else 3) + bob)
     for name, art in (("pail", PAIL), ("box", BOX)):
         if name in extra: c.rows(art, X - 2 if back else X + 9, TOP + 16 + bob + max(-1, min(1, l - r if not back else r - l)))
     return c.im
@@ -240,9 +264,11 @@ def guests(n=40):
 CREW = {
     "keeper": [(2, 2, "hat", 0), (4, 0, "curly", 0), (3, 2, "long", 0), (0, 7, "hat", 1), (1, 4, "curly", 0), (5, 0, "long hat", 2), (2, 1, "long hat", 0), (1, 5, "short", 0), (3, 0, "short", 0), (0, 4, "long hat", 1)],
     "mechanic": [(0, 3, "cap", 0), (5, 0, "cap", 1), (0, 5, "long cap", 1), (3, 0, "short", 0), (2, 1, "long cap", 0), (1, 7, "short", 0), (4, 0, "curly", 0), (1, 4, "cap", 2), (3, 2, "long", 0), (5, 0, "long cap", 2)],
+    "aquarist": [(1, 2, "short", 0), (4, 0, "curly", 1), (0, 6, "long", 2), (3, 1, "short", 3), (5, 0, "short", 0), (2, 2, "long", 1), (0, 4, "short", 2), (4, 1, "long", 3), (1, 3, "curly", 2), (3, 7, "short", 1)],
     "guard": [(4, 0, "cap", 0), (1, 6, "long cap", 0), (5, 0, "curly", 0), (2, 3, "cap", 0), (0, 4, "short", 0), (3, 1, "long cap", 0), (0, 7, "cap", 0), (2, 0, "curly", 0), (4, 0, "long", 0), (1, 5, "short", 0)],
 }
 UNIFORM = {"keeper": ("#5a8a48", "#b89c6a", "#5a4030", ("#c8ae72", "#8a6242", "#d8d4c8")), "mechanic": ("#d98a34", "#41597c", "#3a2f2a", ("#e0b83c", "#c8443c", "#3c6ea8")),
+           "aquarist": ("#3d5170", "#3d5170", "#3d5170", ("#f08a2c", "#e8504a", "#35c0a8", "#e6c832")),
            "guard": ("#8fa6c4", "#39415a", "#26221f", ("#39415a",))}
 
 
@@ -251,7 +277,83 @@ def crew(job, *carry):
     return [dict(pal=palette(SKIN[s], HAIR[h], top, leg, shoe, hats[c]), extra=wear.split() + list(carry)) for s, h, wear, c in CREW[job]]
 
 
-STAFF = crew("keeper") + crew("keeper", "pail") + crew("keeper", "push") + crew("mechanic", "box") + crew("guard", "badge")
+STAFF = crew("keeper") + crew("keeper", "pail") + crew("keeper", "push") + crew("mechanic", "box") + crew("guard", "badge") + crew("aquarist", "dive") + crew("aquarist", "dive", "pail") + crew("aquarist", "dive", "push")
+
+
+DW = 44      # a diver's cell; the middle of it is where they are
+def line(px, x0, y0, x1, y1, thick, ch, low):      # a limb from one point to another, thick px across, its underside in shade
+    n = max(1, round(max(abs(x1 - x0), abs(y1 - y0))))
+    for k in range(n + 1):
+        x, y = x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n
+        for i in range(thick):
+            q = (int(x + .5), int(y + .5) + i) if abs(x1 - x0) >= abs(y1 - y0) else (int(x + .5) + i, int(y + .5))
+            px[q] = low if i == thick - 1 else ch
+
+
+class Wide(Cell):
+    def __init__(self, pal): self.im = Image.new("RGBA", (DW, H)); self.p = self.im.load(); self.pal = pal
+    def put(self, x, y, ch):
+        if 0 <= x < DW and 0 <= y < H: self.p[x, y] = self.pal[ch] + (255,)
+
+
+def diver(kind, f, look):
+    pal, extra = look["pal"], look["extra"]; c = Wide(pal); pail = "pail" in extra; ph = 2 * math.pi * f / (8 if kind < 3 else 4); s = shade
+    styles = {"s": (LONG_S, CURLY_S, 7), "f": (LONG_F, CURLY_F, 4), "b": (LONG_B, CURLY_B, 4)}
+    def hair(key, x, y):
+        long, curly, down = styles[key]
+        if "long" in extra: c.rows(s(long), x, y + down)
+        if "curly" in extra: c.rows(s(curly), x, y)
+    if kind == 0:      # flat out, facing east, the legs beating from the hip and the fins a beat behind them
+        for far in (True, False):
+            a = ph + (math.pi if far else 0); hip = (17, 17); knee = (11.5, 17 + 1.4 * math.sin(a)); foot = (6.5, 17 + 3 * math.sin(a - .6)); tip = (0.6, 17.5 + 4.6 * math.sin(a - 1.4))
+            leg = {}; line(leg, *hip, *knee, 3, "P" if far else "p", "P"); line(leg, *knee, *foot, 2, "P" if far else "p", "P"); fin = {}; line(fin, *foot, *tip, 2, "K" if far else "k", "K"); c.part(fin); c.part(leg)
+        c.part({(x, y): "T" if y > 18 else "t" for x in range(16, 29) for y in range(15 if x > 18 else 16, 20)})
+        c.rows(["k" * 9], 18, 18)
+        c.rows([".oooooooooo..", "oyyyyyymyyoo.", "oywwwyymyymMo", "oYYYYYYMYYoo.", ".oooooooooo.."], 14, 10)
+        if "long" in extra: c.rows(s(["...oooo....", ".oohhhhh...", "ohhhhhh....", ".ooooo....."]), 20, 11)      # streaming behind
+        c.rows(s(HEAD_S), 24, 7)
+        if "curly" in extra: hair("s", 24, 7)
+        c.rows(MASK_S, 24, 10)
+        d = math.sin(ph) * .8; arm = {}
+        if pail: line(arm, 26, 17, 30, 20 + d, 2, "T", "T"); arm[(31, round(20 + d))] = "s"; arm[(31, round(21 + d))] = "s"; c.part(arm); c.rows(PAIL, 28, round(21 + d))
+        else: line(arm, 25, 17, 20, 20 + d, 2, "T", "T"); arm[(18, round(20 + d))] = "s"; arm[(19, round(20 + d))] = "s"; arm[(18, round(21 + d))] = "S"; c.part(arm)
+        return c.im
+    X = 15; up = 4 if kind == 4 else TOP - 3
+    if kind == 3:      # upright at a job, facing east, one hand out to it
+        for far in (True, False):
+            a = ph + (math.pi if far else 0); leg = {}; fin = {}; k = 1.5 * math.sin(a); line(leg, 20, up + 17, 18.5 + k * .5, up + 21, 3, "P" if far else "p", "P"); line(leg, 18.5 + k * .5, up + 21, 16.5 + k, up + 25, 2, "P" if far else "p", "P")
+            line(fin, 16.5 + k, up + 26, 13.5 + k * 1.6, up + 31, 2, "K" if far else "k", "K"); c.part(fin); c.part(leg)
+        c.rows(TANK_S, X - 1, up + 8); c.rows(s(BODY_S), X, up + 9); c.rows(s(HEAD_S), X, up); hair("s", X, up); c.rows(MASK_S, X, up + 3); c.rows(["k"] * 6, X + 8, up + 11)
+        r = [0, 1, 2, 1][f]; arm = {}; line(arm, 21, up + 11, 26 + r, up + 13 - r // 2, 2, "T", "T"); arm[(27 + r, up + 13 - r // 2)] = "s"; arm[(28 + r, up + 13 - r // 2)] = "s"; arm[(27 + r, up + 14 - r // 2)] = "s"; c.part(arm)
+        if pail: c.rows(PAIL, 14, up + 16)
+        return c.im
+    back = kind != 1; k = math.sin(ph)
+    for sgn, x0 in ((1, 19), (-1, 23)):
+        out = -1 if x0 < 21 else 1; a = sgn * k; leg = {}; fin = {}; n = round((5 if kind == 1 else 7) + 1.6 * a) if kind != 4 else 8 - (3 if a > .1 else 0)
+        for y in range(up + 17, up + 17 + n):
+            for i in range(2): leg[x0 + i, y] = "P" if i else "p"
+        for j in range(6 if kind == 2 else 4 if kind == 1 else 3):
+            for i in range(2 + (j > 0) + (j > 2)): fin[(x0 + 1 - i if out < 0 else x0 + i), up + 17 + n + j] = "K" if j % 2 and i else "k"
+        c.part(fin); c.part(leg)
+    c.rows(["...opppppPPo.."] * 2, X, up + 17)
+    for sgn, x0 in ((1, X + 2), (-1, X + 11)):
+        if kind == 4: break      # up on the ladder: drawn last, over the head
+        arm = {}; out = -1 if x0 < 21 else 1; a = sgn * k
+        line(arm, x0, up + 10, x0 + out * 2, up + 15 + round(a), 1, "T", "T"); arm[(x0 + out * 2, up + 16 + round(a))] = "s"; c.part(arm)
+    c.rows(s(BODY_F), X, up + 9); c.rows(TANK_B if back else STRAPS, X, up + 9)
+    c.rows(s(HEAD_B if back else HEAD_F), X, up); hair("b" if back else "f", X, up); c.rows(MASK_B if back else MASK_F, X, up + (5 if back else 3))
+    if kind == 4:
+        for sgn, x0 in ((1, X + 1), (-1, X + 12)):
+            h = 7 if sgn * k > .1 else 3; c.part({(x0, y): "s" if y < up + 12 - h else "T" for y in range(up + 10 - h, up + 12)})
+    if pail: c.rows(PAIL, X - 3 if back else X + 10, up + 16)
+    return c.im
+
+
+def divers():
+    looks = crew("aquarist", "dive") + crew("aquarist", "dive", "pail"); a = Image.new("RGBA", (DW * 32, H * len(looks)))
+    for y, k in enumerate(looks):
+        for x, (kind, f) in enumerate([(v, f) for v in (0, 1, 2) for f in range(8)] + [(v, f) for v in (3, 4) for f in range(4)]): a.paste(diver(kind, f, k), (x * DW, y * H))
+    return a
 
 
 # Whoever minds a food cart: cream shirt, green apron and a green cap on most. Not staff: they come with the cart. vendors.png has a
@@ -340,4 +442,4 @@ if __name__ == "__main__":
     d = Image.new("RGBA", (W * 2, H * len(everyone)))
     for y, k in enumerate(everyone):
         for f in (0, 1): d.paste(digging(k, f), (f * W, y * H))
-    d.save(os.path.join(OUT, "guests-dig.png")); a.save(os.path.join(OUT, "guests-pose.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png"))
+    d.save(os.path.join(OUT, "guests-dig.png")); a.save(os.path.join(OUT, "guests-pose.png")); sheet(STAFF).save(os.path.join(OUT, "staff.png")); divers().save(os.path.join(OUT, "divers.png"))

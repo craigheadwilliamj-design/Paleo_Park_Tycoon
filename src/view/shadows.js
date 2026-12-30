@@ -198,7 +198,7 @@ function paintSheet(m, world, img, skip) {
 function walls(q, { state: { grid: g } }, tanks, img) {
   const on = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.struct[y * g.w + x] === S_FENCE;
   for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-    const i = y * g.w + x; if (g.struct[i] !== S_FENCE || g.flags[i] & F_GATE) continue;
+    const i = y * g.w + x; if (g.struct[i] !== S_FENCE || g.flags[i] & F_GATE && !FENCES[fenceId(g, i)].holds) continue;
     const f = FENCES[fenceId(g, i)]; if (!f.casts || !!f.tank !== tanks) continue;
     const im = img(f.sprite), [a, b] = im ? thick(f.sprite, im) : [2, 14], l = on(x - 1, y) ? 0 : a, r = on(x + 1, y) ? TILE : b;
     box(q, x * TILE + l, y * TILE, r - l, TILE - (on(x, y + 1) ? 0 : 2), f.casts);

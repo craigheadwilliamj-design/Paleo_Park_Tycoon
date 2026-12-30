@@ -27,8 +27,8 @@ export function newPerson(state, role) {
   if (chance(hr, STAFF.flawChance)) traits[chance(hr, 0.5) ? 0 : 1] = pick(hr, bad);
   else if (chance(hr, STAFF.secondTrait)) traits.push(pick(hr, good.filter(t => t !== traits[0])));
   // A favorite: likelier than not an animal that lives here.
-  const here = [...new Set(state.animals.map(a => a.sp))], known = Object.keys(SPECIES).filter(sp => isFound(state, sp));
-  const loves = role === "keeper" ? pick(hr, here.length && chance(hr, 0.6) ? here : known) : "";
+  const here = [...new Set(state.animals.map(a => a.sp))], known = Object.keys(SPECIES).filter(sp => isFound(state, sp)), at = role === "aquarist", mine = list => list.filter(sp => !!SPECIES[sp].sea === at);   // aquarists love a sea animal, keepers any other
+  const loves = role === "keeper" || at ? pick(hr, mine(here).length && chance(hr, 0.6) ? mine(here) : mine(known)) || "" : "";
   return { role, name: free.length ? pick(hr, free) : `${pick(hr, NAMES)} ${others.length}`, look: pick(hr, fresh.length ? fresh : looks), traits, loves,
            xp: STAFF.stars[pick(hr, STAFF.startStars) - 1], done: {} };
 }
@@ -42,7 +42,7 @@ export function freshFaces(state) {
   state.hr.applicants = []; newFaces(state);
 }
 // Jobs nobody is up for yet but could be, as when research opens one.
-export const roleOpen = (state, role) => !STAFF.needs[role] || hasTech(state, STAFF.needs[role]);
+export const roleOpen = (state, role) => !STAFF.needs[role] || !!state.sandbox || hasTech(state, STAFF.needs[role]);
 export function newFaces(state) {
   for (const role of Object.keys(STAFF.hire)) if (roleOpen(state, role) && !state.hr.applicants.some(a => a.role === role)) for (let i = 0; i < STAFF.applicants; i++) state.hr.applicants.push(applicant(state, role));
 }
