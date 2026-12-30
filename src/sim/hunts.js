@@ -63,7 +63,7 @@ export function huntScore(state, derived, a, food, from = HUNT.from) {
 }
 // Pen tiles from which it can get its teeth into b.
 const lunge = (a, b) => Math.floor((SPECIES[a.sp].body[0] + (b.sp ? SPECIES[b.sp].body[0] : 1)) / 2);
-const caught = (a, b) => !(b.sp === undefined && SPECIES[a.sp].snatch && a.hunt.wind > HUNT.wind / 2 && Math.abs(a.x - b.x) < SPECIES[a.sp].snatch.reach / 2) && Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
+const caught = (a, b, state, derived) => b.sp === undefined && SPECIES[a.sp].snatch?.run && Math.abs(a.x - b.x) >= SPECIES[a.sp].snatch.reach / 2 && Math.abs(a.x - b.x) <= SPECIES[a.sp].snatch.reach + SPECIES[a.sp].snatch.run && Math.abs(a.y - b.y) <= 1.25 && !!spotFor(state, derived, a, b) || !(b.sp === undefined && SPECIES[a.sp].snatch && a.hunt.wind > HUNT.wind / 2 && Math.abs(a.x - b.x) < SPECIES[a.sp].snatch.reach / 2) && Math.abs(a.x - b.x) <= lunge(a, b) + 0.25 && Math.abs(a.y - b.y) <= 1.25;
 function wayAt(state, derived, a, b) {
   const g = state.grid, gait = a.escaped ? (SPECIES[a.sp].life ? "both" : "land") : gaitOf(a.sp), r = lunge(a, b), x = Math.floor(b.x), y = Math.floor(b.y), at = [];
   for (let v = -1; v <= 1; v++) for (let u = -r; u <= r; u++) {
@@ -97,11 +97,11 @@ function startManhunt(state, derived, bus, a) {
 export const charging = a => !!(a.act === "hunt" && a.hunt && a.hunt.who && a.hunt.run);
 export const panicFrom = a => STAFF.panicTiles + (charging(a) ? lunge(a, {}) : 0);
 // Got them. Everyone who saw it runs.
-function killPerson(state, bus, a, m) {
+function killPerson(state, bus, a, m, sight = true) {
   const P = HUNT.people, mad = hasTemper(a);
   a.act = "idle"; a.t = HUNT.pant / 4; a.noHunt = now(state) + range(state, ...(mad ? HUNT.temper : P).every);
   if (mad) a.stress = Math.max(0, a.stress - HUNT.temper.calm); else a.need.hunger = Math.max(0, a.need.hunger - 100 * P.meat / SPECIES[a.sp].food); a.need.enrich = Math.max(0, a.need.enrich - P.fun);
-  for (const o of state.guests) if (o !== m && gap(o, m) < P.seen) o.fright = mad ? SPECIES[a.sp].snatch.scene : true;
+  for (const o of state.guests) if (o !== m && gap(o, m) < P.seen) o.fright = sight;
   bus.emit("personDied", { id: m.id, by: a.id });
 }
 
@@ -127,9 +127,9 @@ export function huntTick(state, derived, a, dt) {
   if (a.act !== "hunt") return false;
   const h = a.hunt, b = h && (h.who ? personOf(state, h.who) : state.animals.find(b => b.id === h.prey)), P = h && h.who && HUNT.people;
   if (!b || !free(b) || (P ? !a.escaped || derived.exOf[tileOf(state.grid, b)] : b.ex !== a.ex || a.escaped)) { a.path = []; a.act = "idle"; a.t = 1; delete a.hunt; return true; }   // sold, crated, or another got it first
-  const near = P && h.run && !caught(a, b) && [...state.guests, ...state.staff].find(m => edible(m) && caught(a, m) && !derived.exOf[tileOf(state.grid, m)]);   // whoever gets in the way of a charge will do
+  const near = P && h.run && !caught(a, b, state, derived) && [...state.guests, ...state.staff].find(m => edible(m) && caught(a, m, state, derived) && !derived.exOf[tileOf(state.grid, m)]);   // whoever gets in the way of a charge will do
   if (near && seize(state, derived, a, near)) return true;
-  if (caught(a, b)) { if (!P) scrap(state, a, b, "hunt"); else if (!seize(state, derived, a, b)) give(state, a, HUNT.pant); return true; }
+  if (caught(a, b, state, derived)) { if (!P) scrap(state, a, b, "hunt"); else if (!seize(state, derived, a, b)) give(state, a, HUNT.pant); return true; }
   if (!h.run && gap(a, b) < lunge(a, b) + HUNT.rush) { h.run = true; h.look = 0; }
   if (h.run && !P) scare(state, a, b);
   if (h.run ? (h.wind -= dt) <= 0 : (a.t -= dt) <= 0) { give(state, a, HUNT.pant); return true; }   // out of breath: it got away
@@ -176,7 +176,7 @@ function seize(state, derived, a, m) {
   a.act = to ? "snatch" : "scrap"; a.path = []; a.t = 0; delete a.hunt; if (to) a.face = to[2];
   m.caught = a.id; m.path = []; m.going = false;
   const c = { id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: to ? "snatch" : "person", stage: "strike", t: to ? SCRAP.lineUp : SCRAP.strike };
-  if (to) { c.to = to; if (to[3]) { c.back = to[3]; m.fx = -to[2]; m.fy = 0; m.backs = 1; } }
+  if (to) { c.to = to; if (to[4]) c.t = to[4]; if (to[3]) { c.back = to[3]; m.fx = to[4] ? to[2] : -to[2]; if (to[4]) m.face = to[2]; m.fy = 0; m.backs = 1; } }
   state.scraps.push(c); return true;
 }
 // Where it has to stand to pick them up the way its scene shows, and facing which way, if there's room there. With shoo, one who's too close
@@ -185,6 +185,13 @@ function spotFor(state, derived, a, m) {
   const S = SPECIES[a.sp].snatch, g = state.grid, y = m.y - 0.25, way = a.face || 1;
   const tile = (x, y) => x >= 0 && x < g.w && y >= 0 ? idx(g, Math.floor(x), Math.floor(y)) : -1, clear = i => i >= 0 && !derived.exOf[i] && walkable(g, i, "land");
   const toward = Math.sign(m.x - a.x) || way, far = a.x + toward * S.reach;
+  if (S.run) {   // on the run, both of them: they make off straight ahead of it, and it puts on speed till its first step in the scene lands on them. The last item is how long that takes
+    const v = SPEED.guest * CROWD.run, [, lunge, leap] = S.steps[0], short = Math.abs(m.x - a.x) - (S.reach + leap - v * lunge);
+    const mins = short > 0 ? Math.max(0.4, short / (S.surge - v)) : Math.min(1.2, Math.max(0.4, -short)), by = v * mins * (short > 0 ? 1 : HUNT.people.sprint) + Math.max(0, short), x = a.x + toward * by, goes = m.x + toward * (by - short);   // one who's too near bolts, so it never has to slow down
+    const end = x + toward * (S.steps.reduce((n, [, , by]) => n + by, 0) + S.reach);   // all of it clear, as far as where they land
+    for (let u = a.x; toward * (end - u) > 0; u += toward * 0.5) if (!clear(tile(u, y)) || !clear(tile(u, m.y))) return null;
+    return [x, y, toward, goes, mins];
+  }
   if (S.shoo && toward * (far - m.x) > 0 && clear(tile(a.x, y))) {
     let ok = true; for (let x = m.x; ok && toward * (far - x) > 0; x += toward * 0.5) ok = clear(tile(x, m.y));
     if (ok && clear(tile(far, m.y))) return [a.x, y, toward, far];
@@ -225,13 +232,16 @@ function snatching(state, bus, c, dt) {
   if (c.stage === "strike") {
     const to = c.to || [a.x, a.y], k = Math.min(1, dt / c.t);
     a.x += (to[0] - a.x) * k; a.y += (to[1] - a.y) * k; if (c.back) m.x += (c.back - m.x) * k;
-    if ((c.t -= dt) <= 0) { c.stage = "snatch"; delete m.backs; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y; }
-    return;
+    if ((c.t -= dt) > 1e-9) return;
+    dt = SPECIES[a.sp].snatch.steps ? -Math.min(0, c.t) : 0; c.stage = "snatch"; delete m.backs; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y;   // one on the run doesn't break stride
+    if (!dt) return;
   }
-  c.t -= dt;
-  if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; killPerson(state, bus, a, m); a.act = "snatch"; }
+  c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t));
+  if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; const { scene } = SPECIES[a.sp].snatch; killPerson(state, bus, a, m, scene === "eat" || scene); a.act = "snatch"; }
   if (c.t <= 0) { a.act = "idle"; a.t = 1; c.done = true; if (SPECIES[a.sp].snatch.turns) a.face = -a.face; }
 }
+// How far one that moves about in its scene (snatch.steps) has come, tiles, so many park minutes in. stops: that step slows to a halt.
+export const strideOf = (S, mins) => S.steps.reduce((n, [from, to, by, stops]) => { const u = Math.min(1, Math.max(0, (mins - from) / (to - from))); return n + by * (stops ? 1 - (1 - u) ** 2 : u); }, 0);
 function mauling(state, bus, c, dt) {
   const a = state.animals.find(m => m.id === c.a), m = personOf(state, c.who);
   if (c.stage !== "settle" && !(a && m && a.act === "scrap" && m.caught === a.id)) {   // it was darted in time, or they've gone

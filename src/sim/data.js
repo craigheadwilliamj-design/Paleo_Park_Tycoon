@@ -70,7 +70,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // <name>-idle|lie|rest|eat|drink-<facing>.png. Without them: the standing frame.
 // None: a labelled placeholder block (view/placeholder.js), `body` long and `tall` times that high.
 // provisional: which of its values are still first guesses (roster.js). Those without it are settled.
-// snatch (optional): it has a scene of its own for killing a person: which one ("eat": view/snatch.js, "slam": view/slam.js, "swat": view/swat.js), park minutes it takes, when in it they're gone, and tiles from its middle to where they stand in front of it. turns: it ends with its back to them. shoo: one who's nearer than that backs away. temper: it does it when it's stressed, not hungry. doing: what its page says meanwhile.
+// snatch (optional): it has a scene of its own for killing a person: which one ("eat": view/snatch.js, "slam": view/slam.js, "swat": view/swat.js, "butt": view/butt.js), park minutes it takes, when in it they're gone, and tiles from its middle to where they stand in front of it. turns: it ends with its back to them. shoo: one who's nearer than that backs away. run: it starts this many tiles further off, while both are still running, and gets there at `surge` tiles a minute; steps: when it's on the move in its scene, [from, to, tiles, slows to a halt?]. temper: it does it when it's stressed, not hungry. doing: what its page says meanwhile.
 // hunts (optional): species it hunts besides anything a size class smaller, which every meat and fish eater does (hunts.js).
 // comfort (optional): the °F it's comfortable in, [from, to], where that isn't its favorite biome's (BIOMES).
 // weather (optional): how much it minds rain, storm or snow, where that differs from WEATHER.minds (config.js); below 0 it likes it.
@@ -666,6 +666,7 @@ export const GRUMBLES = {
   death: { text: "Saw someone killed.", icon: "alert", say: ["It ATE a guy. An actual guy.", "There was a man there. Then there wasn't.", "We came for a nice day out. Someone DIED."] },
   slam: { text: "Saw someone slammed.", icon: "alert", say: ["It picked him up. By his FEET.", "Five times. It slammed him FIVE times.", "It stopped. It looked at him. Then it did it AGAIN."] },
   swat: { text: "Saw someone swatted.", icon: "alert", say: ["He went SIDEWAYS.", "He bounced. TWICE.", "I heard it from the gift shop.", "It turned its back on him. He thought it was over."] },
+  butt: { text: "Saw someone eaten.", icon: "alert", say: ["It knocked him right out of his SHOES.", "His shoes were still standing there.", "It ran him DOWN. Like a BULL.", "He was WAVING. The whole way down."] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
 // Everything else they say. {a}: the animal they liked best.
