@@ -3775,6 +3775,20 @@ test("an aquarist does a filter's work by hand, and it takes them all day", () =
   assert.ok(none.murk > 70, "nobody: " + none.murk); assert.ok(hand.murk < none.murk - 25, "by hand: " + hand.murk); assert.ok(hand.busy > 0.5, "busy: " + hand.busy); assert.ok(one.murk < 5 && one.busy < 0.1, "filters: " + JSON.stringify(one));
 });
 
+test("one aquarist only just keeps a medium tank fed and clean by hand, and a big one is too much", () => {
+  const run = n => {
+    const { w, e } = tank(), s = w.state, p = s.staff[0]; p.traits = []; p.xp = 0; for (let k = 0; k < n; k++) w.spawn("mosa", e.id);
+    let busy = 0, all = 0, most = 0; e.water.murk = 25;
+    for (let m = 0; m < DAY_MIN * 6; m += 2) {
+      w.advance(2); for (const a of s.animals) { a.stress = Math.min(a.stress, 30); a.need.enrich = 30; }
+      if (m > DAY_MIN) { all++; if (p.job) busy++; most = Math.max(most, e.water.murk); }
+    }
+    return { most, busy: busy / all, hungry: Math.max(...s.animals.map(a => a.need.hunger)) };
+  };
+  const one = run(1), two = run(2);
+  assert.ok(one.most < 50 && one.hungry < 60 && one.busy > 0.8, "medium: " + JSON.stringify(one)); assert.ok(two.most > 60, "big: " + JSON.stringify(two));
+});
+
 test("a stressed dangerous sea animal goes for an aquarist in its water, never a calm or a harmless one, and nobody outside", () => {
   const run = (sp, stress) => {
     let hunts = 0, dead = 0, out = 0;

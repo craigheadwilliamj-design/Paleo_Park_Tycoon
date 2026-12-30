@@ -82,7 +82,7 @@ export const WATER = {
   clog: 25, unclogAt: 45, clogged: 75, unclogMin: 25,   // clog a day for a filter working flat out, when a mechanic comes, when it can't wait, and minutes it takes
   slime: 30, scrubAt: 40, scrubMin: 25,   // slime a day where it grows, when an aquarist comes, and minutes it takes
   // Cleaning by hand, where the filters can't keep up: how dirty before an aquarist starts, minutes a round takes, and the dirt it gets out, in the
-  // same units as a filter's `cleans` a day (30). One who does nothing else all day about makes up for one filter.
+  // same units as a filter's `cleans` a day (30). One can only just feed and clean a medium tank (the user's target).
   hand: { from: 25, mins: 60, takes: 3 },
   turnCost: 10, turnDays: 1,   // dollars a tile of water to change the sea, and how long it takes
   spells: {
