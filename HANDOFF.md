@@ -13,8 +13,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 41 animals, all animations | ✅ done, all in the look that matches the plants |
-| The other 59 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| 42 animals, all animations | ✅ done, all in the look that matches the plants. The 42nd, the Ankylosaurus, is approved and on the branch `claude/optimistic-hypatia-d0bl2r`, not on `main` or in the preview yet |
+| The other 58 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
@@ -27,10 +27,10 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Loose hunters go after guests and staff | ✅ on `main` and in the preview; the user has seen GIFs but not played it. The user asked for it to reuse the pen hunting with a lower trigger, nothing fancier. `HUNT.people` and `FINES.person` ($5,000 a death) are guesses. Over 720 T. rex escapes with one to three guards he ate about 0.75 guests each time, never two. In 1 of 12 with a single guard he ate the guard and was never caught; the user finds that "fucking hilarious", so keep it |
 
 ## Next up
-- **Scenes of animals killing people:** the T. rex (eats them) and the mammoth (trunk slam) are in the game, both approved from GIFs. The look, in the user's words: Zoo Tycoon and RollerCoaster Tycoon, bloodless, "almost cartoonist violence", rag dolls and no gore. They said they're tempted to make more. Ideas offered, none agreed: Arctodus bear hug, Velociraptor tug of war, Spinosaurus fish flip, and the user's own Ankylosaurus batting a guest "into the stratosphere" (no art for it yet). Settled with the user: plant eaters can kill too, and it's all or nothing (no "sometimes they live"); stress sets off the mammoth; no keeper attack in the pen, because keepers never go into a dangerous one.
+- **Scenes of animals killing people:** the T. rex (eats them) and the mammoth (trunk slam) are in the game, both approved from GIFs. The look, in the user's words: Zoo Tycoon and RollerCoaster Tycoon, bloodless, "almost cartoonist violence", rag dolls and no gore. They said they're tempted to make more. Ideas offered, none agreed: Arctodus bear hug, Velociraptor tug of war, Spinosaurus fish flip, and the user's own Ankylosaurus batting a guest "into the stratosphere" (his attack clip is the club swing it needs; the scene isn't built). Settled with the user: plant eaters can kill too, and it's all or nothing (no "sometimes they live"); stress sets off the mammoth; no keeper attack in the pen, because keepers never go into a dangerous one.
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
-- **PixelLab: 292 of 5,458 (5.3%) left on 2026-12-30. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
+- **PixelLab: 288 of 5,458 (5.3%) left on 2026-12-30. Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: "dynamic idles"** (the user's idea): something more interesting an animal does now and then, on top of the plain idle. The plain idle is only standing and breathing, made by code (`docs/animal-art.md`). Most finished animals still have busier idles; the user hasn't said whether to redo those.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
@@ -88,4 +88,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2026-12-29: `tests/sim.test.js` 260/260, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2026-12-30: `tests/sim.test.js` 268/268, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
