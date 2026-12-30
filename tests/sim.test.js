@@ -1179,27 +1179,6 @@ test("sea animals go only in sea exhibits, and land animals never do", () => {
   assert.equal(w.setBiome(sea.id, "tropical"), "Sea animals live here.", "can't drain the sea out from under them");
 });
 
-test("a swimmer never escapes: it waits in an open pen until the wall goes back up", () => {
-  const w = newPark(5), g = w.state.grid, ex = Math.floor(g.w / 2);
-  researchAll(w);
-  w.state.money = 1e6;
-  assert.equal(w.paint("fence:aquarium", ring(ex - 20, 24, ex - 8, 36)), "");
-  const e = w.state.exhibits[0];
-  assert.equal(w.setBiome(e.id, "sea"), "");
-  assert.equal(w.paint("water:shallow", line(ex - 19, 25, ex - 9, 35)), "");
-  const a = w.spawn("anom", e.id);
-  assert.equal(w.bulldoze([[ex - 20, 30]]), "");          // a hole in the wall
-  assert.ok(!w.state.exhibits.length, "the pen is open");
-  w.advance(120);
-  assert.ok(!a.escaped && !a.crated && a.ex === e.id, "still home, waiting for the wall");
-  assert.equal(w.paint("fence:aquarium", [[ex - 20, 30]]), "");
-  assert.ok(w.state.exhibits.some(x => x.id === e.id), "the pen closes again");
-  assert.ok(!a.escaped && a.ex === e.id);
-  assert.equal(w.bulldoze(ring(ex - 20, 24, ex - 8, 36)), "");
-  w.advance(60);
-  assert.ok(!a.escaped, "never loose");
-});
-
 test("an animal can be crated where it stands, uncrated again, and sold", () => {
   const { w, e } = buildPark();
   w.setBiome(e.id, "desert");
@@ -3720,4 +3699,47 @@ test("a tank keeps what's painted in it, through a hole in its wall and a reload
   const back = new World(deserialize(serialize(w.state))).state.grid; assert.deepEqual([...back.water], [...g.water]);
   assert.equal(w.paint("fence:aquarium", ring(31, 20, 37, 29).filter(([x]) => x > 31)), ""); assert.equal(w.bulldoze(line(31, 21, 31, 28)), "");
   assert.equal(w.state.exhibits.length, 1); same(); assert.deepEqual([at(31, 25), at(34, 25), at(36, 28)], [W_DEEP, W_DEEP, W_DEEP], "where the wall was, and the ground behind it");
+});
+
+test("a hole in a tank empties it at once and crates its animals; the wall back fills it again, as it was", () => {
+  const w = rich(), g = w.state.grid, s = w.state, at = (x, y) => g.water[idx(g, x, y)]; assert.equal(w.paint("fence:aquarium", ring(20, 20, 31, 29)), "");
+  const e = s.exhibits[0]; w.rename(e.id, "Reef"); s.science.waters.lime = true; assert.equal(w.setSea(e.id, "lime"), ""); e.water.murk = 60;
+  assert.equal(w.paint("water:none", line(21, 28, 24, 28)), ""); assert.equal(w.paint("water:shallow", line(21, 27, 24, 27)), "");
+  assert.equal(w.decorate("kelp", 30, 25), ""); assert.equal(w.place("clam", 26, 23), ""); for (let k = 0; k < 6; k++) w.spawn("saca", e.id);
+  assert.equal(w.bulldozePlan([[31, 25]]).ask, "Drain Reef?"); const bells = s.bell.length; assert.equal(w.bulldoze([[31, 25]]), "");
+  const empty = v => { assert.ok(!v.exhibits.length && !v.grid.water.some(Boolean), "not a drop"); assert.ok(v.animals.every(a => a.crated && !a.escaped)); assert.equal(placedDecor(v.grid, idx(g, 30, 25)).type, "kelp"); };
+  empty(s); assert.equal(s.bell.length, bells + 1); assert.equal(s.bell[0].text, "Reef is empty. 6 animals are in crates.");
+  assert.equal(new Set(s.animals.map(a => idx(g, Math.floor(a.x), Math.floor(a.y)))).size, 6, "a tile each");
+  w.advance(120); const back = new World(deserialize(serialize(s))); empty(back.state);
+  for (const v of [w, back]) {
+    assert.equal(v.paint("fence:aquarium", [[31, 25]]), ""); const g = v.state.grid, f = v.state.exhibits[0], at = (x, y) => g.water[idx(g, x, y)];
+    assert.deepEqual([f.id, f.name, f.biome, f.water.sea, f.water.murk, f.dry], [e.id, "Reef", "sea", "lime", 0, undefined]);
+    assert.deepEqual([at(22, 28), at(22, 27), at(26, 23), at(30, 25), at(28, 28)], [0, W_SHALLOW, W_DEEP, W_DEEP, W_DEEP]); assert.equal(placedDecor(g, idx(g, 30, 25)).type, "kelp");
+    assert.ok(v.state.animals.every(a => a.crated && a.ex === f.id)); const a = v.state.animals.find(a => at(Math.floor(a.x), Math.floor(a.y)));
+    if (a) assert.equal(v.uncrate(a.id), "", "let out where it sits");
+  }
+});
+
+test("a tank closed with a wall that doesn't hold water stays dry", () => {
+  const w = rich(); assert.equal(w.paint("fence:aquarium", ring(20, 20, 31, 29)), ""); w.decorate("kelp", 25, 25); w.bulldoze([[31, 25]]); assert.equal(w.paint("fence:stone", [[31, 25]]), "");
+  assert.equal(w.state.exhibits[0].biome, "none"); assert.ok(!w.state.grid.water.some(Boolean) && !placedDecor(w.state.grid, idx(w.state.grid, 25, 25)));
+});
+
+test("a tank opened into a land pen empties, whichever is bigger, and nobody there gets wet; the wall back makes two again", () => {
+  for (const far of [27, 60]) {
+    const w = rich(), s = w.state, g = s.grid; assert.equal(w.paint("fence:lagoon", ring(20, 20, 34, 31)), ""); const tank = s.exhibits[0];
+    assert.equal(w.paint("fence:concrete", ring(34, 20, 34 + far - 20, 31).filter(([x]) => x > 34)), ""); const pen = s.exhibits.find(e => e !== tank);
+    assert.equal(w.setBiome(pen.id, "desert"), ""); const land = w.spawn("dime", pen.id), fish = w.spawn("anom", tank.id);
+    assert.equal(w.bulldozePlan([[34, 25]]).ask, `Drain ${tank.name}?`); assert.equal(w.bulldoze([[34, 25]]), "");
+    w.advance(180);
+    assert.deepEqual(s.exhibits.map(e => [e.id, e.biome]), [[pen.id, "desert"]]); assert.ok(!g.water.some(Boolean)); assert.ok(fish.crated && !fish.escaped && !land.crated && !land.escaped && land.ex === pen.id);
+    land.x = 36.5; land.y = 25.5; land.path = [];
+    assert.equal(w.paint("fence:lagoon", [[34, 25]]), ""); assert.equal(s.exhibits.length, 2); assert.deepEqual(waterOf(w, tank), [W_DEEP]); assert.deepEqual(waterOf(w, pen), [0]); assert.equal(land.ex, pen.id);
+  }
+});
+
+test("an animal that breaks its own tank ends up in a crate, not loose", () => {
+  const w = rich(), s = w.state; assert.equal(w.paint("fence:aquarium", ring(20, 20, 41, 33)), ""); const a = w.spawn("dunk", s.exhibits[0].id);
+  for (let k = 0; k < 24 * 5 && !a.crated; k++) { a.need.hunger = 0; a.health = 100; w.advance(30); }
+  assert.ok(a.crated && !a.escaped && !a.path.length); assert.ok(!s.grid.water.some(Boolean));
 });

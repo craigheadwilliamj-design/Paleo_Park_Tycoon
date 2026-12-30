@@ -24,6 +24,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Shelters redesigned: animals walk in and vanish, guests can't see them, size is the only difference | ✅ on `main` and in the preview, looks and animation approved. Bigger animals were hitting their heads on the beams, so the six bigger shelters' doorways were made taller. Nine different shelters, three a size, all with the user's own pictures and names (`docs/shelter-prompts.md`). How many each holds (4, 6, 8) and `DEN` are guesses |
 | Climate control: Heat Lamp, Misting Fan, Wider Reach, Thermostats | ✅ on `main` and in the preview. A big herd needs more of them: the user wants the reach kept as it is. The user's own pictures; they said yes to the GIFs. Prices and points are guesses |
 | Tanks fill themselves with deep water once their walls close (the user: "no more unnecessary terrain painting") | ✅ on `claude/epic-babbage-ltjz5p`, **not merged or in the preview**. Free is Claude's choice; it used to cost $15 a tile. Tanks already in a park keep their water |
+| A hole in a tank's wall empties it at once and crates its animals; the wall back fills it | ✅ on the same branch, **not merged or in the preview**. The user's design, from Zoo Tycoon: they turned down flowing or draining water ("a whole thing") |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 | Loose hunters go after guests and staff | ✅ on `main` and in the preview; the user has seen GIFs but not played it. The user asked for it to reuse the pen hunting with a lower trigger, nothing fancier. `HUNT.people` and `FINES.person` ($5,000 a death) are guesses. Over 720 T. rex escapes with one to three guards he ate about 0.75 guests each time, never two. In 1 of 12 with a single guard he ate the guard and was never caught; the user finds that "fucking hilarious", so keep it |
 | Feeding chutes are researched; until then keepers feed dangerous animals on foot and can be killed doing it | ✅ on `main` and in the preview; the user hasn't played it. A feeder close to the gate is a fair way round it (the user spotted it): leave it in. Their idea: managing around staff being attacked is "extremely funny". The 120 points and `HUNT.people.dodged` are guesses; how often keepers die is in `docs/balance.md` |
@@ -82,7 +83,7 @@ Don't settle these without them.
 - ❓ Nearly every price, strength and timing is Claude's guess until the user says otherwise: the 60 blocks' numbers (`provisional`), shops, rides, items, wallows, `SHORE`, `PLAY`, `WEATHER`, `GUESTS`, traits, herds, hunts, `RIDES` (carousel wear and breakdowns). None of the balance has been played by hand by an assistant.
 - ❓ On a real phone the user has tried only the tanks (smooth). Not tried: touch in general, swimming, shops, weather, shadows, a five star park (about 815 guests).
 - ❓ Whether staff should prefer or move faster on paths isn't decided.
-- The Move tool doesn't pick up clutter or water plants. The front windows still show painted seaweed over the animals. Leaks that drain a tank aren't built.
+- The Move tool doesn't pick up clutter or water plants. The front windows still show painted seaweed over the animals.
 
 ## After the beta
 - Plant tags, browsing, hiding and the Cover meter; more species.
@@ -90,4 +91,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2026-12-30: `tests/sim.test.js` 280/280, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2026-12-30: `tests/sim.test.js` 283/283, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.

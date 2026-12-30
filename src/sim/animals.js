@@ -3,7 +3,7 @@
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay, isOpen } from "./day.js";
 import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, HEAT, DAY_MIN } from "./config.js";
-import { SPECIES, BUILDINGS, DANGEROUS, gaitOf } from "./data.js";
+import { SPECIES, BUILDINGS, BIOMES, DANGEROUS, gaitOf } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
@@ -655,7 +655,7 @@ export function animalTick(state, derived, bus, dt) {
     if ((a.act === "rest" || a.act === "bask") && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     if (!walk(g, a, SPEED.animal * (s.speed || 1) * quirk(a, "walk"), dt, wayOn(s))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
     if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for
-    if (a.act === "test") testFence(state, derived, bus, a, dt);
+    if (a.act === "test") { testFence(state, derived, bus, a, dt); if (a.crated) continue; }   // it broke its own tank
     if (a.act === "maul" && a.fence !== undefined) g.cond[a.fence] = Math.max(0, g.cond[a.fence] - (WEAR.mauledPerHour * dt) / 60);
     if ((a.t -= dt) > 0) { if (ACTIONS[a.act] && ACTIONS[a.act].arrived) ACTIONS[a.act].arrived(a, ctxOf(state, derived, bus, a, sky)); continue; }
     const c = ctxOf(state, derived, bus, a, sky);
@@ -735,14 +735,15 @@ export function updateWellbeing(state, derived, bus) {
 }
 
 // After the grid changes: an animal no longer standing in its exhibit has escaped. Swimmers can't leave the
-// water, so they never escape: an open pen keeps them (it waits in openPens) until it closes again, and one that's
-// gone for good puts them in a crate.
+// water, so they never escape: a tank that's opened is empty (water.js), and they're in crates where they were. In a pond, an open pen
+// keeps them (it waits in openPens) until it closes again, and one that's gone for good puts them in a crate.
 export function settleAnimals(state, derived, bus) {
-  const g = state.grid; checkDens(state);
+  const g = state.grid, boxed = new Map(); checkDens(state);
   for (const a of state.animals) {
     if (a.crated) { if (!a.carried) a.ex = derived.exOf[tileOf(g, a)] || 0; continue; }
     const here = derived.exOf[tileOf(g, a)];
     if (!a.escaped && here !== a.ex) {
+      if (SPECIES[a.sp].sea && !BIOMES[state.exhibits.find(e => e.id === here)?.biome]?.sea) { boxed.set(a.ex, [...(boxed.get(a.ex) || []), a]); continue; }
       if (here && state.exhibits.some(e => e.id === here)) { a.ex = here; continue; }
       if (SPECIES[a.sp].moves === "swim") {
         a.path = []; a.act = "idle"; a.t = 0;
@@ -753,5 +754,18 @@ export function settleAnimals(state, derived, bus) {
       bus.emit("notify", { text: `${called(a)} has escaped!`, urgent: true });
       bus.emit("escaped", { animal: a.id });
     }
+  }
+  for (const [id, them] of boxed) {
+    const e = state.openPens.find(e => e.id === id);
+    for (const a of them) { ownSpot(state, a); crateUp(state, derived, a); }
+    bus.emit("notify", { text: `${e ? `${e.name} is empty. ` : ""}${them.length > 1 ? `${them.length} animals are in crates.` : `${called(them[0])} is in a crate.`}`, urgent: true });
+  }
+}
+// The nearest open tile to where it is without a crate on it, inside the same walls.
+function ownSpot(state, a) {
+  const g = state.grid, seen = new Set([tileOf(g, a)]);
+  for (const i of seen) {
+    if (!g.struct[i] && !crateOn(state, i, a)) { if (i !== tileOf(g, a)) placeAt(g, a, i); return; }
+    for (const j of neighbours(g, i)) if (g.struct[j] !== S_FENCE) seen.add(j);
   }
 }

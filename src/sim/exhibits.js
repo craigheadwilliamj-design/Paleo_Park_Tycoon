@@ -41,18 +41,21 @@ export function rebuildExhibits(state, derived) {
   const exOf = new Int32Array(n);
   // Biggest regions pick first, so on a merge the bigger pen's exhibit (and biome) wins.
   const pens = list.filter(r => !r.edge).sort((a, b) => b.tiles.length - a.tiles.length);
+  const sea = id => !!BIOMES[old.get(id)?.biome]?.sea, had = new Map(); if (prev) for (const id of prev) if (id) had.set(id, (had.get(id) || 0) + 1);
   for (const r of pens) {
     const votes = new Map();
     if (prev) for (const i of r.tiles) if (prev[i]) votes.set(prev[i], (votes.get(prev[i]) || 0) + 1);
     const ranked = [...votes].sort((a, b) => b[1] - a[1]).map(v => v[0]);
-    const keep = ranked.find(id => !claimed.has(id) && old.has(id));
+    // A tank opened into a land pen is part of that pen, and waits in openPens with its tiles still its own till its wall is back.
+    const land = ranked.some(sea) ? ranked.find(id => !claimed.has(id) && old.has(id) && !sea(id) && votes.get(id) > had.get(id) / 2) : 0;
+    const keep = land || ranked.find(id => !claimed.has(id) && old.has(id));
     let e;
     if (keep) { e = old.get(keep); claimed.add(keep); }
     else {
       const from = ranked.length ? old.get(ranked[0]) : null;   // a split half keeps the biome
       e = { id: state.nextId++, name: "Exhibit " + (state.exhibitSeq = (state.exhibitSeq || 0) + 1), biome: from ? from.biome : "none", food: {}, frail: false, water: newWater(from && from.water) };
     }
-    for (const i of r.tiles) { exOf[i] = e.id; prev[i] = e.id; }
+    for (const i of r.tiles) { exOf[i] = e.id; if (!land || !sea(prev[i])) prev[i] = e.id; }
     next.push(e);
   }
   const remembered = new Set(prev);

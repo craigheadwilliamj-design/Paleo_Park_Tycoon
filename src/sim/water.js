@@ -1,6 +1,6 @@
 // The water in sea exhibits: which sea each is filled with, how dirty it gets, the filters that clean it, and what each sea does wrong.
 // An exhibit's water is e.water (newWater); everything a sea does differently is a field of its entry in SEAS (data.js).
-import { DAY_MIN, W_NONE, W_SHALLOW, W_DEEP, S_NONE, S_BUILDING, WATER } from "./config.js";
+import { DAY_MIN, W_NONE, W_SHALLOW, W_DEEP, S_NONE, S_PATH, S_BUILDING, WATER } from "./config.js";
 import { SEAS, SITES, SPECIES, BIOMES, BUILDINGS, DECOR, FENCES } from "./data.js";
 import { neighbours, isFence, fenceId, bldTiles, walkable, xy } from "./grid.js";
 import { placedDecor } from "./decor.js";
@@ -20,18 +20,30 @@ const seaOf = e => SEAS[e.water.sea];
 export const seaKnown = (state, id) => !SITES.some(s => s.sea === id) || !!state.science.waters[id];
 export const seaPrice = t => WATER.turnCost * (t ? t.shallow + t.deep : 0);
 
-// Tanks fill themselves with deep water. before: which exhibit each tile was in until now, and seas: the ids of those that were tanks already, so
-// a tank keeps whatever has been painted or drained in it, and only ground that's new to it fills. True if anything changed.
+// Tanks fill themselves with deep water, and one with a hole in its wall is empty at once (it waits in openPens) until the wall is back.
+// before: which exhibit each tile was in until now, and seas: the ids of those that were full tanks, so a tank keeps whatever has been painted
+// in it, and only ground that's new to it fills. e.dry: an empty one's tiles that weren't deep, { tile: water }. True if anything changed.
 export function fillTanks(state, derived, before, seas) {
-  let any = false;
+  const g = state.grid; let any = false;
+  for (const e of state.openPens) if (isTank(e) && !e.dry) {
+    any = true; e.dry = {}; e.water = newWater({ sea: e.water.sea, was: e.water.sea });
+    g.ex.forEach((id, i) => { if (id === e.id) { if (g.water[i] !== W_DEEP) e.dry[i] = g.water[i]; g.water[i] = W_NONE; } });
+  }
   for (const e of state.exhibits) {
     const t = derived.ex.get(e.id);
+    if (e.dry) {   // closed again: full, as it was, or if its walls don't hold water now, just a pen
+      const { dry } = e; delete e.dry; any = true;
+      if (!isAquarium(state, derived, t)) { e.biome = "none"; continue; }
+      soak(state, t.tiles.filter(i => !seas.has(before[i])));
+      for (const [i, w] of Object.entries(dry)) if (derived.exOf[i] === e.id && g.struct[i] !== S_PATH) g.water[i] = w;
+      continue;
+    }
     if (e.biome === "none" && isAquarium(state, derived, t)) { e.biome = "sea"; e.water = newWater(); any = true; }
     if (isTank(e)) any = soak(state, t.tiles.filter(i => !seas.has(before[i]))) || any;
   }
   return any;
 }
-// Bare dirt behind nothing but tank walls, with no land animal in it and no building that belongs out in the park.
+// Behind nothing but tank walls, with no land animal in it and no building that belongs out in the park.
 function isAquarium(state, derived, t) {
   const g = state.grid, inIt = m => derived.exOf[Math.floor(m.y) * g.w + Math.floor(m.x)] === t.id;
   return t.fences.length > 0 && t.fences.every(f => FENCES[fenceId(g, f)].holds) && !state.animals.some(a => !a.crated && !SPECIES[a.sp].sea && inIt(a))
@@ -40,7 +52,7 @@ function isAquarium(state, derived, t) {
 // Deep water on these tiles, under what's built there too; paths stay dry. Staff caught in it get out at the nearest dry spot.
 export function soak(state, tiles) {
   const g = state.grid, wet = new Set(tiles.filter(i => (g.struct[i] === S_NONE || g.struct[i] === S_BUILDING) && g.water[i] !== W_DEEP));
-  for (const i of wet) { g.water[i] = W_DEEP; g.decor[i] = 0; }
+  for (const i of wet) g.water[i] = W_DEEP;
   for (const s of state.staff) {
     const i = Math.floor(s.y) * g.w + Math.floor(s.x); if (!wet.has(i)) continue;
     const seen = new Set([i]); for (const j of seen) { if (walkable(g, j, "staff")) { const [x, y] = xy(g, j); s.x = x + 0.5; s.y = y + 0.5; s.path = []; break; } for (const k of neighbours(g, j)) seen.add(k); }

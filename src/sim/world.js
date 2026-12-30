@@ -64,11 +64,12 @@ export class World {
 
   // ---- after any grid change ----
   changed() {
-    const g = this.state.grid, before = g.ex.slice(), seas = new Set([...this.state.exhibits, ...(this.state.openPens || [])].filter(isTank).map(e => e.id));
-    // clutter goes for good where it can't be any more: built on, dug up, drained
-    const fits = i => { const own = placedDecor(g, i); return own ? !decorSpot(g, own.type, i) : !g.struct[i] && !g.water[i]; };
-    for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && !fits(i)) g.decor[i] = 0;
+    const g = this.state.grid, before = g.ex.slice(), seas = new Set([...this.state.exhibits, ...(this.state.openPens || [])].filter(e => isTank(e) && !e.dry).map(e => e.id));
     rebuildExhibits(this.state, this.derived); if (fillTanks(this.state, this.derived, before, seas)) rebuildExhibits(this.state, this.derived);
+    // clutter goes for good where it can't be any more: built on, dug up, drained. Sea plants in an empty tank wait for its water
+    const empty = new Set(this.state.openPens.filter(e => e.dry).map(e => e.id));
+    const fits = i => { const own = placedDecor(g, i); return own ? (DECOR[own.type].water === "sea" && empty.has(g.ex[i]) ? !g.struct[i] : !decorSpot(g, own.type, i)) : !g.struct[i] && !g.water[i]; };
+    for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && !fits(i)) g.decor[i] = 0;
     this.derived.lines = this.derived.passing = null;
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
@@ -155,7 +156,8 @@ export class World {
     for (const b of plan.blds) plan.refund += BUILDINGS[b.type].price;
     plan.refund = Math.round(plan.refund * REFUND);
     const opens = this.opensPens(plan.clear);
-    if (opens.length) plan.ask = `Open a gap in ${opens.map(e => e.name).join(", ")}?`;
+    const names = tank => opens.filter(e => isTank(e) === tank).map(e => e.name).join(", ");
+    if (opens.length) plan.ask = [names(true) && `Drain ${names(true)}?`, names(false) && `Open a gap in ${names(false)}?`].filter(Boolean).join(" ");
     else { const b = plan.blds.find(b => BUILDINGS[b.type].ask); if (b) plan.ask = `Bulldoze ${BUILDINGS[b.type].name}?`; }
     return plan;
   }
@@ -173,7 +175,8 @@ export class World {
     const g = this.state.grid, struct = g.struct.slice();
     for (const i of fenceTiles) struct[i] = 0;
     const { region, list } = findRegions({ w: g.w, h: g.h, struct });
-    return this.state.exhibits.filter(e => this.state.animals.some(a => a.ex === e.id && !a.escaped && !a.crated && list[region[Math.floor(a.y) * g.w + Math.floor(a.x)]]?.edge));
+    const land = r => r.tiles.some(i => { const id = this.derived.exOf[i]; return id && !isTank(this.state.exhibits.find(e => e.id === id)); });   // a tank opened into a land pen empties too
+    return this.state.exhibits.filter(e => this.state.animals.some(a => { const r = a.ex === e.id && !a.escaped && !a.crated && list[region[Math.floor(a.y) * g.w + Math.floor(a.x)]]; return r && (r.edge || isTank(e) && land(r)); }));
   }
   bulldoze(tiles) {
     const g = this.state.grid, plan = this.bulldozePlan(tiles);
