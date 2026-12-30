@@ -22,7 +22,8 @@ import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMud
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
 import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber } from "./swim.js";
-import { underRoof, thaw } from "../sim/weather.js";
+import { thaw } from "../sim/weather.js";
+import { indoors, hidden as inDen, doorway, doorLine } from "../sim/dens.js";
 import { reachOf } from "../sim/climate.js";
 import { effect } from "../sim/science.js";
 import { drawWarmth, drawBulb, drawMist, spinAt } from "./climate.js";
@@ -64,7 +65,7 @@ export function draw(ctx, world, cam, ui) {
 
   toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
   for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
-  const hidden = a => a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // inside a cloud of dust
+  const hidden = a => inDen(a) || a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // in a shelter, or inside a cloud of dust
   // Whoever swims in a sea pen is drawn inside its water (sea.js), not on top of it.
   const seas = new Map(seaPens(world).map(p => [p.id, p]));
   const under = a => seas.has(derived.exOf[tileOf(g, a)]) && !a.crated && !a.carried && g.water[tileOf(g, a)] !== W_NONE;
@@ -88,7 +89,7 @@ export function draw(ctx, world, cam, ui) {
     for (const b of state.buildings) if ((BUILDINGS[b.type].half && !BUILDINGS[b.type].water || BUILDINGS[b.type].smashed) && b.id !== movingId && near(b)) { const path = iceLook(b), im = path && rawImg(path); if (im) { const [x, y] = at(b); castBall(q, path, im, x + Math.round((BUILDINGS[b.type].w * TILE - im.naturalWidth) / 2) * z, y + T - im.naturalHeight * z, z); } }
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
-    for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
+    for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else if (indoors(a)) throughDoor(q, state, a, sx, sy, z, false, m => shadeAnimal(q, m, Math.round((m.x * TILE - cam.x) * z), at(a)[1], z, false)); else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
     for (const p of [...state.staff, ...state.guests]) if (near(p)) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
@@ -161,10 +162,10 @@ export function draw(ctx, world, cam, ui) {
     ...water,
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
     ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b }),
-    // A shelter goes down in two goes, whoever is inside in between: all of it from its back wall, then what's in front of them.
+    // What stands in front of whoever's in it (front, data.js) goes down again after them.
     ...state.buildings.filter(b => b.id !== movingId && BUILDINGS[b.type].front).map(b => ({ k: "p", m: { x: b.x, y: b.y + BUILDINGS[b.type].h - 0.1 }, b, front: true })),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
-    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
+    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.map(s => ({ k: "s", m: s })), ...state.guests.map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
   const put = (ctx, { k, m, ty, art, c, b, own, front, r, seat }) => {
     if (k === "w") { drawPiece(ctx, r, cam); return; }
@@ -214,7 +215,8 @@ export function draw(ctx, world, cam, ui) {
     if (k === "m") { drawPile(ctx, spriteImg, b, (b.x * TILE - cam.x) * z, (b.y * TILE - cam.y) * z, z); return; }
     if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE); return; }
     const raft = k === "a" && logOf(world, m), fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z) + (raft ? logDown(raft, animT) * z : 0);
-    if (k === "a" && (underRoof(state, derived, m) || derived.slabs.has(tileOf(g, m)))) { ctx.save(); if (raft) { const def = BUILDINGS[raft.type]; ctx.beginPath(); ctx.rect(sx(raft.x + 0.4), sy(raft.y) + 16 * z, (def.w - 0.8) * T, def.h * T - 16 * z); ctx.clip(); } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the shelter's floor, or the rock it's up on, covered the first one
+    if (k === "a" && derived.slabs.has(tileOf(g, m))) { ctx.save(); if (raft) { const def = BUILDINGS[raft.type]; ctx.beginPath(); ctx.rect(sx(raft.x + 0.4), sy(raft.y) + 16 * z, (def.w - 0.8) * T, def.h * T - 16 * z); ctx.clip(); } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the rock it's up on covered the first one
+    if (k === "a" && indoors(m)) { throughDoor(ctx, state, m, sx, sy, z, true, m2 => drawAnimal(ctx, m2, Math.round((m2.x * TILE - cam.x) * z), fy, z, ui.selected === m, false)); return; }
     if (k === "a" && sunkOf(m)) {
       if (g.water[tileOf(g, m)] === W_NONE && mudAt(world, m)) drawInMud(ctx, world, m, fx, fy, cam, animT, sunkOf(m), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
       else if (raft) drawClimber(ctx, m, fx, fy, z, sy(raft.y + BUILDINGS[raft.type].h), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
@@ -264,11 +266,11 @@ export function draw(ctx, world, cam, ui) {
     drawCrumbs(ctx, def.smashed && !(b.left > 0) ? def.bursts : def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(b.y + bh) - up * z, z, animT);
   }
 
-  drawAir(ctx, cam, sky, animT, sky.amount ? state.buildings.filter(b => BUILDINGS[b.type].roof && b.id !== movingId).map(b => inside(BUILDINGS[b.type], b, sx, sy, z)).filter(Boolean) : []);
+  drawAir(ctx, cam, sky, animT);
   drawLight(ctx, world, cam, animT, ticking, glow && glow.canvas);   // before the marks, so they stay bright at night
 
   // The names of those with no art yet, over everything so water and walls don't hide them.
-  for (const a of state.animals) if (isPlaceholder(a.sp) && !a.crated && !a.carried && a.act !== "scrap") { const b = bodyBox(a); drawLabel(ctx, SPECIES[a.sp].name, Math.round(((b[0] + b[2]) / 2 - cam.x) * z), Math.round((b[1] - cam.y) * z), z); }
+  for (const a of state.animals) if (isPlaceholder(a.sp) && !indoors(a) && !a.crated && !a.carried && a.act !== "scrap") { const b = bodyBox(a); drawLabel(ctx, SPECIES[a.sp].name, Math.round(((b[0] + b[2]) / 2 - cam.x) * z), Math.round((b[1] - cam.y) * z), z); }
   for (const m of state.staff) if (noStaffArt(m.role)) drawLabel(ctx, m.role[0].toUpperCase() + m.role.slice(1), sx(m.x), sy(m.y) - personPx() * z, z);
 
   // Tool preview and hover.
@@ -416,24 +418,12 @@ const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
 function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
   const im = spriteImg(def.sprite); if (!im || def.flat) return 1;
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
-  const behind = (x, y) => Math.abs(x - cx) < w && y < (def.roof || def.top ? b.y + def.back : foot - 0.1) && y > top + 0.4;
+  const behind = (x, y) => Math.abs(x - cx) < w && y < (def.top ? b.y + def.back : foot - 0.1) && y > top + 0.4;
   const tool = ui.hover && (ui.ghost || ui.preview) && behind(ui.hover[0] + 0.5, ui.hover[1] + 0.5);
-  const want = tool || state.animals.some(a => !a.carried && behind(a.x, a.y)) ? FADE.to : 1, now = fades.get(b) ?? want;
+  const busy = def.den && state.animals.some(a => a.den === b.id && indoors(a) && !inDen(a));   // solid while someone's in the doorway
+  const want = !busy && (tool || state.animals.some(a => !a.carried && !inDen(a) && behind(a.x, a.y))) ? FADE.to : 1, now = fades.get(b) ?? want;
   const next = now < want ? Math.min(want, now + FADE.step) : Math.max(want, now - FADE.step);
   fades.set(b, next); return next;
-}
-// The inside of a shelter on screen: as high as the opening in its front picture, as wide as its gaps.
-const heights = new Map();
-function inside(def, b, sx, sy, z) {
-  const im = spriteImg(def.sprite), front = spriteImg(def.front); if (!im || !front) return null;
-  if (!heights.has(def.front)) {
-    const h = im.naturalHeight, c = document.createElement("canvas"); c.width = 1; c.height = h;
-    const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(front, -(im.naturalWidth >> 1), 0);
-    const px = q.getImageData(0, 0, 1, h).data; let y = h - 1; while (y > 0 && px[y * 4 + 3] < 128) y--;
-    heights.set(def.front, h - 1 - y);
-  }
-  const foot = Math.round(sy(b.y) + def.h * TILE * z - 2 * z), up = heights.get(def.front) * z, x = sx(b.x + def.gap[0]);
-  return [x, foot - up, sx(b.x + def.gap[def.gap.length - 1] + 1) - x, up];
 }
 // A plant at its own size, its middle over its footprint's and its foot just above the bottom edge. Odd turns flip it.
 function drawPlant(ctx, def, px, py, T, z, rot = 0, im = spriteImg(def.sprite)) {
@@ -680,7 +670,7 @@ function swimFrame(sp, w) {
 }
 
 // The part of the map an animal's picture covers, in map pixels: [left, top, right, bottom]. For taps.
-export function bodyBox(a) { const [x, y] = driftOf(a), b = simBox(a); const d = y + sunkOf(a); return [b[0] + x, b[1] + d, b[2] + x, b[3] + d]; }   // a swimmer in a sea pen drifts about, one in fresh water sits low
+export function bodyBox(a) { const [u, y] = driftOf(a), x = u + (a.within || 0) * (a.gone || 0) * TILE, b = simBox(a); const d = y + sunkOf(a); return [b[0] + x, b[1] + d, b[2] + x, b[3] + d]; }   // a swimmer in a sea pen drifts about, one in fresh water sits low
 function simBox(a) {
   const sp = spriteOf(a.sp), k = sp.scale || 1, b = sp.box[(a.face || 1) > 0 ? "east" : "west"], x = a.x * TILE - sp.anchor[0] * k, y = a.y * TILE - sp.anchor[1] * k;
   return [x + b[0] * k, y + b[1] * k, x + b[2] * k, y + b[3] * k];
@@ -711,6 +701,26 @@ function glide(a, sp, z) {
   s.x += (x - s.x) * Math.min(1, dt * 5); s.y += (y - s.y) * Math.min(1, dt * 5);
   if (!at && Math.abs(s.x) < 0.5 && Math.abs(s.y) < 0.5) { glides.delete(a); return [0, 0]; }
   return [Math.round(s.x) * z, Math.round(s.y) * z];
+}
+// A shelter's picture without its doorway and what's outside it, kept for each picture (snow on it makes another).
+const wallsOf = new WeakMap();
+function wallOf(def) {
+  const im = spriteImg(def.sprite), mask = rawImg(def.den.mask); if (!im || !mask) return null;
+  if (!wallsOf.has(im)) {
+    const c = document.createElement("canvas"); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+    const q = c.getContext("2d"); q.drawImage(im, 0, 0); q.globalCompositeOperation = "destination-out"; q.drawImage(mask, 0, 0); wallsOf.set(im, c);
+  }
+  return wallsOf.get(im);
+}
+// One going in or out of a shelter: where it has got to, walking, and only the part of it that's still outside the doorway's dark.
+const goers = new WeakMap();
+// over: with the wall round the doorway (mask) laid back over it.
+function throughDoor(q, state, a, sx, sy, z, over, draw) {
+  const b = state.buildings.find(b => b.id === a.den); if (!b) return;
+  if (!goers.has(a)) goers.set(a, {});
+  const m = Object.assign(goers.get(a), a, { x: a.x + a.within * a.gone, path: [0], act: "wander" }), line = Math.round(sx(doorLine(b)));
+  q.save(); q.beginPath(); q.rect(doorway(b) > 0 ? line : line - 9999, -9999, 9999, 99999); q.clip(); draw(m); q.restore();
+  const def = BUILDINGS[b.type], wall = over && def.den.mask && wallOf(def); if (wall) { q.globalAlpha = fades.get(b) ?? 1; drawPlant(q, def, sx(b.x), sy(b.y), TILE * z, z, b.rot, wall); q.globalAlpha = 1; }
 }
 function shadeAnimal(q, a, fx, fy, z, wet) {
   const sp = spriteOf(a.sp), len = displayPx(SPECIES[a.sp].len), pose = poseOf(a, sp, wet);

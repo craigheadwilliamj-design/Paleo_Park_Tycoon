@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log. Protocol: `AGENTS.md` section 0. **Keep it short:** when something is finished, move its details to `docs/history.md` and leave at most a line here.
 
-**Last updated:** 2026-12-29. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-30. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 - How a system works: `docs/architecture.md`. Every open number: `docs/balance.md`.
@@ -21,6 +21,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |
 | Heat and cold: a hidden 28-day year, comfort ranges, sheltering and cooling off | ✅ on `main` and in the preview; the user hasn't played it. They picked 28 days and the gentle version, and turned down a calendar unless it's a real one. Ranges and `HEAT` numbers are guesses |
+| Shelters redesigned: animals walk in and vanish, guests can't see them, size is the only difference | ✅ on `main` and in the preview, looks and animation approved. Bigger animals were hitting their heads on the beams, so the six bigger shelters' doorways were made taller. Nine different shelters, three a size, all with the user's own pictures and names (`docs/shelter-prompts.md`). How many each holds (4, 6, 8) and `DEN` are guesses |
 | Climate control: Heat Lamp, Misting Fan, Wider Reach, Thermostats | ✅ on `main` and in the preview. A big herd needs more of them: the user wants the reach kept as it is. The user's own pictures; they said yes to the GIFs. Prices and points are guesses |
 | Sea tanks, four seas, semi-aquatic animals, weather, day and night, shadows, social lives, hunts | ✅ done |
 
@@ -66,7 +67,7 @@ Don't settle these without them.
 - **The preview holds at most 512 files**, so only the sheets go up (`tools/sprites/sheets.py`), never the originals.
 - **Never regenerate finished art**: animal frames in `art/source/` are cleaned pixel by pixel, and many plants were finished by hand after `shrink_art.py`, so running it again loses that. `docs/history.md` says which ("don't re-run it").
 - The user's own animal edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py`. Its pack still has the old frames of the first ten animals: rebuild it (`pixelpack.py`) and republish before the user edits the new ones. The strip builder drops repeated end frames, so edits to those never reach the game.
-- `SAVE_VERSION` is 23. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
+- `SAVE_VERSION` is 25. New save fields get a default in `migrate()`; bump the version when an old save needs converting.
 - A building's footprint is `bldSize(def, b.rot)` / `bldTiles`, never `def.w` x `def.h`; who uses it from where is `frontTiles` (grid.js).
 - Every new plant needs a line in `FLORA` (progress.js; a test checks). A new plant menu also goes in `PRESTIGE.looks.menus`.
 - Keep `art/buildings/kiosk-back.png` and `kiosk-side.png`: the game doesn't load them, but `buildings.py` builds the stands from them.
@@ -84,4 +85,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2026-12-29: `tests/sim.test.js` 248/248, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2026-12-29: `tests/sim.test.js` 260/260, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.

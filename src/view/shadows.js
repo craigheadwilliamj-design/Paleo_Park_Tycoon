@@ -111,6 +111,16 @@ function box(q, x, y, w, h, up) {
   for (let k = 0, n = Math.ceil(reach(up) * SUN.x); k <= n; k++) q.fillRect(Math.round(x) + k, Math.round(y + k * SUN.y / SUN.x), Math.round(w), Math.round(h));
 }
 
+// A shelter's, a column at a time: a curved roof throws less where it's low. Only what stands on the ground: not the eaves.
+function denShade(q, im, x, foot, deep, flip) {
+  const w = im.naturalWidth, h = im.naturalHeight, d = pixels(im, [0, 0, w, h], w, h, flip), solid = (u, v) => d[(v * w + u) * 4 + 3] > 127;
+  for (let u = 0; u < w; u++) {
+    if (!solid(u, h - 3)) continue;
+    let top = 0; while (!solid(u, top)) top++;
+    const high = h - top, back = Math.min(deep, Math.round(high * 0.6)); box(q, x + u, foot - back, 1, back, Math.max(5, high - back));
+  }
+}
+
 // ---- what never moves ----
 // Painted once onto a sheet the size of the map, and again when the tiles change or a picture arrives.
 const sheets = new WeakMap(), widths = new Map();
@@ -166,22 +176,22 @@ function paintSheet(m, world, img, skip) {
     const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, [bw, bh] = bldSize(def, rot), X = b.x * TILE, foot = (b.y + bh) * TILE;
     if (def.water === "sea" || def.feeds && def.water) continue;   // under water: sea.js draws the shadow of what's in a tank
     if (def.flat || def.floats) continue;
-    if (def.plant && !def.roof) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
+    if (def.plant && !def.den) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
     if (def.tall || def.cleans) { plant(def.sprite, X, foot, def.w, !!def.cleans && filterWall(state, world.derived, b)?.dx < 0); continue; }
     if (def.bubbles) continue;   // on the bottom
     if (def.half || def.smashed) continue;   // drawn with what moves: it shrinks
     if (def.rolls) continue;   // drawn with what moves
-    const path = def.roof || rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && get(path); if (!im) continue;
+    const path = def.den || rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && get(path); if (!im) continue;
     const sw = im.naturalWidth / (def.frames || 1), deep = Math.round(bh * TILE * TILT);
-    let [l, r] = stand(path, im, sw); if (rot === 3 && !def.roof) [l, r] = [sw - r, sw - l];
-    if (def.roof) l += 9;   // its near corner stands out past its side wall
+    let [l, r] = stand(path, im, sw); if (rot === 3 && !def.den) [l, r] = [sw - r, sw - l];
     if (def.ride) { const { up, rim, tilt } = def.ride, mid = X + def.ride.mid; q.beginPath(); q.ellipse(mid + 5, foot - up + 11, rim, rim * tilt, 0, 0, 7); q.fill(); box(q, mid + rim * 0.3, foot - up - 4, rim * 0.7, 14, 40); box(q, mid + 62, foot - 13, 26, 12, 40); continue; }   // the deck's, and what stands on it
     if (def.round) { const [rx, ry] = def.round; q.beginPath(); q.ellipse(X + bw * TILE / 2 + 6, foot - ry + 2, rx, ry, 0, 0, 7); q.fill(); continue; }
     if (def.pits || def.spots && !def.round) { box(q, X + 2, foot - bh * TILE + 6, bw * TILE - 4, bh * TILE - 7, 7); continue; }   // only its rim
     if (def.gate) {   // the sun gets through it
       const [from, n] = def.gate; for (const x of [0, from + n]) box(q, X + x * TILE + 1, foot - deep - 1, from * TILE - 2, deep, 30); continue;
     }
-    box(q, X + (bw * TILE - sw) / 2 + l, foot - deep - (def.roof ? 3 : 1), r - l, deep, Math.max(5, im.naturalHeight - deep));
+    if (def.den) { denShade(q, im, X + (bw * TILE - sw) / 2, foot - 3, deep, !!(rot & 1)); continue; }
+    box(q, X + (bw * TILE - sw) / 2 + l, foot - deep - 1, r - l, deep, Math.max(5, im.naturalHeight - deep));
   }
 }
 // The solid walls: tanks (sea walls) or the rest. Glass and wire only keep the thin line in their own art.

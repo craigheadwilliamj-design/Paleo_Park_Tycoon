@@ -48,7 +48,7 @@ export function pilesTick(state) {
 }
 
 // ---- hunting ----
-const free = b => !b.crated && !b.escaped && b.act !== "scrap" && b.act !== "held";
+const free = b => !b.crated && !(b.within > 0) && !b.escaped && b.act !== "scrap" && b.act !== "held";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const preyOf = (state, a) => state.animals.filter(b => b !== a && b.ex === a.ex && free(b) && preysOn(a.sp, b.sp));
 // Hunger and boredom together: a fed, busy hunter leaves its pen-mates alone.

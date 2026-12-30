@@ -10,6 +10,7 @@ import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } fro
 import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, fenceProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, clonePrice, canRepeat,
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot } from "./science.js";
 import { TECHS } from "./progress.js";
+import { doorstep } from "./dens.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
 import { flood } from "./paths.js";
 import { findRegions } from "./exhibits.js";
@@ -66,7 +67,6 @@ export class World {
     const fits = i => { const own = placedDecor(g, i); return own ? !decorSpot(g, own.type, i) : !g.struct[i] && !g.water[i]; };
     for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && !fits(i)) g.decor[i] = 0;
     rebuildExhibits(this.state, this.derived); this.derived.lines = this.derived.passing = null;
-    for (const i of this.derived.roofs.keys()) if (!placedDecor(g, i)) g.decor[i] = CLEARED;   // nothing grows on a shelter's floor
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
     recheck(this.state);
@@ -274,6 +274,7 @@ export class World {
   // Read only: what's wrong at a building's front, or "" (it still goes down). Guests need a guest path there; anyone else a tile staff can stand on.
   frontProblem(type, x, y, rot) {
     const def = BUILDINGS[type], g = this.state.grid;
+    if (def && def.den) { const i = doorstep(g, { type, x, y, rot: this.facing(type, x, y, rot) }); return i >= 0 && walkable(g, i, "land") ? "" : "Doorway is blocked."; }
     if (!def || def.anySide) return "";
     const front = frontTiles(g, x, y, def, this.facing(type, x, y, rot));
     if (def.serves) return front.some(i => g.struct[i] === S_PATH) ? "" : "No path at the front.";
@@ -305,7 +306,7 @@ export class World {
       const e = d.exOf[i] || 0;
       if (ex === null) ex = e; else if (ex !== e) return "Something is in the way.";
     }
-    if (def.inside && !ex) return `${def.name}s go inside an exhibit.`;
+    if (def.inside && !ex) return `${def.name}${/(x|ch|sh)$/.test(def.name) ? "es" : "s"} go inside an exhibit.`;
     if (def.fresh && BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Not in a tank.";
     if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";

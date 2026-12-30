@@ -232,7 +232,7 @@ export class UI {
   animalAt(ev) {
     const [x, y] = this.mapAt(ev), pad = 4;
     return this.world.state.animals.filter(a => {
-      if (a.carried) return false;
+      if (a.carried || a.within >= 1) return false;   // (out of sight in a shelter)
       const [l, t, e, b] = a.crated ? [a.x * TILE - 12, a.y * TILE - 20, a.x * TILE + 12, a.y * TILE + 8] : bodyBox(a);
       return x > l - pad && x < e + pad && y > t - pad && y < b + pad;
     }).sort((a, b) => b.y - a.y)[0];
