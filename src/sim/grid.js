@@ -90,7 +90,7 @@ export function lift(g, b) {
 }
 
 export function setFence(g, i, id) {
-  g.struct[i] = S_FENCE; g.fence[i] = FENCE_IDS.indexOf(id) + 1; g.cond[i] = 100; g.flags[i] = 0; g.water[i] = W_NONE;
+  g.struct[i] = S_FENCE; g.fence[i] = FENCE_IDS.indexOf(id) + 1; g.cond[i] = 100; g.flags[i] = 0; g.water[i] = W_NONE; g.ex[i] = 0;
 }
 export function clearTile(g, i) {
   g.struct[i] = S_NONE; g.fence[i] = 0; g.cond[i] = 0; g.flags[i] = 0;

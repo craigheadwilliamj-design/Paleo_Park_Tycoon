@@ -63,6 +63,7 @@ function buildPark(fence = "palisade") {
   assert.equal(w.paint("path", line(ex - 20, 40, ex, 40)), "");
   assert.equal(w.paint(`fence:${fence}`, ring(ex - 18, 28, ex - 6, 39)), "");   // bottom wall sits on row 39, beside the path on row 40
   assert.equal(w.paint("gate", [[ex - 12, 39]]), "");
+  if (FENCES[fence].holds) assert.equal(w.paint("water:none", line(ex - 17, 29, ex - 7, 38)), "");   // a tank fills itself: start dry like the others
   assert.equal(w.paint("water:shallow", line(ex - 16, 30, ex - 14, 32)), "");
   assert.equal(w.state.exhibits.length, 1, "closing the ring makes one exhibit");
   const e = w.state.exhibits[0];
@@ -747,6 +748,7 @@ function pen(sp, pw, ph, { feeder, biome = SPECIES[sp].biomes[0], log } = {}) {
   const w = newPark(11); researchAll(w); w.state.sandbox = true;
   assert.equal(w.paint("fence:" + (SPECIES[sp].sea ? "lagoon" : "concrete"), ring(20, 20, 21 + pw, 21 + ph)), "");
   const e = w.state.exhibits[0]; assert.equal(w.setBiome(e.id, biome), "");
+  if (SPECIES[sp].sea && (feeder || log)) assert.equal(w.paint("water:none", line(21, 21, 20 + pw, 20 + ph)), "");   // dry ground for them
   if (feeder) assert.equal(w.place("feeder", ...feeder), "");
   if (log) assert.equal(w.place("log", ...log), "");
   if (SPECIES[sp].sea) assert.equal(w.paint("water:deep", line(21, 21, 20 + pw, 20 + ph)), "");
@@ -1039,7 +1041,7 @@ test("a Mosasaurus lives in a deep sea lagoon: eats and plays from the water's e
   assert.equal(w.paint("chute", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
-  assert.equal(w.paint("water:deep", line(ex - 19, 25, ex - 5, 38)), "");
+  assert.equal(w.paint("water:none", line(ex - 4, 25, ex - 3, 38)), "");
   for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 18 + k * 3, 22), "");
   assert.equal(w.place("feeder", ex - 4, 37), "");   // on the land strip, beside the water
   assert.equal(w.place("log", ex - 4, 30), "");
@@ -1086,7 +1088,7 @@ test("a shoal of Sacabambaspis lives in a shallow aquarium: eats and plays from 
   assert.equal(w.paint("gate", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
-  assert.equal(w.paint("water:shallow", line(ex - 13, 31, ex - 3, 37)), "");
+  assert.equal(w.paint("water:shallow", line(ex - 13, 31, ex - 3, 37)), ""); assert.equal(w.paint("water:none", line(ex - 13, 38, ex - 3, 38)), "");
   assert.equal(w.place("filter", ex - 10, 28), "");
   assert.equal(w.place("feeder", ex - 8, 38), "");   // on the land strip, beside the water
   assert.equal(w.place("log", ex - 12, 38), "");
@@ -1112,7 +1114,7 @@ test("a herd of Trilobites lives in a shallow Lime Sea aquarium: eats, plays and
   assert.equal(w.paint("gate", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
-  assert.equal(w.paint("water:shallow", line(ex - 13, 31, ex - 3, 37)), "");
+  assert.equal(w.paint("water:shallow", line(ex - 13, 31, ex - 3, 37)), ""); assert.equal(w.paint("water:none", line(ex - 13, 38, ex - 3, 38)), "");
   assert.equal(w.place("filter", ex - 10, 28), "");
   assert.equal(w.place("feeder", ex - 8, 38), "");   // on the land strip, beside the water
   assert.equal(w.place("log", ex - 12, 38), "");
@@ -1139,7 +1141,7 @@ test("a pair of Dunkleosteus lives in a deep sea lagoon: eats and plays from the
   assert.equal(w.paint("chute", [[ex - 4, 39]]), "");
   const e = w.state.exhibits[0];
   assert.equal(w.setBiome(e.id, "sea"), "");
-  assert.equal(w.paint("water:deep", line(ex - 14, 28, ex - 5, 38)), "");
+  assert.equal(w.paint("water:none", line(ex - 4, 28, ex - 3, 38)), "");
   for (let k = 0; k < 2; k++) assert.equal(w.place("filter", ex - 13 + k * 3, 25), "");
   assert.equal(w.place("feeder", ex - 4, 37), "");   // on the land strip, beside the water
   assert.equal(w.place("log", ex - 4, 31), "");
@@ -3676,4 +3678,46 @@ test("touch pool, playground and observation tower: guests go once, pay, and get
   assert.equal(b("playground").uses.today, 6, "kids only, once each");
   assert.equal(b("playground").till.today, 0, "free");
   assert.ok(b("tower").uses.today >= 6, "up the tower: " + b("tower").uses.today);
+});
+
+// ---- tanks fill themselves ----
+const waterOf = (w, e) => [...new Set(w.derived.ex.get(e.id).tiles.map(i => w.state.grid.water[i]))];
+const rich = () => { const w = newPark(5); researchAll(w); w.state.money = 1e6; return w; };
+
+test("a pen closed with tank walls is a sea exhibit full of deep water, for the price of the walls", () => {
+  for (const kind of ["aquarium", "lagoon"]) {
+    const w = rich(), walls = ring(20, 20, 31, 29).reverse(), had = w.state.money;
+    assert.equal(w.paint("fence:" + kind, walls.slice(1)), ""); assert.ok(!w.state.exhibits.length && !w.state.grid.water.some(Boolean), "nothing till it's closed");
+    assert.equal(w.paint("fence:" + kind, walls.slice(0, 1)), "");
+    const [e] = w.state.exhibits; assert.equal(e.biome, "sea"); assert.deepEqual(waterOf(w, e), [W_DEEP]);
+    assert.equal(had - w.state.money, walls.length * FENCES[kind].price); assert.equal(w.bulldozePlan([[25, 25]]).refund, 0, "nothing back for water nobody paid for");
+  }
+});
+
+test("only tank walls make a tank by themselves, and not round a land animal, a shop's building or a pen with a biome", () => {
+  const w = rich(), walls = ring(20, 20, 31, 29).reverse();   // the last bit of wall isn't a corner: those don't close anything
+  assert.equal(w.paint("fence:lagoon", walls.slice(1)), ""); assert.equal(w.paint("fence:stone", walls.slice(0, 1)), ""); assert.equal(w.state.exhibits[0].biome, "none");
+  const e = w.state.exhibits[0]; w.spawn("dime", e.id); assert.equal(w.paint("fence:lagoon", walls.slice(0, 1)), ""); assert.equal(e.biome, "none"); assert.ok(!w.state.grid.water.some(Boolean));
+  const v = rich(); assert.equal(v.place("shed", 23, 23), ""); assert.equal(v.paint("fence:lagoon", walls), ""); assert.equal(v.state.exhibits[0].biome, "none");
+  const u = rich(); assert.equal(u.paint("fence:stone", walls), ""); u.setBiome(u.state.exhibits[0].id, "desert"); assert.equal(u.paint("fence:lagoon", walls), ""); assert.equal(u.state.exhibits[0].biome, "desert"); assert.ok(!u.state.grid.water.some(Boolean));
+});
+
+test("picking Sea fills a pen, under its buildings too, and picking another biome drains it", () => {
+  const w = rich(), g = w.state.grid; assert.equal(w.paint("fence:stone", ring(20, 20, 31, 29)), "");
+  const [e] = w.state.exhibits; assert.equal(w.place("feeder", 24, 24), ""); assert.equal(w.decorate("stone", 28, 26), "");
+  assert.equal(w.hire("keeper"), ""); const k = w.state.staff[0]; k.x = 25.5; k.y = 27.5;
+  assert.equal(w.setBiome(e.id, "sea"), ""); assert.deepEqual(waterOf(w, e), [W_DEEP]); assert.equal(placedDecor(g, idx(g, 28, 26)), null);
+  assert.ok(walkable(g, idx(g, Math.floor(k.x), Math.floor(k.y)), "staff"), "whoever was in there is out on dry land");
+  assert.equal(w.bulldoze([[24, 24]]), ""); assert.deepEqual(waterOf(w, e), [W_DEEP], "no hole where the feeder was");
+  assert.equal(w.setBiome(e.id, "grassland"), ""); assert.deepEqual(waterOf(w, e), [0]);
+});
+
+test("a tank keeps what's painted in it, through a hole in its wall and a reload, and fills ground it takes in", () => {
+  const w = rich(), g = w.state.grid, at = (x, y) => g.water[idx(g, x, y)]; assert.equal(w.paint("fence:aquarium", ring(20, 20, 31, 29)), "");
+  assert.equal(w.paint("water:none", line(21, 28, 30, 28)), ""); assert.equal(w.paint("water:shallow", line(21, 27, 30, 27)), "");
+  const same = () => assert.deepEqual([at(25, 28), at(25, 27), at(25, 25)], [0, W_SHALLOW, W_DEEP]);
+  assert.equal(w.bulldoze([[31, 25]]), ""); assert.equal(w.paint("fence:aquarium", [[31, 25]]), ""); same();
+  const back = new World(deserialize(serialize(w.state))).state.grid; assert.deepEqual([...back.water], [...g.water]);
+  assert.equal(w.paint("fence:aquarium", ring(31, 20, 37, 29).filter(([x]) => x > 31)), ""); assert.equal(w.bulldoze(line(31, 21, 31, 28)), "");
+  assert.equal(w.state.exhibits.length, 1); same(); assert.deepEqual([at(31, 25), at(34, 25), at(36, 28)], [W_DEEP, W_DEEP, W_DEEP], "where the wall was, and the ground behind it");
 });

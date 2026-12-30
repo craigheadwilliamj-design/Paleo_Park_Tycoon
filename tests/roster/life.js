@@ -22,7 +22,7 @@ function live(id) {
   ok(w.paint("fence:" + (s.sea ? "lagoon" : "concrete"), box(x0, y0, x0 + pw + 1, 40).filter(([x, y]) => x === x0 || x === x0 + pw + 1 || y === y0 || y === 40)), id + " fence");
   const e = st.exhibits[0]; ok(w.setBiome(e.id, s.biomes[0]));
   ok(w.paint("gate", [[x0 + 3, 40]])); ok(w.paint("chute", [[x0 + (pw >> 1), 40]]));
-  ok(w.place("feeder", x0 + (pw >> 1) + 2, 37), id + " feeder");
+  ok(w.place(s.sea ? "clam" : "feeder", x0 + (pw >> 1) + 2, 37), id + " feeder");
   if (s.moves === "swim") ok(w.paint(s.waterKind === "deep" ? "water:deep" : "water:shallow", box(x0 + 1, y0 + 1, x0 + pw, 39)));
   else ok(w.paint("water:shallow", box(x0 + 1, y0 + 1, x0 + Math.max(3, Math.round(pw * s.water)), y0 + ph - 2)));
   for (const toy of s.toys) { const at = box(x0 + 1, y0 + 1, x0 + pw, 39).find(([x, y]) => !w.place(toy, x, y)); assert.ok(at, `${id} ${toy} fits`); }
