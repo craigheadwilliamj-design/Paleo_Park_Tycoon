@@ -3823,6 +3823,38 @@ test("a stressed dangerous sea animal goes for an aquarist in its water, never a
   assert.equal(run("dunk", 20).hunts, 0); assert.equal(run("saca", 85).hunts, 0);
 });
 
+// A tank with a dive about to start and guests round it: one party at the glass, one walking by, one that's had a show here, one far off.
+function divePark(stress) {
+  const { w, e, ex } = tank(), s = w.state, g = s.grid, a = w.spawn("dunk", e.id); e.water.murk = 0; s.clock = 400;
+  const guest = (id, x, y, more = {}) => ({ id, seed: id, x: x + 0.5, y: y + 0.5, face: 1, fx: 0, fy: 0, path: [], plan: "watch", at: e.id, t: 2, fun: 30, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 700, ...more });
+  const walk = { plan: "stroll", at: 0, seen: [e.id], path: [40 * g.w + ex, 40 * g.w + ex + 1] };
+  s.guests = [guest(9001, ex - 9, 40, { look: [0, -1] }), guest(9002, ex - 1, 40, walk), guest(9003, ex - 1, 40, { ...walk, path: [...walk.path], shows: [e.id] }), guest(9004, ex, g.h - 5, { ...walk, path: [(g.h - 6) * g.w + ex] })];
+  const tend = () => { e.food = {}; e.water.murk = 0; Object.assign(a.need, { hunger: 40, enrich: 40 }); a.stress = stress; a.health = 100; for (const m of s.guests) Object.assign(m, { hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0 }); };
+  const dive = stop => { for (let k = 0; k < 4000 && !stop(); k++) { tend(); w.advance(0.25); } };
+  return { w, e, s, a, dive, diver: s.staff[0], glass: () => s.guests.filter(m => m.plan === "watch" && m.at === e.id && !m.path.length) };
+}
+
+test("a feeding dive is a show: those at the glass stay, those near come over even if they've seen the tank, and it's worth something once", () => {
+  const { w, s, dive, diver } = divePark(5), [here, near, had, far] = s.guests, hold = () => { if (!diver.show) here.t = 2; };
+  dive(() => { hold(); near.t = 5; if (!diver.show) { near.path = [near.path[0] || 0]; near.x = Math.floor(near.x) + 0.5; for (const m of [near, had, far]) m.path = [Math.floor(m.y) * s.grid.w + Math.floor(m.x)]; } return diver.show; });
+  assert.equal(diver.show.wet, false, "called over from the ladder"); assert.equal(near.plan, "watch"); assert.notEqual(had.plan, "watch"); assert.notEqual(far.at, here.at);
+  dive(() => diver.show.wet); assert.equal(here.wow.how, "heart"); assert.equal(here.plan, "watch");
+  const was = near.fun; dive(() => !diver.show);
+  assert.ok(here.shows.length === 1 && near.shows.length === 1 && near.fun > was, "the one who came back got the show"); assert.equal(near.saw.length, 0, "but not the tank all over again");
+  assert.equal(deserialize(serialize(s)).guests.find(m => m.id === here.id).shows.length, 1);
+});
+
+test("a stressed animal draws the same crowd, circles the diver first, and nobody enjoys what comes next", () => {
+  let out = 0, died = 0;
+  for (let k = 0; k < 40 && !(out && died); k++) {
+    const { w, s, a, dive, diver, glass } = divePark(90), here = s.guests[0]; s.seed += k * 977; let circled = 0, ran = 0;
+    dive(() => { if (!diver.show) here.t = 2; if (a.act === "hunt") { if (a.hunt.run) ran++; else if (a.hunt.circle > 0 && !ran) circled++; } return !s.staff.length || here.miss.includes("attack") || here.shows; });
+    if (!s.staff.length) { died++; assert.ok(circled > 0); assert.ok(here.fright === true && review(s, here).about === "death"); w.advance(0.25); assert.ok(here.panic, "everyone at the glass runs"); }
+    else if (here.miss.includes("attack")) { out++; assert.ok(circled > 0 && here.fun < 30 && !here.panic && !here.fright); assert.ok(s.guests.includes(here)); assert.equal(grumbleInfo("attack").text, "Saw a diver attacked."); }
+  }
+  assert.ok(out && died, `got out ${out}, died ${died}`);
+});
+
 test("an older park's tank gates are ladders, its tank chutes are paid back, and it gets the research", () => {
   const { w, e } = tank(), s = w.state, g = s.grid, at = idx(g, s.grid.w / 2 - 4 | 0, 39); g.flags[at] = 2; s.staff[0].role = "keeper"; w.spawn("dunk", e.id);
   s.jobs = [{ id: 9001, key: `feed:${e.id}:fish`, kind: "feed", role: "keeper", ex: e.id, type: "fish", pri: 2, by: 0, why: "", at: 0 }]; s.science.done = ["fence:glass", "fence:lagoon"]; s.version = 26;

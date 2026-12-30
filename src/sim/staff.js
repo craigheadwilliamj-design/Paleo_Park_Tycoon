@@ -31,7 +31,7 @@ const tankAt = (state, exId) => !!exId && isTank(state.exhibits.find(e => e.id =
 const feederOf = (state, exId) => (tankAt(state, exId) ? "aquarist" : "keeper");
 const gait = s => (s.role === "aquarist" ? "dive" : "staff");
 // Jobs that take food from a shed to a pen.
-const bringsFood = job => job.kind === "feed" || job.kind === "hang";
+export const bringsFood = job => job.kind === "feed" || job.kind === "hang";
 const dropJob = (state, job) => { state.jobs = state.jobs.filter(j => j !== job); };
 
 // One pen's feed jobs: a type its animals eat that's under half full. Near empty with someone hungry, it can't wait.
