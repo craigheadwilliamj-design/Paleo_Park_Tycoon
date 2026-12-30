@@ -125,6 +125,8 @@ export function huntTick(state, derived, a, dt) {
   if (a.act !== "hunt") return false;
   const h = a.hunt, b = h && (h.who ? personOf(state, h.who) : state.animals.find(b => b.id === h.prey)), P = h && h.who && HUNT.people;
   if (!b || !free(b) || (P ? !a.escaped || derived.exOf[tileOf(state.grid, b)] : b.ex !== a.ex || a.escaped)) { a.path = []; a.act = "idle"; a.t = 1; delete a.hunt; return true; }   // sold, crated, or another got it first
+  const near = P && h.run && !caught(a, b) && [...state.guests, ...state.staff].find(m => edible(m) && caught(a, m) && !derived.exOf[tileOf(state.grid, m)]);   // whoever gets in the way of a charge will do
+  if (near) { seize(state, a, near); return true; }
   if (caught(a, b)) { (P ? seize : scrap)(state, a, b, "hunt"); return true; }
   if (!h.run && gap(a, b) < lunge(a, b) + HUNT.rush) { h.run = true; h.look = 0; }
   if (h.run && !P) scare(state, a, b);

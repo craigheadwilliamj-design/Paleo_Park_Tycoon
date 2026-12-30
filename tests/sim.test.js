@@ -2212,6 +2212,10 @@ test("the T. rex eats people in a scene of its own: stood where it needs them, g
   run(shot.mins, () => c.victim); assert.equal(c.victim.id, m.id); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.act === "snatch");
   run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length && a.act !== "snatch");
 });
+test("a charging hunter takes whoever ends up in front of it, not only the one it set off after", () => {
+  const { w, s, a } = loosePark("trex", 95, { crowd: 2 }), [far, near] = s.guests; Object.assign(far, { x: 60.5, y: 35.5, t: 999, plan: "watch" }); Object.assign(near, { x: a.x + 5, y: a.y, t: 999, plan: "watch" });
+  a.act = "hunt"; a.hunt = { who: far.id, run: true, wind: 15, look: 0 }; w.advance(0.5); assert.ok(near.caught && !far.caught);
+});
 test("darting it mid-attack saves whoever it has, and an attack survives a reload", () => {
   for (const sp of ["trex", "smil"]) {
   const { w, s, a, run } = loosePark(sp, 95), on = () => s.scraps.some(c => c.who && c.stage === "strike");
