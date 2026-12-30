@@ -66,6 +66,7 @@ Don't settle these without them.
 - Ground: the "storybook" look. The water's motion is approved as it is.
 - Animals: fine true-size pixels and clean shading, not realism. Shading or markings added by script were turned down.
 - **The user makes the art for animals, plants, rocks and enrichment themselves.** Describe what's needed or write a prompt; don't draw or generate it. Bring their picture to game size (`tools/sprites/shrink_art.py`) and show it in the game for a size and footprint before committing.
+- **Bigger water filters (the user's idea, in place of the filter technologies):** the user is making the pictures from `docs/filter-prompts.md`, which has the proposed numbers. Nothing is built yet.
 - Plants: prompts are in `docs/plant-prompts.md`; keep the plant part short and literal and the two style paragraphs word for word. Every trunk comes out the Oak's red-brown, so `--bark` sets each afterwards; `--leaf` turns leaves away from yellow-green; `--line` on small plants. Weeping Willow, Papyrus, Pitcher Plant and Marsh Marigold come next; the user picks the order.
 
 ## Rules that bite
