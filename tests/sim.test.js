@@ -25,6 +25,7 @@ import { isUnder, isHiding } from "../src/sim/shore.js";
 import { preysOn, preyWarning, pileStage, startHunt } from "../src/sim/hunts.js";
 import { lasts } from "../src/view/snatch.js";
 import { slamLasts } from "../src/view/slam.js";
+import { swatLasts, swatHits } from "../src/view/swat.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen } from "../src/sim/water.js";
@@ -2220,6 +2221,14 @@ test("a loose mammoth that's stressed slams whoever comes too near: it kills the
   const full = a.need.hunger; run(shot.mins, () => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.act === "snatch"); assert.ok(a.stress < 60 && a.noHunt > 0 && a.need.hunger >= full);   // it's not eating them
   assert.ok(s.bell.some(n => /killed a guest\. Fined/.test(n.text))); run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length);
   assert.equal(review(s, Object.assign({ ...m }, { fright: "slam", panic: true })).about, "slam");
+});
+test("a loose Ankylosaurus that's stressed walks up to whoever comes too near, turns round and swats them: gone as the club lands", () => {
+  const { s, a, run } = loosePark("anky", 5), shot = SPECIES.anky.snatch, on = () => { a.stress = 80; return s.scraps.find(c => c.stage === "snatch"); }; assert.ok(Math.abs(swatLasts * 2 - shot.mins) < 1e-6 && Math.abs(swatHits * 2 - shot.down) < 1e-6);
+  let was = a.x, back = 0; run(200, () => { const c = s.scraps.find(c => c.to); if (c) back = Math.max(back, (was - a.x) * c.to[2]); was = a.x; return on(); });
+  const c = on(), m = c && s.guests.find(m => m.id === c.who); assert.ok(m && a.act === "snatch" && m.caught === a.id && !m.backs);
+  const way = a.face; assert.ok(back < 0.01, "it never steps backwards"); assert.ok(Math.abs(m.x - a.x - way * 4) < 0.01 && Math.abs(m.y - a.y - 0.25) < 0.01);   // it walks up face to face
+  run(shot.mins, () => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.stress < 60 && a.noHunt > 0); assert.ok(s.guests.some(o => o.fright === "swat"));
+  run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length && a.face === -way); assert.equal(review(s, Object.assign({ ...m }, { fright: "swat", panic: true })).about, "swat");
 });
 test("a mammoth with no room to swing gives up", () => {
   const { w, s, a } = loosePark("mamm", 5, { crowd: 1 }), m = s.guests[0]; s.science.done = ["fence:stone", "fence:glass", "fence:concrete"]; Object.assign(m, { x: 50.5, y: 35.5, t: 999, plan: "watch" }); Object.assign(a, { x: 48.5, y: 35.5, stress: 90 });

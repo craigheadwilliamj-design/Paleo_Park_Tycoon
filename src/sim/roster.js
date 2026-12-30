@@ -69,7 +69,7 @@ export const ROSTER = {
           body: [8, 2], group: [3, 10], foodType: "greens", toys: ["scratcher", "fruitice"], food: 28, appeal: 8, price: 11900, moves: "land", color: "#9a6a3a",
           tall: 0.42, provisional: BUT_V1 },
   anky: { name: "Ankylosaurus", plush: "lizard", size: 4, active: "day", period: "Cretaceous", stars: 3.5, len: 7, danger: 4, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [7, 2], group: [1, 4], foodType: "greens", toys: ["scratcher", "melon"], food: 30, appeal: 15, price: 28900, moves: "land", color: "#9a5f35",
+          body: [7, 2], group: [1, 4], foodType: "greens", toys: ["scratcher", "melon"], food: 30, appeal: 15, price: 28900, moves: "land", color: "#9a5f35", snatch: { scene: "swat", mins: 11.18, down: 4.68, reach: 4, shoo: true, turns: true, temper: true, doing: "Swatting someone" },
           provisional: DRAWN,
           sprite: { name: "ankylosaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.9,
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 12, s: 1.5 },

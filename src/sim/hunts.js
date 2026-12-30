@@ -101,7 +101,7 @@ function killPerson(state, bus, a, m) {
   const P = HUNT.people, mad = hasTemper(a);
   a.act = "idle"; a.t = HUNT.pant / 4; a.noHunt = now(state) + range(state, ...(mad ? HUNT.temper : P).every);
   if (mad) a.stress = Math.max(0, a.stress - HUNT.temper.calm); else a.need.hunger = Math.max(0, a.need.hunger - 100 * P.meat / SPECIES[a.sp].food); a.need.enrich = Math.max(0, a.need.enrich - P.fun);
-  for (const o of state.guests) if (o !== m && gap(o, m) < P.seen) o.fright = mad ? "slam" : true;
+  for (const o of state.guests) if (o !== m && gap(o, m) < P.seen) o.fright = mad ? SPECIES[a.sp].snatch.scene : true;
   bus.emit("personDied", { id: m.id, by: a.id });
 }
 
@@ -176,15 +176,22 @@ function seize(state, derived, a, m) {
   a.act = to ? "snatch" : "scrap"; a.path = []; a.t = 0; delete a.hunt; if (to) a.face = to[2];
   m.caught = a.id; m.path = []; m.going = false;
   const c = { id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: to ? "snatch" : "person", stage: "strike", t: to ? SCRAP.lineUp : SCRAP.strike };
-  if (to) c.to = to;
+  if (to) { c.to = to; if (to[3]) { c.back = to[3]; m.fx = -to[2]; m.fy = 0; m.backs = 1; } }
   state.scraps.push(c); return true;
 }
-// Where it has to stand to pick them up the way its scene shows, and facing which way, if there's room there.
+// Where it has to stand to pick them up the way its scene shows, and facing which way, if there's room there. With shoo, one who's too close
+// backs away to where it wants them (the last item) sooner than it steps back itself.
 function spotFor(state, derived, a, m) {
   const S = SPECIES[a.sp].snatch, g = state.grid, y = m.y - 0.25, way = a.face || 1;
+  const tile = (x, y) => x >= 0 && x < g.w && y >= 0 ? idx(g, Math.floor(x), Math.floor(y)) : -1, clear = i => i >= 0 && !derived.exOf[i] && walkable(g, i, "land");
+  const toward = Math.sign(m.x - a.x) || way, far = a.x + toward * S.reach;
+  if (S.shoo && toward * (far - m.x) > 0 && clear(tile(a.x, y))) {
+    let ok = true; for (let x = m.x; ok && toward * (far - x) > 0; x += toward * 0.5) ok = clear(tile(x, m.y));
+    if (ok && clear(tile(far, m.y))) return [a.x, y, toward, far];
+  }
   for (const face of S.temper ? [way, -way] : [way]) {
-    const x = m.x - face * S.reach, i = x >= 0 && x < g.w && y >= 0 ? idx(g, Math.floor(x), Math.floor(y)) : -1;
-    if (i >= 0 && !derived.exOf[i] && walkable(g, i, "land")) return [x, y, face];
+    const x = m.x - face * S.reach;
+    if (clear(tile(x, y))) return [x, y, face];
   }
   return null;
 }
@@ -212,18 +219,18 @@ function snatching(state, bus, c, dt) {
   const a = state.animals.find(m => m.id === c.a), m = c.who && personOf(state, c.who);
   if (!a || a.act !== "snatch" || !c.victim && !(m && m.caught === a.id)) {   // darted in time, or they've gone
     if (a && a.act === "snatch") { a.act = "idle"; a.t = 1; }
-    if (m) delete m.caught;
+    if (m) { delete m.caught; delete m.backs; }
     c.done = true; return;
   }
   if (c.stage === "strike") {
     const to = c.to || [a.x, a.y], k = Math.min(1, dt / c.t);
-    a.x += (to[0] - a.x) * k; a.y += (to[1] - a.y) * k;
-    if ((c.t -= dt) <= 0) { c.stage = "snatch"; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y; }
+    a.x += (to[0] - a.x) * k; a.y += (to[1] - a.y) * k; if (c.back) m.x += (c.back - m.x) * k;
+    if ((c.t -= dt) <= 0) { c.stage = "snatch"; delete m.backs; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y; }
     return;
   }
   c.t -= dt;
   if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; killPerson(state, bus, a, m); a.act = "snatch"; }
-  if (c.t <= 0) { a.act = "idle"; a.t = 1; c.done = true; }
+  if (c.t <= 0) { a.act = "idle"; a.t = 1; c.done = true; if (SPECIES[a.sp].snatch.turns) a.face = -a.face; }
 }
 function mauling(state, bus, c, dt) {
   const a = state.animals.find(m => m.id === c.a), m = personOf(state, c.who);
