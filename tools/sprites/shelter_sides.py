@@ -48,7 +48,7 @@ def stable(deep=14):      # 8 tiles wide
     return wall, out
 
 
-# --- the others, each as deep as its front is long. The Rock Den and Snow Cave (rock-m, rock-l) are sculpted: their ends have to be drawn. ---
+# --- the others, each as deep as its front is long. The Rock Den and Snow Cave (rock-m, rock-l) are sculpted: their ends drawn by the user. ---
 def noise(x, y, k=0): n = (x * 374761393 + y * 668265263 + k * 974711) & 0xffffffff; n = (n ^ n >> 13) * 1274126177 & 0xffffffff; return (n ^ n >> 16) % 1000 / 1000
 def flip(im): return im.transpose(Image.FLIP_LEFT_RIGHT)
 def join(*parts):      # side by side
@@ -157,7 +157,17 @@ def planted_den():      # 5 x 8
             k = max(0, min(4, int(tone) + (1 if tuft else 0))); p[x, y] = G[k if rag - y >= 4 else 0]
     edge(im); f = src.load()[88, 40]; return ends(im, 0, 80, [tint(f, .85), f], STONE, (6, 29), 34)
 
+def cave_ramp(name, stone, span, seed=3):      # the caves' ends are the user's own pictures (shrink_art.py, --colours 24 --rare 3: Rock Den 304 high, Snow Cave 368): only the ramp is made here
+    im = load(f"{name}-side"); W = im.width + 28; out = Image.new("RGBA", (W, im.height)); p = out.load(); x0 = 14 + im.width - 6; foot = im.height - 1; tall = span[1] - span[0]
+    for y in range(foot - span[1], foot - span[0] + 1):      # a flat slab of the same rock, rounded and cracked
+        t = (y - foot + span[1]) / tall; wide = 6 + int(11 * min(1, 5 * min(t + .06, 1.06 - t)) + noise(y // 4, seed) * 3)
+        for k in range(wide): c = .5 * noise(k // 4, y // 6, seed) + k / 26; p[x0 + k, y] = stone[1] if abs((y - foot + span[1]) - tall * .55 - (k - 8) * .4) < .7 else stone[2] if c < .42 else stone[3] if c < .78 else stone[4]
+    edge(out); return out
+
+
 ALL = {"timber-m": stable, "timber-l": great_barn, "timber-s": night_box, "rock-s": stone_hut, "thatch-m": night_house, "thatch-l": elephant_house, "thatch-s": planted_den}
 if __name__ == "__main__":
     for name, make in ALL.items():
         for im, part in zip(make(), ("", "-ramp")): im.save(f"{B}{name}-side{part}.png")
+    cave_ramp("rock-m", ((0, 0, 0, 255), (84, 68, 66, 255), (112, 94, 90, 255), (134, 113, 106, 255), (157, 133, 122, 255)), (8, 45)).save(f"{B}rock-m-side-ramp.png")
+    cave_ramp("rock-l", ((0, 0, 0, 255), (62, 80, 104, 255), (84, 104, 132, 255), (104, 126, 152, 255), (190, 218, 236, 255)), (10, 58), 5).save(f"{B}rock-l-side-ramp.png")

@@ -156,7 +156,7 @@ function chunk(world, X0, Y0, cover) {
 // A copy of a sprite with snow on whatever faces up: its top edges and, on plants, the tops of its clumps, which the art lights.
 const capped = new Map();
 export const SNOWS_ON = /^art\/(plants|rocks|fences|buildings)\/(?!ball|jet|crates|cart|feeder|water-|snowy|wallow|shelter-rock-l)/;   // the Snow Cave has its own
-const WALLS = new Map(Object.values(BUILDINGS).filter(d => d.views?.side?.wall).map(d => [d.views.side.sprite, d.views.side.wall]));   // a shelter end-on: all of it above its wall (px) is roof, whatever that's made of
+const WALLS = new Map(Object.values(BUILDINGS).filter(d => d.views?.side?.wall).map(d => [d.views.side.sprite, d.views.side]));   // a shelter end-on: all of it above its wall (px) is roof, whatever that's made of; on rock (ledges) it thins out down the face to the palest ledges
 export function snowOn(path, im, cover) {
   const deep = cover > 0.6 ? 2 : cover > 0.25 ? 1 : 0; if (!deep) return im;
   const key = path + deep;
@@ -168,7 +168,7 @@ export function snowOn(path, im, cover) {
   const put = (x, y, col) => { if (solid(x, y)) { const k = (y * w + x) * 4; out[k] = col[0]; out[k + 1] = col[1]; out[k + 2] = col[2]; } };
   // Then what faces up inside the outline: a plant's brightest leaves, a rock's brightest stone, a building's green roof.
   const kind = path.split("/")[1], greenish = (x, y) => { const k = (y * w + x) * 4; return src[k + 1] > src[k] + 4 || src[k + 2] > src[k] + 4; };
-  const wall = WALLS.get(path), takes = (x, y) => wall ? y < h - wall : eaves && y >= eaves[x] ? false : kind === "rocks" ? y < h * 0.7 : kind !== "fences" && greenish(x, y) && y < h * (kind === "plants" ? 0.86 : 0.62), lums = [];
+  const wall = WALLS.get(path), takes = (x, y) => wall ? (wall.ledges ? lum(x, y) > Math.min(168, 168 + (y - h + wall.wall) * 1.6) : y < h - wall.wall) : eaves && y >= eaves[x] ? false : kind === "rocks" ? y < h * 0.7 : kind !== "fences" && greenish(x, y) && y < h * (kind === "plants" ? 0.86 : 0.62), lums = [];
   // A shelter's roof stops at the first bit of wall under it (black outline isn't wall): steel and vents further down stay bare.
   const eaves = path.includes("/shelter-") ? Array.from({ length: w }, (_, x) => { let y = 0, wall = 0; while (y < h && wall < 3) { if (!solid(x, y) || greenish(x, y)) wall = 0; else if (lum(x, y) > 45) wall++; y++; } return y; }) : null;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (solid(x, y) && takes(x, y)) lums.push(lum(x, y));
