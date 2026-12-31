@@ -183,7 +183,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 96. Liopleurodon (Late Jurassic)
 97. Gastornis (Paleogene)
 98. Purussaurus (Neogene; built early, at the user's request)
-99. Stethacanthus (Carboniferous)
+99. Stethacanthus (Carboniferous; built early, at the user's request)
 100. Xiphactinus (Late Cretaceous)
 
 ## Open questions

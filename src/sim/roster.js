@@ -253,8 +253,11 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 15, s: 1.8 },
                     box: { east: [36, 44, 204, 86], west: [36, 44, 204, 86] } } },
   stet: { name: "Stethacanthus", size: 1, active: "day", rests: false, period: "Carboniferous", stars: 1, len: 0.7, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [2, 1], group: [2, 5], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 5, price: 5100, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["thread", "nose"], cruise: true, color: "#6c8791",
-          tall: 0.5, provisional: BUT_V1 },
+          body: [4, 1], room: 2, group: [2, 5], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 5, price: 5100, moves: "swim", sea: true, seas: ["dark", "lime"], scenery: ["thread", "nose"], cruise: true, color: "#434d6b",
+          provisional: DRAWN,
+          sprite: { name: "stethacanthus", frame: [192, 96], frames: 16, anchor: [96, 69], scale: 0.5, cycle: 1.2,   // box: without the lunge
+                    idle: { frames: 16, s: 2.8 }, eat: { frames: 16, s: 1.8 }, attack: { frames: 16, s: 1.3 },
+                    box: { east: [38, 25, 153, 70], west: [39, 25, 154, 70] } } },
   xiph: { name: "Xiphactinus", size: 3, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Cretaceous", stars: 2.5, len: 5, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [6, 1], group: [1, 4], foodType: "fish", toys: ["ball", "fishice"], food: 16, appeal: 12, price: 20400, moves: "swim", sea: true, seas: ["chalk", "dark"], scenery: ["nose"], cruise: true, color: "#8296a5",
           tall: 0.28, provisional: ALL },
