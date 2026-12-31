@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "9cb42e681303b186fb902bab999a851a1a425a72eef82cbca96e4518ca1514f0";
+export const MADE_FROM = "205d1701d4edccf460f2dcab0bf7cd8c5cd85ee8a7c116a11acf6a2e3b214a28";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 472, 304, 320, 112],
@@ -350,7 +350,7 @@ export const CUTS = {
 export const CLIPS = {
   "allosaurus": {"box": [36, 16, 256, 92], "attack": [0, 0], "eat": [0, 92], "idle": [0, 184], "lie": [0, 460], "rest": [0, 276], "walk": [0, 368]},
   "ambulocetus": {"box": [16, 40, 188, 48], "attack": [0, 240], "eat": [0, 0], "idle": [0, 48], "lie": [0, 288], "rest": [0, 96], "swim": [0, 144], "walk": [0, 192]},
-  "andrewsarchus": {"box": [52, 4, 216, 104], "attack": [3456, 104], "eat": [3456, 0], "idle": [0, 0], "lie": [3456, 208], "rest": [0, 104], "walk": [0, 208]},
+  "andrewsarchus": {"box": [52, 4, 216, 104], "attack": [0, 520], "charge": [0, 0], "eat": [0, 416], "idle": [0, 104], "lie": [0, 624], "rest": [0, 208], "walk": [0, 312]},
   "ankylosaurus": {"box": [40, 20, 236, 88], "attack": [0, 352], "eat": [0, 0], "idle": [0, 88], "lie": [0, 440], "rest": [0, 176], "walk": [0, 264]},
   "anomalocaris": {"box": [32, 16, 176, 60], "attack": [0, 0], "eat": [0, 60], "idle": [0, 120], "walk": [0, 180]},
   "arctodus": {"box": [24, 4, 156, 136], "attack": [0, 544], "eat": [0, 0], "idle": [0, 136], "lie": [0, 680], "rest": [0, 272], "walk": [0, 408]},

@@ -178,7 +178,7 @@ export const ROSTER = {
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 17, s: 3.0 }, attack: { frames: 15, s: 1.6 },
                     box: { east: [32, 49, 192, 86], west: [32, 49, 192, 86] } } },
   andr: { name: "Andrewsarchus", plush: "furry", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 3, len: 3.7, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
-          body: [6, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "scratcher"], food: 22, appeal: 11, price: 17000, moves: "land", color: "#c9774a",
+          body: [6, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "scratcher"], food: 22, appeal: 11, price: 17000, moves: "land", color: "#c9774a", snatch: { scene: "thresh", mins: 15.4, down: 13.12, reach: 3.125, run: 4.75, surge: 5, ahead: 5, steps: [[0, 0.84, 3.4], [0.84, 1.76, 1.6, true]] },
           provisional: DRAWN,
           sprite: { name: "andrewsarchus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.5,   // box: standing
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 15, s: 3.8 }, attack: { frames: 14, s: 1.8 },
