@@ -229,8 +229,11 @@ export const ROSTER = {
           body: [4, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "scratcher"], food: 15, appeal: 12, price: 17000, moves: "land", color: "#6b4c33",
           tall: 0.5, provisional: BUT_V1 },
   daeo: { name: "Daeodon", plush: "furry", wallows: true, size: 4, active: "day", period: "Neogene", stars: 2.5, len: 3.6, danger: 4, biomes: ["grassland", "desert"], water: 0.05,
-          body: [5, 2], group: [2, 5], foodType: "meat", toys: ["carcass", "scratcher"], food: 20, appeal: 8, price: 9350, moves: "land", color: "#8b6650",
-          tall: 0.55, provisional: BUT_V1 },
+          body: [5, 2], group: [2, 5], foodType: "meat", toys: ["carcass", "scratcher"], food: 20, appeal: 8, price: 9350, moves: "land", color: "#915844", snatch: { scene: "plow", mins: 12.52, down: 7.82, reach: 2.5, run: 4.75, surge: 5, ahead: 3, steps: [[0, 0.84, 3.4], [0.84, 2.28, 5], [2.28, 2.72, 0.8, true], [2.72, 3.24, 2.2]] },
+          provisional: DRAWN,
+          sprite: { name: "daeodon", frame: [320, 128], frames: 16, anchor: [160, 117], scale: 0.5, cycle: 2.2,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 12, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 13, s: 1.7 },
+                    box: { east: [78, 10, 238, 118], west: [82, 10, 242, 118] } } },
   thyl: { name: "Thylacine", plush: "furry", size: 2, active: "night", period: "Quaternary", stars: 1.5, len: 1.7, danger: 2, biomes: ["temperate", "grassland"], water: 0.05,
           body: [3, 1], group: [1, 4], foodType: "meat", toys: ["shank", "forage"], food: 5, appeal: 7, price: 8500, moves: "land", color: "#c08a4a",
           tall: 0.45, provisional: ALL },

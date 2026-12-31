@@ -52,7 +52,7 @@ function socks(cell) {
   return barefoot.get(cell);
 }
 
-const SHOE = ["ooo.....", "oioo....", "obbbooo.", "obbbblbo", "owwwwwwo"], LEATHER = { o: "#1c1512", i: "#0c0908", b: "#7a4a2c", l: "#a86c42", w: "#e8e0cc" };   // one shoe, empty
+export const SHOE = ["ooo.....", "oioo....", "obbbooo.", "obbbblbo", "owwwwwwo"], LEATHER = { o: "#1c1512", i: "#0c0908", b: "#7a4a2c", l: "#a86c42", w: "#e8e0cc" };   // one shoe, empty
 
 export const buttReady = name => clipFrame(name, "attack", 0, false, FRAME[0]);
 // The scene t seconds in: the same things drawSnatch takes, and how far the animal has come since the scene began (tiles).
