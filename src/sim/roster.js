@@ -178,8 +178,11 @@ export const ROSTER = {
           body: [6, 2], group: [1, 4], foodType: "greens", toys: ["scratcher", "melon"], food: 34, appeal: 12, price: 18700, moves: "land", color: "#80593c",
           tall: 0.5, provisional: BUT_V1 },
   dcau: { name: "Diplocaulus", size: 1, active: "day", period: "Carboniferous", stars: 0.5, len: 1, danger: 1, biomes: ["wetland", "tropical"], water: 0.6, life: { land: 0.1, shallow: 0.6, deep: 0.3 }, weather: { rain: -1 },
-          body: [2, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 4, price: 3400, moves: "both", color: "#59683f",
-          tall: 0.3, provisional: BUT_V1 },
+          body: [3, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 4, price: 3400, moves: "both", color: "#b9482f",
+          provisional: DRAWN,
+          sprite: { name: "diplocaulus", frame: [160, 80], frames: 16, anchor: [80, 70], scale: 0.5, cycle: 0.8, swim: { frames: 16, cycle: 1.2 }, float: { swim: 63, still: 63, rest: 67 },   // box: standing
+                    idle: { frames: 16, s: 3.6 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 17, s: 2.6 }, attack: { frames: 16, s: 1.4 },
+                    box: { east: [32, 46, 128, 71], west: [32, 46, 128, 71] } } },
   tany: { name: "Tanystropheus", plush: "neck", size: 3, active: "day", period: "Triassic", stars: 2, len: 5.5, danger: 2, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.55, shallow: 0.4, deep: 0.05 }, weather: { rain: -1 },
           body: [7, 1], group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 10, price: 12750, moves: "both", color: "#dfa935",
           provisional: DRAWN,
