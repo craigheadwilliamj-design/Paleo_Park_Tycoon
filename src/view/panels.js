@@ -3,7 +3,7 @@
 import { artUrl } from "./art.js";
 import { broken } from "../sim/rides.js";
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
-import { filthy } from "../sim/dung.js";
+import { filthy, dockPen } from "../sim/dung.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
 import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom, lowWalls } from "../sim/habitat.js";
@@ -169,6 +169,14 @@ function filterPanel(ui, b, def) {
     + `<div class="in">${row("Tank", e ? e.name : "None")}${need("Flow", "gear", 1 - (b.clog || 0) / 100)}${row("Cleans", `${Math.round(filterRate(s, b))} a day`)}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
 }
 
+// A drone dock: the pen it looks after, and what its drone is up to.
+const DRONE = { home: "On its pad", out: "On its way", suck: "Cleaning", back: "Coming home" };
+function dronePanel(ui, b, def) {
+  const s = ui.world.state, e = s.exhibits.find(e => e.id === dockPen(s, ui.world.derived, b)), why = !e ? "No exhibit." : !s.power.on ? "No power." : "", d = b.drone || { stage: "home", total: 0 };
+  return title(def.name) + `<div class="scene shopfront"><img src="${artUrl(def.card)}" alt="" style="width:96px"><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Trouble" : "Working"}</span></div>` + (why ? `<div class="flags">${flag(why)}</div>` : "")
+    + `<div class="in">${row("Exhibit", e ? e.name : "None")}${row("Drone", DRONE[d.stage])}${row("Piles cleaned up", d.total.toLocaleString("en-US"))}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
+}
+
 // A heat lamp or misting fan: whether it's on, and what that costs.
 function climatePanel(ui, b, def) {
   const s = ui.world.state, why = s.power.on ? "" : "No power.", tag = why ? "Off" : b.on ? "On" : "Standing by";
@@ -180,6 +188,7 @@ function climatePanel(ui, b, def) {
 const priceRow = (label, data, price) => `<div class="row price">${label}<button ${data} data-by="-1" aria-label="Lower"${price <= 0 ? " disabled" : ""}>${ico("minus")}</button><b>${fmtMoney(price)}</b><button ${data} data-by="1" aria-label="Raise"${price >= SHOPS.most ? " disabled" : ""}>${ico("plus")}</button></div>`;
 export function buildingPanel(ui, b) {
   if (BUILDINGS[b.type].cleans) return filterPanel(ui, b, BUILDINGS[b.type]);
+  if (BUILDINGS[b.type].drone) return dronePanel(ui, b, BUILDINGS[b.type]);
   if (BUILDINGS[b.type].climate) return climatePanel(ui, b, BUILDINGS[b.type]);
   const s = ui.world.state, def = BUILDINGS[b.type], why = ui.world.buildingProblem(b), shop = sells(def), k = shop && kindPrice(s, b.type), many = s.buildings.filter(x => x.type === b.type).length;
   const price = shop ? `<div class="in">${priceRow(`<span>Price</span>`, `data-price="${b.id}"`, priceOf(s, b))}

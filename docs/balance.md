@@ -93,6 +93,7 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 | Aquarists | 40 | Aquarium Wall |  |
 | Water Filter | 30 | Aquarium Wall | 2x2, $800, $20 a day, cleans 30. |
 | Feeding Chute | 120 |  | Opens the chute. Until then keepers feed dangerous animals on foot. Keepers eaten per pen a week, measured over 40 days with fences that can't break: with enrichment none; with nothing to do 0.5 (Carnotaurus), 0.7 (Dimetrodon, Smilodon, T. rex), 1 (dire wolf), about 2 (Velociraptor, Allosaurus). $5,000 each (`FINES.person`). They scoop on the same trip (`DUNG`); keepers eaten a week with that, one concrete pen over 120 days: with boredom kept down none (7 species), with nothing to do 0.9 (Dimetrodon), 1.7 to 2.8 (Velociraptor, Smilodon, Carnotaurus, dire wolf), 3.2 to 3.4 (Allosaurus, T. rex). |
+| Drone Dock | 200 |  | Opens the dock ($900, $25 a day): its drone cleans the land pen beside it, whatever's in there. With a chute and no drone, keepers go in only to scoop, and only while the animals are calm: `DUNG.wary` is how far from the mood to hunt. Over 80 days with Dimetrodon, T. rex and Allosaurus, none eaten, and a pen with nothing to do never got cleaned. Without that margin up to 1.4 a week were. |
 | Hardwearing Fences | 60 |  | Fences last longer. (25%) |
 | Hardwearing Fences II | 160 | Hardwearing Fences | Fences last longer. (25%) |
 | Sand Filter | 80 | Water Filter | 4x2, $1,800, $45 a day, cleans 75. One Mosasaurus makes 45 dirt a day. |

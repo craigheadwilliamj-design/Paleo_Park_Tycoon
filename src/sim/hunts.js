@@ -88,8 +88,8 @@ const hasTemper = a => !!(SPECIES[a.sp].snatch && SPECIES[a.sp].snatch.temper), 
 export const sour = a => !a.escaped && swims(a.sp) && SPECIES[a.sp].danger >= HUNT.people.danger && a.stress >= stressedAt(a.sp);
 // Fair game: grown-ups out in the open. Not the kids, nor anyone on a ride, at a counter or on their way through the gate.
 const edible = m => !m.kid && !m.gate && !m.caught && !(m.stage === "desk" && !m.panic);
-// In a mood to go for a person, if there's one to get at.
-export const restless = a => cross(a) || sour(a) || manhunter(a) && desire(a) >= HUNT.people.from;
+// In a mood to go for a person, if there's one to get at. soon: or this close to it (points of desire).
+export const restless = (a, soon = 0) => cross(a) || sour(a) || manhunter(a) && desire(a) >= HUNT.people.from - soon;
 const personOf = (state, id) => state.guests.find(m => m.id === id) || state.staff.find(m => m.id === id);
 function peopleNear(state, derived, a) {
   return [...state.guests, ...state.staff].filter(m => edible(m) && gap(a, m) < (hasTemper(a) ? HUNT.temper : HUNT.people).reach && onGround(state, derived, a, m));

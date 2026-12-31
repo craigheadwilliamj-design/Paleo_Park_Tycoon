@@ -26,6 +26,7 @@ import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { drawRide } from "./rides.js";
 import { drawDung, drawShovel } from "./dung.js";
+import { parked, drawDrone, drawDroneShadow } from "./drone.js";
 import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
@@ -105,6 +106,7 @@ export function draw(ctx, world, cam, ui) {
     for (const p of [...state.staff, ...state.guests]) if (near(p) && !eaten(p) && !divers.has(p) && !(p.role && climbs(g, tileOf(g, p)))) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
   });
 
+  for (const b of state.buildings) if (BUILDINGS[b.type].drone && !parked(b)) drawDroneShadow(ctx, b, cam, z);
   const running = state.buildings.filter(b => b.on && BUILDINGS[b.type].climate && b.id !== movingId), further = effect(state, "climateReach");
   for (const b of running) { const def = BUILDINGS[b.type]; if (def.bulb) drawWarmth(ctx, b, sx(b.x + def.w / 2), sy(b.y + 0.5), z, animT, def.reach + further, lit); }
   for (const b of [ui.ghost, state.buildings.find(b => b.id === ui.selectedBld)]) if (b && b.type && BUILDINGS[b.type].climate) reaches(b);
@@ -223,6 +225,7 @@ export function draw(ctx, world, cam, ui) {
           ctx.drawImage(front, X, Y, im.naturalWidth * z, im.naturalHeight * z);
         }
       }
+      if (BUILDINGS[m.type].drone && parked(b) && b.id !== movingId) drawDrone(ctx, b, cam, z, animT);
       if (BUILDINGS[m.type].bulb && m.on && b.id !== movingId) drawBulb(ctx, m, sx(m.x + 1), sy(m.y + 1), z, animT, BUILDINGS[m.type].bulb);
       if (BUILDINGS[m.type].loop) drawLoop(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, animT + m.id); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
@@ -282,6 +285,9 @@ export function draw(ctx, world, cam, ui) {
     const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : 0.7;
     drawCrumbs(ctx, def.smashed && !(b.left > 0) ? def.bursts : def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(b.y + bh) - up * z, z, animT);
   }
+
+  // Cleaning drones out at work, over everyone's heads.
+  for (const b of state.buildings) if (BUILDINGS[b.type].drone && !parked(b)) drawDrone(ctx, b, cam, z, animT);
 
   drawAir(ctx, cam, sky, animT);
   drawLight(ctx, world, cam, animT, ticking, glow && glow.canvas);   // before the marks, so they stay bright at night

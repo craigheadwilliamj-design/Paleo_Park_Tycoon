@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log. Protocol: `AGENTS.md` section 0. **Keep it short:** when something is finished, move its details to `docs/history.md` and leave at most a line here.
 
-**Last updated:** 2026-12-30. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2026-12-31. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 - How a system works: `docs/architecture.md`. Every open number: `docs/balance.md`.
@@ -22,7 +22,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |
 | Heat and cold: a hidden 28-day year, comfort ranges, sheltering and cooling off | ✅ on `main` and in the preview; the user hasn't played it. They picked 28 days and the gentle version, and turned down a calendar unless it's a real one. Ranges and `HEAT` numbers are guesses |
 | Shelters redesigned: animals walk in and vanish, guests can't see them, size is the only difference | ✅ on `main` and in the preview, looks and animation approved. Bigger animals were hitting their heads on the beams, so the six bigger shelters' doorways were made taller. Nine different shelters, three a size, all with the user's own pictures and names (`docs/shelter-prompts.md`). How many each holds (4, 6, 8) and `DEN` are guesses |
-| Dung: animals leave it, keepers scoop it, a dirty pen is less happy and less fun to watch | Built on `claude/optimistic-keller-mqzemt`, **not on `main` or in the preview**. The user has seen the GIFs ("This looks good") and wanted keepers to go into predator pens before chutes: they scoop on the feeding trip, since separate rounds killed 4 to 13 a week in bored pens. Claude's choices: no illness from it, and every `DUNG` number |
+| Dung: animals leave it, keepers scoop it, a dirty pen is less happy and less fun to watch | ✅ on `main` and in the preview, approved from the GIFs; the user hasn't played it. Before chutes, keepers scoop predator pens on the feeding trip (the user wanted them to go in; separate rounds killed 4 to 13 a week in bored pens). Claude's choices: no illness from it, and every `DUNG` number |
+| Drone Dock: researched apart from chutes, its drone cleans the pen beside it | ✅ on `main` and in the preview, approved from the GIF; the user hasn't played it. The user's idea, and they picked the dock over research alone. Claude's choices: the look (made in code), every number, and that with a chute but no drone keepers scoop only while the animals are calm (`DUNG.wary`). Offered for later: a bored T. rex snatching the drone out of the air |
 | Climate control: Heat Lamp, Misting Fan, Wider Reach, Thermostats | ✅ on `main` and in the preview. A big herd needs more of them: the user wants the reach kept as it is. The user's own pictures; they said yes to the GIFs. Prices and points are guesses |
 | Tanks fill themselves with deep water once their walls close (the user: "no more unnecessary terrain painting") | ✅ on `main` and in the preview. Free is Claude's choice; it used to cost $15 a tile. Tanks already in a park keep their water |
 | A hole in a tank's wall empties it at once and crates its animals; the wall back fills it | ✅ on `main` and in the preview. The user's design, from Zoo Tycoon: they turned down flowing or draining water ("a whole thing") |

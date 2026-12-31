@@ -23,7 +23,7 @@ import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates, ashore } from "./animals.js";
 import { meltTick } from "./play.js";
-import { dungTick } from "./dung.js";
+import { dungTick, droneTick, dockPen } from "./dung.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces, newFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
@@ -322,6 +322,7 @@ export class World {
     if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
     if (def.against === "tank" && !filterPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against a tank.";
+    if (def.against === "pen" && !dockPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against an exhibit.";
     if (def.onPath && this.cutsPath(bldTiles(g, x, y, def, this.facing(type, x, y, rot)), skip)) return "Blocks the path.";
     return "";
   }
@@ -636,7 +637,7 @@ export class World {
       s.clock += dt;
       animalTick(s, this.derived, this.bus, dt);
       scrapsTick(s, this.bus, dt); pilesTick(s);
-      staffTick(s, this.derived, this.bus, dt);
+      staffTick(s, this.derived, this.bus, dt); droneTick(s, this.derived, dt);
       showsTick(s, this.derived, this.bus);
       meltTick(s, dt);
       guestTick(s, this.derived, this.bus, dt);

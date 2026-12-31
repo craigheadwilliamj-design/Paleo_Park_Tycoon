@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newPark as fullPark, World, sellPrice } from "../src/sim/world.js";
 import { wayTo, updateWellbeing } from "../src/sim/animals.js";
-import { mess, filthy } from "../src/sim/dung.js";
+import { mess, filthy, dockPen } from "../src/sim/dung.js";
 import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
@@ -540,7 +540,7 @@ test("version 18 saves: the prehistoric plants a park has stay for sale, the res
 test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
   const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
   assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig", "playground", "touchpool", "tower"]);
-  for (const m of ["staff", "shelter", "plants"]) assert.deepEqual(shut(m), []); assert.deepEqual(shut("exhibits"), ["filter", "pumphouse", "sandfilter"]);
+  for (const m of ["staff", "shelter", "plants"]) assert.deepEqual(shut(m), []); assert.deepEqual(shut("exhibits"), ["dronedock", "filter", "pumphouse", "sandfilter"]);
   for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
   s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
   oldPlace(w, "carcass", 10, 10, 4, 1); s.version = 12; const old = new World(deserialize(serialize(s)));
@@ -3972,8 +3972,11 @@ test("a dangerous pen is scooped by whoever's in there feeding it, and through t
   dirty(); e.food.meat = 0; run(300, () => { if (scooping() && s.staff.some(penned)) saw++; return s.dung.length === 0; });
   assert.ok(saw && s.dung.length === 0, "all of it, on the feeding trip: " + s.dung.length); run(60, () => !s.staff.some(penned));
   assert.equal(w.paint("chute", [[ex - 9, 39]]), ""); dirty(); e.food.meat = 100; went = false;
-  run(240, () => { went = went || s.staff.some(penned); return s.dung.length === 0; });
-  assert.ok(!went && s.dung.length === 0, "from outside, through the chute");
+  run(400, () => { went = went || s.staff.some(penned); return s.dung.length === 0; });
+  assert.ok(went && s.dung.length === 0, "with a chute, a trip of its own while all is calm");
+  run(60, () => !s.staff.some(penned)); const cross = onFoot("dime", 95); w.advance(1); assert.equal(cross.w.paint("chute", [[cross.ex - 9, 39]]), "");
+  cross.s.dung = Array.from({ length: 6 }, (_, k) => ({ x: cross.ex - 14 + k + 0.5, y: 36.5, size: 1, look: 0, at: cross.s.day * DAY_MIN + cross.s.clock }));
+  went = false; cross.run(300, () => { went = went || cross.s.staff.some(cross.penned); return false; }); assert.ok(!went, "and not with one in the mood to hunt");
 });
 
 test("a keeper scooping a dangerous pen gets less with something in there in the mood to hunt, and doesn't come back for the rest when chased", () => {
@@ -3990,4 +3993,31 @@ test("dung survives a save, an older park starts clean, and what's built or floo
   const s = deserialize(JSON.stringify(old)); assert.deepEqual(s.dung, []); assert.equal(s.animals[0].gut, 0);
   const p = w.state.dung[0], t = [Math.floor(p.x), Math.floor(p.y)]; assert.equal(w.paint("water:shallow", [t]), ""); w.advance(16);
   assert.ok(!w.state.dung.includes(p)); assert.ok(e);
+});
+
+const dockPark = (sp, urge = 95) => {
+  const p = onFoot(sp, urge), { w, s, ex } = p; w.paint("chute", [[ex - 9, 39]]); s.staff = [];
+  assert.equal(w.place("dronedock", ex - 5, 34), "");
+  const b = s.buildings.find(b => b.type === "dronedock"), drop = n => { w.advance(0.5); s.dung = Array.from({ length: n }, (_, k) => ({ x: ex - 14 + (k % 7) + 0.5, y: 34.5 + Math.floor(k / 7), size: 2, look: 0, at: s.day * DAY_MIN + s.clock })); };
+  return { ...p, b, drop };
+};
+test("a Drone Dock is researched, stands against a land pen, and its drone cleans whatever lives there", () => {
+  const p = dockPark("trex"), { w, s, e, ex, b } = p;
+  assert.equal(dockPen(s, w.derived, b), e.id); assert.equal(w.placeProblem("dronedock", ex + 8, 30), "Not against an exhibit.");
+  const fresh = newPark(5); assert.equal(fresh.placeProblem("dronedock", 20, 20), "Not researched yet."); assert.deepEqual(TECHS[BUILD_TECH.dronedock].needs, []);
+  p.drop(2); w.advance(20); assert.equal(b.drone.stage, "home", "not for so little");
+  p.drop(6); const seen = new Set(); p.run(120, () => { seen.add(b.drone.stage); return !s.dung.length && b.drone.stage === "home"; });
+  assert.deepEqual([...seen].sort(), ["back", "home", "out", "suck"]); assert.equal(s.dung.length, 0); assert.equal(b.drone.total, 6); assert.ok(b.drone.t > 0, "charging");
+});
+test("a drone goes home full, or when the power goes, and keepers leave its pens alone until then", () => {
+  const p = dockPark("dime", 5), { w, s, b } = p; newFaces(s); w.hire("keeper");
+  p.drop(14); p.run(200, () => b.drone.stage === "back"); assert.equal(b.drone.got, DUNG.drone.holds);
+  p.drop(6); p.e.food.meat = 100; w.advance(16); assert.ok(!s.jobs.some(j => j.kind === "scoop"));
+  p.run(200, () => b.drone.stage === "suck"); s.power.on = false; const had = b.drone.total; p.run(60, () => b.drone.stage === "home");
+  assert.equal(b.drone.stage, "home"); assert.equal(b.drone.total, had); w.advance(16); assert.ok(s.jobs.some(j => j.kind === "scoop"), "back to the shovel");
+});
+test("two drones on one pen never go for the same pile, and one out at work survives a save", () => {
+  const p = dockPark("dime", 5), { w, s, ex, b } = p; assert.equal(w.place("dronedock", ex - 5, 31), ""); w.advance(0.5); const c = s.buildings.find(x => x.type === "dronedock" && x !== b);
+  p.drop(14); let both = 0; p.run(60, () => { const [u, v] = [b.drone.to, c.drone.to]; if (u && v) { both++; assert.ok(u.x !== v.x || u.y !== v.y); } return false; }); assert.ok(both > 5);
+  p.drop(6); b.drone.t = 0; p.run(200, () => b.drone.stage === "out"); const back = deserialize(serialize(s)).buildings.find(x => x.id === b.id); assert.deepEqual(back.drone, b.drone);
 });

@@ -104,6 +104,9 @@ export const DUNG = {
   from: 4, bucket: 8,    // piles in a pen before a keeper comes, and what they get in one round
   mins: 2,               // minutes to scoop one
   visit: 2, calm: 12,    // and how many they get while they're in a dangerous pen feeding, before it has a chute: with something in a mood to hunt, and without
+  wary: 10,              // with a chute, they go in to scoop only while everything in there is this far from the mood to hunt (HUNT.people.from), and leave when it isn't
+  // The drone on a Drone Dock: piles in the pen before it goes out, how many it holds, tiles a park minute, minutes over each pile, and minutes to empty itself and charge
+  drone: { from: 3, holds: 10, speed: 1.2, mins: 2.5, rest: 45 },
 };
 
 // What animals do with the scenery in their pen (scenery.js).

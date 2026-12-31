@@ -201,6 +201,8 @@ for (const [id, name, cost, after, about] of [["filter", "Water Filter", 30, "fe
 const GEAR = [["chute", "Feeding Chute", 120, "", "Keepers feed dangerous animals from outside the pen."]];
 export const TOOL_TECH = {};   // tool -> the technology that opens it
 for (const [id, name, cost, after, about] of GEAR) TECHS[TOOL_TECH[id] = `gear:${id}`] = { name, line: "Feeding", cat: "habitats", cost, needs: after ? [`gear:${after}`] : [], tool: id, about };
+// Not after the chute: one takes care of the food, the other of what becomes of it.
+TECHS[BUILD_TECH.dronedock = "gear:dronedock"] = { name: "Drone Dock", line: "Cleaning", cat: "habitats", cost: 200, needs: [], builds: "dronedock", about: "A drone cleans up an exhibit, so nobody has to go in." };
 TOOL_TECH.ladder = "fence:aquarium";   // part of the tank
 // One for every period: `opens` lets drones go there for good. None needs another.
 for (const [id, cost] of Object.entries(CALIBRATION)) TECHS[`cal:${id}`] = { name: `${id} Calibration`, line: "Temporal Calibration", cat: "timetravel", cost, needs: [], opens: id, about: `Tune the Time Travel Lab to the ${id}.` };

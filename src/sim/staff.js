@@ -15,7 +15,7 @@ import { called } from "./quirks.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { waterJobs, isTank, handClean } from "./water.js";
 import { rideJobs } from "./rides.js";
-import { dungJobs, dungIn, scoop } from "./dung.js";
+import { dungJobs, dungIn, scoop, droned } from "./dung.js";
 import { banksOf } from "./shore.js";
 import { charging, restless } from "./hunts.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
@@ -69,7 +69,7 @@ export function planJobs(state, derived, bus) {
   for (const j of state.jobs.filter(j => j.kind === "feed" && !j.by && !state.exhibits.some(e => e.id === j.ex))) dropJob(state, j);
   for (const e of state.exhibits) { const why = planFeed(state, derived, e); if (why && bus) bus.emit("notify", { text: `Hungry in ${e.name}: ${why}`, urgent: true }); }
   planHangs(state, derived);
-  const due = [...waterJobs(state, derived), ...rideJobs(state), ...dungJobs(state, derived).filter(j => !dangerousPen(state, j.ex) || byChute(state, derived, j.ex))];   // the rest are scooped while they're in there feeding (scoopToo)
+  const due = [...waterJobs(state, derived), ...rideJobs(state), ...dungJobs(state, derived).filter(j => !dangerousPen(state, j.ex) || byChute(state, derived, j.ex) && !edgy(state, j.ex))];   // without a chute, dangerous ones are scooped while they're in there feeding (scoopToo)
   for (const j of state.jobs.filter(j => ["unclog", "scrub", "clean", "service", "scoop"].includes(j.kind) && !j.by && !due.some(k => k.key === j.key))) dropJob(state, j);
   for (const j of due) { postJob(state, j); state.jobs.find(k => k.key === j.key).pri = j.pri; }
   for (const a of state.animals) if (a.escaped && !a.crated)
@@ -86,9 +86,9 @@ const dangerousPen = (state, exId) => animalsIn(state, exId).some(a => SPECIES[a
 const haulFromGate = (state, exId, a, tile) => exId && (SPECIES[a.sp].danger >= DANGEROUS
   || SPECIES[a.sp].moves === "swim" || dangerousPen(state, exId) || !walkable(state.grid, tile, "staff"));
 
-// A dangerous pen with a chute is fed and scooped through it. Without one a keeper goes in on foot, whatever's in there (hunts.js).
+// A dangerous pen with a chute is fed through it. Without one a keeper takes the food in on foot, whatever's in there (hunts.js).
 const byChute = (state, derived, exId) => !!derived.ex.get(exId)?.chutes.length && dangerousPen(state, exId);
-const goesInto = (state, derived, stage, job) => (job.role === "aquarist" ? (job.kind !== "haul" && stage !== "fetch" ? job.ex : 0) : (bringsFood(job) && stage === "deliver" || job.kind === "scoop") && dangerousPen(state, job.ex) && !byChute(state, derived, job.ex) ? job.ex : 0);
+const goesInto = (state, derived, stage, job) => (job.role === "aquarist" ? (job.kind !== "haul" && stage !== "fetch" ? job.ex : 0) : (job.kind === "scoop" || bringsFood(job) && stage === "deliver" && !byChute(state, derived, job.ex)) && dangerousPen(state, job.ex) ? job.ex : 0);
 
 // Where staff may walk: anywhere outside, and inside pens that hold nothing dangerous. One already in such a pen may walk out of it.
 // into: a dangerous pen they're feeding on foot, or the tank an aquarist is off to: they swim nowhere else.
@@ -114,9 +114,6 @@ function outsideGates(state, derived, exId) {
   return t ? t.gates.flatMap(i => neighbours(g, i).filter(j => derived.exOf[j] !== exId && walkable(g, j, "staff"))) : [];
 }
 
-// Standable tiles just outside an exhibit's chutes.
-const outsideChutes = (state, derived, exId) => derived.ex.get(exId).chutes.flatMap(c => neighbours(state.grid, c).filter(j => derived.exOf[j] !== exId && walkable(state.grid, j, "staff")));
-
 // Goal tiles for each stage of a job. Returns [] when there is nowhere to go (the job gets a why).
 function goals(state, derived, stage, job) {
   const g = state.grid;
@@ -127,7 +124,7 @@ function goals(state, derived, stage, job) {
     if (!t) return [];
     if (job.role === "aquarist") return state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))).flatMap(b => besideBuilding(state, b, "dive")).filter(j => derived.exOf[j] === job.ex);   // swims over to it
     if (byChute(state, derived, job.ex))   // a chute: stand outside the pen, beside the chute
-      return outsideChutes(state, derived, job.ex);
+      return t.chutes.flatMap(c => neighbours(g, c).filter(j => derived.exOf[j] !== job.ex && walkable(g, j, "staff")));
     const to = state.buildings.filter(b => (job.bld ? b.id === job.bld : t.feeders.includes(b.id))), afloat = to.find(b => g.water[idx(g, b.x, b.y)]);
     const beside = to.filter(b => !g.water[idx(g, b.x, b.y)]).flatMap(b => besideBuilding(state, b)).filter(j => derived.exOf[j] === job.ex);
     if (afloat) {   // out in the water: tossed in from the nearest bank, or the gate
@@ -141,8 +138,8 @@ function goals(state, derived, stage, job) {
     const t = derived.ex.get(job.ex), open = t ? t.tiles.filter(i => walkable(g, i, "dive")) : [];
     return spread(job.kind === "clean" ? open : open.filter(i => neighbours(g, i).some(j => isFence(g, j))), job);
   }
-  if (job.kind === "scoop")   // pile to pile, or a very long shovel through the chute
-    return byChute(state, derived, job.ex) ? outsideChutes(state, derived, job.ex) : dungIn(state, derived, job.ex).map(p => tileOf(g, p)).filter(i => walkable(g, i, "staff"));
+  if (job.kind === "scoop")   // pile to pile
+    return dungIn(state, derived, job.ex).map(p => tileOf(g, p)).filter(i => walkable(g, i, "staff"));
   if (job.kind === "repair") return neighbours(g, job.tile).filter(j => walkable(g, j, "staff"));
   if (job.kind === "haul") {
     const a = state.animals.find(a => a.id === job.animal);
@@ -197,7 +194,6 @@ function whyNot(state, derived, stage, job) {
     if (t && !t.gates.length) return noWay(state, ex);
     return stage === "fetch" ? (a && a.crated ? "Can't reach the crate." : "Can't reach it.") : "Can't reach the spot.";
   }
-  if (job.kind === "scoop" && byChute(state, derived, job.ex)) return "Can't reach the chute.";
   if ((job.kind === "scrub" || job.kind === "clean" || job.kind === "scoop") && !derived.ex.get(job.ex)?.gates.length) return noWay(state, job.ex);
   return "Can't reach it.";
 }
@@ -309,11 +305,13 @@ function lookOn(state, derived, s, dt) {
   }
 }
 
-// Nobody goes into a dangerous pen just to scoop it. But a keeper who's in there with the food gets some of it before they leave: a good load if all is calm.
+// Is something in there in a mood to go for a person? With a chute nobody has to go in to feed them, so they go in to scoop only when nothing is.
+const edgy = (state, ex, soon = DUNG.wary) => animalsIn(state, ex).some(a => restless(a, soon));
+// Without a chute nobody goes into a dangerous pen just to scoop it. But a keeper who's in there with the food gets some of it before they leave: a good load if all is calm.
 function scoopToo(state, derived, s, ex) {
-  if (s.role !== "keeper" || !dangerousPen(state, ex) || derived.exOf[tileOf(state.grid, s)] !== ex || !dungIn(state, derived, ex).length) return;
+  if (s.role !== "keeper" || !dangerousPen(state, ex) || derived.exOf[tileOf(state.grid, s)] !== ex || !dungIn(state, derived, ex).length || droned(state, derived).has(ex)) return;
   const key = `scoop:${ex}`; if (state.jobs.some(j => j.key === key)) return;
-  postJob(state, { key, kind: "scoop", role: "keeper", ex, pri: 1, got: DUNG.bucket - (animalsIn(state, ex).some(restless) ? DUNG.visit : DUNG.calm), trip: true });
+  postJob(state, { key, kind: "scoop", role: "keeper", ex, pri: 1, got: DUNG.bucket - (edgy(state, ex, 0) ? DUNG.visit : DUNG.calm), trip: true });
   const job = state.jobs.at(-1); job.by = s.id; s.job = job.id; s.stage = "go";
   if (!startStage(state, derived, s, job)) dropJob(state, job);
 }
@@ -364,10 +362,10 @@ function arrive(state, derived, bus, s, job) {
   if (job.kind === "scoop") {
     const e = state.exhibits.find(e => e.id === job.ex), here = tileOf(g, s), left = DUNG.bucket - (job.got || 0);
     if (!e) { s.job = 0; dropJob(state, job); return; }
-    const far = byChute(state, derived, job.ex), there = dungIn(state, derived, job.ex).filter(p => far || tileOf(g, p) === here).length;
+    const there = dungIn(state, derived, job.ex).filter(p => tileOf(g, p) === here).length;
     if (s.stage === "go" && there) { s.stage = "work"; s.t = takes(state, s, job, DUNG.mins * Math.min(left, there)); return; }
-    job.got = (job.got || 0) + (s.stage === "work" ? scoop(state, derived, job.ex, left, far ? -1 : here) : 0);
-    if (!far && job.got < DUNG.bucket) {   // on to the next one, if there's a way to it
+    job.got = (job.got || 0) + (s.stage === "work" ? scoop(state, derived, job.ex, left, here) : 0);
+    if (job.got < DUNG.bucket && (job.trip || !edgy(state, job.ex))) {   // on to the next one, if there's a way to it and nothing has started eyeing them
       s.stage = "go"; const p = route(g, here, goals(state, derived, "go", job), gait(s), staffAllow(state, derived, s, goesInto(state, derived, "go", job)));
       if (p) { s.path = p; return; }
     }
@@ -447,7 +445,7 @@ function running(state, derived, s, dt) {
   if (!a) { if (s.fled) { delete s.fled; if (s.stage === "pour") s.stage = "deliver"; if (s.stage === "fill") s.stage = "fetch"; if (s.stage === "work" && (s.role === "aquarist" || s.role === "keeper")) s.stage = "go"; reroute(state, derived, s); } return false; }
   if (!s.fled) {
     s.fled = true; s.path = [];
-    const job = state.jobs.find(j => j.id === s.job); if (job && job.trip) { s.job = 0; s.stage = ""; dropJob(state, job); }   // not worth going back in for
+    const job = state.jobs.find(j => j.id === s.job); if (job && job.kind === "scoop") { s.job = 0; s.stage = ""; dropJob(state, job); }   // not worth going back in for
   }
   const g = state.grid, wet = tankAt(state, derived.exOf[tileOf(g, s)]);
   if (wet && !s.path.length) s.path = route(g, tileOf(g, s), outsideGates(state, derived, a.ex), gait(s), staffAllow(state, derived, s)) || [];   // out of the water
