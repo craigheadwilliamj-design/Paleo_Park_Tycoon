@@ -47,6 +47,8 @@ export function flail(q, cell, x, y, ang, t, wild, legs = 1) {
   const by = { legL: (0.35 * wild + 0.75 * s(13, 0)) * legs, legR: (-0.35 * wild + 0.75 * s(13, 2.2)) * legs, armL: 1.6 * wild + 0.9 * s(17, 1), armR: -1.6 * wild + 0.9 * s(17, 3.4), torso: 0, head: 0.4 * s(9, 0.6) };
   stamp(q, x, y, out => { for (const [k, p] of Object.entries(PIECES)) { const dx = p[4] - 12, dy = p[5] - 20; turn(out, cell, p, ang + by[k], N / 2 + dx * cos - dy * sin, N / 2 + dx * sin + dy * cos); } });
 }
+// One of their shoes on its own.
+export const boot = (q, cell, x, y, ang) => stamp(q, x, y, o => turn(o, cell, SHOE, ang, N / 2, N / 2));
 export const oval = (q, x, y, r) => { q.fillStyle = "rgba(38,46,30,0.37)"; for (let v = -2; v <= 2; v++) { const h = Math.round(r * Math.sqrt(1 - v * v / 6.5)); q.fillRect(Math.round(x) - h, y + v, 2 * h, 1); } };
 
 // The scene t seconds in. fx, fy: the animal's feet on screen. im: the animal's sheet; people, posed: the sheets the person is on (posed may be null), and their row.

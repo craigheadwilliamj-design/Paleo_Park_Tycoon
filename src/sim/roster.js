@@ -196,7 +196,7 @@ export const ROSTER = {
           body: [7, 1], group: [2, 4], foodType: "meat", toys: ["carcass", "ball"], food: 16, appeal: 12, price: 13600, moves: "land", color: "#7a8f35",
           tall: 0.4, provisional: BUT_V1 },
   utah: { name: "Utahraptor", plush: "biter", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 3.5, len: 6, danger: 4, biomes: ["temperate", "desert"], water: 0.05,
-          body: [6, 1], group: [2, 5], foodType: "meat", toys: ["ball", "shank"], food: 15, appeal: 14, price: 20400, moves: "land", color: "#3e3c47",
+          body: [6, 1], group: [2, 5], foodType: "meat", toys: ["ball", "shank"], food: 15, appeal: 14, price: 20400, moves: "land", color: "#3e3c47", snatch: { scene: "pounce", mins: 15.58, down: 12.02, reach: 3.1875, run: 4, surge: 5, ahead: 5.5, onward: true, steps: [[0, 0.96, 4.2], [1.1, 1.6, 1.2], [1.6, 2.62, 4.6], [7.84, 10.84, 7]] },
           provisional: DRAWN,
           sprite: { name: "utahraptor", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.8,   // box: standing
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.2 }, attack: { frames: 16, s: 1.7 },

@@ -21,6 +21,7 @@ import { drawCrunch, crunchReady, crunchStart } from "./crunch.js";
 import { drawSlam, SLAM } from "./slam.js";
 import { drawSwat, swatReady } from "./swat.js";
 import { drawButt, buttReady } from "./butt.js";
+import { drawPounce, pounceReady } from "./pounce.js";
 import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
@@ -915,7 +916,7 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 }
 
 // An animal with a scene of its own, and whoever it has (a species' snatch.scene). False until the pictures are in.
-const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart] };
+const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], pounce: [pounceReady, drawPounce], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart] };
 const sceneOf = sp => { const [ready, draw] = SCENES[SPECIES[sp].snatch.scene], name = spriteOf(sp).name; return [() => ready(name), draw]; };
 function drawEating(ctx, state, c, a, fx, fy, z) {
   const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), [ready, draw] = sceneOf(a.sp), im = ready(), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);

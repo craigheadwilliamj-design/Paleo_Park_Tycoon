@@ -199,7 +199,7 @@ function seize(state, derived, a, m) {
   a.act = to ? "snatch" : "scrap"; a.path = []; a.t = 0; delete a.hunt; if (to) a.face = to[2];
   m.caught = a.id; m.path = []; m.going = false;
   const c = { id: state.nextId++, a: a.id, b: 0, who: m.id, x: a.x + (m.x - a.x) * 0.65, y: Math.max(a.y, m.y), kind: to ? "snatch" : "person", stage: "strike", t: to ? SCRAP.lineUp : SCRAP.strike };
-  if (to) { c.to = to; if (to[4]) c.t = to[4]; if (to[3]) { c.back = to[3]; if (to[5]) { c.leap = to[5]; c.row = to[6]; c.sp = a.sp; } m.fx = to[4] ? to[2] : -to[2]; if (to[4]) m.face = to[2]; m.fy = 0; m.backs = 1; } }
+  if (to) { c.to = to; if (to[4]) c.t = to[4]; if (to[3]) { c.back = to[3]; if (to[5]) { c.leap = to[5]; c.row = to[6]; c.sp = a.sp; } if (to[7] !== undefined) c.last = to[7]; m.fx = to[4] ? to[2] : -to[2]; if (to[4]) m.face = to[2]; m.fy = 0; m.backs = 1; } }
   state.scraps.push(c); return true;
 }
 // Where it has to stand to pick them up the way its scene shows, and facing which way, if there's room there. With shoo, one who's too close
@@ -211,9 +211,12 @@ function spotFor(state, derived, a, m) {
   if (S.run) {   // on the run, both of them: they make off straight ahead of it, and it puts on speed till its first step in the scene lands on them. The last item is how long that takes
     const v = SPEED.guest * CROWD.run, [, lunge, leap] = S.steps[0], short = Math.abs(m.x - a.x) - (S.reach + leap - v * lunge);
     const mins = short > 0 ? Math.max(0.4, short / (S.surge - v)) : Math.min(1.2, Math.max(0.4, -short)), by = v * mins * (short > 0 ? 1 : HUNT.people.sprint) + Math.max(0, short), x = a.x + toward * by, goes = m.x + toward * (by - short);   // one who's too near bolts, so it never has to slow down
-    const end = x + toward * (S.steps.reduce((n, [, , by]) => n + by, 0) + S.reach);   // all of it clear, as far as where they land
-    for (let u = a.x; toward * (end - u) > 0; u += toward * 0.5) if (!clear(tile(u, y)) || !clear(tile(u, m.y))) return null;
-    return [x, y, toward, goes, mins];
+    const spare = S.onward ? S.steps.at(-1)[2] : 0, need = x + toward * (S.steps.reduce((n, [, , by]) => n + by, 0) - spare + (S.ahead || S.reach));   // all of it clear, as far as where they land
+    const open = u => clear(tile(u, y)) && clear(tile(u, m.y));
+    for (let u = a.x; toward * (need - u) > 0; u += toward * 0.5) if (!open(u)) return null;
+    if (!spare) return [x, y, toward, goes, mins];
+    let on = 0; while (on < spare && open(need + toward * (on + 0.5))) on += 0.5;
+    return [x, y, toward, goes, mins, 0, 0, Math.min(1, on / spare)];
   }
   if (S.leaps) return leapFor(g, derived, a, m, S, toward);
   if (S.shoo && toward * (far - m.x) > 0 && clear(tile(a.x, y))) {
@@ -272,12 +275,12 @@ function snatching(state, bus, c, dt) {
     dt = SPECIES[a.sp].snatch.steps ? -Math.min(0, c.t) : 0; c.stage = "snatch"; delete m.backs; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y;   // one on the run doesn't break stride
     if (!dt) return;
   }
-  c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t)) * (c.leap || 1);
+  c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t), c.last) * (c.leap || 1);
   if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; const { scene } = SPECIES[a.sp].snatch; killPerson(state, bus, a, m, scene === "eat" || scene); a.act = "snatch"; }
   if (c.t <= 0) { const { after, turns } = SPECIES[a.sp].snatch; a.act = "idle"; a.t = 1; if (after) { c.stage = "after"; c.t += after; } else c.done = true; if (turns) a.face = -a.face; }
 }
-// How far one that moves about in its scene (snatch.steps) has come, tiles, so many park minutes in. stops: that step slows to a halt.
-export const strideOf = (S, mins) => S.steps.reduce((n, [from, to, by, stops]) => { const u = Math.min(1, Math.max(0, (mins - from) / (to - from))); return n + by * (stops ? 1 - (1 - u) ** 2 : u); }, 0);
+// How far one that moves about in its scene (snatch.steps) has come, tiles, so many park minutes in. stops: that step slows to a halt. last: how much of the last step there's room for.
+export const strideOf = (S, mins, last = 1) => S.steps.reduce((n, [from, to, by, stops], i) => { const u = Math.min(1, Math.max(0, (mins - from) / (to - from))); return n + by * (i === S.steps.length - 1 ? last : 1) * (stops ? 1 - (1 - u) ** 2 : u); }, 0);
 function mauling(state, bus, c, dt) {
   const a = state.animals.find(m => m.id === c.a), m = personOf(state, c.who);
   if (c.stage !== "settle" && !(a && m && a.act === "scrap" && m.caught === a.id)) {   // it was darted in time, or they've gone

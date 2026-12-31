@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "cd9194d6e5457ae7cddd5674eccda359c4e5e3686c925effdf2630b4e4db8146";
+export const MADE_FROM = "ada8a8a7c32ebd246f255c8f2eeda88eaef1a0c4a21c5b25d4f6d3088d30e8d7";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 0, 304, 320, 112],
@@ -336,6 +336,6 @@ export const CLIPS = {
   "tiktaalik": {"box": [8, 16, 172, 48], "attack": [0, 48], "eat": [0, 288], "idle": [0, 96], "lie": [0, 0], "rest": [0, 144], "swim": [0, 192], "walk": [0, 240]},
   "trilobite": {"box": [16, 4, 116, 60], "attack": [0, 0], "eat": [0, 60], "idle": [0, 120], "lie": [0, 300], "rest": [0, 180], "walk": [0, 240]},
   "tyrannosaurus": {"box": [24, 4, 216, 112], "attack": [0, 0], "eat": [0, 112], "idle": [0, 224], "lie": [0, 560], "rest": [0, 336], "walk": [0, 448]},
-  "utahraptor": {"box": [44, 8, 236, 100], "attack": [0, 0], "eat": [0, 100], "idle": [0, 200], "lie": [0, 500], "rest": [0, 300], "walk": [0, 400]},
+  "utahraptor": {"box": [44, 0, 236, 108], "attack": [0, 0], "eat": [0, 108], "idle": [0, 216], "leap": [2360, 540], "lie": [0, 540], "rest": [0, 324], "walk": [0, 432]},
   "velociraptor": {"box": [20, 8, 144, 100], "attack": [0, 400], "eat": [0, 0], "idle": [0, 100], "lie": [0, 500], "rest": [0, 200], "walk": [0, 300]},
 };
