@@ -3860,6 +3860,15 @@ test("the touch pool, playground and dig turn: each way has its own picture and 
   }
 });
 
+test("a Forage Box turns: end-on it stands on one column, animals use it, and one from an older save stays where it was", () => {
+  const { w, e, ex } = buildPark(), s = w.state, g = s.grid; w.setBiome(e.id, "desert");
+  assert.equal(w.place("forage", ex - 13, 31), ""); const b = s.buildings.at(-1), under = () => [...g.bld].flatMap((n, i) => n === b.id ? [[i % g.w, (i / g.w) | 0]] : []);
+  assert.equal(under().length, 5); assert.equal(new Set(under().map(p => p[1])).size, 1);
+  s.version = 30; b.rot = 1; const old = new World(deserialize(serialize(s))).state.buildings.find(o => o.id === b.id); assert.equal(old.rot, 0); assert.equal(old.x, b.x);
+  b.rot = 0; s.version = SAVE_VERSION; assert.equal(w.rotateBuilding(b.id), ""); assert.equal(under().length, 5); assert.equal(new Set(under().map(p => p[0])).size, 1);
+  const a = w.spawn("lyst", e.id); Object.assign(a.need, { hunger: 0, thirst: 0, rest: 0, enrich: 90 }); w.advance(120); assert.ok(a.need.enrich < 60, "rooted about in it: " + a.need.enrich);
+});
+
 // ---- tanks fill themselves ----
 const waterOf = (w, e) => [...new Set(w.derived.ex.get(e.id).tiles.map(i => w.state.grid.water[i]))];
 const rich = () => { const w = newPark(5); researchAll(w); w.state.money = 1e6; return w; };

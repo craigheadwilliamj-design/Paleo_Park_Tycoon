@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "e7eda6365201f8ad2a7c24ea5e174b5af107b236c0551ada5046fe1186b9be4d";
+export const MADE_FROM = "61a44595da87c5c7f6085e6a9cfc7ec5344052e15197f3febb7db6563c41eed0";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 0, 304, 320, 112],
@@ -124,6 +124,7 @@ export const CUTS = {
   "art/buildings/filter.png": ["buildings", 780, 1620, 32, 33],
   "art/buildings/fishice-half.png": ["buildings", 224, 1672, 32, 32],
   "art/buildings/fishice.png": ["buildings", 256, 1672, 32, 32],
+  "art/buildings/forage-side.png": ["buildings", 596, 1188, 26, 75],
   "art/buildings/forage.png": ["buildings", 690, 1672, 80, 23],
   "art/buildings/fruitice-half.png": ["buildings", 812, 1620, 32, 33],
   "art/buildings/fruitice.png": ["buildings", 844, 1620, 32, 33],
@@ -188,12 +189,12 @@ export const CUTS = {
   "art/buildings/shelter-timber-m.png": ["buildings", 0, 673, 240, 138],
   "art/buildings/shelter-timber-s-door.png": ["buildings", 192, 1426, 126, 64],
   "art/buildings/shelter-timber-s.png": ["buildings", 318, 1426, 126, 64],
-  "art/buildings/stand-burger-back.png": ["buildings", 596, 1188, 63, 72],
-  "art/buildings/stand-burger-card.png": ["buildings", 659, 1188, 63, 72],
-  "art/buildings/stand-burger-side.png": ["buildings", 722, 1188, 63, 72],
-  "art/buildings/stand-burger.png": ["buildings", 785, 1188, 63, 72],
-  "art/buildings/stand-coffee-back.png": ["buildings", 848, 1188, 63, 72],
-  "art/buildings/stand-coffee-card.png": ["buildings", 911, 1188, 63, 72],
+  "art/buildings/stand-burger-back.png": ["buildings", 622, 1188, 63, 72],
+  "art/buildings/stand-burger-card.png": ["buildings", 685, 1188, 63, 72],
+  "art/buildings/stand-burger-side.png": ["buildings", 748, 1188, 63, 72],
+  "art/buildings/stand-burger.png": ["buildings", 811, 1188, 63, 72],
+  "art/buildings/stand-coffee-back.png": ["buildings", 874, 1188, 63, 72],
+  "art/buildings/stand-coffee-card.png": ["buildings", 937, 1188, 63, 72],
   "art/buildings/stand-coffee-side.png": ["buildings", 0, 1282, 63, 72],
   "art/buildings/stand-coffee.png": ["buildings", 63, 1282, 63, 72],
   "art/buildings/stand-fries-back.png": ["buildings", 126, 1282, 63, 72],

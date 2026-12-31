@@ -4,7 +4,7 @@ End-on pictures so the Forage Box and the Carcass Hang can turn. Attach the pict
 
 One picture each is enough: the other way round is the same picture mirrored. Things stay the right way up when something turns (the user on the dig's skeleton: "flipping it upside down and sideways looks weird").
 
-Ground depth isn't squashed in this game, so a turned box is as long up the screen as it was across: about 16 to 20 x 88 px for the box, 16 to 20 x 106 px for the frame.
+Ground depth isn't squashed in this game, so a turned box is as long up the screen as it was across: about 16 to 20 x 106 px for the frame. The box came out wider than asked and is in the game at 26 x 75 px, so what's in it is the size it is from the front.
 
 ## Forage Box, from its end
 

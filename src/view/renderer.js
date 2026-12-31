@@ -291,8 +291,8 @@ export function draw(ctx, world, cam, ui) {
   for (const [a, b] of toys) {
     const def = BUILDINGS[b.type], sp = spriteOf(a.sp); if (!def.crumbs) continue;
     const [bw, bh] = bldSize(def, b.rot), [l, , r] = sp.box[(a.face || 1) > 0 ? "east" : "west"], nose = a.x + (((a.face || 1) > 0 ? r : l) - sp.anchor[0]) * (sp.scale || 1) / TILE;
-    const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : 0.7;
-    drawCrumbs(ctx, def.smashed && !(b.left > 0) ? def.bursts : def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(b.y + bh) - up * z, z, animT);
+    const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : Math.min(0.7, bw / 2), low = Math.min(b.y + bh, Math.max(b.y + 1.7, a.y));   // low: beside it, when it runs away from us
+    drawCrumbs(ctx, def.smashed && !(b.left > 0) ? def.bursts : def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(low) - up * z, z, animT);
   }
 
   // Cleaning drones out at work, over everyone's heads.
