@@ -35,14 +35,15 @@ const gait = s => (s.role === "aquarist" ? "dive" : "staff");
 export const bringsFood = job => job.kind === "feed" || job.kind === "hang";
 const dropJob = (state, job) => { state.jobs = state.jobs.filter(j => j !== job); };
 
-// One pen's feed jobs: a type its animals eat that's under half full. Near empty with someone hungry, it can't wait.
+// One pen's feed jobs: a type its animals eat that's under half full (of a big feeder, as much as they need). Near empty with someone hungry, it can't wait.
 function planFeed(state, derived, e) {
   const t = derived.ex.get(e.id), here = animalsIn(state, e.id), types = new Set(here.map(a => SPECIES[a.sp].foodType));
   for (const j of state.jobs.filter(j => j.kind === "feed" && j.ex === e.id && !j.by && !(t && t.feeders.length && types.has(j.type)))) dropJob(state, j);
   if (t && t.feeders.length) for (const type of types) {
     const eaters = here.filter(a => SPECIES[a.sp].foodType === type), have = e.food[type] || 0, key = `feed:${e.id}:${type}`;
-    if (have >= t.feeders.length * FOOD.feederCap * 0.5) continue;
-    const urgent = have < eaters.reduce((n, a) => n + SPECIES[a.sp].food, 0) / 4 && eaters.some(a => a.need.hunger >= 50);
+    const daily = eaters.reduce((n, a) => n + SPECIES[a.sp].food, 0);
+    if (have >= Math.min(t.holds * 0.5, Math.max(FOOD.refill.least, daily * FOOD.refill.days))) continue;
+    const urgent = have < daily / 4 && eaters.some(a => a.need.hunger >= 50);
     postJob(state, { key, kind: "feed", role: feederOf(state, e.id), ex: e.id, type });
     const job = state.jobs.find(j => j.key === key); job.pri = urgent ? 4 : 2; if (!job.by) job.role = feederOf(state, e.id);   // the pen may have become a tank
   }
@@ -339,7 +340,7 @@ function arrive(state, derived, bus, s, job) {
     const e = state.exhibits.find(e => e.id === job.ex), t = derived.ex.get(job.ex);
     if (!e || !t || !t.feeders.length || !s.carry) { giveUp(state, derived, s, job, "No feeder."); return; }
     if (s.stage === "deliver") { s.stage = "pour"; s.t = takes(state, s, job, STAFF.pourMin); return; }
-    const have = e.food[job.type] || 0, n = Math.min(s.carry.n, Math.max(0, t.feeders.length * FOOD.feederCap - have));
+    const have = e.food[job.type] || 0, n = Math.min(s.carry.n, Math.max(0, t.holds - have));
     e.food[job.type] = have + n; s.carry.n -= n; setDown(state, derived, s);
     const calm = total(s, "calm") * 5; if (calm) soothe(penOf(state, job), calm);
     if (s.loves) soothe(penOf(state, job).filter(a => a.sp === s.loves), STAFF.loveCalm);
