@@ -99,3 +99,29 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 A huge zoo den like the ones built for polar bears, made of smooth, sculpted artificial rock in cool blue-grey, as one solid cliff with a few large, simple ledges and cracks. Thick, smooth white snow covers the top and the ledges. The doorway is a clean, very tall cave opening with straight sides and a rounded top. Five or six short, thick icicles hang from the snow above the doorway, not in front of it. No loose boulders. The building is huge, seen flat from the front, wider than it is tall, with a flat bottom edge. It has one giant doorway, at the far right end of the front. The doorway is about a quarter of the width and four fifths of the height, reaches the ground, and is open, empty and almost black inside. Everything left of the doorway is solid wall. No windows, no second doorway, no sign, no writing, no people, no animals, no plants beside it.
 ```
+
+## The ends of the two caves
+
+The Rock Den and the Snow Cave turned, seen from their end. The other seven are built from the user's front pictures (`tools/sprites/shelter_sides.py`); these two are sculpted, so they have to be drawn. Attach the shelter's own picture (`art/buildings/shelter-rock-m.png` or `shelter-rock-l.png`, 8 times its size, on white) and paste one whole block. The cave mouth stays on the long side, so it isn't in these pictures: the game adds the ramp on the right and mirrors the picture for the left.
+
+In the game: Rock Den 8 x 14 tiles, about 144 x 308 px. Snow Cave 10 x 18 tiles, about 176 x 372 px.
+
+### Rock Den
+
+```
+Use the attached picture for the art style, the colours and the materials: the same warm brown rock, pale lit ledges, dark cracks, green ferns and moss. This is the same rock shelter, turned a quarter so its narrow end faces us.
+
+16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole rock is visible, with clear empty space on all sides.
+
+A long, low, sculpted rock hill seen from its narrow end and from high above, like a building in a top-down park game. The picture is a tall upright shape, a little more than twice as tall as it is wide. The bottom third is the end wall facing us: a steep, solid rock face with a few big ledges and a flat, straight bottom edge. The upper two thirds are the top of the same rock running straight back, away from us: one long, broad, gently humped back of big flat rock slabs, lit on the left and darker on the right, as one single solid rock. The left and right sides are nearly straight and upright, and the far end at the top is rounded. One fern with a patch of moss grows on the top near the front, and one smaller fern further back. No cave mouth, no opening, no door, no dark hole, no separate boulders, no stacked layers, no steps, no trees, no people, no animals, no writing.
+```
+
+### Snow Cave
+
+```
+Use the attached picture for the art style, the colours and the materials: the same blue-grey rock, thick white snow with pale blue shading, and dark cracks. This is the same snowy rock shelter, turned a quarter so its narrow end faces us.
+
+16-bit pixel art game sprite with clearly visible square pixels, thin dark outline, large simple shapes, four or five flat shades per material with hard edges between them, muted natural colours, light from the top left. No smooth gradients, no realistic texture, no tiny details, no ground, no shadow on the ground, transparent background. The whole rock is visible, with clear empty space on all sides.
+
+A long, sculpted rock hill under snow, seen from its narrow end and from high above, like a building in a top-down park game. The picture is a tall upright shape, a little more than twice as tall as it is wide. The bottom third is the end wall facing us: a steep, solid blue-grey rock face with two snowy ledges and a flat, straight bottom edge. The upper two thirds are the top of the same rock running straight back, away from us: one long, broad, smooth blanket of thick snow, white on the left and pale blue on the right, with a few big patches of bare blue-grey rock showing through. A thick, wavy edge of snow hangs over the top of the end wall, with a few short icicles. The left and right sides are nearly straight and upright, and the far end at the top is rounded. It is one single solid rock. No cave mouth, no opening, no door, no dark hole, no separate boulders, no stacked layers, no steps, no trees, no people, no animals, no writing.
+```

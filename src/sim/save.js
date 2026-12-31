@@ -175,6 +175,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   }
   if (s.version < 23 && growMap(s, w, h)) s.bell.unshift({ text: "The park has four times the land now: more on both sides, and out behind.", day: s.day, clock: s.clock });
   if (s.version < 24) trimBacks(s);
+  if (s.version < 33) for (const b of s.buildings || []) if (BUILDINGS[b.type]?.den) b.rot = b.rot & 1 ? 2 : 0;   // one flipped is a half turn now: a quarter shows its end
   if (s.version < 25) swapShelters(s);
   if (s.version < 26) {   // v25 -> v26: the feeding chute is researched. A park that has built one keeps it
     if (s.grid.flags.some(f => f & F_CHUTE) && !s.science.done.includes(TOOL_TECH.chute)) s.science.done.push(TOOL_TECH.chute);
@@ -254,9 +255,9 @@ function swapShelters(s) {
   const old = dens.map(b => derived.exOf[idx(g, b.x, b.y)]);
   for (let i = 0; i < g.bld.length; i++) if (ids.has(g.bld[i])) { g.bld[i] = 0; g.struct[i] = 0; }
   dens.forEach((b, n) => {
-    const def = BUILDINGS[b.type], [ow, oh] = b.type === "shelter_thatch_m" ? [11, 3] : OLD_DEN[b.type.slice(-1)], turn = (b.rot || 0) & 1, home = [turn ? b.x + ow - def.w : b.x, b.y + oh - def.h]; let best = null;
+    const def = BUILDINGS[b.type], [ow, oh] = b.type === "shelter_thatch_m" ? [11, 3] : OLD_DEN[b.type.slice(-1)], turn = b.rot, home = [turn ? b.x + ow - def.w : b.x, b.y + oh - def.h]; let best = null;
     const ok = i => derived.exOf[i] === old[n] && !g.struct[i] && !g.water[i] && !neighbours(g, i).some(j => g.flags[j]);
-    if (old[n]) for (let y = 0; y + def.h <= g.h; y++) for (let x = 0; x + def.w <= g.w; x++) for (const rot of [turn, 1 - turn]) {
+    if (old[n]) for (let y = 0; y + def.h <= g.h; y++) for (let x = 0; x + def.w <= g.w; x++) for (const rot of [turn, 2 - turn]) {
       const far = Math.hypot(x - home[0], y - home[1]) + (rot === turn ? 0 : 1); if (best && far >= best.far) continue;
       const step = doorstep(g, { type: b.type, x, y, rot }); if (step >= 0 && ok(step) && bldTiles(g, x, y, def, rot).every(ok)) best = { x, y, rot, step, far };
     }

@@ -12,7 +12,7 @@ import { partyOf } from "../src/sim/parties.js";
 import { warmth, degrees, seasonOn, tempNow, comfortOf, airFor, feels } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
-import { bldSize, posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
+import { bldSize, nextRot, posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
@@ -2150,11 +2150,30 @@ test("a shelter is solid with a doorway at one end, goes in a pen, and takes ani
   const { w, s, e } = stormPark("lyst", 1, [["shelter_timber_s", 30, 20]]), g = s.grid, t = () => w.derived.ex.get(e.id), b = s.buildings.find(b => b.type === "shelter_timber_s");
   assert.equal(w.placeProblem("shelter_timber_s", 60, 20), "Night Boxes go inside an exhibit.");
   for (let x = 30; x < 37; x++) for (const y of [20, 21]) assert.equal(walkable(g, idx(g, x, y), "land"), false);
-  assert.deepEqual(t().shelters, [b.id]); assert.equal(doorstep(g, b), idx(g, 37, 21)); assert.equal(doorstep(g, { ...b, rot: 1 }), idx(g, 29, 21));
-  assert.equal(w.frontProblem(b.type, 30, 20, 0), ""); assert.equal(w.frontProblem(b.type, 43, 20, 0), "Doorway is blocked."); assert.equal(w.frontProblem(b.type, 43, 20, 1), "");
+  assert.deepEqual(t().shelters, [b.id]); assert.equal(doorstep(g, b), idx(g, 37, 21)); assert.equal(doorstep(g, { ...b, rot: 2 }), idx(g, 29, 21));
+  assert.equal(w.frontProblem(b.type, 30, 20, 0), ""); assert.equal(w.frontProblem(b.type, 43, 20, 0), "Doorway is blocked."); assert.equal(w.frontProblem(b.type, 43, 20, 2), "");
   assert.ok(hasShelter(s, t(), "lyst") && !hasShelter(s, t(), "coty")); assert.ok(roomFor(s, t(), 4) && !roomFor(s, t(), 5));
   const dens = Object.values(BUILDINGS).filter(d => d.den); assert.equal(dens.length, 9);
   for (const d of dens) { assert.ok(existsSync(d.sprite), d.sprite); const same = dens.filter(o => o.den.size === d.den.size); assert.ok(same.every(o => o.price === d.price && o.den.holds === d.den.holds), "looks are only looks"); if (d.den.mask) assert.ok(existsSync(d.den.mask)); }
+});
+test("a shelter turns: end-on it is as long as its front, and animals walk in and out on the side its doorway is", () => {
+  for (const type of Object.keys(BUILDINGS).filter(k => BUILDINGS[k].den)) for (const rot of BUILDINGS[type].views ? [0, 1, 2, 3] : [0, 2]) {
+    const p = stormPark("lyst", 0), { w, s } = p, def = BUILDINGS[type], side = rot === 0 || rot === 3 ? 1 : -1, y = 12; s.bonds = {};
+    assert.equal(w.place(type, 22, y, rot), "", type + rot); const b = s.buildings.at(-1), [bw, bh] = bldSize(def, rot);
+    for (let k = 0; k < 2; k++) w.spawn("lyst", p.e.id).traits = [];
+    if (rot & 1) assert.ok(bh === def.w && bw > def.h, type); else assert.deepEqual([bw, bh], [def.w, def.h]);
+    assert.equal([...s.grid.bld].filter(i => i === b.id).length, bw * bh);
+    assert.equal(doorstep(s.grid, b), idx(s.grid, side > 0 ? 22 + bw : 21, y + bh - 1 - (rot & 1 ? def.views.side.den.up : 0)));
+    under({ kind: "storm", amount: 1 }, () => p.fine(400)); assert.equal(p.roofed(), 2, "all in, " + type + rot);
+    for (const a of s.animals) assert.ok(side > 0 ? a.x > 22 + bw : a.x < 22);
+    under({ kind: "", amount: 0 }, () => { s.day = 1; s.clock = 300; p.fine(150); }); assert.equal(s.animals.filter(indoors).length, 0, "out again, " + type + rot);
+  }
+});
+test("Turn goes round a shelter's ends, or flips one with no picture of its end; an old flipped one stays as it was", () => {
+  assert.deepEqual([0, 1, 2, 3].map(r => nextRot(BUILDINGS.shelter_timber_m, r)), [1, 2, 3, 0]);
+  assert.deepEqual([nextRot(BUILDINGS.shelter_rock_m, 0), nextRot(BUILDINGS.shelter_rock_m, 2), nextRot(BUILDINGS.shelter_rock_m, 0, -1)], [2, 0, 2]);
+  const { w, s } = stormPark("lyst", 0); assert.equal(w.place("shelter_timber_m", 22, 18, 0), ""); const b = s.buildings.at(-1);
+  for (const [was, now] of [[0, 0], [1, 2]]) { s.version = 32; b.rot = was; assert.equal(new World(deserialize(serialize(s))).state.buildings.find(o => o.id === b.id).rot, now); }
 });
 test("a full shelter takes no more; guests can't see who's inside; the biggest fit; selling or turning it puts them outside", async () => {
   const { exhibitDraw } = await import("../src/sim/guests.js"), storm = { kind: "storm", amount: 1 };

@@ -40,7 +40,10 @@ export function neighbours(g, i) {
 export const FACING = ["south", "west", "north", "east"];
 // Whether turning a type changes anything: not one that's used from any side and has only the one picture (a dish, a lamp, a ball).
 export const turns = def => !def.fixed && (!def.anySide || !!def.plant || !def.still && def.spriteSide !== def.sprite);
-export const bldSize = (def, rot = 0) => (rot & 1 && !def.plant && !def.still && !def.broad ? [def.h, def.w] : [def.w, def.h]);
+// The next way round for a type (dir -1: the other way). A shelter with no picture of its end only flips.
+export const nextRot = (def, rot = 0, dir = 1) => (rot + (def.den && !def.views ? 2 : dir < 0 ? 3 : 1)) & 3;
+// A shelter's end is a size of its own (`views.side`): wider than its front is deep.
+export const bldSize = (def, rot = 0) => (def.den ? rot & 1 && def.views ? [def.views.side.w, def.views.side.h] : [def.w, def.h] : rot & 1 && !def.plant && !def.still && !def.broad ? [def.h, def.w] : [def.w, def.h]);
 // What a type is like at a turn: what's in its `views` for the side or the back in place of what it's like from the front, mirrored facing east.
 const poses = new Map();
 export function posed(def, rot = 0) {

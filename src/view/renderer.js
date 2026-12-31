@@ -184,7 +184,7 @@ export function draw(ctx, world, cam, ui) {
   const walkers = [
     ...water,
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
-    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b, sort: endOn(b) ? b.y + BUILDINGS[b.type].w / 2 - 0.6 : undefined }),
+    ...walls, ...stands, ...state.buildings.filter(b => BUILDINGS[b.type].den && b.id !== movingId).map(b => ({ k: "ramp", sort: -1, m: b, b })), ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || bldSize(BUILDINGS[b.type], b.rot)[1] - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b, sort: endOn(b) ? b.y + BUILDINGS[b.type].w / 2 - 0.6 : undefined }),
     // What stands in front of whoever's in it (front, data.js) goes down again after them.
     ...state.buildings.filter(b => b.id !== movingId && posed(BUILDINGS[b.type], b.rot).front).map(b => { const { h, frontAt } = posed(BUILDINGS[b.type], b.rot); return { k: "p", m: { x: b.x, y: b.y + (frontAt ? frontAt / TILE : h - 0.1) }, b, front: true }; }),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
@@ -197,6 +197,7 @@ export function draw(ctx, world, cam, ui) {
       const def = standDef(own.type, own.look), wade = DECOR[own.type].water === "edge" && wading(world, b, def, def.flip);
       ctx.globalAlpha = plantFade(state, ui, b, def); if (wade) drawPlant(ctx, def, sx(b.x), sy(b.y), T, z, 0, wade); else drawStand(ctx, own.type, own.look, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return;
     }
+    if (k === "ramp") { drawRamp(ctx, posed(BUILDINGS[b.type], b.rot), sx(b.x), sy(b.y), T, z, doorway(b) < 0 ? 1 : 0); return; }
     if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: posed(BUILDINGS[b.type], b.rot).front, low: BUILDINGS[b.type].natural ? 2 : BUILDINGS[b.type].low }, sx(b.x), sy(b.y), T, z, BUILDINGS[b.type].plant || b.rot === 3 ? b.rot : 0); ctx.globalAlpha = 1; return; }
     if (k === "p" && BUILDINGS[b.type].flat) { drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); if (BUILDINGS[b.type].mud) drawMudLife(ctx, b, sx(b.x), sy(b.y), z, animT); return; }
     if (k === "p" && BUILDINGS[b.type].floats && spriteImg(BUILDINGS[b.type].sprite)) {
@@ -204,7 +205,7 @@ export function draw(ctx, world, cam, ui) {
     }
     if (k === "p") {
       const wade = BUILDINGS[b.type].water === "edge" && wading(world, b, BUILDINGS[b.type], b.rot & 1);
-      ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, wade ? 0 : b.rot, wade || undefined); ctx.globalAlpha = 1; return;
+      ctx.globalAlpha = plantFade(state, ui, b); if (wade) drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, 0, wade); else if (BUILDINGS[b.type].den) drawPlant(ctx, posed(BUILDINGS[b.type], b.rot), sx(b.x), sy(b.y), T, z, doorway(b) < 0 ? 1 : 0); else drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); ctx.globalAlpha = 1; return;
     }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); return; }
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b, endOn(b) ? { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].spriteSide, w: 1, h: BUILDINGS[b.type].w } : undefined); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
@@ -555,6 +556,7 @@ function feederFrame(state, derived, b) {
 // How solid a plant draws: it fades while an animal is behind it, or the spot a tool is over, so neither gets lost. Eases over a few frames.
 const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
 function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
+  if (def.den) def = posed(def, b.rot);
   const im = spriteImg(def.sprite); if (!im || def.flat) return 1;
   const cx = b.x + def.w / 2, foot = b.y + def.h, w = im.naturalWidth / TILE / 2, top = foot - im.naturalHeight / TILE;
   const behind = (x, y) => Math.abs(x - cx) < w && y < (def.top ? b.y + def.back : foot - 0.1) && y > top + 0.4;
@@ -565,6 +567,8 @@ function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
   fades.set(b, next); return next;
 }
 // A plant at its own size, its middle over its footprint's and its foot just above the bottom edge. Odd turns flip it.
+// What a shelter turned end-on has on the ground by its doorway: animals walk over it.
+function drawRamp(ctx, def, px, py, T, z, flip) { const im = def.ramp && spriteImg(def.ramp); if (im) drawPlant(ctx, def, px, py, T, z, flip, im); }
 function drawPlant(ctx, def, px, py, T, z, rot = 0, im = spriteImg(def.sprite)) {
   const fx = Math.round(px + def.w * T / 2), fy = Math.round(py + def.h * T + ((def.low || 0) - 2) * z);
   if (!im) { ctx.fillStyle = def.color; ctx.fillRect(px, py, def.w * T, def.h * T); return; }
@@ -701,6 +705,7 @@ function drawLoop(ctx, def, px, py, z, t, flip) {
   ctx.save(); if (flip) { ctx.translate(2 * x + im.naturalWidth * z, 0); ctx.scale(-1, 1); } ctx.drawImage(all, k % cols * w, Math.floor(k / cols) * h, w, h, x + at[0] * z, y + at[1] * z, w * z, h * z); ctx.restore();
 }
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
+  if (def.den) { const side = posed(def, rot), flip = doorway({ rot }) < 0 ? 1 : 0; drawRamp(ctx, side, px, py, T, z, flip); return drawPlant(ctx, side, px, py, T, z, flip); }
   if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
   if (def.still) rot = 0;
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
@@ -889,7 +894,7 @@ function throughDoor(q, state, a, sx, sy, z, over, draw) {
   if (!goers.has(a)) goers.set(a, {});
   const m = Object.assign(goers.get(a), a, { x: a.x + a.within * a.gone, path: [0], act: "wander" }), line = Math.round(sx(doorLine(b)));
   q.save(); q.beginPath(); q.rect(doorway(b) > 0 ? line : line - 9999, -9999, 9999, 99999); q.clip(); draw(m); q.restore();
-  const def = BUILDINGS[b.type], wall = over && def.den.mask && wallOf(def); if (wall) { q.globalAlpha = fades.get(b) ?? 1; drawPlant(q, def, sx(b.x), sy(b.y), TILE * z, z, b.rot, wall); q.globalAlpha = 1; }
+  const def = posed(BUILDINGS[b.type], b.rot), wall = over && def.den.mask && wallOf(def); if (wall) { q.globalAlpha = fades.get(b) ?? 1; drawPlant(q, def, sx(b.x), sy(b.y), TILE * z, z, doorway(b) < 0 ? 1 : 0, wall); q.globalAlpha = 1; }
 }
 function shadeAnimal(q, a, fx, fy, z, wet) {
   const sp = spriteOf(a.sp), len = displayPx(SPECIES[a.sp].len), pose = poseOf(a, sp, wet);

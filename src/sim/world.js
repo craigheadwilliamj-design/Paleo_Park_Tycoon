@@ -11,7 +11,7 @@ import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, n
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot, toolProblem } from "./science.js";
 import { TECHS } from "./progress.js";
 import { doorstep } from "./dens.js";
-import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, turns, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
+import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, nextRot, bldTiles, turns, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
 import { flood } from "./paths.js";
 import { findRegions } from "./exhibits.js";
 import { newWater, fillWith, filterPen, keepTanks, setFilterTank, waterTick, isTank, fillTanks, soak, drain } from "./water.js";
@@ -367,7 +367,7 @@ export class World {
   rotateBuilding(id, dir = 1) {
     const b = this.state.buildings.find(b => b.id === id);
     if (!b) return "Nothing to turn.";
-    const def = BUILDINGS[b.type], r0 = b.rot || 0, r = (r0 + (dir < 0 ? 3 : 1)) & 3;
+    const def = BUILDINGS[b.type], r0 = b.rot || 0, r = nextRot(def, r0, dir);
     const [w0, h0] = bldSize(def, r0), [w, h] = bldSize(def, r);
     if (!turns(def)) return "Can't turn that.";
     // Round each half-size separately so opposite turns undo each other on the tile grid.
