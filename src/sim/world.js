@@ -104,6 +104,7 @@ export class World {
       if (tool === "path" || tool === "staffpath") {
         const kind = tool === "path" ? S_PATH : S_STAFF;
         if (g.water[i]) why = "Not on water.";
+        else if (s === S_FENCE) why = "A fence is in the way.";   // left standing: a drag paves around it
         else if (s !== kind) { ops.push(() => { clearTile(g, i); g.struct[i] = kind; }); cost += PRICE[tool]; }
       }
       else if (tool.startsWith("water:")) {

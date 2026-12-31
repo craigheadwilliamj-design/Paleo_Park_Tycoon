@@ -12,7 +12,7 @@ import { partyOf } from "../src/sim/parties.js";
 import { warmth, degrees, seasonOn, tempNow, comfortOf, airFor, feels } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
-import { bldSize, nextRot, posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
+import { fenceId, bldSize, nextRot, posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
@@ -334,6 +334,20 @@ test("bulldozing a wall of a pen with animals asks first, then lets them out", (
   assert.equal(w.bulldoze([[ex - 18, 33]]), "");
   assert.equal(w.state.exhibits.length, 0);
   assert.ok(w.state.animals[0].escaped, "it's loose");
+});
+
+test("paths leave fences standing", () => {
+  const w = newPark(5), g = w.state.grid, wall = idx(g, 22, 20);
+  assert.equal(w.paint("fence:hedge", [[22, 20]]), ""); assert.equal(w.paint("gate", [[22, 20]]), "");
+  const flags = g.flags[wall];
+  for (const tool of ["path", "staffpath"]) {
+    const money = w.state.money;
+    assert.equal(w.paint(tool, [[22, 20]]), "A fence is in the way.");
+    assert.equal(w.state.money, money, "nothing charged");
+    assert.equal(w.paint(tool, [[21, 20], [22, 20], [23, 20]]), "", "the rest of the drag is paved");
+    assert.equal(fenceId(g, wall), "hedge"); assert.equal(g.flags[wall], flags, "its gate stays");
+    assert.ok(g.struct[wall - 1] === g.struct[wall + 1] && g.struct[wall - 1] !== 0 && g.struct[wall - 1] !== g.struct[wall]);
+  }
 });
 
 test("guests walking over a bulldozed path pick a new way", () => {
