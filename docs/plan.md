@@ -172,7 +172,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 85. Brontotherium (Paleogene)
 86. Hyaenodon (Paleogene)
 87. Amphicyon (Neogene)
-88. Daeodon (Neogene)
+88. Daeodon (Neogene; built early, at the user's request)
 89. Thylacine (Quaternary)
 90. American Mastodon (built early, at the user's request)
 91. Steller's Sea Cow (Quaternary)
