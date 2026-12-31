@@ -520,6 +520,20 @@ const tanks = await page.evaluate(() => {
 });
 if (tanks.why.length || tanks.before !== "true,false" || tanks.after !== "false,true" || !tanks.hooked) fails.push("filter between two tanks: " + JSON.stringify(tanks));
 
+// The ghost of a path and a fence: it follows the cursor and the drag, skips a fence in the way, draws, and lays nothing until let go.
+const sketch = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, frame = () => new Promise(r => setTimeout(r, 300));
+  const send = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true }));
+  const out = {}, had = g.struct.join();
+  ui.closePanel(); cam.zoom = 2; cam.x = 16 * 16; cam.y = 56 * 16;
+  ui.setTool("path"); send("pointermove", 25, 72); out.hover = ui.sketch.on.size; await frame();
+  send("pointerdown", 25, 71); send("pointermove", 25, 67); out.path = [ui.sketch.on.size, ui.sketch.blocked.size]; await frame(); out.kept = g.struct.join() === had;
+  send("pointerup", 25, 67); out.wall = g.struct[69 * g.w + 25];
+  for (const f of ["hedge", "lagoon"]) { ui.setTool("fence:" + f); send("pointerdown", 20, 72); send("pointermove", 24, 76); out[f] = ui.sketch.on.size; await frame(); send("pointercancel", 24, 76); }
+  ui.setTool("select"); out.gone = ui.preview === null; return out;
+});
+if (sketch.hover !== 1 || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
+
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }
 console.log("smoke ok", JSON.stringify(result));

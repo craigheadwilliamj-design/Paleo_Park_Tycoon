@@ -350,6 +350,16 @@ test("paths leave fences standing", () => {
   }
 });
 
+test("paintPlan says what a drag would do and changes nothing", () => {
+  const w = newPark(5), g = w.state.grid, i = x => idx(g, x, 20);
+  w.paint("fence:hedge", [[22, 20]]); w.paint("path", [[23, 20]]); w.paint("water:shallow", [[24, 20]]);
+  const before = serialize(w.state), plan = w.paintPlan("path", [[21, 20], [22, 20], [23, 20], [24, 20], [-1, 20]]);
+  assert.deepEqual([...plan.ops.keys()], [i(21)]); assert.deepEqual([...plan.blocked], [i(22), i(24)], "the path already there is neither");
+  assert.equal(serialize(w.state), before);
+  const money = w.state.money; w.paint("path", [[21, 20], [22, 20]]); assert.equal(money - w.state.money, plan.cost);
+  const shut = w.paintPlan("fence:concrete", [[30, 20]]); assert.ok(shut.why && shut.blocked.size === 1 && !shut.ops.size, "a fence not researched yet");
+});
+
 test("guests walking over a bulldozed path pick a new way", () => {
   const { w, e, ex } = buildPark();
   w.setBiome(e.id, "desert");
