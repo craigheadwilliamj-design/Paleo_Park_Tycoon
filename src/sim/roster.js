@@ -238,8 +238,11 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 12, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 13, s: 1.7 },
                     box: { east: [78, 10, 238, 118], west: [82, 10, 242, 118] } } },
   thyl: { name: "Thylacine", plush: "furry", size: 2, active: "night", period: "Quaternary", stars: 1.5, len: 1.7, danger: 2, biomes: ["temperate", "grassland"], water: 0.05,
-          body: [3, 1], group: [1, 4], foodType: "meat", toys: ["shank", "forage"], food: 5, appeal: 7, price: 8500, moves: "land", color: "#c08a4a",
-          tall: 0.45, provisional: ALL },
+          body: [4, 1], group: [1, 4], foodType: "meat", toys: ["shank", "forage"], food: 5, appeal: 7, price: 8500, moves: "land", color: "#c55b2e",
+          provisional: ALL.filter(k => k !== "tall"),
+          sprite: { name: "thylacine", frame: [192, 96], frames: 16, anchor: [96, 87], scale: 0.5, cycle: 1.5,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.2 }, attack: { frames: 16, s: 1.7 },
+                    box: { east: [40, 52, 152, 88], west: [40, 52, 152, 88] } } },
   mast: { name: "American Mastodon", plush: "tusks", herd: true, size: 4, active: "day", period: "Quaternary", stars: 3, len: 4.5, danger: 3, biomes: ["boreal", "temperate"], water: 0.05, weather: { snow: -1 },
           body: [7, 2], group: [2, 8], foodType: "greens", toys: ["scratcher", "ball", "melon"], food: 34, appeal: 12, price: 20400, moves: "land", color: "#7b5041",
           provisional: DRAWN,
