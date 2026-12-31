@@ -155,7 +155,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 68. Ambulocetus (built early, at the user's request)
 69. Andrewsarchus (built early, at the user's request)
 70. Aepycamelus
-71. Kelenken
+71. Kelenken (built early, at the user's request)
 72. Dodo (built early, at the user's request)
 73. Smilodon (built early, at the user's request)
 74. Elasmotherium
