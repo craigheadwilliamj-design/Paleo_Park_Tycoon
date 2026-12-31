@@ -3,7 +3,7 @@
 // for or in, a.within how far in it is (0 to 1, left out while it's outside) and a.gone how far that is from the doorstep when it's all the way in, tiles.
 import { SPEED, DEN } from "./config.js";
 import { SPECIES, BUILDINGS, gaitOf } from "./data.js";
-import { idx, inside, walkable } from "./grid.js";
+import { idx, inside, walkable, bldSize, posed } from "./grid.js";
 import { tileOf } from "./movers.js";
 import { bodyTiles } from "./body.js";
 import { rivalsOf } from "./social.js";
@@ -21,11 +21,12 @@ const densIn = (state, t) => state.buildings.filter(b => t.shelters.includes(b.i
 export const hasShelter = (state, t, sp) => densIn(state, t).some(b => fitsIn(b, sp));
 export const roomFor = (state, t, n) => densIn(state, t).reduce((k, b) => k + BUILDINGS[b.type].den.holds, 0) >= n;
 
-// Which way its doorway faces: 1 east, -1 west (turned). And where the dark of it begins, x in tiles: nothing shows past that.
-export const doorway = b => (b.rot & 1 ? -1 : 1);
-export const doorLine = b => { const { w, den } = BUILDINGS[b.type]; return doorway(b) > 0 ? b.x + w - den.door : b.x + den.door; };
+// Which side its animals come and go by: 1 east (rot 0, and 3 seen from its end), -1 west (2 and 1). End-on, the doorway itself is round that side. Animals are only ever side on, so nothing goes in from above or below. And where the dark of it begins, x in tiles: nothing shows past that.
+export const doorway = b => (b.rot === 1 || b.rot === 2 ? -1 : 1);
+const footRow = b => b.y + bldSize(BUILDINGS[b.type], b.rot)[1] - 1 - (posed(BUILDINGS[b.type], b.rot).den.up || 0);   // the row its doorstep is on (up: that many from the bottom)
+export const doorLine = b => { const def = BUILDINGS[b.type], [w] = bldSize(def, b.rot), { den } = posed(def, b.rot); return doorway(b) > 0 ? b.x + w - den.door : b.x + den.door; };
 // The tile just outside the doorway, or -1 off the map.
-export function doorstep(g, { type, x, y, rot }) { const { w, h } = BUILDINGS[type], u = doorway({ rot }) > 0 ? x + w : x - 1; return inside(g, u, y + h - 1) ? idx(g, u, y + h - 1) : -1; }
+export function doorstep(g, b) { const u = doorway(b) > 0 ? b.x + bldSize(BUILDINGS[b.type], b.rot)[0] : b.x - 1, v = footRow(b); return inside(g, u, v) ? idx(g, u, v) : -1; }
 
 // Where one stands to go in: straight out from the doorway, its nose at the wall if there's the room, else closer, and further back
 // behind whoever's there already (crowd: how much of the others are on a tile), so they go in one after another. -1 if it can't get there.
@@ -54,7 +55,7 @@ export function checkDens(state) {
   const g = state.grid;
   for (const a of state.animals) if (a.den) {
     const b = denOf(state, a.den), off = b && (a.x - 0.5 - doorstep(g, b) % g.w) * doorway(b);
-    if (!b || indoors(a) && (Math.floor(a.y) !== b.y + BUILDINGS[b.type].h - 1 || off < 0)) leaveDen(a);
+    if (!b || indoors(a) && (Math.floor(a.y) !== footRow(b) || off < 0)) leaveDen(a);
   }
 }
 // Through the doorway, in or out. True while that's all it's doing.
@@ -64,7 +65,7 @@ export function denTick(state, a, dt) {
   if (!indoors(a)) {
     if (a.path.length) return false;
     const b = denOf(state, a.den);
-    if (!stays || !b || !takes(state, a, b) || Math.floor(a.y) !== b.y + BUILDINGS[b.type].h - 1) { leaveDen(a); if (stays) a.t = 0; return false; }
+    if (!stays || !b || !takes(state, a, b) || Math.floor(a.y) !== footRow(b)) { leaveDen(a); if (stays) a.t = 0; return false; }
     a.gone = doorLine(b) - doorway(b) * (SPECIES[a.sp].body[0] / 2 + 1) - a.x; a.within = 0;
   }
   if (stays && hidden(a)) return false;

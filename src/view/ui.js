@@ -7,7 +7,7 @@ import { hourOf, isDay } from "../sim/day.js";
 import { TILE } from "./display.js";
 import { BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
-import { bldSize, turns, FACING } from "../sim/grid.js";
+import { bldSize, nextRot, turns, FACING } from "../sim/grid.js";
 import { uncrateProblem, penProblem } from "../sim/animals.js";
 import { preyWarning } from "../sim/hunts.js";
 import { bodyBox, buildingUnder, personBox } from "./renderer.js";
@@ -140,7 +140,7 @@ export class UI {
     const kind = this.moving ? this.moving.type : TOOL_KIND[this.tool] === "place" && this.tool.slice(6);
     if (kind && !turns(BUILDINGS[kind])) { $("stat").textContent = "Can't turn that."; return; }
     if (this.moving) {
-      const m = this.moving, [w, h] = bldSize(BUILDINGS[m.type], (m.rot = (m.rot + (dir < 0 ? 3 : 1)) & 3));
+      const m = this.moving, [w, h] = bldSize(BUILDINGS[m.type], (m.rot = nextRot(BUILDINGS[m.type], m.rot, dir)));
       m.dx = Math.min(m.dx, w - 1); m.dy = Math.min(m.dy, h - 1); m.moved = true; this.moveGhost(this.last || m.from); return;
     }
     if (TOOL_KIND[this.tool] === "decor") {
@@ -152,7 +152,7 @@ export class UI {
     if (TOOL_KIND[this.tool] !== "place") return;
     const t = this.hover || this.last;
     const now = this.rot ?? (this.ghost ? this.ghost.rot : 0);
-    this.rot = (now + (dir < 0 ? 3 : 1)) & 3;
+    this.rot = nextRot(BUILDINGS[this.tool] || {}, now, dir);
     if (t) this.placeGhost(t); else $("stat").textContent = `Faces ${FACING[this.rot]}.`;
   }
   // Right click turns whatever building is in hand: the placing ghost, the carried one, or (Move tool) the one under the cursor.

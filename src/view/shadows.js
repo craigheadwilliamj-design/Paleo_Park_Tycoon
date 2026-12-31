@@ -5,6 +5,7 @@ import { BIOMES, BUILDINGS, DECOR, FENCES } from "../sim/data.js";
 import { S_FENCE, W_NONE, F_GATE } from "../sim/config.js";
 import { bldSize, fenceId, posed } from "../sim/grid.js";
 import { hash, placedDecor } from "../sim/decor.js";
+import { doorway } from "../sim/dens.js";
 import { filterWall, mirrored } from "../sim/water.js";
 import { midOf, boothLeft } from "../sim/rides.js";
 import { clutterOf, detailArt } from "./ground.js";
@@ -182,7 +183,7 @@ function paintSheet(m, world, img, skip) {
     if (def.bubbles) continue;   // on the bottom
     if (def.half || def.smashed) continue;   // drawn with what moves: it shrinks
     if (def.rolls) continue;   // drawn with what moves
-    const path = def.den || rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && get(path); if (!im) continue;
+    const path = def.den ? posed(def, rot).sprite : rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && get(path); if (!im) continue;
     const sw = im.naturalWidth / (def.frames || 1), deep = Math.round(bh * TILE * TILT);
     let [l, r] = stand(path, im, sw); if (rot === 3 && !def.den) [l, r] = [sw - r, sw - l];
     if (def.ride) { const { up, rim, tilt, booth } = def.ride, mid = X + midOf(b); q.beginPath(); q.ellipse(mid + 5, foot - up + 11, rim, rim * tilt, 0, 0, 7); q.fill(); box(q, mid + rim * 0.3, foot - up - 4, rim * 0.7, 14, 40); box(q, boothLeft(b) ? mid - 86 : mid + 62, foot - 13 - booth[rot], 26, 12, 40); continue; }   // the deck's, and what stands on it
@@ -191,7 +192,7 @@ function paintSheet(m, world, img, skip) {
     if (def.gate) {   // the sun gets through it
       const [from, n] = def.gate; for (const x of [0, from + n]) box(q, X + x * TILE + 1, foot - deep - 1, from * TILE - 2, deep, 30); continue;
     }
-    if (def.den) { denShade(q, im, X + (bw * TILE - sw) / 2, foot - 3, deep, !!(rot & 1)); continue; }
+    if (def.den) { denShade(q, im, X + (bw * TILE - sw) / 2, foot - 3, deep, doorway(b) < 0); continue; }
     box(q, X + (bw * TILE - sw) / 2 + l, foot - deep - 1, r - l, deep, Math.max(5, im.naturalHeight - deep));
   }
 }
