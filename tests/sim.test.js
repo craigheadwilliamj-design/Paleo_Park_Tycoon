@@ -12,7 +12,7 @@ import { partyOf } from "../src/sim/parties.js";
 import { warmth, degrees, seasonOn, tempNow, comfortOf, airFor, feels } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
-import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
+import { idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
@@ -1535,6 +1535,13 @@ test("turning a building swaps its footprint and refuses where the turn won't fi
   assert.equal(w.rotateBuilding(lab.id), "Something is in the way.");
   assert.equal(lab.rot, 1);
   assert.equal(w.rotateBuilding(w.state.buildings[0].id), "Can't turn that.", "the entrance stays");
+});
+
+test("only what looks or works different turned can be turned", () => {
+  for (const t of ["burger", "timetravel", "bench", "carousel", "foodtrough", "watertrough", "log", "oak", "boulder", "shelter_timber_s"]) assert.ok(turns(BUILDINGS[t]), t);
+  for (const t of ["entrance", "feeder", "fooddish", "waterdish", "ball", "melon", "heatlamp", "filter", "dronedock"]) assert.ok(!turns(BUILDINGS[t]), t);
+  const { w } = buildPark(), b = w.state.buildings.find(b => b.type === "feeder"), was = b.rot;
+  assert.equal(w.rotateBuilding(b.id), "Can't turn that."); assert.equal(b.rot, was);
 });
 
 test("feeders and props work from any side; a shed's keeper fetches only at its front", () => {
