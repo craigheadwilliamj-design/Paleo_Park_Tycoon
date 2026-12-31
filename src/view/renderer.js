@@ -8,7 +8,7 @@ import { hash, placedDecor } from "../sim/decor.js";
 import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, BIOMES } from "../sim/data.js";
 import { drawGear } from "./playground.js";
-import { posed, fenceId, bldSize, frontTiles } from "../sim/grid.js";
+import { posed, mirrors, fenceId, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { filterWall, mirrored } from "../sim/water.js";
@@ -31,7 +31,7 @@ import { parked, drawDrone, drawDroneShadow } from "./drone.js";
 import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
-import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber } from "./swim.js";
+import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber, slump, drawSlumped } from "./swim.js";
 import { thaw } from "../sim/weather.js";
 import { indoors, hidden as inDen, doorway, doorLine } from "../sim/dens.js";
 import { reachOf } from "../sim/climate.js";
@@ -184,11 +184,11 @@ export function draw(ctx, world, cam, ui) {
   const walkers = [
     ...water,
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
-    ...walls, ...stands, ...state.buildings.filter(b => BUILDINGS[b.type].den && b.id !== movingId).map(b => ({ k: "ramp", sort: -1, m: b, b })), ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || bldSize(BUILDINGS[b.type], b.rot)[1] - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b, sort: endOn(b) ? b.y + BUILDINGS[b.type].w / 2 - 0.6 : undefined }),
+    ...walls, ...stands, ...state.buildings.filter(b => BUILDINGS[b.type].den && b.id !== movingId).map(b => ({ k: "ramp", sort: -1, m: b, b })), ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (!logEnd(b) && BUILDINGS[b.type].back || bldSize(BUILDINGS[b.type], b.rot)[1] - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b, sort: endOn(b) ? b.y + BUILDINGS[b.type].w / 2 - 0.6 : undefined }),
     // What stands in front of whoever's in it (front, data.js) goes down again after them.
     ...state.buildings.filter(b => b.id !== movingId && posed(BUILDINGS[b.type], b.rot).front).map(b => { const { h, frontAt } = posed(BUILDINGS[b.type], b.rot); return { k: "p", m: { x: b.x, y: b.y + (frontAt ? frontAt / TILE : h - 0.1) }, b, front: true }; }),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
-    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.filter(s => !eaten(s) && !divers.has(s)).map(s => ({ k: "s", m: s, sort: climbs(g, tileOf(g, s)) ? Math.floor(s.y) + 0.95 : undefined })), ...drops.map(d => ({ k: "j", m: { x: d.x / TILE, y: d.row }, b: d })), ...state.guests.filter(m => !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
+    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : onEnd(world, a) })), ...state.staff.filter(s => !eaten(s) && !divers.has(s)).map(s => ({ k: "s", m: s, sort: climbs(g, tileOf(g, s)) ? Math.floor(s.y) + 0.95 : undefined })), ...drops.map(d => ({ k: "j", m: { x: d.x / TILE, y: d.row }, b: d })), ...state.guests.filter(m => !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
   const put = (ctx, { k, m, ty, art, c, b, own, front, r, seat }) => {
     if (k === "w") { drawPiece(ctx, r, cam); return; }
@@ -201,7 +201,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "p" && front) { ctx.globalAlpha = fades.get(b) ?? 1; drawPlant(ctx, { ...BUILDINGS[b.type], sprite: posed(BUILDINGS[b.type], b.rot).front, low: BUILDINGS[b.type].natural ? 2 : BUILDINGS[b.type].low }, sx(b.x), sy(b.y), T, z, BUILDINGS[b.type].plant || b.rot === 3 ? b.rot : 0); ctx.globalAlpha = 1; return; }
     if (k === "p" && BUILDINGS[b.type].flat) { drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); if (BUILDINGS[b.type].mud) drawMudLife(ctx, b, sx(b.x), sy(b.y), z, animT); return; }
     if (k === "p" && BUILDINGS[b.type].floats && spriteImg(BUILDINGS[b.type].sprite)) {
-      const def = BUILDINGS[b.type], im = spriteImg(def.sprite); ctx.save(); drawLog(ctx, world, b, im, Math.round(sx(b.x) + (def.w * TILE - (im.naturalWidth || im.width)) / 2 * z), sy(b.y + def.h) + (def.low - 2 - (im.naturalHeight || im.height)) * z, z, animT); ctx.restore(); return;
+      const def = posed(BUILDINGS[b.type], b.rot), im = spriteImg(def.sprite); if (!im) return; ctx.save(); drawLog(ctx, world, b, im, Math.round(sx(b.x) + (def.w * TILE - (im.naturalWidth || im.width)) / 2 * z), sy(b.y + def.h) + (def.low - 2 - (im.naturalHeight || im.height)) * z, z, animT); ctx.restore(); return;
     }
     if (k === "p") {
       const wade = BUILDINGS[b.type].water === "edge" && wading(world, b, BUILDINGS[b.type], b.rot & 1);
@@ -242,12 +242,15 @@ export function draw(ctx, world, cam, ui) {
     if (k === "j") { drawDrop(ctx, b, cam, z, animT); return; }
     if (k === "z") { drawScrap(ctx, state, b, Math.round((b.x * TILE - cam.x) * z), Math.round((b.y * TILE - cam.y) * z), z, g.water[tileOf(g, b)] !== W_NONE, (seas.get(derived.exOf[tileOf(g, b)]) || {}).water); return; }
     const raft = k === "a" && logOf(world, m), fx = Math.round((m.x * TILE - cam.x) * z), fy = Math.round((m.y * TILE - cam.y) * z) + (raft ? logDown(raft, animT) * z : 0);
-    if (k === "a" && derived.slabs.has(tileOf(g, m))) { ctx.save(); if (raft) { const def = BUILDINGS[raft.type]; ctx.beginPath(); ctx.rect(sx(raft.x + 0.4), sy(raft.y) + 16 * z, (def.w - 0.8) * T, def.h * T - 16 * z); ctx.clip(); } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the rock it's up on covered the first one
+    if (k === "a" && derived.slabs.has(tileOf(g, m))) { ctx.save(); if (raft) { const def = posed(BUILDINGS[raft.type], raft.rot), slim = def.across ? 1.1 : 0.4; ctx.beginPath(); ctx.rect(sx(raft.x + slim), sy(raft.y) + 16 * z, (def.w - 2 * slim) * T, def.h * T - 16 * z); ctx.clip(); if (def.across && !sunkOf(m)) { ctx.restore(); ctx.save(); ctx.globalAlpha = dark * 0.7; for (const [l, w] of [[-8, 9.1], [1.9, 9.1]]) { ctx.save(); ctx.beginPath(); ctx.rect(sx(raft.x + l), sy(raft.y), w * T, def.h * T + T); ctx.clip(); shadeAnimal(ctx, m, fx + 2 * z, fy + 5 * z, z, false); ctx.restore(); } ctx.beginPath(); ctx.rect(sx(raft.x + slim), sy(raft.y) + 16 * z, (def.w - 2 * slim) * T, def.h * T - 16 * z); ctx.clip(); } } ctx.globalAlpha = dark * (1 - 0.85 * inMud(world, m)); shadeAnimal(ctx, m, fx, fy, z, false); ctx.restore(); }   // the rock it's up on covered the first one
     if (k === "a" && indoors(m)) { throughDoor(ctx, state, m, sx, sy, z, true, m2 => drawAnimal(ctx, m2, Math.round((m2.x * TILE - cam.x) * z), fy, z, ui.selected === m, false)); return; }
     if (k === "a" && sunkOf(m)) {
       if (g.water[tileOf(g, m)] === W_NONE && mudAt(world, m)) drawInMud(ctx, world, m, fx, fy, cam, animT, sunkOf(m), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
-      else if (raft) drawClimber(ctx, m, fx, fy, z, sy(raft.y + BUILDINGS[raft.type].h), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
+      else if (raft) drawClimber(ctx, m, fx, fy, z, sy(raft.y + bldSize(BUILDINGS[raft.type], raft.rot)[1]), (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
       else drawSwimmer(ctx, world, m, fx, fy, cam, animT, m.path.length > 0, (q, x, y) => drawAnimal(q, m, x, y, z, false, swimming(m)));
+      if (ui.selected === m) { const [l, t, r, b] = bodyBox(m); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(Math.round((l - cam.x) * z) - 2, Math.round((t - cam.y) * z) - 2, (r - l) * z + 4, (b - t) * z + 4); }
+    } else if (k === "a" && raft && logEnd(raft)) {
+      const lax = slump(m, animT); drawSlumped(ctx, fx, fy, z, lax, (q, x, y) => drawAnimal(q, m, x, y, z, false, false));
       if (ui.selected === m) { const [l, t, r, b] = bodyBox(m); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(Math.round((l - cam.x) * z) - 2, Math.round((t - cam.y) * z) - 2, (r - l) * z + 4, (b - t) * z + 4); }
     } else if (k === "a") drawAnimal(ctx, m, fx, fy, z, ui.selected === m, false);
     if (k === "a" && shaking(m)) { const sp = spriteOf(m.sp), c = sp.scale || 1, b = sp.box.east; drawSpray(ctx, m.id, fx, fy, z, animT, (b[2] - b[0]) * c / 2, (sp.anchor[1] - b[1]) * c); }
@@ -553,6 +556,9 @@ function feederFrame(state, derived, b) {
   return most < 1 ? 0 : 1 + have.indexOf(most) * 2 + (most > t.holds * 0.5 ? 1 : 0);
 }
 
+// A floating log turned end-on is drawn over whoever swims beside it, and whoever is up on it over that, the nearest last.
+const logEnd = b => !!(BUILDINGS[b.type].floats && posed(BUILDINGS[b.type], b.rot).across);
+const onEnd = (world, a) => { const b = logOf(world, a); return b && logEnd(b) ? b.y + bldSize(BUILDINGS[b.type], b.rot)[1] - 0.09 + (a.y - b.y) * 0.001 : undefined; };
 // How solid a plant draws: it fades while an animal is behind it, or the spot a tool is over, so neither gets lost. Eases over a few frames.
 const fades = new WeakMap(), FADE = { to: 0.4, step: 0.04 };
 function plantFade(state, ui, b, def = BUILDINGS[b.type]) {
@@ -706,7 +712,7 @@ function drawLoop(ctx, def, px, py, z, t, flip) {
 }
 function drawBuilding(ctx, def, px, py, T, z, rot = 0, frame = 0, full = 1) {
   if (def.den) { const side = posed(def, rot), flip = doorway({ rot }) < 0 ? 1 : 0; drawRamp(ctx, side, px, py, T, z, flip); return drawPlant(ctx, side, px, py, T, z, flip); }
-  if (def.plant) return drawPlant(ctx, def, px, py, T, z, rot);
+  if (def.plant) return drawPlant(ctx, posed(def, rot), px, py, T, z, mirrors(def, rot) ? 1 : 0);
   if (def.still) rot = 0;
   const [bw, bh] = bldSize(def, rot), w = bw * T, h = bh * T, front = Math.round(def.anySide ? h * 0.4 : Math.min(h * 1.2, T * 2.2));   // walls taller than people
   if (def.spin && frame > 0) {

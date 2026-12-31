@@ -3698,6 +3698,24 @@ test("a small semi-aquatic animal climbs onto a floating log from the front; one
   assert.equal(up.size, 3); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "");
   e.biome = Object.keys(BIOMES).find(k => BIOMES[k].sea); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "Not in a tank.");
 });
+test("a floating log turns end-on: small ones climb up its near end and lie across it, two tiles apart; an old flipped one is a half turn", () => {
+  for (const rot of [1, 3]) {
+    const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35;
+    assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), ""); const pool = []; for (let x = ex - 36; x <= ex - 14; x++) for (let y = 5; y <= 22; y++) pool.push([x, y]);
+    const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id); assert.equal(w.paint("water:deep", pool), ""); assert.equal(w.place("driftlog", ex - 26, 9, rot), "");
+    const b = s.buildings.at(-1); assert.deepEqual(bldSize(BUILDINGS.driftlog, rot), [3, 8]); assert.equal(w.buildingOn(idx(g, b.x + 2, b.y + 7)), b); assert.equal(w.buildingOn(idx(g, b.x + 3, b.y)), undefined);
+    const small = ["eryo", "tikt", "ambu", "eryo"].map(sp => w.spawn(sp, e.id)), big = w.spawn("puru", e.id), up = new Set(), on = a => w.derived.slabs.get(idx(g, Math.floor(a.x), Math.floor(a.y))) === b; let most = 0;
+    for (let k = 0; k < 3000 && !(most > 1 && up.size > 2); k++) {
+      s.clock = DAY_MIN / 2; for (const a of [...small, big]) { for (const n in a.need) a.need[n] = 0; a.shore = {}; a.health = 100; a.stress = 0; if (a.act !== "bask") a.t = Math.min(a.t, 2); }
+      const was = small.map(a => [on(a), a.y]); w.advance(0.5); assert.ok(!on(big));
+      small.forEach((a, n) => { if (on(a) && !was[n][0]) assert.ok(was[n][1] > b.y + 7.9, "up its near end"); });
+      const lying = small.filter(a => on(a) && a.act === "bask" && !a.path.length); lying.forEach(a => { up.add(a); assert.equal(Math.floor(a.x), b.x + 1); assert.ok(a.y > b.y + 2 && a.y < b.y + 7); });
+      lying.sort((p, q) => p.y - q.y).forEach((a, n) => n && assert.ok(a.y - lying[n - 1].y >= 2, "room between them")); most = Math.max(most, lying.length);
+    }
+    assert.ok(most > 1 && up.size > 2);
+    for (const [was, now] of [[0, 0], [1, 2]]) { s.version = 33; b.rot = was; assert.equal(new World(deserialize(serialize(s))).state.buildings.find(o => o.id === b.id).rot, now); }
+  }
+});
 test("a big plant eater wallows, one at a time, and comes out muddy; a hunter and one too long for it keep off", () => {
   const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = DAY_MIN / 2;
   assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
