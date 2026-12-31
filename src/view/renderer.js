@@ -25,6 +25,7 @@ import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { drawRide } from "./rides.js";
+import { drawDung, drawShovel } from "./dung.js";
 import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
@@ -67,6 +68,7 @@ export function draw(ctx, world, cam, ui) {
   drawWater(ctx, world, animT, { x: cam.x, y: cam.y, w: W / z, h: H / z }, X => Math.round((X - cam.x) * z), Y => Math.round((Y - cam.y) * z), z);
   drawSnow(ctx, world, cam, sky.cover);
   for (const p of state.trash) drawLitter(ctx, p.k, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z);
+  for (const p of state.dung) if (p.x > x0 - 1 && p.x < x1 + 1 && p.y > y0 - 1 && p.y < y1 + 1) drawDung(ctx, p, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z, animT);
   for (const p of state.spills) drawSpill(ctx, p.kind, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z, Math.min(1, (state.day * DAY_MIN + state.clock - p.at) / GUESTS.melts));
   drawSplashes(ctx, world, cam, sky, animT);
 
@@ -245,7 +247,7 @@ export function draw(ctx, world, cam, ui) {
       if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
-    else if (k === "s") drawStaff(ctx, g, m, fx, fy, z);
+    else if (k === "s") { drawStaff(ctx, g, m, fx, fy, z); if (m.stage === "work" && state.jobs.some(j => j.id === m.job && j.kind === "scoop")) drawShovel(ctx, m, fx, fy, z, animT); }
     else {
       const has = carried(state, m, sky), toss = tossOf(state, m);
       if (seat && has) has.sit = seat.up > 0.6;

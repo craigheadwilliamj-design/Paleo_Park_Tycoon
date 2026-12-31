@@ -110,7 +110,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
     if (gst.plan === "eat") { gst.plan = "use"; gst.use = "hunger"; }
   }
   s.prices = s.prices || {};
-  s.spills = s.spills || []; s.trash = s.trash || [];
+  s.spills = s.spills || []; s.trash = s.trash || []; s.dung = s.dung || [];
   for (const gst of s.guests || []) if (!Array.isArray(gst.passed)) gst.passed = [];
   for (const gst of s.guests || []) if (gst.plan === "use" && gst.shop === undefined) { gst.plan = ""; gst.path = []; gst.t = 0; }   // from before lines
   s.hr = s.hr || newHr(s.seed);
@@ -126,6 +126,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
     if (a.need.enrich === undefined) a.need.enrich = 20;
     if (a.stress === undefined) a.stress = 0;
     if (a.health === undefined) a.health = 100;
+    if (a.gut === undefined) a.gut = 0;
     if (!a.traits) Object.assign(a, newSelf(s, a));   // from before they were anybody: numbered in the order they came
     a.pen = a.pen || { ex: a.ex, at: 0 }; a.missing = a.missing || "";
     a.stale = a.stale || {}; a.lively = a.lively || 0; a.mud = a.mud || 0;   // from before things got old

@@ -2,7 +2,7 @@
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
 import { isDay, isOpen } from "./day.js";
-import { SPEED, WEAR, W_NONE, ANIMAL, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, HEAT, DAY_MIN } from "./config.js";
+import { SPEED, WEAR, W_NONE, ANIMAL, DUNG, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, HEAT, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, BIOMES, DANGEROUS, gaitOf } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
@@ -17,6 +17,7 @@ import { skyNow, minds, exposure, airFor, feels } from "./weather.js";
 import { indoors, hidden, densFor, denTick, leaveDen, checkDens } from "./dens.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
 import { waterFelt } from "./water.js";
+import { mess } from "./dung.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
 import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudSuits, lengthOn, mudTick } from "./shore.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, turnOn, scrap, badBlood } from "./hunts.js";
@@ -691,7 +692,8 @@ function warn(state, bus, a, what, on, off) {
 // Hourly: stress eases toward what the needs, the habitat and being loose call for; health falls while a need
 // sits at 100 or stress stays high, and heals when all is well; at 0 the animal dies. Happiness sums it up.
 export function updateWellbeing(state, derived, bus) {
-  const S = ANIMAL.stress, H = ANIMAL.health, sky = skyNow(state);
+  const S = ANIMAL.stress, H = ANIMAL.health, sky = skyNow(state), messes = new Map();
+  const messOf = id => { if (!messes.has(id)) messes.set(id, mess(state, derived, id)); return messes.get(id); };
   for (const a of state.animals) {
     if (a.crated) continue;
     const s = SPECIES[a.sp], keys = needsOf(s), t = !a.escaped && derived.ex.get(a.ex);
@@ -700,7 +702,7 @@ export function updateWellbeing(state, derived, bus) {
     const wt = k => S.weights[k] ?? 1, needPart = keys.reduce((n, k) => n + wt(k) * Math.max(0, (a.need[k] - 70) / 30), 0) / keys.reduce((n, k) => n + wt(k), 0);
     // Short of its minimum room: 1 at half of it, and past that how many times over full the pen is.
     const share = t ? roomShare(state, a.sp, t, here) : 1, cramped = share < 1 ? Math.min(H.crampedMax, Math.max(2 * (1 - share), 1 / share - 1)) : 0;
-    const w = waterFelt(state, t && state.exhibits.find(e => e.id === a.ex), a); a.view = w.view;
+    const w = waterFelt(state, t && state.exhibits.find(e => e.id === a.ex), a), dirty = t ? messOf(a.ex) : 0; a.view = w.view * (1 - DUNG.view * dirty);
     const calls = 100 * Math.min(1, w.stress + (t && lowWalls(state, t, a.sp) ? ANIMAL.sea.walls : 0) + S.needs * needPart + S.habitat * (1 - hab) + S.cramped * Math.min(1, cramped) + (a.escaped ? S.loose : 0));
     // Caught out in weather it minds. a.out: which, for the view.
     const felt = exposure(state, derived, a, sky), wet = felt >= WEATHER.felt ? felt : 0;
@@ -728,7 +730,7 @@ export function updateWellbeing(state, derived, bus) {
     warn(state, bus, a, "bored", a.need.enrich >= ANIMAL.boredAt, a.need.enrich < ANIMAL.bored);
     warn(state, bus, a, "cramped", share < 1, share >= 1);
     const met = 1 - keys.reduce((n, k) => n + a.need[k], 0) / (100 * keys.length);
-    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + Math.min(WEATHER.happy * wet, HEAT.happy * bad) + (felt < 0 ? WEATHER.likes : 0) + w.happy);
+    a.happy = Math.round(100 * (0.45 * hab + 0.35 * met + 0.2 * (1 - a.stress / 100)) + (pal ? SOCIAL.happy[0] : 0) + (a.missing ? SOCIAL.happy[1] : 0) + Math.min(WEATHER.happy * wet, HEAT.happy * bad) + (felt < 0 ? WEATHER.likes : 0) + w.happy - DUNG.happy * dirty);
     a.happy = Math.max(0, Math.min(100, a.happy));
     // Nothing makes up for an empty stomach, or for being ill.
     const M = ANIMAL.misery, worst = Math.max(a.need.hunger, keys.includes("thirst") ? a.need.thirst : 0);

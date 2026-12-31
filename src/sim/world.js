@@ -23,6 +23,7 @@ import { newOpinion, opinionNight, sawKill } from "./opinions.js";
 import { rebuildExhibits, worstFence } from "./exhibits.js";
 import { newAnimal, dropIn, animalTick, updateWellbeing, settleAnimals, animalsIn, crateUp, penProblem, uncrateProblem, letOut, crateOn, freeCrates, ashore } from "./animals.js";
 import { meltTick } from "./play.js";
+import { dungTick } from "./dung.js";
 import { planJobs, staffTick, hire, wages, reroute, postJob, setDown, recheck } from "./staff.js";
 import { newHr, freshFaces, newFaces } from "./people.js";
 import { guestTick, guestsReach } from "./guests.js";
@@ -41,7 +42,7 @@ export function newState(seed = 12345, w = MAP_W, h = MAP_H) {
   return {
     version: SAVE_VERSION, seed, nextId: 1, day: 1, clock: 4 * 60, money: START_MONEY, debt: 0, closed: 0, prestige: newPrestige(), ticket: GUESTS.ticket,
     grid: newGrid(w, h), exhibits: [], openPens: [], buildings: [], animals: [], staff: [], guests: [], jobs: [],
-    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [], trash: [],
+    testing: {}, power: { on: true }, bell: [], books: { today: emptyBooks(), last: null }, science: newScience(), litter: 0, sandbox: false, opinion: newOpinion(), hr: newHr(seed), named: {}, bonds: {}, prices: {}, scraps: [], piles: [], spills: [], trash: [], dung: [],
   };
 }
 
@@ -641,7 +642,7 @@ export class World {
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
-      if (Math.floor(s.clock / 15) !== quarter) { climateTick(s, this.derived, 15); waterTick(s, this.derived, this.bus, 15); planJobs(s, this.derived, this.bus); }
+      if (Math.floor(s.clock / 15) !== quarter) { climateTick(s, this.derived, 15); waterTick(s, this.derived, this.bus, 15); dungTick(s, this.derived, 15); planJobs(s, this.derived, this.bus); }
       if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); if (isClosed(s)) return; }
     }
   }

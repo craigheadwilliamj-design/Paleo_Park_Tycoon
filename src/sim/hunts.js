@@ -55,7 +55,7 @@ const preyOf = (state, a) => state.animals.filter(b => b !== a && b.ex === a.ex 
 // Hunger and boredom together: a fed, busy hunter leaves its pen-mates alone.
 export const desire = a => a.need.hunger * HUNT.hunger + a.need.enrich * (1 - HUNT.hunger);
 export function huntScore(state, derived, a, food, from = HUNT.from) {
-  if (a.escaped || a.ex && peopleNear(state, derived, a).length) return (cross(a) || sour(a) || manhunter(a) && desire(a) >= HUNT.people.from) && !((a.noHunt || 0) > now(state)) && peopleNear(state, derived, a).length ? HUNT.want + (cross(a) || sour(a) ? a.stress : desire(a)) / 2 : 0;
+  if (a.escaped || a.ex && peopleNear(state, derived, a).length) return restless(a) && !((a.noHunt || 0) > now(state)) && peopleNear(state, derived, a).length ? HUNT.want + (cross(a) || sour(a) ? a.stress : desire(a)) / 2 : 0;
   if (!a.ex || !eatsMeat(a.sp) || desire(a) < from || (a.noHunt || 0) > now(state)) return 0;
   if (food > 0 && a.need.hunger >= a.need.enrich) return 0;   // plain hungry with a full feeder: it eats
   if (!preyOf(state, a).length || pilesIn(state, derived, a.ex).length) return 0;
@@ -88,6 +88,8 @@ const hasTemper = a => !!(SPECIES[a.sp].snatch && SPECIES[a.sp].snatch.temper), 
 export const sour = a => !a.escaped && swims(a.sp) && SPECIES[a.sp].danger >= HUNT.people.danger && a.stress >= stressedAt(a.sp);
 // Fair game: grown-ups out in the open. Not the kids, nor anyone on a ride, at a counter or on their way through the gate.
 const edible = m => !m.kid && !m.gate && !m.caught && !(m.stage === "desk" && !m.panic);
+// In a mood to go for a person, if there's one to get at.
+export const restless = a => cross(a) || sour(a) || manhunter(a) && desire(a) >= HUNT.people.from;
 const personOf = (state, id) => state.guests.find(m => m.id === id) || state.staff.find(m => m.id === id);
 function peopleNear(state, derived, a) {
   return [...state.guests, ...state.staff].filter(m => edible(m) && gap(a, m) < (hasTemper(a) ? HUNT.temper : HUNT.people).reach && onGround(state, derived, a, m));

@@ -15,7 +15,7 @@ import { spotOf } from "../sim/seats.js";
 import { troubles } from "./panels.js";
 import { esc, fmtMoney, ico, face, foodIcon } from "./icons.js";
 
-export const JOB_LABEL = { feed: "Feeding", hang: "Restocking", haul: "Moving", repair: "Fixing", unclog: "Unclogging", scrub: "Scrubbing", clean: "Cleaning", service: "Servicing", catch: "Catching" };
+export const JOB_LABEL = { feed: "Feeding", hang: "Restocking", haul: "Moving", repair: "Fixing", unclog: "Unclogging", scrub: "Scrubbing", clean: "Cleaning", scoop: "Scooping", service: "Servicing", catch: "Catching" };
 const IDLE_LABEL = { watch: "Watching", check: "Checking", guests: "Chatting", stroll: "Strolling", study: "Studying" };
 export const jobOf = (state, s) => state.jobs.find(j => j.id === s.job && j.by === s.id);
 // Jobs nobody can do as things stand.

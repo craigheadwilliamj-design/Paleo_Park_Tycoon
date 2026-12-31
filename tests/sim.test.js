@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newPark as fullPark, World, sellPrice } from "../src/sim/world.js";
-import { wayTo } from "../src/sim/animals.js";
+import { wayTo, updateWellbeing } from "../src/sim/animals.js";
+import { mess, filthy } from "../src/sim/dung.js";
 import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
 import { partyOf } from "../src/sim/parties.js";
@@ -13,7 +14,7 @@ import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight }
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { SPEED, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
+import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
@@ -3928,4 +3929,65 @@ test("an older park's tank gates are ladders, its tank chutes are paid back, and
   s.jobs = [{ id: 9001, key: `feed:${e.id}:fish`, kind: "feed", role: "keeper", ex: e.id, type: "fish", pri: 2, by: 0, why: "", at: 0 }]; s.science.done = ["fence:glass", "fence:lagoon"]; s.version = 26;
   const back = new World(deserialize(serialize(s))), b = back.state; assert.equal(b.grid.flags[at], 0); assert.equal(b.money, s.money + 50); assert.deepEqual(b.science.done.sort(), ["aquarists", "fence:aquarium", "fence:glass", "fence:lagoon", "water:filter"]);
   assert.equal(back.derived.ex.get(e.id).gates.length, 1); back.advance(60); assert.equal(b.jobs.find(j => j.kind === "feed").role, "aquarist"); assert.equal(aquarist(back), ""); back.advance(DAY_MIN / 2); assert.ok(b.exhibits[0].food.fish > 0);
+});
+
+// ---- dung (dung.js) ----
+const dungPark = (sp, n, days, keeper, fence = "concrete") => {
+  const { w, e } = buildPark(fence); if (keeper) { newFaces(w.state); w.hire("keeper"); }
+  for (let k = 0; k < n; k++) w.spawn(sp, e.id);
+  let most = 0, inside = false;
+  for (let m = 0; m < days * DAY_MIN; m += 5) {
+    w.advance(5); w.state.grid.cond.fill(100); e.food.meat = e.food.plants = 100;
+    for (const a of w.state.animals) { Object.assign(a.need, { hunger: 10, thirst: 10, enrich: 10 }); a.stress = 0; }
+    most = Math.max(most, mess(w.state, w.derived, e.id));
+    const s = w.state.staff[0], j = s && w.state.jobs.find(j => j.id === s.job);
+    if (j && j.kind === "scoop" && w.derived.exOf[Math.floor(s.y) * w.state.grid.w + Math.floor(s.x)] === e.id) inside = true;
+  }
+  return { w, e, most, inside, n: w.state.dung.length };
+};
+
+test("animals leave dung on open ground, a keeper scoops it, and without one it piles up until it dries", () => {
+  const left = dungPark("mosc", 4, 6, false), kept = dungPark("mosc", 4, 6, true), g = left.w.state.grid;
+  assert.ok(left.n >= 4 * DUNG.aDay * DUNG.lasts * 0.6 && left.n <= 4 * DUNG.aDay * DUNG.lasts * 1.6, "piles left: " + left.n);
+  for (const p of left.w.state.dung) { const i = Math.floor(p.y) * g.w + Math.floor(p.x); assert.ok(!g.struct[i] && !g.water[i] && left.w.derived.exOf[i] === left.e.id); }
+  assert.ok(kept.w.state.staff[0].done.scoop >= 3 && kept.inside, "the keeper goes in with a shovel");
+  assert.ok(kept.n < left.n / 2 && kept.most < DUNG.filthy, `${kept.n} against ${left.n}, ${kept.most}`);
+  assert.ok(filthy(left.w.state, left.w.derived, left.e.id));
+});
+
+test("a dirty pen makes its animals less happy and less fun to watch, and never ill", () => {
+  const { w, e } = dungPark("mosc", 4, 6, false), a = w.state.animals[0];
+  updateWellbeing(w.state, w.derived, w.bus); const dirty = [a.happy, a.view], before = a.health;
+  updateWellbeing(w.state, w.derived, w.bus); const lost = before - a.health; a.health = before;
+  w.state.dung = []; updateWellbeing(w.state, w.derived, w.bus);
+  assert.ok(a.happy > dirty[0] + 4 && a.view > dirty[1], `${dirty} then ${a.happy}, ${a.view}`);
+  assert.equal(before - a.health, lost, "its health is no different"); assert.equal(e.id, a.ex);
+});
+
+test("a dangerous pen is scooped by whoever's in there feeding it, and through the chute once it has one", () => {
+  const { w, s, e, ex, penned, run } = onFoot("dime", 5), dirty = () => { s.dung = Array.from({ length: 6 }, (_, k) => ({ x: ex - 14 + k + 0.5, y: 36.5, size: 1, look: 0, at: s.day * DAY_MIN + s.clock })); };
+  let went = false, saw = 0; const scooping = () => s.jobs.find(j => j.kind === "scoop");
+  dirty(); e.food.meat = 100; run(120, () => { went = went || s.staff.some(penned); return false; });
+  assert.ok(!went && !scooping() && s.dung.length >= 6, "nobody goes in just for that");
+  dirty(); e.food.meat = 0; run(300, () => { if (scooping() && s.staff.some(penned)) saw++; return s.dung.length === 0; });
+  assert.ok(saw && s.dung.length === 0, "all of it, on the feeding trip: " + s.dung.length); run(60, () => !s.staff.some(penned));
+  assert.equal(w.paint("chute", [[ex - 9, 39]]), ""); dirty(); e.food.meat = 100; went = false;
+  run(240, () => { went = went || s.staff.some(penned); return s.dung.length === 0; });
+  assert.ok(!went && s.dung.length === 0, "from outside, through the chute");
+});
+
+test("a keeper scooping a dangerous pen gets less with something in there in the mood to hunt, and doesn't come back for the rest when chased", () => {
+  const got = urge => { const p = onFoot("dime", urge); p.s.dung = Array.from({ length: 8 }, (_, k) => ({ x: p.ex - 14 + k + 0.5, y: 36.5, size: 1, look: 0, at: p.s.day * DAY_MIN + p.s.clock })); let job; p.a.noHunt = 1e9; p.run(300, () => (job = p.s.jobs.find(j => j.kind === "scoop"))); return { ...p, job }; };
+  const calm = got(5), wild = got(95); assert.ok(calm.job && wild.job && wild.job.got > calm.job.got);
+  const k = wild.s.staff[0]; wild.a.act = "hunt"; wild.a.hunt = { who: k.id, run: true, wind: 60, look: 0 }; wild.w.advance(0.5);
+  assert.ok(!wild.s.jobs.includes(wild.job), "dropped it");
+});
+
+test("dung survives a save, an older park starts clean, and what's built or flooded over is gone", () => {
+  const { w, e } = dungPark("mosc", 4, 3, false), text = serialize(w.state);
+  assert.deepEqual(deserialize(text).dung, w.state.dung);
+  const old = JSON.parse(text); delete old.dung; for (const a of old.animals) delete a.gut;
+  const s = deserialize(JSON.stringify(old)); assert.deepEqual(s.dung, []); assert.equal(s.animals[0].gut, 0);
+  const p = w.state.dung[0], t = [Math.floor(p.x), Math.floor(p.y)]; assert.equal(w.paint("water:shallow", [t]), ""); w.advance(16);
+  assert.ok(!w.state.dung.includes(p)); assert.ok(e);
 });

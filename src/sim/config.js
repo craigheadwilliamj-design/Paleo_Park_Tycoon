@@ -93,6 +93,19 @@ export const WATER = {
   air: { mins: 150, low: 50, hurt: 10 },   // minutes for the oxygen to run out or come back, where animals start to gasp, and health lost an hour with none
 };
 
+// What animals leave behind in their pens, and keepers scooping it up (dung.js). All guesses.
+export const DUNG = {
+  aDay: 2, early: 0.4,   // piles an animal drops a day, and how far along the next one can be already
+  weight: [1, 3, 6],     // how much a small, a medium and a big animal's pile counts for
+  full: 0.35,            // that much for each tile of the pen is as dirty as it gets
+  filthy: 0.5,           // share of that at which it's plain to see
+  happy: 12, view: 0.25, // at the worst: happiness lost, and share of the fun of watching
+  lasts: 4,              // days until a pile dries up by itself
+  from: 4, bucket: 8,    // piles in a pen before a keeper comes, and what they get in one round
+  mins: 2,               // minutes to scoop one
+  visit: 2, calm: 12,    // and how many they get while they're in a dangerous pen feeding, before it has a chute: with something in a mood to hunt, and without
+};
+
 // What animals do with the scenery in their pen (scenery.js).
 export const SCENERY = {
   want: 22,              // how much one wants to, plus up to 20 on a roll (wander scores 25 to 35)
@@ -375,7 +388,7 @@ export const STAFF = {
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
-  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, clean: 2, service: 2, haul: 2, catch: 6, study: 1 },
+  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, clean: 2, scoop: 1, service: 2, haul: 2, catch: 6, study: 1 },
   startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
   starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
   starWage: 0.08, starHire: 0.25,   // and dearer

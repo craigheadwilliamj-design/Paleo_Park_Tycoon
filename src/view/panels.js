@@ -3,6 +3,7 @@
 import { artUrl } from "./art.js";
 import { broken } from "../sim/rides.js";
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
+import { filthy } from "../sim/dung.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
 import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
 import { habitatScore, minRoom, lowWalls } from "../sim/habitat.js";
@@ -100,6 +101,7 @@ export function exhibitPanel(ui, e) {
   for (const j of s.jobs) if (j.ex === e.id && j.why) wrong.push(j.why);
   for (const sp of new Set(here.filter(sour).map(a => a.sp))) wrong.push(`${SPECIES[sp].name} on edge.`);
   wrong.push(...waterFlags(s, w.derived, e));
+  if (filthy(s, w.derived, e.id)) wrong.push("Dung everywhere.");
   const flags = [...new Set(wrong)].map(flag).join("");
   const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";
   let body;
@@ -193,14 +195,14 @@ export function buildingPanel(ui, b) {
     + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 
-const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", clean: "drop", service: "gear", catch: "paw" };
-const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", unclog: "Filters unclogged", scrub: "Tanks scrubbed", clean: "Water cleaned by hand", service: "Rides serviced", haul: "Animals moved", catch: "Animals caught", study: "Observations" };
+const JOB_ICON = { feed: "meat", hang: "meat", haul: "crate", repair: "hammer", unclog: "gear", scrub: "drop", clean: "drop", scoop: "paw", service: "gear", catch: "paw" };
+const DONE = { feed: "Meals served", hang: "Treats put out", repair: "Fences fixed", unclog: "Filters unclogged", scrub: "Tanks scrubbed", clean: "Water cleaned by hand", scoop: "Pens scooped", service: "Rides serviced", haul: "Animals moved", catch: "Animals caught", study: "Observations" };
 // What someone is up to: an icon, and the words.
 function doing(state, s) {
   const j = jobOf(state, s), m = s.mind, pen = state.exhibits.find(e => e.id === (j ? j.ex : m && m.ex));
   if (j) {
     const a = j.animal && state.animals.find(a => a.id === j.animal), bld = state.buildings.find(b => b.id === j.bld);
-    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Restocking the ${BUILDINGS[(state.buildings.find(b => b.id === j.bld) || {}).type]?.name || "treats"}` : j.kind === "repair" ? "Fixing a fence" : j.kind === "unclog" ? "Unclogging a filter" : j.kind === "scrub" || j.kind === "clean" ? `${j.kind === "scrub" ? "Scrubbing" : "Cleaning"} ${pen ? pen.name : "a tank"}` : j.kind === "service" ? `${bld && broken(bld) ? "Mending" : "Servicing"} ${bld ? "the " + BUILDINGS[bld.type].name : "a ride"}` : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
+    return [JOB_ICON[j.kind] || "hammer", j.kind === "feed" ? `Feeding ${pen ? pen.name : ""}` : j.kind === "hang" ? `Restocking the ${BUILDINGS[(state.buildings.find(b => b.id === j.bld) || {}).type]?.name || "treats"}` : j.kind === "repair" ? "Fixing a fence" : j.kind === "unclog" ? "Unclogging a filter" : j.kind === "scrub" || j.kind === "clean" ? `${j.kind === "scrub" ? "Scrubbing" : "Cleaning"} ${pen ? pen.name : "a tank"}` : j.kind === "scoop" ? `Scooping ${pen ? pen.name : "a pen"}` : j.kind === "service" ? `${bld && broken(bld) ? "Mending" : "Servicing"} ${bld ? "the " + BUILDINGS[bld.type].name : "a ride"}` : `${j.kind === "haul" ? "Moving" : "Catching"} ${a ? a.name : "an animal"}`];
   }
   const here = pen ? animalsIn(state, pen.id) : [], a = here.find(a => a.sp === s.loves) || here[0];
   if (m && m.do === "watch" && a) return ["heart", `Watching ${a.name}`];
