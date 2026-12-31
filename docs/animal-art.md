@@ -62,7 +62,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 
 ## Updating the preview
 Only after a yes. Say "updated the preview", not "published". The Artifact's slug is `e70e491e-1446-40fc-b2ec-64e3b4188aa0`; other sessions update it too.
-1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`819dc69` on 2026-12-31; replace this when you update it; if a lot differs, another session has updated it since, so try newer commits on `main`). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
+1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`20d0a89` on 2026-12-31; replace this when you update it; if a lot differs, another session has updated it since, so try newer commits on `main`). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
 2. `read_file` each file you'll replace, `art/sheets/stands.png` included, or it answers 409.
 3. `publish_files`, `mode: patch`, that `base_version`. An animal is usually `art/sheets/<name>.png`, `art/sheets/stands.png`, `src/sim/roster.js`, `src/view/sheets.js`. Never the originals from `art/animals/`.
 4. `list_files` and the diff once more.
