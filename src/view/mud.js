@@ -22,11 +22,11 @@ export function inMud(world, a) {
   const sp = spriteOf(a.sp), k = sp.scale || 1, b = sp.box[(a.face || 1) > 0 ? "east" : "west"], l = a.x * TILE + (b[0] - sp.anchor[0]) * k, r = a.x * TILE + (b[2] - sp.anchor[0]) * k;
   return Math.max(0, Math.min(1, (Math.min(r, m[1]) - Math.max(l, m[0])) / (r - l) * 1.25));
 }
-// The furthest down it goes in the wallow it's on, px: in a shallow one a small animal less, so its face stays out when it lies down.
+// The furthest down it goes in the wallow it's on, px: in a shallow one a small animal less, so its face stays out when it lies down. A sprite's `lies`: no deeper than that lying down, for one that lies with its chin on the ground.
 const SHARE = 0.11;   // of its height
 export function mudDepth({ state, derived }, a) {
-  const b = derived.slabs.get(tileOf(state.grid, a)), most = b && BUILDINGS[b.type].sinks; if (!most) return Infinity;
-  const sp = spriteOf(a.sp); return Math.min(most, (sp.anchor[1] - sp.box.east[1]) * (sp.scale || 1) * SHARE);
+  const b = derived.slabs.get(tileOf(state.grid, a)), sp = spriteOf(a.sp), low = sp.lies && a.act === "wallow" && !a.path.length && !shaking(a) ? sp.lies : Infinity, most = b && BUILDINGS[b.type].sinks; if (!most) return low;
+  return Math.min(most, (sp.anchor[1] - sp.box.east[1]) * (sp.scale || 1) * SHARE);
 }
 export const shaking = a => a.act === "wallow" && !a.path.length && a.t < SHORE.shake;
 
@@ -60,10 +60,10 @@ export function drawInMud(ctx, world, a, fx, fy, cam, t, down, body) {
 // Its picture with mud on it: all over its legs and belly, then in splotches, fewer the higher up; it goes pale and patchy as it dries.
 const masks = new Map(), STEPS = 14, GRAIN = 6;
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, at = (p, q) => rnd(p * 7.13 + q * 31.7 + 3), s = f => f * f * (3 - 2 * f); return (at(i, j) * (1 - s(u)) + at(i + 1, j) * s(u)) * (1 - s(v)) + (at(i, j + 1) * (1 - s(u)) + at(i + 1, j + 1) * s(u)) * s(v); };
-function maskOf(sp, dir, step, wet) {   // wet: still lying in it
-  const key = sp.name + dir + step + wet; if (masks.has(key)) return masks.get(key);
+function maskOf(sp, dir, step, wet, up5 = 5) {   // wet: still lying in it. up5: how far up it is on its legs, 0 lying to 5 (for one with `lies`)
+  const key = sp.name + dir + step + wet + up5; if (masks.has(key)) return masks.get(key);
   const [w, h] = Array.isArray(sp.frame) ? sp.frame : [sp.frame, sp.frame], k = sp.scale || 1, c = document.createElement("canvas"); c.width = w; c.height = h;
-  const q = c.getContext("2d"), amount = step / STEPS, tall = sp.anchor[1] - sp.box.east[1], line = Math.min(tall * 0.42, 22 / k), color = mix(DRY, WET, wet ? 1 : Math.max(0, amount * 1.6 - 0.6));
+  const q = c.getContext("2d"), amount = step / STEPS, tall = sp.anchor[1] - sp.box.east[1], line = Math.min(tall * 0.42, 22 / k) * (0.1 + 0.9 * up5 / 5), color = mix(DRY, WET, wet ? 1 : Math.max(0, amount * 1.6 - 0.6));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const u = (x - sp.anchor[0]) * dir, up = sp.anchor[1] - y, lump = noise(u * k / GRAIN + 50, up * k / GRAIN), past = (up - line - (noise(u * k / 9 + 9, 4) - 0.5) * 12 / k) / Math.max(1, tall - line);
     const most = past < 0 ? 1.1 : 0.47 - 0.25 * past; if (lump > most * Math.min(1, 0.25 + amount * 0.9) || amount < 0.35 && lump > amount * 1.6) continue;
@@ -72,11 +72,12 @@ function maskOf(sp, dir, step, wet) {   // wet: still lying in it
   masks.set(key, c); return c;
 }
 let coat = null;
-// im: the sheet, and where this frame is in it (src) and in the whole frame (off). Returns a canvas with that frame, muddied, at 0, 0.
-export function muddied(a, sp, im, [u, v, w, h], [ox, oy], facing) {
+// im: the sheet, and where this frame is in it (src) and in the whole frame (off). down: how far down it's lying, 0 to 1. Returns a canvas with that frame, muddied, at 0, 0.
+export function muddied(a, sp, im, [u, v, w, h], [ox, oy], facing, down = 0) {
   const step = Math.ceil(a.mud * STEPS); if (!step) return null;
+  const wet = a.act === "wallow", up5 = sp.lies ? Math.round(5 - 5 * down) : 5;   // lying down its face is as low as its belly was: the mud that covers all comes less far up, or there'd be no face
   coat = sized(coat, w, h); const q = coat.getContext("2d"); q.globalCompositeOperation = "source-over"; q.globalAlpha = 1; q.clearRect(0, 0, coat.width, coat.height); q.drawImage(im, u, v, w, h, 0, 0, w, h);
-  q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.78; q.drawImage(maskOf(sp, facing.includes("west") ? -1 : 1, step, a.act === "wallow"), ox, oy, w, h, 0, 0, w, h); q.globalAlpha = 1;
+  q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.78; q.drawImage(maskOf(sp, facing.includes("west") ? -1 : 1, step, wet, up5), ox, oy, w, h, 0, 0, w, h); q.globalAlpha = 1;
   return coat;
 }
 

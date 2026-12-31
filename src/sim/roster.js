@@ -177,10 +177,10 @@ export const ROSTER = {
           sprite: { name: "ambulocetus", frame: [224, 96], frames: 16, anchor: [112, 85], scale: 0.5, cycle: 1.5, swim: { frames: 16, cycle: 1.6 }, float: { swim: 59, still: 64, rest: 77, lurk: 57 },   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 17, s: 3.0 }, attack: { frames: 15, s: 1.6 },
                     box: { east: [32, 49, 192, 86], west: [32, 49, 192, 86] } } },
-  andr: { name: "Andrewsarchus", plush: "furry", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 3, len: 3.7, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
+  andr: { name: "Andrewsarchus", plush: "furry", wallows: true, size: 4, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 3, len: 3.7, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
           body: [6, 2], group: [1, 2], foodType: "meat", toys: ["carcass", "scratcher"], food: 22, appeal: 11, price: 17000, moves: "land", color: "#c9774a", snatch: { scene: "thresh", mins: 15.4, down: 13.12, reach: 3.125, run: 4.75, surge: 5, ahead: 5, steps: [[0, 0.84, 3.4], [0.84, 1.76, 1.6, true]] },
           provisional: DRAWN,
-          sprite: { name: "andrewsarchus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.5,   // box: standing
+          sprite: { name: "andrewsarchus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.5, lies: 1,   // box: standing; lies: how deep in a wallow, px (mud.js)
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 15, s: 3.8 }, attack: { frames: 14, s: 1.8 },
                     box: { east: [72, 22, 248, 102], west: [72, 22, 248, 102] } } },
   aepy: { name: "Aepycamelus", plush: "neck", herd: true, size: 3, active: "day", period: "Neogene", stars: 1.5, len: 3, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
