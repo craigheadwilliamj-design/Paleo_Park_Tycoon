@@ -184,7 +184,7 @@ export function draw(ctx, world, cam, ui) {
   const walkers = [
     ...water,
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
-    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b }),
+    ...walls, ...stands, ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || BUILDINGS[b.type].h - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b, sort: endOn(b) ? b.y + BUILDINGS[b.type].w / 2 - 0.6 : undefined }),
     // What stands in front of whoever's in it (front, data.js) goes down again after them.
     ...state.buildings.filter(b => b.id !== movingId && posed(BUILDINGS[b.type], b.rot).front).map(b => { const { h, frontAt } = posed(BUILDINGS[b.type], b.rot); return { k: "p", m: { x: b.x, y: b.y + (frontAt ? frontAt / TILE : h - 0.1) }, b, front: true }; }),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
@@ -207,7 +207,7 @@ export function draw(ctx, world, cam, ui) {
       ctx.globalAlpha = plantFade(state, ui, b); drawPlant(ctx, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, wade ? 0 : b.rot, wade || undefined); ctx.globalAlpha = 1; return;
     }
     if (k === "b" && balls.has(b)) { drawBall(ctx, m, b.id, sx(m.x), sy(m.y), z, animT, m.wet); return; }
-    if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
+    if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b, endOn(b) ? { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].spriteSide, w: 1, h: BUILDINGS[b.type].w } : undefined); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
     if (k === "b" && BUILDINGS[m.type].cleans) { flips.set(m, drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m), clogShown(m))); return; }
@@ -291,7 +291,7 @@ export function draw(ctx, world, cam, ui) {
   for (const [a, b] of toys) {
     const def = BUILDINGS[b.type], sp = spriteOf(a.sp); if (!def.crumbs) continue;
     const [bw, bh] = bldSize(def, b.rot), [l, , r] = sp.box[(a.face || 1) > 0 ? "east" : "west"], nose = a.x + (((a.face || 1) > 0 ? r : l) - sp.anchor[0]) * (sp.scale || 1) / TILE;
-    const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : Math.min(0.7, bw / 2), low = Math.min(b.y + bh, Math.max(b.y + 1.7, a.y));   // low: beside it, when it runs away from us
+    const { up = 12, mid } = def.toss || {}, in_ = mid ? bw / 2 - 0.6 : Math.min(0.7, bw / 2), low = endOn(b) ? b.y + bh - def.hung.back / TILE : Math.min(b.y + bh, Math.max(b.y + 1.7, a.y));   // low: beside it, when it runs away from us
     drawCrumbs(ctx, def.smashed && !(b.left > 0) ? def.bursts : def.crumbs, a.id, sx(Math.max(b.x + in_, Math.min(b.x + bw - in_, nose))), sy(low) - up * z, z, animT);
   }
 
@@ -638,14 +638,16 @@ function drawIce(ctx, b, px, py, T, z, state) {
   drawDrips(ctx, b.id, x, y + z, z, animT, w / 2, look === def.half ? 14 : 24, thaw(state));
 }
 // An item with something hung on it: the frame, and what's left swinging from its beam, further the lower down it is. It swings while an animal's at it and settles after.
-const swings = new WeakMap();
+// Turned, its beam runs away from us: it hangs under the middle of it, `back` px behind the near post, which hides some of it.
+const swings = new WeakMap(), endOn = b => !!BUILDINGS[b.type].hung && !!(b.rot & 1);
 function drawHung(ctx, b, px, py, T, z) {
-  const def = BUILDINGS[b.type], { frame, parts, from } = def.hung, fr = spriteImg(frame), im = spriteImg(parts); if (!fr) return;
-  const w = fr.naturalWidth, h = fr.naturalHeight, y = py + def.h * T - h * z, s = swings.get(b) || { far: 0, t: animT }, busy = [...toys.values()].includes(b);
+  const def = BUILDINGS[b.type], { frame, end, back, parts, from } = def.hung, side = endOn(b), fr = spriteImg(side ? end : frame), im = spriteImg(parts); if (!fr || !im) return;
+  const w = fr.naturalWidth, [bw, bh] = bldSize(def, b.rot), foot = py + bh * T, h = im.naturalHeight, y = foot - (h + (side ? back : 0)) * z, mid = px + bw * T / 2, s = swings.get(b) || { far: 0, t: animT }, busy = [...toys.values()].includes(b);
   s.far += ((busy ? 6 : 0) - s.far) * Math.min(1, (animT - s.t) * (busy ? 2.5 : 0.8)); s.t = animT; swings.set(b, s);
   const share = (b.left || 0) / def.hangs.n, look = share > 0.6 ? 0 : share > 0 ? 1 : 2, lean = Math.sin(animT * 3.6 + b.id) * s.far;
-  for (let r = from; r < h; r++) ctx.drawImage(im, look * w, r, w, 1, px + Math.round(lean * (r - from) / (h - from - 8)) * z, y + r * z, w * z, z);
-  ctx.drawImage(fr, px, y, w * z, h * z);
+  const n = im.naturalWidth / 3;
+  for (let r = from; r < h; r++) ctx.drawImage(im, look * n, r, n, 1, mid - n / 2 * z + Math.round(lean * (r - from) / (h - from - 8)) * z, y + r * z, n * z, z);
+  ctx.drawImage(fr, mid - Math.floor(w / 2) * z, foot - fr.naturalHeight * z, w * z, fr.naturalHeight * z);
 }
 // full: what's left of the food on it, 1 to 0 (hangs).
 // A water filter, plumbed into the tank wall it stands against: turned so its big pipe is on that side, and a branch of it run to a collar on the wall.

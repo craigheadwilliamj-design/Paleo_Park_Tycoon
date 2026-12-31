@@ -4,7 +4,7 @@ End-on pictures so the Forage Box and the Carcass Hang can turn. Attach the pict
 
 One picture each is enough: the other way round is the same picture mirrored. Things stay the right way up when something turns (the user on the dig's skeleton: "flipping it upside down and sideways looks weird").
 
-Ground depth isn't squashed in this game, so a turned box is as long up the screen as it was across: about 16 to 20 x 106 px for the frame. The box came out wider than asked and is in the game at 26 x 75 px, so what's in it is the size it is from the front.
+Ground depth isn't squashed in this game, so a turned box is as long up the screen as it was across: about 16 to 20 x 106 px for the frame (it's in at 18 x 100). The box came out wider than asked and is in the game at 26 x 75 px, so what's in it is the size it is from the front.
 
 ## Forage Box, from its end
 
@@ -20,7 +20,7 @@ A long, narrow, low wooden box, open at the top, made of thick brown planks with
 
 ## Carcass Hang, from its end
 
-Attach `art/buildings/carcass-frame.png` (the empty frame). No meat in this one: the game hangs the three pieces it already has (full, bones, bare rope) on it. End-on, the near post would hide meat hung in the middle, so the beam comes out past that post, toward us, and the meat hangs there.
+Attach `art/buildings/carcass-frame.png` (the empty frame). No meat in this one: the game hangs the three pieces it already has (full, bones, bare rope) on it. It hangs in the middle, between the posts, mostly behind the near one: the user picked that over a slanted view.
 
 ```
 Use the attached picture for the art style, the colours, the materials and the design. Draw the same wooden frame, turned a quarter turn so that we look at it from its end, with one post close to us and the other post straight behind it. Do not simply rotate the attached picture.

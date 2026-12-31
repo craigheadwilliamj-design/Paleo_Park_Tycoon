@@ -253,8 +253,10 @@ function standBy(state, derived, a, what, targets) {
 const hadTurn = (state, a, what, need) => a.act === what && state.animals.some(b => b !== a && b.ex === a.ex && !b.crated && b.waits === what && b.need[need] > a.need[need]);
 const desperate = n => n >= ANIMAL.squeezeFrom;
 const tilesOf = (state, ids) => state.buildings.filter(b => ids.includes(b.id)).flatMap(b => bldTiles(state.grid, b.x, b.y, BUILDINGS[b.type], b.rot));
-// The two tiles nearest an item's middle.
-const heartOf = (state, b, tiles) => { const mid = b.x + (BUILDINGS[b.type].w - 1) / 2, off = i => Math.abs(i % state.grid.w - mid); return [...tiles].sort((p, q) => off(p) - off(q)).slice(0, 2); };
+// The two tiles nearest an item's middle; from its end, the one that puts their heads level with what hangs there.
+// Something's hung on it and it's turned: it runs away from us.
+const endOn = b => !!BUILDINGS[b.type].hung && !!(b.rot & 1);
+const heartOf = (state, b, tiles) => { if (endOn(b)) return [...tiles].sort((p, q) => p - q).slice(tiles.length / 2, tiles.length / 2 + 1); const mid = b.x + (BUILDINGS[b.type].w - 1) / 2, off = i => Math.abs(i % state.grid.w - mid); return [...tiles].sort((p, q) => off(p) - off(q)).slice(0, 2); };
 function waterSpots(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex);
   if (!t) return [];
@@ -438,7 +440,7 @@ const ACTIONS = {
     score: (a, c) => (toysFor(a, c).length ? a.need.enrich * quirk(a, "play") : 0),
     start(a, c) {   // with every spot at one taken, the next best; at all of them, it does something else
       for (const b of toysFor(a, c)) {
-        const at = tilesOf(c.state, [b.id]), go = (tiles, how) => headTo(c.state, c.derived, a, tiles, how) === true;
+        const all = tilesOf(c.state, [b.id]), at = endOn(b) ? heartOf(c.state, b, all) : all, go = (tiles, how) => headTo(c.state, c.derived, a, tiles, how) === true;
         if (BUILDINGS[b.type].heart && go(heartOf(c.state, b, at), { beside: false }) || go(at, { squeeze: desperate(a.need.enrich) })) { a.toy = b.id; a.t = PLAY.mins; return true; }
       }
       return false;

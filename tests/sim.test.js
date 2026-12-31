@@ -3869,6 +3869,13 @@ test("a Forage Box turns: end-on it stands on one column, animals use it, and on
   const a = w.spawn("lyst", e.id); Object.assign(a.need, { hunger: 0, thirst: 0, rest: 0, enrich: 90 }); w.advance(120); assert.ok(a.need.enrich < 60, "rooted about in it: " + a.need.enrich);
 });
 
+test("a Carcass Hang turns: end-on, meat eaters go to the middle of it, where the meat is", () => {
+  const { w, e, ex } = buildPark("concrete"), s = w.state; w.setBiome(e.id, "desert");
+  assert.equal(w.place("carcass", ex - 12, 33, 1), ""); const b = s.buildings.at(-1), a = w.spawn("dime", e.id); let went = 0;
+  for (let k = 0; k < 300; k++) { Object.assign(a.need, { hunger: 0, thirst: 0, rest: 0, enrich: 60 }); w.advance(1); if (a.act === "play" && !a.path.length) { went++; assert.ok(Math.abs(a.y - b.y - 2.5) <= 1.1, "at the meat: " + (a.y - b.y)); } }
+  assert.ok(went && b.left < BUILDINGS.carcass.hangs.n, "ate off it");
+});
+
 // ---- tanks fill themselves ----
 const waterOf = (w, e) => [...new Set(w.derived.ex.get(e.id).tiles.map(i => w.state.grid.water[i]))];
 const rich = () => { const w = newPark(5); researchAll(w); w.state.money = 1e6; return w; };
