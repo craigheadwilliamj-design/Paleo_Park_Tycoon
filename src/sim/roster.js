@@ -87,8 +87,11 @@ export const ROSTER = {
           body: [3, 2], group: [1, 4], foodType: "greens", toys: ["ball", "melon"], food: 24, appeal: 12, price: 18700, moves: "land", color: "#7a4326",
           tall: 1.1, provisional: BUT_V1 },
   macr: { name: "Macrauchenia", plush: "furry", herd: true, size: 3, active: "day", period: "Quaternary", stars: 2, len: 3, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
-          body: [4, 1], group: [2, 6], foodType: "greens", toys: ["forage", "melon"], food: 16, appeal: 8, price: 11050, moves: "land", color: "#a5835a",
-          tall: 0.85, provisional: BUT_V1 },
+          body: [5, 1], group: [2, 6], foodType: "greens", toys: ["forage", "melon"], food: 16, appeal: 8, price: 11050, moves: "land", color: "#b8431e",
+          provisional: DRAWN,
+          sprite: { name: "macrauchenia", frame: [320, 128], frames: 16, anchor: [160, 117], scale: 0.5, cycle: 2,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 11, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 13, s: 1.8 },
+                    box: { east: [68, 11, 255, 121], west: [65, 11, 252, 121] } } },
   mglo: { name: "Megaloceros", plush: "furry", wallows: "big", herd: true, size: 3, active: "day", period: "Quaternary", stars: 2, len: 3, danger: 3, biomes: ["grassland", "boreal"], comfort: [-10, 80], water: 0.05, weather: { snow: -1 },
           body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 14, appeal: 8, price: 11050, moves: "land", color: "#914c30",
           provisional: DRAWN,
