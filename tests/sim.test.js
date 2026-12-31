@@ -35,7 +35,7 @@ import { buttLasts, buttBites, buttSteps } from "../src/view/butt.js";
 import { pounceLasts, pounceGone, pounceSteps } from "../src/view/pounce.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { mix, fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
-import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen, waterFlags } from "../src/sim/water.js";
+import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen, filterWalls, waterFlags } from "../src/sim/water.js";
 import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, clonePrice, waiting, nothingNow, recovered } from "../src/sim/science.js";
 import { climateBill } from "../src/sim/climate.js";
 import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
@@ -2623,6 +2623,17 @@ test("a tank fouls with nothing to clean it, filters keep it clear, and a mechan
   assert.equal(w.hire("mechanic"), ""); for (let d = 0; d < 4; d++) w.advance(DAY_MIN);
   assert.equal(murkStage(e), 0, "clear again: " + e.water.murk);
   f.clog = 80; w.advance(DAY_MIN); assert.ok(f.clog < 50, "unclogged");
+});
+
+test("a filter between two tanks keeps the one it had, until it's told to clean the other", () => {
+  const { w, e, ex } = tank(), s = w.state, x = ex - 1;   // the first tank is on its left
+  assert.equal(w.place("filter", x, 30), ""); const f = s.buildings.find(b => b.type === "filter"), pen = () => filterPen(s, w.derived, f), wide = BUILDINGS.filter.w;
+  assert.equal(pen(), e.id); assert.equal(w.setFilterTank(f.id, 999), "Not against that tank.");
+  assert.equal(w.paint("fence:lagoon", ring(x + wide, 26, x + wide + 10, 36)), ""); const two = s.exhibits.find(o => o !== e); assert.equal(w.setBiome(two.id, "sea"), "");
+  assert.deepEqual(filterWalls(s, w.derived, f).map(o => o.ex), [two.id, e.id]); assert.equal(pen(), e.id, "the new tank didn't take it");
+  assert.equal(w.setFilterTank(f.id, two.id), ""); assert.equal(pen(), two.id); assert.equal(waterLoad(s, w.derived, e).filters.length, 0);
+  assert.equal(w.setFilterTank(f.id, e.id), ""); const back = new World(deserialize(serialize(s))); assert.equal(filterPen(back.state, back.derived, back.state.buildings.find(b => b.id === f.id)), e.id, "saved");
+  assert.equal(w.setFilterTank(f.id, two.id), ""); assert.equal(w.bulldoze(ring(x + wide, 26, x + wide + 10, 36)), ""); assert.equal(pen(), e.id, "its tank is gone: the other one");
 });
 
 test("bigger filters: a Sand Filter keeps a medium tank clear alone, a Pump House a giant one, and it clogs slower", () => {

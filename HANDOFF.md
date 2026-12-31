@@ -71,7 +71,7 @@ Don't settle these without them.
 - Ground: the "storybook" look. The water's motion is approved as it is.
 - Animals: fine true-size pixels and clean shading, not realism. Shading or markings added by script were turned down.
 - **The user makes the art for animals, plants, rocks and enrichment themselves.** Describe what's needed or write a prompt; don't draw or generate it. Bring their picture to game size (`tools/sprites/shrink_art.py`) and show it in the game for a size and footprint before committing.
-- **Bigger water filters:** ✅ Sand Filter and Pump House, from the user's pictures, in place of the filter technologies (`docs/filter-prompts.md`). On `main` and in the preview. The window goes green, then brown, as it clogs (the user liked the GIF). Aquarists, the Water Filter and the Lagoon Wall are research tiles that cost points, 200 in all with the Aquarium Wall, as before.
+- **Bigger water filters:** ✅ Sand Filter and Pump House, from the user's pictures, in place of the filter technologies (`docs/filter-prompts.md`). On `main` and in the preview. The window goes green, then brown, as it clogs (the user liked the GIF). Aquarists, the Water Filter and the Lagoon Wall are research tiles that cost points, 200 in all with the Aquarium Wall, as before. A filter between two tanks keeps the one it had, and its panel picks between them (on `claude/funny-rubin-ax67sq`, not merged or published).
 - **Guests at the glass** (`src/sim/shows.js`): ✅ on `main` and in the preview; the user said yes to both GIFs. Park stars barely move with it (`SHOW.fun`); the user was offered a bigger bump. **Souvenirs after a show** (the user's yes): ✅ on `main` and in the preview. A "Keep out" switch is parked.
 - Plants: prompts are in `docs/plant-prompts.md`; keep the plant part short and literal and the two style paragraphs word for word. Every trunk comes out the Oak's red-brown, so `--bark` sets each afterwards; `--leaf` turns leaves away from yellow-green; `--line` on small plants. Weeping Willow, Papyrus, Pitcher Plant and Marsh Marigold come next; the user picks the order.
 
@@ -99,4 +99,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2026-12-30: `tests/sim.test.js` 283/283, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2026-12-31: `tests/sim.test.js` 313/313, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.

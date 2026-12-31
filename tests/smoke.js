@@ -507,6 +507,19 @@ const temp = await page.evaluate(async () => {
 });
 if (temp.F !== temp.f + "°F" || temp.C !== Math.round((temp.f - 32) / 1.8) + "°C" || temp.back !== temp.F || temp.before !== "h-sky" || temp.after !== "Day 26") fails.push("temperature: " + JSON.stringify(temp));
 
+// A filter between two tanks: its panel names both, and a tap on the other one hooks it up there.
+const tanks = await page.evaluate(() => {
+  const { ui, world: w, cam } = window.__ppt, s = w.state; s.sandbox = true; s.science.done.push("fence:aquarium", "fence:lagoon", "water:filter"); ui.speed = 0;
+  const ring = (x0, y0, x1, y1) => { const o = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (x === x0 || x === x1 || y === y0 || y === y1) o.push([x, y]); return o; };
+  const have = new Set(s.exhibits.map(e => e.id)), fresh = () => { const e = s.exhibits.find(e => !have.has(e.id)); have.add(e.id); return e; }, why = [];
+  why.push(w.paint("fence:lagoon", ring(20, 60, 29, 69))); const a = fresh(); why.push(w.setBiome(a.id, "sea"), w.place("filter", 30, 64)); const f = s.buildings.find(b => b.type === "filter"), wide = s.grid.bld.filter(v => v === f.id).length && Math.max(...[...s.grid.bld.keys()].filter(i => s.grid.bld[i] === f.id).map(i => i % s.grid.w)) - 29;
+  why.push(w.paint("fence:lagoon", ring(30 + wide, 60, 39 + wide, 69))); const b = fresh(); why.push(w.setBiome(b.id, "sea"));
+  ui.closePanel(); ui.selectedBld = f.id; ui.lastPanel = ""; ui.refresh(); cam.zoom = 2; cam.x = 16 * 16; cam.y = 56 * 16;
+  const on = () => [...document.querySelectorAll("#side [data-tank]")].map(x => [Number(x.dataset.tank), x.getAttribute("aria-pressed")]).map(p => p[1]).join();
+  const out = { why: why.filter(Boolean), before: on() }; document.querySelector(`#side [data-tank="${b.id}"]`).click(); ui.refresh(); return { ...out, after: on(), hooked: f.tank === b.id };
+});
+if (tanks.why.length || tanks.before !== "true,false" || tanks.after !== "false,true" || !tanks.hooked) fails.push("filter between two tanks: " + JSON.stringify(tanks));
+
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }
 console.log("smoke ok", JSON.stringify(result));

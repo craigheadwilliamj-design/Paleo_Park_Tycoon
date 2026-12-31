@@ -2,7 +2,7 @@
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { artUrl } from "./art.js";
 import { broken } from "../sim/rides.js";
-import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
+import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterWalls, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { filthy, dockPen } from "../sim/dung.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
 import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN, SIGNS } from "../sim/config.js";
@@ -163,11 +163,12 @@ function seaCards(ui, e, t, kinds) {
     return `<button class="card" data-sea="${id}" data-ex="${e.id}" aria-pressed="${mine}"><span class="swatch" style="background:linear-gradient(${sea.water[0]} 50%,${sea.water[1]} 50%)">${known ? likes.map(sp => `<span class="who">${animalPic(sp, 40, 28)}${ico(seaRank(sp, id) ? "happy" : "heart", 24)}</span>`).join("") : ico("lock", 36)}</span>${esc(sea.name)}<small>${known ? esc(sea.says) : "No sample yet"}</small>${mine || !known ? "" : `<small>${fmtMoney(cost)}</small>`}</button>`;
   }).join("")}</div>`;
 }
-// A water filter: how clogged it is and the tank it's on.
+// A water filter: how clogged it is and the tank it's on, with a pick of them where it stands against more than one.
 function filterPanel(ui, b, def) {
   const s = ui.world.state, e = s.exhibits.find(e => e.id === filterPen(s, ui.world.derived, b)), why = !e ? "No tank." : !s.power.on ? "No power." : b.clog >= WATER.clogged ? "Clogged." : "";
+  const near = filterWalls(s, ui.world.derived, b).sort((p, q) => p.dx - q.dx || p.dy - q.dy).map(w => s.exhibits.find(e => e.id === w.ex));
   return title(def.name) + `<div class="scene shopfront"><img src="${artUrl(def.sprite)}" alt="" style="width:96px"><span class="tag">${ico(why ? "meh" : "happy")}${why ? "Trouble" : "Working"}</span></div>` + (why ? `<div class="flags">${flag(why)}</div>` : "")
-    + `<div class="in">${row("Tank", e ? e.name : "None")}${need("Flow", "gear", 1 - (b.clog || 0) / 100)}${row("Cleans", `${Math.round(filterRate(s, b))} a day`)}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
+    + `<div class="in">${row("Tank", e ? e.name : "None")}${near.length > 1 ? `<div class="days" style="flex-wrap:wrap">${near.map(x => `<button data-tank="${x.id}" data-filter="${b.id}" aria-pressed="${x === e}">${esc(x.name)}</button>`).join("")}</div>` : ""}${need("Flow", "gear", 1 - (b.clog || 0) / 100)}${row("Cleans", `${Math.round(filterRate(s, b))} a day`)}${row("Upkeep", fmtMoney(def.upkeep) + " a day")}</div>`;
 }
 
 // A drone dock: the pen it looks after, and what its drone is up to.
