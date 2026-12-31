@@ -939,6 +939,37 @@ test("an animal at the water or the feeder turns to it", () => {
   assert.equal(a.face, 1, "turned east to the feeder");
 });
 
+test("animals drink from a water dish or trough in a pen with no water, small or huge, and one shut out of it stays thirsty", () => {
+  for (const [sp, pw, ph, type] of [["lyst", 8, 6, "waterdish"], ["trex", 24, 9, "waterdish"], ["dipl", 40, 14, "watertrough"], ["tikt", 12, 8, "waterdish"]]) for (const has of [true, false]) {
+    const { w, e } = pen(sp, pw, ph); if (has) assert.equal(w.place(type, 20 + (pw >> 1), 24), "");
+    const a = w.spawn(sp, e.id); Object.assign(a.need, { hunger: 0, thirst: 80, enrich: 0 }); let drank = false;
+    for (let k = 0; k < 120 && !drank; k++) { w.advance(2); a.need.hunger = a.need.enrich = 0; drank = a.need.thirst < 5; }
+    assert.equal(drank, has, `${sp} ${has ? "with" : "without"} a ${type}`);
+  }
+});
+
+test("a herd takes turns at one water dish, and nobody goes parched", () => {
+  const { w, e } = pen("lyst", 10, 8); assert.equal(w.place("waterdish", 25, 24), "");
+  const herd = Array.from({ length: 6 }, () => w.spawn("lyst", e.id));
+  for (let k = 0; k < 720 * 3; k += 10) { w.advance(10); for (const a of herd) { a.need.hunger = a.need.enrich = 0; assert.ok(a.need.thirst < 90, "thirst " + a.need.thirst); } }
+});
+
+test("each feeder holds its own amount, and keepers fill a pen to what all of them hold", () => {
+  const { w, e, ex } = buildPark(), t = () => w.derived.ex.get(e.id), was = w.state.buildings.find(b => b.type === "feeder");
+  assert.equal(t().holds, 120); w.bulldoze([[was.x, was.y]]); assert.equal(t().holds, 0);
+  assert.equal(w.place("fooddish", ex - 10, 35), ""); assert.equal(t().holds, 60);
+  w.setBiome(e.id, "desert"); w.spawn("lyst", e.id); w.hire("keeper"); let most = 0;
+  for (let k = 0; k < 720 * 2; k += 5) { w.advance(5); most = Math.max(most, e.food.greens || 0); }
+  assert.ok(most > 30 && most <= 60, "filled to " + most);
+  assert.equal(w.place("foodrock", ex - 13, 35), ""); assert.equal(t().holds, 560); assert.equal(t().feeders.length, 2);
+  for (let k = 0; k < 720 * 3; k += 5) { w.advance(5); most = Math.max(most, e.food.greens || 0); }
+  assert.ok(most > 60 && most < 120, "one little eater doesn't fill a boulder: " + most); assert.ok(!w.state.jobs.some(j => j.why), "and the shed isn't emptied for it");
+  for (let k = 0; k < 4; k++) w.spawn("dipl", e.id); w.state.buildings.find(b => b.type === "shed").stock.greens = 900;
+  for (let k = 0; k < 720; k += 5) { w.advance(5); most = Math.max(most, e.food.greens || 0); }
+  assert.ok(most > 200 && most <= 560, "a hungry herd gets it filled: " + most);
+  assert.equal(w.placeProblem("waterdish", 5, 5), "Water Dishes go inside an exhibit.");
+});
+
 test("a neglected animal gets stressed, sickly, and dies; a cared-for one stays healthy", () => {
   const { w, e } = buildPark();
   w.setBiome(e.id, "desert");

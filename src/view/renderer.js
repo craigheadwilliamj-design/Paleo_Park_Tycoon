@@ -5,7 +5,7 @@ import { TILE, displayPx, personPx, staffRow, noStaffArt, guestLook, KID_SHORT }
 import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
 import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
-import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, FOOD, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
+import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, BIOMES } from "../sim/data.js";
 import { drawGear } from "./playground.js";
 import { fenceId, bldSize, frontTiles } from "../sim/grid.js";
@@ -546,7 +546,7 @@ function feederFrame(state, derived, b) {
   const id = derived.exOf[b.y * state.grid.w + b.x], e = state.exhibits.find(q => q.id === id), t = derived.ex.get(id);
   if (!e || !t) return 0;
   const have = FOOD_TYPES.map(k => e.food[k] || 0), most = Math.max(...have);
-  return most < 1 ? 0 : 1 + have.indexOf(most) * 2 + (most > t.feeders.length * FOOD.feederCap * 0.5 ? 1 : 0);
+  return most < 1 ? 0 : 1 + have.indexOf(most) * 2 + (most > t.holds * 0.5 ? 1 : 0);
 }
 
 // How solid a plant draws: it fades while an animal is behind it, or the spot a tool is over, so neither gets lost. Eases over a few frames.

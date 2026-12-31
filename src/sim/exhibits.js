@@ -80,12 +80,12 @@ function shadeIn(state) {
 
 // What an exhibit holds, for habitat scores, security and viewing. Never saved.
 export function tally(state, derived, e) {
-  const g = state.grid, t = { id: e.id, tiles: [], land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], props: [], shelters: [] };
+  const g = state.grid, t = { id: e.id, tiles: [], land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], holds: 0, drinkers: [], props: [], shelters: [] };
   const fenceSet = new Set(), viewSet = new Set();
   for (let i = 0; i < derived.exOf.length; i++) if (derived.exOf[i] === e.id) {
     t.tiles.push(i);
     if (g.water[i] === W_SHALLOW) t.shallow++; else if (g.water[i] === W_DEEP) t.deep++; else t.land++;
-    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = BUILDINGS[b.type].feeds ? t.feeders : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].den ? t.shelters : null; if (list && !list.includes(b.id)) list.push(b.id); } }
+    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = BUILDINGS[b.type].feeds ? t.feeders : BUILDINGS[b.type].drinks ? t.drinkers : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].den ? t.shelters : null; if (list && !list.includes(b.id)) { list.push(b.id); t.holds += BUILDINGS[b.type].feeds || 0; } } }
     for (const j of neighbours(g, i)) if (isFence(g, j)) fenceSet.add(j);
   }
   for (const f of fenceSet) {
