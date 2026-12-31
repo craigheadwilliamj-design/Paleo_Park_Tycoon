@@ -262,6 +262,8 @@ export const GUESTS = {
 export const SIGNS = {
   board: { reach: 3, learn: 0.1 },
   map: { reach: 2, tiredCut: 0.15, mins: 120 },
+  // Stopping to read one: the share of parties walking by who do, once a visit each, for how many park minutes, and how many can be at one before the next walk on
+  read: { board: 0.4, map: 0.5, mins: [3, 6], most: 6 },
 };
 
 // Zoo prestige (prestige.js): a score of 0 to 100 from five parts, and the stars it earns.

@@ -4046,3 +4046,15 @@ test("version 29 saves: boards and maps already researched are there to build, a
   const s = newPark(1).state; s.version = 29; s.science.done = ["signs", "maps"]; const old = new World(deserialize(serialize(s)));
   assert.equal(old.state.version, SAVE_VERSION); assert.notEqual(old.placeProblem("parkmap", 20, 20), "Not researched yet."); assert.match(old.state.bell[0].text, /^Information Boards and Park Maps can be built/);
 });
+
+test("some parties stop together to read a sign they walk past, once each, and then carry on", () => {
+  const { w, ex } = buildPark(), s = w.state; assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), ""); assert.equal(w.place("parkmap", ex + 2, 50, 1), ""); const b = s.buildings.at(-1);
+  const guest = (id, party) => ({ id, seed: id, party, x: ex + 1.5, y: 57.5, face: 1, fx: 0, fy: 0, path: line(ex + 1, 41, ex + 1, 56).map(([x, y]) => y * s.grid.w + x).reverse(), spot: [ex + 1.5, 41.5], plan: "stroll", t: 3, fun: 0, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, own: {} });
+  s.clock = minuteAt(12); s.nextId = 1000; let stopped = 0;
+  for (let k = 0; k < 40; k++) {
+    s.guests = [guest(100 + k * 2, 100 + k * 2), guest(101 + k * 2, 100 + k * 2)]; const pair = s.guests; let reading = 0, times = 0, was = false;
+    for (let n = 0; n < 90; n++) { w.advance(0.25); s.clock = minuteAt(12); const on = pair[0].plan === "read"; if (on && !was) times++; was = on; if (pair.every(m => m.plan === "read" && !m.path.length && m.look[0] === 1)) reading++; }
+    assert.ok(times <= 1, "once"); if (times) { stopped++; assert.ok(reading > 0, "both of them face it"); assert.notEqual(pair[0].plan, "read", "and move on"); }
+  }
+  assert.ok(stopped > 5 && stopped < 35, `${stopped} of 40`);
+});

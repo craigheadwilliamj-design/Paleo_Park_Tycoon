@@ -20,6 +20,9 @@ export function tossOf(state, m) {
 export function momentOf(state, m, hands) {
   const now = state.day * DAY_MIN + state.clock, k = m.kid ? 0 : 1;
   if (m.sob > now) return { pose: "cry" };
+  if (m.plan === "read" && !m.going && !m.path.length && !m.panic) {   // pointing something out on a sign
+    const t = now / 2 + hash(m.id, 37); return hands && hash(m.id * 5 + 1, Math.floor(t)) < 0.4 ? { pose: "point", left: hash(m.id, Math.floor(t) + 3) < 0.5 } : null;
+  }
   if (m.plan !== "watch" || m.going || m.path.length || m.panic) return null;
   const t = now / LASTS + hash(m.id, 31), turn = Math.floor(t), roll = hash(m.id * 7 + 3, turn), pen = animalsIn(state, m.at); if (!pen.length) return null;
   const cheer = pen.some(a => a.lively > 0) ? OFTEN.lively[k] : OFTEN.cheer[k];

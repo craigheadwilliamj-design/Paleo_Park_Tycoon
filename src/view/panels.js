@@ -251,6 +251,7 @@ function upTo(s, m) {
   if (m.panic) return "Running";
   if (m.plan === "leave") return "Heading home";
   if (m.plan === "protest" && ex) return `Protesting at ${ex.name}`;
+  const sign = m.plan === "read" && s.buildings.find(b => b.id === m.at); if (sign) return `${going ? "Off to" : "Reading"} the ${BUILDINGS[sign.type].name}`;
   if (m.plan === "watch" && ex) return `${going ? "Off to" : "Watching"} ${ex.name}`;
   if (at && at.ride && m.stage === "desk") return `Riding the ${at.name}`;
   return at ? `${going ? "Off to" : "At"} the ${at.name}` : "Looking around";

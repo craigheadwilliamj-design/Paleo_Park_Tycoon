@@ -2,7 +2,7 @@
 // The gates keep hours (HOURS.open): most come around midday, and at closing everyone heads home.
 // Same utility idea as animals: a pressing need first, then the most appealing unseen exhibit, then home.
 import { seen, hidden } from "./dens.js";
-import { SPEED, SHORE, GUESTS, HOURS, CROWD, SHOPS, SHOW, DAY_MIN, S_PATH } from "./config.js";
+import { SPEED, SHORE, SIGNS, GUESTS, HOURS, CROWD, SHOPS, SHOW, DAY_MIN, S_PATH } from "./config.js";
 import { SPECIES, BUILDINGS, GRUMBLES } from "./data.js";
 import { benches, freeSeats, benchOf } from "./seats.js";
 import { ridesTick } from "./rides.js";
@@ -21,7 +21,7 @@ import { comfort } from "./prestige.js";
 import { outraged, stillOn, wordOfMouth } from "./protests.js";
 import { buzzing, fairTicket, funOf, watched, grumble, settled, wentHome, mix } from "./opinions.js";
 import { guestStudies } from "./science.js";
-import { readBoard, wayfinding } from "./signs.js";
+import { readBoard, wayfinding, signFor, readingSpots, facing } from "./signs.js";
 import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
@@ -233,6 +233,7 @@ function looked(state, derived, m) {
 function glance(state, derived, party) {
   const lead = party[0];
   if (lead.panic || !lead.path.length || !["watch", "stroll", "leave"].includes(lead.plan) || !isOpen(state)) return;
+  if (lead.plan !== "leave" && !party.some(m => m.gate || m.sob > state.day * DAY_MIN + state.clock) && stopToRead(state, derived, party)) return;
   const near = passing(state, derived).get(tileOf(state.grid, lead)) || [], been = lead.passed || [];
   if (!near.length && been.length) lead.passed = [];
   for (const b of near) if (!been.includes(b.id)) {   // one look at each, till they're clear of them
@@ -240,6 +241,12 @@ function glance(state, derived, party) {
     const buyers = tempted(state, party, b);
     if (buyers.length) { visit(state, derived, party, buyers, b); return; }
   }
+}
+// Over to a sign they're walking past, to read it together (signs.js). True if they've stopped for one. Afterwards they think again.
+function stopToRead(state, derived, party) {
+  const b = signFor(state, derived, party); if (!b) return false;
+  const t = range(party[0], ...SIGNS.read.mins), front = pathsBeside(state, b), spots = readingSpots(state, b);
+  return together(party, () => ({ plan: "read", at: b.id, look: facing(b), t }), (m, by) => goTo(state, m, by ? spots : front, by)) === "ok";
 }
 // Get on with what they're up to. True once it's done.
 function doing(state, derived, crowd, m, dt) {

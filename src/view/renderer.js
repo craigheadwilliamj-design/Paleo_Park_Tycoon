@@ -1114,7 +1114,7 @@ function drawPerson(ctx, m, fx, fy, z, sheet, row, stillDir, has, animT = 0) {
 // Which way a guest who has stopped looks: at the exhibit it watches, or the building it uses; otherwise wherever it last walked.
 function watchDir(state, derived, gst) {
   if (gst.plan === "protest" && !gst.going) return gst.look;
-  if (gst.going || (gst.path && gst.path.length) || !["watch", "use", "wait"].includes(gst.plan)) return null;
+  if (gst.going || (gst.path && gst.path.length) || !["watch", "use", "wait", "read"].includes(gst.plan)) return null;
   if (gst.look) return gst.look;
   const g = state.grid, x = Math.floor(gst.x), y = Math.floor(gst.y);
   const hit = ([dx, dy]) => {
