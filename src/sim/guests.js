@@ -20,7 +20,8 @@ import { diverFor } from "./shows.js";
 import { comfort } from "./prestige.js";
 import { outraged, stillOn, wordOfMouth } from "./protests.js";
 import { buzzing, fairTicket, funOf, watched, grumble, settled, wentHome, mix } from "./opinions.js";
-import { effect, guestStudies } from "./science.js";
+import { guestStudies } from "./science.js";
+import { readBoard, wayfinding } from "./signs.js";
 import { warmth, pouring } from "./weather.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
@@ -189,7 +190,7 @@ function goHome(state, gst, by) {
 export function guestTick(state, derived, bus, dt) {
   arrivals(state, derived, dt);
   const gone = [], crowd = crowdMap(state), [cold, hot] = GUESTS.thirstHeat, dry = dt * 100 / GUESTS.thirst * (cold + (hot - cold) * warmth(state));
-  const rain = pouring(state), easy = 1 - effect(state, "tiredCut");
+  const rain = pouring(state);
   if (state.spills.length) state.spills = state.spills.filter(p => state.day * DAY_MIN + state.clock - p.at < GUESTS.melts * (rain ? 0.2 : 1));
   tidyLines(state); ridesTick(state, bus, dt);
   const loose = state.animals.filter(a => a.escaped && SPECIES[a.sp].danger >= 3).map(a => [a, isHiding(state, a) ? SHORE.unseen : panicFrom(a)]);
@@ -201,7 +202,7 @@ export function guestTick(state, derived, bus, dt) {
       m.thirst = Math.min(100, (m.thirst || 0) + dry);
       m.bladder = Math.min(100, (m.bladder || 0) + dt * 100 / 360 * (m.kid ? GUESTS.kidBladder : 1));
       m.wet = rain && !hasUmbrella(m) ? Math.min(100, (m.wet || 0) + dt * rain * 100 / GUESTS.soak) : Math.max(0, (m.wet || 0) - dt * 100 / GUESTS.dryOff);
-      m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin * easy);
+      m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin * wayfinding(state, derived, m));
     }
     // One of them has to think again: so do the rest, once they've counted what they were just looking at.
     if (party.some(m => !m.plan) && !party.some(m => m.gate)) {
@@ -225,7 +226,7 @@ function looked(state, derived, m) {
   if (m.seen.includes(m.at)) return;   // back for a show
   const here = animalsIn(state, m.at).filter(a => !hidden(a)), crush = state.guests.length / comfort(state, derived);
   if (crush > 1) { m.crush = Math.max(m.crush || 0, crush); grumble(state, m, "crowd"); }
-  m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here); guestStudies(state, m, here);
+  m.fun += funOf(m.id, here); m.seen.push(m.at); watched(state, m, m.at, here); guestStudies(state, m, here, readBoard(state, derived, m.at));
   m.outrage = m.at;
 }
 // Walking past a shop, some fancy something they hadn't set out for.

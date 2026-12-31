@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 192, MAP_H = 128;   // tiles
@@ -255,6 +255,13 @@ export const GUESTS = {
   poorValue: 0.6,        // fun against the ticket's cost under which the visit wasn't worth it
   reviewEvery: 15,       // park minutes between the reviews the park keeps
   litterMax: 40,         // litter on the paths in a day that costs every leaving guest half a star
+};
+
+// Information Boards and Park Maps (signs.js): how many tiles from its front one works, how much more guests learn at an exhibit with a board (Recorded Talks add
+// to it), and how much slower they tire, for how many park minutes, once they've passed a map.
+export const SIGNS = {
+  board: { reach: 3, learn: 0.1 },
+  map: { reach: 2, tiredCut: 0.15, mins: 120 },
 };
 
 // Zoo prestige (prestige.js): a score of 0 to 100 from five parts, and the stars it earns.

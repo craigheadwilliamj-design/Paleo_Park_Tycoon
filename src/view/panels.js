@@ -5,7 +5,7 @@ import { broken } from "../sim/rides.js";
 import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterRate, waterLoad, waterFlags } from "../sim/water.js";
 import { filthy, dockPen } from "../sim/dung.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
-import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN } from "../sim/config.js";
+import { DEBT, PRESTIGE, STAFF, ANIMAL, SHOPS, NAME_MAX, WATER, DAY_MIN, SIGNS } from "../sim/config.js";
 import { habitatScore, minRoom, lowWalls } from "../sim/habitat.js";
 import { animalsIn, needsOf, swims, stressedAt } from "../sim/animals.js";
 import { hasShelter, roomFor, hidden } from "../sim/dens.js";
@@ -24,6 +24,7 @@ import { parkDraw, ticketPull } from "../sim/guests.js";
 import { upkeepOf } from "../sim/upkeep.js";
 import { sells, fancy, priceOf, kindPrice, inSight } from "../sim/shops.js";
 import { freeSeats } from "../sim/seats.js";
+import { boardPens } from "../sim/signs.js";
 import { partyOf } from "../sim/parties.js";
 import { stars, nextStar, wageOf } from "../sim/people.js";
 import { esc, fmtMoney, fmtTemp, ico, foodIcon, FOOD_ICON, pips, animalPic, person, starRow, traitRows, animalTraits, guestPic, guestMug } from "./icons.js";
@@ -198,9 +199,9 @@ export function buildingPanel(ui, b) {
   const held = !why && b.ride && b.ride.held;   // a mechanic is on it
   const body = b.stock
     ? row("Stored", `${Math.round(heldIn(b)).toLocaleString("en-US")} of ${shedRoom(s).toLocaleString("en-US")}`) + Object.entries(b.stock).map(([k, n]) => `<div class="row"><span>${cap(k)} <b>${Math.round(n)}</b></span>${pips(FOOD_ICON[k], n / shedRoom(s))}</div>`).join("")
-    : (def.ride ? need("Condition", "gear", b.ride.cond / 100) + row("On the ride", `${b.desks.filter(Boolean).length} of ${def.lanes}`) : "") + (def.sees ? row("Exhibits in view", inSight(s, ui.world.derived, b).length) : "") + (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
+    : (def.ride ? need("Condition", "gear", b.ride.cond / 100) + row("On the ride", `${b.desks.filter(Boolean).length} of ${def.lanes}`) : "") + (def.sees ? row("Exhibits in view", inSight(s, ui.world.derived, b).length) : "") + (def.sign === "board" ? row("Exhibits beside it", boardPens(s, ui.world.derived, b).length) + row("Guests learn", `${Math.round((SIGNS.board.learn + effect(s, "learn")) * 100)}% more`) : def.sign === "map" ? row("Guests tire", `${Math.round(SIGNS.map.tiredCut * 100)}% slower`) + row("Lasts", `${SIGNS.map.mins / 60} hours`) : "") + (def.lanes ? row("In line now", b.line.length) : "") + (def.seats ? row("Seats taken", `${def.seats - freeSeats(s, b).length} of ${def.seats}`) : "") + row("Guests today", b.uses.today) + row("Guests yesterday", b.uses.last)
       + (shop ? row("Profit today", fmtMoney(b.till.today)) + row("Profit yesterday", fmtMoney(b.till.last)) + row("Too pricey for", lost.price) : "") + (def.lanes ? row("Gave up on the line", lost.line) : "");
-  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}>${def.sprite ? `<img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}>` : ""}<span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : held ? "Being serviced" : def.serves ? "Open" : "Working"}</span></div>`
+  return title(def.name) + `<div class="scene shopfront"${def.natural && def.w > 2 ? ` style="height:174px"` : ""}>${def.sprite ? `<img src="${artUrl(def.card || def.sprite)}" alt=""${def.natural ? ` style="width:${def.w > 2 ? 126 : 78}px"` : ""}>` : ""}<span class="tag">${ico(why ? "meh" : "happy")}${why ? "Closed" : held ? "Being serviced" : def.serves && !def.sign ? "Open" : "Working"}</span></div>`
     + (why || slow ? `<div class="flags">${why ? flag(why) : ""}${slow ? flag(slow) : ""}</div>` : "") + price + `<div class="in">${body}${def.upkeep ? row("Upkeep", fmtMoney(def.upkeep) + " a day") : ""}</div>`;
 }
 

@@ -72,7 +72,7 @@ export class World {
     const empty = new Set(this.state.openPens.filter(e => e.dry).map(e => e.id));
     const fits = i => { const own = placedDecor(g, i); return own ? (DECOR[own.type].water === "sea" && empty.has(g.ex[i]) ? !g.struct[i] : !decorSpot(g, own.type, i)) : !g.struct[i] && !g.water[i]; };
     for (let i = 0; i < g.decor.length; i++) if (g.decor[i] && !fits(i)) g.decor[i] = 0;
-    this.derived.lines = this.derived.passing = null;
+    this.derived.lines = this.derived.passing = this.derived.signs = null;
     for (const e of this.state.exhibits) e.food = e.food || {};
     settleAnimals(this.state, this.derived, this.bus);
     recheck(this.state);

@@ -200,6 +200,8 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   }
   // v28 -> v29: what the first tank wall opened is researched piece by piece. A park that has the wall has it all
   if (s.version < 29 && s.science.done.includes(FENCE_TECH.aquarium)) s.science.done = [...new Set([...s.science.done, FENCE_TECH.lagoon, "aquarists", BUILD_TECH.filter])];
+  // v29 -> v30: Information Boards and Park Maps used to work all over the park once researched. Now they're put up where they're wanted
+  if (s.version < 30) { const had = ["signs", "maps"].filter(id => s.science.done.includes(id)).map(id => `${TECHS[id].name}s`); if (had.length) s.bell.unshift({ text: `${had.join(" and ")} can be built now, and only work where they stand.`, day: s.day, clock: s.clock }); }
   s.version = SAVE_VERSION;
   return s;
 }

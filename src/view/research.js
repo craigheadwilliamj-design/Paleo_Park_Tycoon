@@ -38,8 +38,7 @@ const EFFECT = {
   studyCut: ["flask", v => `Observations take ${pct(v)} less time.`],
   studyMore: ["flask", v => `${pct(v)} more research points from each observation.`],
   hold: ["flask", (v, was) => `Holds ${num(SCIENCE.points.hold + was + v)} research points, up from ${num(SCIENCE.points.hold + was)}.`],
-  learn: ["info", v => `${pct(v)} more research points from guests.`],
-  tiredCut: ["seat", v => `Guests tire ${pct(v)} slower.`],
+  learn: ["info", v => `${pct(v)} more research points from guests at an exhibit with a board.`],
   serveCut: ["coin", v => `Shops and restrooms serve ${pct(v)} faster.`],
 };
 const own = t => Object.entries(t.effect || {}).filter(([k]) => EFFECT[k]);

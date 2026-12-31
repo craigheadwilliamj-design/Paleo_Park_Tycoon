@@ -34,6 +34,7 @@ import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDow
 import { thaw } from "../sim/weather.js";
 import { indoors, hidden as inDen, doorway, doorLine } from "../sim/dens.js";
 import { reachOf } from "../sim/climate.js";
+import { boardPens, mapTiles } from "../sim/signs.js";
 import { effect } from "../sim/science.js";
 import { drawWarmth, drawBulb, drawMist, spinAt } from "./climate.js";
 import { hasUmbrella, eating } from "../sim/shops.js";
@@ -89,6 +90,10 @@ export function draw(ctx, world, cam, ui) {
   for (const a of state.animals) if (!a.crated && !a.carried && !under(a)) settle(g, a, animT, a.path.length > 0, isUnder(state, a), inMud(world, a), !!logOf(world, a), mudDepth(world, a));
   for (const b of state.buildings) if (BUILDINGS[b.type].floats) logTick(world, b, animT);
   const reaches = b => { ctx.fillStyle = BUILDINGS[b.type].climate === "cold" ? "#ff9a3c40" : "#7fd0f540"; for (const i of reachOf(state, derived, b)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); };   // what a lamp or fan takes care of
+  const reads = b => {   // the exhibits a board teaches, or the path a map is read from
+    ctx.fillStyle = "#ffd75e55"; const tiles = BUILDINGS[b.type].sign === "map" ? mapTiles(state, b) : boardPens(state, derived, b).flatMap(id => derived.ex.get(id).tiles);
+    for (const i of tiles) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T);
+  };
   const movingId = ui.ghost && ui.ghost.id, lit = lightNow(state, sky).lit, dark = strength(lit, sky);
   const balls = new Map();   // the balls, wherever they've rolled to by now
   for (const b of state.buildings) {
@@ -109,7 +114,7 @@ export function draw(ctx, world, cam, ui) {
   for (const b of state.buildings) if (BUILDINGS[b.type].drone && !parked(b)) drawDroneShadow(ctx, b, cam, z);
   const running = state.buildings.filter(b => b.on && BUILDINGS[b.type].climate && b.id !== movingId), further = effect(state, "climateReach");
   for (const b of running) { const def = BUILDINGS[b.type]; if (def.bulb) drawWarmth(ctx, b, sx(b.x + def.w / 2), sy(b.y + 0.5), z, animT, def.reach + further, lit); }
-  for (const b of [ui.ghost, state.buildings.find(b => b.id === ui.selectedBld)]) if (b && b.type && BUILDINGS[b.type].climate) reaches(b);
+  for (const b of [ui.ghost, state.buildings.find(b => b.id === ui.selectedBld)]) if (b && b.type) { if (BUILDINGS[b.type].climate) reaches(b); else if (BUILDINGS[b.type].sign) reads(b); }
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.

@@ -131,9 +131,9 @@ export const TECHS = {
   hold2: { name: "Records Room", line: "Research Storage", cat: "operations", level: 2, cost: 500, needs: ["hold1"], effect: { hold: 600 }, about: "The park can hold more research points." },
   hold3: { name: "Data Center", line: "Research Storage", cat: "operations", level: 3, cost: 1000, needs: ["hold2"], effect: { hold: 800 }, about: "The park can hold more research points." },
 
-  signs: { name: "Information Boards", cat: "guests", level: 1, cost: 70, needs: [], effect: { learn: 0.1 }, about: "Guests learn more, and so do you." },
-  talks: { name: "Recorded Talks", cat: "guests", level: 2, cost: 180, needs: ["signs"], effect: { learn: 0.15 }, about: "Guests learn more, and so do you." },
-  maps: { name: "Park Maps", cat: "guests", cost: 90, needs: ["signs"], effect: { tiredCut: 0.15 }, about: "Guests waste fewer steps." },
+  signs: { name: "Information Board", cat: "guests", cost: 70, needs: [], builds: "infoboard", about: "Guests learn more at the exhibits beside one, and so do you." },
+  talks: { name: "Recorded Talks", cat: "guests", cost: 180, needs: ["signs"], effect: { learn: 0.15 }, about: "Every Information Board talks, and guests learn more from it." },
+  maps: { name: "Park Map", cat: "guests", cost: 90, needs: ["signs"], builds: "parkmap", about: "Guests who pass one waste fewer steps." },
   tills: { name: "Quick Tills", cat: "guests", level: 1, cost: 80, needs: [], effect: { serveCut: 0.2 }, about: "Lines at shops and restrooms move faster." },
   tills2: { name: "Quick Tills II", cat: "guests", level: 2, cost: 200, needs: ["tills"], effect: { serveCut: 0.15 }, about: "Lines at shops and restrooms move faster." },
 };
@@ -178,7 +178,7 @@ const CLIMATE = [
   ["heatlamp", "Heat Lamp", 80, "", "Warms the animals around it."],
   ["mistfan", "Misting Fan", 80, "", "Cools the animals around it."],
 ];
-export const BUILD_TECH = {};   // building -> the technology that opens it
+export const BUILD_TECH = { infoboard: "signs", parkmap: "maps" };   // building -> the technology that opens it
 for (const [kind, line, cat, list] of [["shop", "Shops", "guests", SHOPS], ["fun", "Attractions", "guests", ATTRACTIONS], ["toy", "Enrichment", "habitats", TOYS], ["air", "Climate", "habitats", CLIMATE]])
   for (const [id, name, cost, after, about] of list) TECHS[BUILD_TECH[id] = `${kind}:${id}`] = { name, line, cat, cost, needs: after ? [`${kind}:${after}`] : [], builds: id, about };
 // Fences, the same way, `fence` being the one it opens. The hedge and the palisade are open from the start.

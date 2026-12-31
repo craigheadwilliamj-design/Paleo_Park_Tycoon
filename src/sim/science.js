@@ -109,12 +109,12 @@ export function buyTech(state, id) {
 export const researchValue = sp => SPECIES[sp].research;
 // Points past what the park can hold are lost.
 function earn(state, n, who) { n = Math.max(0, Math.min(n, pointsRoom(state) - state.science.points)); state.science.points += n; state.science.earned.today[who] += n; }
-// A guest has finished looking at these animals: each kind there counts once, however many of it there are, and for less each time this guest has seen it before today.
-export function guestStudies(state, gst, animals) {
+// A guest has finished looking at these animals: each kind there counts once, however many of it there are, and for less each time this guest has seen it before today. more: what a board beside it adds (signs.js).
+export function guestStudies(state, gst, animals, more = 0) {
   gst.studied = gst.studied || {};
   for (const sp of new Set(animals.map(a => a.sp))) {
     const times = gst.studied[sp] || 0; gst.studied[sp] = times + 1;
-    earn(state, researchValue(sp) * SCIENCE.points.view * Math.pow(SCIENCE.points.repeat, times) * (1 + effect(state, "learn")), "guests");
+    earn(state, researchValue(sp) * SCIENCE.points.view * Math.pow(SCIENCE.points.repeat, times) * (1 + more), "guests");
   }
 }
 // How much there is to learn from another look at a species, 0 to 1: it comes back over SCIENCE.points.again days.

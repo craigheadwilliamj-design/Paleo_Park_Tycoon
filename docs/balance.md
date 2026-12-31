@@ -125,9 +125,9 @@ Simulated 40 times with made-up points, money no object and five stars from the 
 ### Guest Services
 | Technology | Points | After | Effect |
 |---|---|---|---|
-| Information Boards | 70 |  | Guests learn more, and so do you. (10%) |
-| Recorded Talks | 180 | Information Boards | Guests learn more, and so do you. (15%) |
-| Park Maps | 90 | Information Boards | Guests waste fewer steps. (15%) |
+| Information Board | 70 |  | Opens the board ($120): guests learn more at the exhibits within 3 tiles of its front. (10%, `SIGNS.board`) |
+| Recorded Talks | 180 | Information Board | Guests learn more from every board. (another 15%) |
+| Park Map | 90 | Information Board | Opens the map ($200): guests who pass within 2 tiles of its front tire slower for 2 hours. (15%, `SIGNS.map`) |
 | Quick Tills | 80 |  | Lines at shops and restrooms move faster. (20%) |
 | Quick Tills II | 200 | Quick Tills | Lines at shops and restrooms move faster. (15%) |
 

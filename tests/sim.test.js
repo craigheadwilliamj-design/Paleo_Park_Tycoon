@@ -14,7 +14,8 @@ import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight }
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { idx, walkable, frontTiles, bldTiles } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE } from "../src/sim/config.js";
+import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
+import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
 import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
@@ -434,7 +435,7 @@ test("a guest's look earns points by species: once each however many there are, 
   assert.equal(got(() => guestStudies(s, {}, of("lyst", "lyst", "lyst"))), one, "a herd is one species");
   assert.ok(Math.abs(got(() => guestStudies(s, gst, of("lyst"))) - one * SCIENCE.points.repeat) < 1e-9, "the same guest again");
   assert.ok(got(() => guestStudies(s, {}, of("lyst", "arth"))) > one, "a mixed pen teaches more");
-  sc.done = ["signs"]; assert.ok(got(() => guestStudies(s, {}, of("lyst"))) > one);
+  assert.ok(Math.abs(got(() => guestStudies(s, {}, of("lyst"), 0.1)) - one * 1.1) < 1e-9, "a board beside it");
 });
 
 test("a park with visitors earns research points, and an empty one doesn't", () => {
@@ -539,7 +540,7 @@ test("version 18 saves: the prehistoric plants a park has stay for sale, the res
 
 test("the fancier enrichment and the Fossil Dig are researched, but there's always something for every animal", () => {
   const w = newPark(5), s = w.state, shut = menu => Object.keys(BUILDINGS).filter(id => BUILDINGS[id].menu === menu && w.placeProblem(id, 20, 20) === "Not researched yet.").sort();
-  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig", "playground", "touchpool", "tower"]);
+  assert.deepEqual(shut("enrich"), ["carcass", "fishice", "fruitice", "jet", "melon", "scratcher", "shank"]); assert.deepEqual(shut("guest"), ["carousel", "dig", "infoboard", "parkmap", "playground", "touchpool", "tower"]);
   for (const m of ["staff", "shelter", "plants"]) assert.deepEqual(shut(m), []); assert.deepEqual(shut("exhibits"), ["dronedock", "filter", "pumphouse", "sandfilter"]);
   for (const sp of Object.keys(SPECIES)) assert.ok(["log", "forage", "ball"].some(t => canPlay(sp, t)), sp);
   s.science.points = 35; assert.equal(w.research("toy:fruitice"), ""); assert.ok(!shut("enrich").includes("fruitice"));
@@ -4020,4 +4021,28 @@ test("two drones on one pen never go for the same pile, and one out at work surv
   const p = dockPark("dime", 5), { w, s, ex, b } = p; assert.equal(w.place("dronedock", ex - 5, 31), ""); w.advance(0.5); const c = s.buildings.find(x => x.type === "dronedock" && x !== b);
   p.drop(14); let both = 0; p.run(60, () => { const [u, v] = [b.drone.to, c.drone.to]; if (u && v) { both++; assert.ok(u.x !== v.x || u.y !== v.y); } return false; }); assert.ok(both > 5);
   p.drop(6); b.drone.t = 0; p.run(200, () => b.drone.stage === "out"); const back = deserialize(serialize(s)).buildings.find(x => x.id === b.id); assert.deepEqual(back.drone, b.drone);
+});
+
+test("an Information Board teaches at the exhibits beside it and nowhere else, and talks add to it", () => {
+  const { w, e, ex } = buildPark(), s = w.state, sc = s.science; assert.equal(newPark(1).placeProblem("infoboard", 20, 20), "Not researched yet.");
+  sc.done = ["signs"]; assert.equal(readBoard(s, w.derived, e.id), 0, "researched, but none up");
+  const g = s.grid, view = w.derived.ex.get(e.id).viewing[0], vx = view % g.w, vy = (view / g.w) | 0;
+  const spot = r => { for (let y = vy; y < vy + 20; y++) for (let x = vx - 3; x <= vx + 3; x++) for (let rot = 0; rot < 4; rot++) if (Math.hypot(x - vx, y - vy) >= r && !w.placeProblem("infoboard", x, y, rot) && !w.frontProblem("infoboard", x, y, rot)) return [x, y, rot]; };
+  assert.equal(w.place("infoboard", ex + 1, 58, 1), ""); const b = s.buildings.at(-1); assert.deepEqual(boardPens(s, w.derived, b), []); assert.equal(readBoard(s, w.derived, e.id), 0, "too far off");
+  const [x, y, rot] = spot(0); assert.equal(w.moveBuilding(b.id, x, y, rot), ""); assert.deepEqual(boardPens(s, w.derived, b), [e.id]);
+  assert.equal(readBoard(s, w.derived, e.id), SIGNS.board.learn); assert.equal(b.uses.today, 1);
+  sc.done = ["signs", "talks"]; assert.ok(Math.abs(readBoard(s, w.derived, e.id) - SIGNS.board.learn - TECHS.talks.effect.learn) < 1e-9);
+  assert.equal(w.bulldoze([[x, y]]), ""); assert.equal(readBoard(s, w.derived, e.id), 0, "gone again");
+});
+
+test("guests who pass a Park Map tire slower for a while", () => {
+  const { w, ex } = buildPark(), s = w.state; assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 60)), "");
+  assert.equal(w.place("parkmap", ex + 2, 50, 1), ""); const b = s.buildings.at(-1), m = { x: ex + 1.5, y: 58.5 };
+  assert.equal(wayfinding(s, w.derived, m), 1, "not there yet"); m.y = 50.5; assert.equal(wayfinding(s, w.derived, m), 1 - SIGNS.map.tiredCut); wayfinding(s, w.derived, m); assert.equal(b.uses.today, 1, "one look");
+  m.y = 58.5; assert.equal(wayfinding(s, w.derived, m), 1 - SIGNS.map.tiredCut, "still knows the way"); s.clock += SIGNS.map.mins + 1; assert.equal(wayfinding(s, w.derived, m), 1);
+});
+
+test("version 29 saves: boards and maps already researched are there to build, and the park is told", () => {
+  const s = newPark(1).state; s.version = 29; s.science.done = ["signs", "maps"]; const old = new World(deserialize(serialize(s)));
+  assert.equal(old.state.version, SAVE_VERSION); assert.notEqual(old.placeProblem("parkmap", 20, 20), "Not researched yet."); assert.match(old.state.bell[0].text, /^Information Boards and Park Maps can be built/);
 });
