@@ -204,6 +204,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   if (s.version < 30) { const had = ["signs", "maps"].filter(id => s.science.done.includes(id)).map(id => `${TECHS[id].name}s`); if (had.length) s.bell.unshift({ text: `${had.join(" and ")} can be built now, and only work where they stand.`, day: s.day, clock: s.clock }); }
   // v30 -> v31: the Forage Box and Carcass Hang can be turned. One that was turned before that never looked it, and stays on the ground it had
   if (s.version < 31) for (const b of s.buildings || []) if (["forage", "carcass"].includes(b.type)) b.rot = 0;
+  if (s.version < 32) for (const b of s.buildings || []) if (["filter", "sandfilter", "pumphouse"].includes(b.type)) b.rot = 0;   // they turn now
   s.version = SAVE_VERSION;
   return s;
 }

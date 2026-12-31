@@ -12,7 +12,7 @@ import { partyOf } from "../src/sim/parties.js";
 import { warmth, degrees, seasonOn, tempNow, comfortOf, airFor, feels } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
-import { posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
+import { bldSize, posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
@@ -35,7 +35,7 @@ import { buttLasts, buttBites, buttSteps } from "../src/view/butt.js";
 import { pounceLasts, pounceGone, pounceSteps } from "../src/view/pounce.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { mix, fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
-import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen, filterWalls, waterFlags } from "../src/sim/water.js";
+import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen, filterWall, filterWalls, waterFlags } from "../src/sim/water.js";
 import { hasStars, scienceBill, INTERVALS, speciesIn, samplesOf, qualityOf, tripDays, effect, freshness, knownAs, genomeOf, periodOpen, guestStudies, sampleWeight, plantsIn, plantGenome, pointsRoom, pointsFull, clonePrice, waiting, nothingNow, recovered } from "../src/sim/science.js";
 import { climateBill } from "../src/sim/climate.js";
 import { TECHS, CALIBRATION, START_PERIODS, CATEGORIES, AGES, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS, START_PLANTS } from "../src/sim/progress.js";
@@ -1539,7 +1539,7 @@ test("turning a building swaps its footprint and refuses where the turn won't fi
 
 test("only what looks or works different turned can be turned", () => {
   for (const t of ["burger", "timetravel", "bench", "carousel", "foodtrough", "watertrough", "log", "oak", "boulder", "shelter_timber_s"]) assert.ok(turns(BUILDINGS[t]), t);
-  for (const t of ["entrance", "feeder", "fooddish", "waterdish", "ball", "melon", "heatlamp", "filter", "dronedock"]) assert.ok(!turns(BUILDINGS[t]), t);
+  for (const t of ["entrance", "feeder", "fooddish", "waterdish", "ball", "melon", "heatlamp", "dronedock"]) assert.ok(!turns(BUILDINGS[t]), t);
   const { w } = buildPark(), b = w.state.buildings.find(b => b.type === "feeder"), was = b.rot;
   assert.equal(w.rotateBuilding(b.id), "Can't turn that."); assert.equal(b.rot, was);
 });
@@ -3874,6 +3874,20 @@ test("a Carcass Hang turns: end-on, meat eaters go to the middle of it, where th
   assert.equal(w.place("carcass", ex - 12, 33, 1), ""); const b = s.buildings.at(-1), a = w.spawn("dime", e.id); let went = 0;
   for (let k = 0; k < 300; k++) { Object.assign(a.need, { hunger: 0, thirst: 0, rest: 0, enrich: 60 }); w.advance(1); if (a.act === "play" && !a.path.length) { went++; assert.ok(Math.abs(a.y - b.y - 2.5) <= 1.1, "at the meat: " + (a.y - b.y)); } }
   assert.ok(went && b.left < BUILDINGS.carcass.hangs.n, "ate off it");
+});
+
+test("water filters turn: end-on beside a tank they take a narrow strip and clean it just the same, and old ones face front", () => {
+  const { w, e, ex } = tank(), s = w.state, y = 28;
+  for (const type of ["filter", "sandfilter", "pumphouse"]) {
+    const { w: W, h: H } = BUILDINGS[type], x = ex - 1; assert.ok(turns(BUILDINGS[type]), type);
+    for (const rot of [1, 3]) {
+      assert.equal(w.place(type, x, y, rot), "", type + rot); const b = s.buildings.at(-1);
+      assert.deepEqual(bldSize(BUILDINGS[type], b.rot), [H, W]); assert.equal(filterPen(s, w.derived, b), e.id); assert.equal(filterWall(s, w.derived, b).row, W - 1);
+      assert.equal(waterLoad(s, w.derived, e).cleans, BUILDINGS[type].cleans); w.bulldoze([[x, y]]);
+    }
+  }
+  assert.equal(w.place("sandfilter", ex - 1, y, 1), ""); const b = s.buildings.at(-1); s.version = 31;
+  const old = new World(deserialize(serialize(s))).state.buildings.find(o => o.id === b.id); assert.equal(old.rot, 0);
 });
 
 // ---- tanks fill themselves ----
