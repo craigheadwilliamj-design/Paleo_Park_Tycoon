@@ -228,7 +228,7 @@ export function draw(ctx, world, cam, ui) {
         if (im && front) {
           const X = sx(m.x) + Math.floor((def.w * TILE - im.naturalWidth) / 2) * z, Y = sy(m.y) + (def.h * TILE - im.naturalHeight) * z;
           m.desks.forEach((id, k) => { const who = id && state.guests.find(q => q.id === id), up = who && spotOf(state, who); if (up && up.gone) { const [x, y, look] = def.lookout.at[k], has = carried(state, who, sky); if (has) has.walk = undefined; drawPerson(ctx, who, X + x * z, Y + y * z, z, "guests", guestLook(who.id, who.kid), look, has, animT); } });
-          ctx.drawImage(front, X, Y, im.naturalWidth * z, im.naturalHeight * z);
+          ctx.save(); if (m.rot === 3) { ctx.translate(2 * X + im.naturalWidth * z, 0); ctx.scale(-1, 1); } ctx.drawImage(front, X, Y, im.naturalWidth * z, im.naturalHeight * z); ctx.restore();   // mirrored with its picture
         }
       }
       if (BUILDINGS[m.type].drone && parked(b) && b.id !== movingId) drawDrone(ctx, b, cam, z, animT);

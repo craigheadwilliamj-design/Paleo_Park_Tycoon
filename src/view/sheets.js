@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "94f8064166035acb67fa29d0357bd40d496dc32433403e477906608107f03ac0";
+export const MADE_FROM = "92de903a38eb8f67146de154a2ed1db3067afef1fceb19a949751719e1782a6a";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 0, 304, 320, 112],
@@ -171,7 +171,7 @@ export const CUTS = {
   "art/buildings/shelter-thatch-m.png": ["buildings", 712, 629, 242, 125],
   "art/buildings/shelter-thatch-s-door.png": ["buildings", 509, 1246, 130, 54],
   "art/buildings/shelter-thatch-s.png": ["buildings", 639, 1246, 130, 54],
-  "art/buildings/shelter-timber-l-door.png": ["buildings", 552, 0, 312, 161],
+  "art/buildings/shelter-timber-l-door.png": ["buildings", 704, 0, 312, 161],
   "art/buildings/shelter-timber-l.png": ["buildings", 0, 198, 312, 161],
   "art/buildings/shelter-timber-m-door.png": ["buildings", 328, 359, 240, 138],
   "art/buildings/shelter-timber-m.png": ["buildings", 568, 359, 240, 138],
@@ -214,8 +214,10 @@ export const CUTS = {
   "art/buildings/timetravel.png": ["buildings", 848, 761, 112, 108],
   "art/buildings/touchpool-water.png": ["buildings", 0, 0, 400, 198],
   "art/buildings/touchpool.png": ["buildings", 80, 881, 80, 93],
-  "art/buildings/tower-front.png": ["buildings", 400, 0, 76, 176],
-  "art/buildings/tower.png": ["buildings", 476, 0, 76, 176],
+  "art/buildings/tower-back.png": ["buildings", 400, 0, 76, 176],
+  "art/buildings/tower-front.png": ["buildings", 476, 0, 76, 176],
+  "art/buildings/tower-side.png": ["buildings", 552, 0, 76, 176],
+  "art/buildings/tower.png": ["buildings", 628, 0, 76, 176],
   "art/buildings/water-dish.png": ["buildings", 448, 1386, 16, 15],
   "art/buildings/water-trough-side.png": ["buildings", 134, 1308, 16, 52],
   "art/buildings/water-trough.png": ["buildings", 862, 1360, 48, 19],
