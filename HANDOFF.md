@@ -13,7 +13,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 52 animals, all animations | ✅ done, all in the look that matches the plants. The Thylacine is on `claude/sharp-pascal-xrxk6z` only |
+| 52 animals, all animations | ✅ done, all in the look that matches the plants. |
 | The other 48 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
@@ -41,7 +41,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Utahraptor's human attack is approved, on `main` and in the preview** (`view/pounce.js`): it leaps feet first, kicks them flying, grabs them by the legs, shakes and slams them, trots off with them and eats them in a flurry of dust. How it got there: `docs/history.md`. Claude's choices: the guests' lines and how much room it needs (about 15 tiles, less and it's the dust cloud).
 - **The Andrewsarchus's art, six animations and guest attack (`view/thresh.js`) are approved, on `main` and in the preview.** How the attack goes: `docs/history.md`. He uses the Mud Wallow.
 - **The Daeodon's art, six animations and guest attack (`view/plow.js`) are approved, on `main` and in the preview.** How the attack goes: `docs/history.md`.
-- **The Thylacine's art and six animations are approved; on `claude/sharp-pascal-xrxk6z`, not on `main` or in the preview yet** (the user hasn't been asked for the merge). No wallowing. He hunts Dodos when hungry (the user's yes), by the size rule.
+- **The Thylacine's art and six animations are approved, on `main` and in the preview.** No wallowing. He hunts Dodos when hungry (the user's yes), by the size rule.
 - **The Macrauchenia's art and six animations are approved, on `main` and in the preview.** Smilodons hunt it (the user's yes).
 - **The Psittacosaurus's art is approved ("its perfect", one of the user's favorite dinosaurs), on `main` and in the preview.** Offered, not answered: whether he wallows, and whether Velociraptors hunt him (neither for now).
 - **The Opabinia's art is approved, on `main` and in the preview.**
