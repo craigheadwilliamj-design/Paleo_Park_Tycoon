@@ -1,12 +1,13 @@
 """The Ediacaran touch pool: a round-cornered basin of fitted stone, clear shallow water, and the animals lying on the
-sand in it, with a board in the stands' timber behind. It looks the same from every side. Where guests stand is `spots`
+sand in it, with a board in the stands' timber across from where guests come in. touchpool.png is from in front, touchpool-side.png with its
+front to the left, touchpool-back.png with it away from us, each with its own water. Where guests stand is `spots`
 in data.js.
 
   python3 tools/sprites/touchpool.py
 """
 import math
 from carts import CREAM, DEEP, EDGE, HI, LOW, OL, STONE, STONE2, WOOD, hx
-from rest import Pic
+from rest import Pic, board_back, board_side, turned
 
 W, UP, H = 80, 13, 93      # five tiles square, and the board standing up out of it
 CX, CY, RX, RY = 39.5, UP + 42.5, 31.5, 23.5      # the rim's outer edge
@@ -187,18 +188,36 @@ THINGS = [
 ]
 
 
-def frame(t):
-    a = Pic(W, H); board(a); wet = basin(a); sea(a, wet, THINGS, t); return a, wet
+def moved(art, quarters, x0, y0, kind):      # lying the other way, its top left corner at x0, y0
+    cells = turned(lie(art, 0, 0, kind), quarters, 0, 0); l, t = min(x for x, _ in cells), min(y for _, y in cells)
+    return {(x - l + x0, y - t + y0): c for (x, y), c in cells.items()}
 
 
-def pool():      # the picture, and the water with what's in it, a cell a frame
-    a, wet = frame(0); a.save("touchpool")
+VIEWS = {      # the same animals in the same places on the bottom, a quarter and a half turn on; the frond always stands up
+    "front": THINGS,
+    "side": [(lie(CHAR, 29, UP + 27, "char"), True), (moved(DICK, 1, 46, UP + 30, "dick"), False), (moved(TRI, 1, 42, UP + 50, "tri"), False), (moved(KIM, 1, 18, UP + 30, "kim"), False), (moved(SPR, 1, 26, UP + 50, "spr"), False)],
+    "back": [(lie(CHAR, 52, UP + 31, "char"), True), (moved(DICK, 2, 30, UP + 42, "dick"), False), (moved(TRI, 2, 17, UP + 43, "tri"), False), (moved(KIM, 2, 33, UP + 30, "kim"), False), (moved(SPR, 2, 17, UP + 28, "spr"), False)],
+}
+
+
+def frame(t, view="front"):
+    a = Pic(W, H)
+    if view == "front": board(a)
+    wet = basin(a); sea(a, wet, VIEWS[view], t)
+    if view == "side": board_side(a, W - 7, UP + 14, UP + 64)
+    if view == "back": board_back(a, 20, H - 30, 59, H - 12, (25, 50), H - 1); wet = {(x, y) for x, y in wet if y < H - 30 or not 20 <= x <= 59}
+    return a, wet
+
+
+def pool(view="front"):      # the picture, and the water with what's in it, a cell a frame
+    end = "" if view == "front" else "-" + view; a, wet = frame(0, view); a.save("touchpool" + end)
     xs, ys = [x for x, _ in wet], [y for _, y in wet]; x0, y0 = min(xs), min(ys); w, h = max(xs) - x0 + 1, max(ys) - y0 + 1
     out = Pic(w * COLS, h * (FRAMES // COLS))
     for n in range(FRAMES):
-        b, _ = frame(n / FRAMES)
+        b, _ = frame(n / FRAMES, view)
         for x, y in wet: out.p[n % COLS * w + x - x0, n // COLS * h + y - y0] = b.p[x, y]
-    out.save("touchpool-water"); print("loop:", dict(at=[x0, y0], frame=[w, h], n=FRAMES, cols=COLS))
+    out.save("touchpool-water" + end); print("loop:", dict(at=[x0, y0], frame=[w, h], n=FRAMES, cols=COLS))
 
 
-if __name__ == "__main__": pool()
+if __name__ == "__main__":
+    for view in VIEWS: pool(view)

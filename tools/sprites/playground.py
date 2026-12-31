@@ -1,7 +1,8 @@
 """The playground: a bark pad edged with logs, a grazing sauropod whose neck is the slide and whose tail is the steps, two swings, a
 seesaw and a sandpit with a skull in it. The kids sit on it: `spots` in data.js. playground-front.png is what's nearer than all of them,
 playground-chute.png the side of the slide, over whoever is going down it. The swings' seats and the seesaw's plank move, so the game draws them
-(view/playground.js).
+(view/playground.js). Those are from in front. -side is with its front to the left, so everything's seen from its end, and playground-dino.png
+is the sauropod over whoever is behind it; -back is with its front away from us. `views` in data.js has where the kids go in each.
 
   python3 tools/sprites/playground.py
 """
@@ -117,14 +118,14 @@ def sauropod(a, chute):
     for x, y in ((2, 74), (3, 67), (6, 60), (9, 53), (13, 46)): a.box(x, y, x + 8, y + 3, WOOD); a.bar(x + 1, x + 7, y + 1, EDGE)      # steps up its tail
 
 
-def swings(a):
+def swings(a, top_=12):
     b = Pic(W, H)
     for top, foot, c, d in ((62, 58, RED, RED_HI), (89, 93, RED, RED_HI)):      # the legs: the far pair, then the near
         end = 52 if c == RED_DK else 60
-        for y in range(12, end):
-            x = round(top + (foot - top) * (y - 12) / (end - 12)); b.p[x, y] = d; b.p[x + 1, y] = c
+        for y in range(top_, end):
+            x = round(top + (foot - top) * (y - top_) / (end - top_)); b.p[x, y] = d; b.p[x + 1, y] = c
     inked(a, b); p = a.p
-    a.box(59, 8, 93, 12, RED); a.bar(60, 92, 9, RED_HI); a.bar(60, 92, 11, RED_DK)
+    a.box(59, top_ - 4, 93, top_, RED); a.bar(60, 92, top_ - 3, RED_HI); a.bar(60, 92, top_ - 1, RED_DK)
 
 
 def seesaw(a):
@@ -159,6 +160,69 @@ def sandpit(a, front):
     a.box(78, 104, 84, 109, hx("#3f7fc4")); a.bar(79, 83, 105, hx("#7db4e8")); a.bar(79, 83, 104, SAND_HI)      # a bucket
 
 
+def flipped(a, draw, dy):      # a piece of the front view, the other way round and dy further down
+    b = Pic(W, H); draw(b); a.im.alpha_composite(b.im.transpose(Image.FLIP_LEFT_RIGHT).transform((W, H), Image.AFFINE, (1, 0, 0, 0, 1, -dy))); a.p = a.im.load()
+
+
+def back():
+    a, front, chute = Pic(W, H), Pic(W, H), Pic(W, H); pad(a); none = Pic(W, H)
+    shade(a.p, 48, 40, 92, 49); shade(a.p, 4, 90, 36, 97); shade(a.p, 33, 98, 87, 110)
+    flipped(a, seesaw, -60); flipped(a, lambda b: sandpit(b, none), -58); flipped(front, lambda b: sandpit(Pic(W, H), b), -58)
+    flipped(a, lambda b: swings(b, 20), 38); flipped(a, lambda b: sauropod(b, none), 26); flipped(chute, lambda b: sauropod(Pic(W, H), b), 26)
+    a.save("playground-back"); front.save("playground-front-back"); chute.save("playground-chute-back")
+
+
+def sauropod_end(a):      # head on, coming toward us: the slide down its neck
+    m = 50
+    for x in (m - 9, m + 5): a.box(x, 52, x + 4, 72, SKIN_DK)
+    b = Pic(W, H); tube(b.p, [(m, 39, 11), (m, 52, 12.5)], SKIN, 0, 0)
+    for x in (m - 13, m + 7): b.box(x, 52, x + 6, 85, SKIN, None)
+    lit(b, SKIN_HI, SKIN_DK, SKIN)
+    for x, y in ((40, 40), (58, 37), (39, 53), (59, 52), (38, 68), (60, 64)):
+        for u, v in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (1, 2)):
+            if b.p[x + u, y + v][:3] == SKIN[:3]: b.p[x + u, y + v] = SPOT
+    for x in (m - 13, m + 7):
+        for k in (1, 3, 5): b.p[x + k, 84] = BONE
+    inked(a, b)
+    n = Pic(W, H); tube(n.p, [(m, 48, 7), (m, 70, 7.4), (m, 92, 7.6), (m, 98, 7), (m, 104, 5)], SKIN, 0, 0); lit(n, SKIN_HI, SKIN_DK, SKIN); inked(a, n)
+    p = a.p
+    for y in range(31, 93):      # the chute, wider as it comes nearer
+        r = 4 if y < 62 else 5
+        for x in range(m - r, m + r + 1):
+            d = x - m; p[x, y] = OL if abs(d) == r or y in (31, 92) else CHUTE_HI if d in (1 - r, r - 2) else CHUTE_DK if d in (2 - r, r - 1) else CHUTE_HI if d == 0 and y % 9 < 4 else CHUTE
+    for s in (-1, 1):      # eyes, nostrils and a smile
+        for y in (96, 97): p[m + 5 * s, y] = p[m + 6 * s, y] = OL
+        p[m + 5 * s, 96] = BONE_HI; p[m + 2 * s, 102] = SPOT; p[m + 4 * s, 104] = p[m + 3 * s, 105] = SPOT
+    for x in range(m - 2, m + 3): p[x, 106] = SPOT
+
+
+def frame_end(a, top, foot):      # one end of the swings
+    b = Pic(W, H)
+    for s in (-1, 1):
+        for y in range(top, foot):
+            x = 76 + round(s * (2 + 9 * (y - top) / (foot - top))); b.p[x, y] = RED_HI; b.p[x + 1, y] = RED
+    inked(a, b)
+
+
+def side():
+    a, front, dino = Pic(W, H), Pic(W, H), Pic(W, H); pad(a); none = Pic(W, H)
+    shade(a.p, 34, 66, 68, 88); shade(a.p, 41, 98, 60, 109); shade(a.p, 63, 84, 88, 113); shade(a.p, 9, 48, 32, 62)
+    b = Pic(W, H)      # the stone the seesaw rocks on, from its end
+    for y in range(12):
+        w = 6 + y // 3
+        for x in range(20 - w, 20 + w + 1): b.p[x, 47 + y] = hx("#b9a78c") if x < 18 else hx("#8f7c66")
+    inked(a, b)
+    for x in (40, 57):      # the bars to hold at the top
+        for y in range(15, 36): a.p[x, y] = OL; a.p[x + 1, y] = RED_HI; a.p[x + 2, y] = RED_DK; a.p[x + 3, y] = OL
+    a.box(39, 12, 61, 16, RED); a.bar(40, 60, 13, RED_HI); a.bar(40, 60, 15, RED_DK)
+    sauropod_end(a); sauropod_end(dino)
+    flipped(a, lambda b: sandpit(b, none), 0); flipped(front, lambda b: sandpit(Pic(W, H), b), 0)
+    frame_end(a, 28, 80); a.box(74, 24, 79, 62, RED)      # its bar, running away from us
+    for y in range(25, 62): a.p[75, y] = RED_HI; a.p[78, y] = RED_DK
+    frame_end(front, 62, 114); front.box(73, 57, 80, 63, RED); front.bar(74, 79, 58, RED_HI)
+    a.save("playground-side"); front.save("playground-front-side"); dino.save("playground-dino")
+
+
 def main():
     a, front, chute = Pic(W, H), Pic(W, H), Pic(W, H); pad(a)
     shade(a.p, 8, 72, 62, 84); shade(a.p, 59, 52, 91, 59); shade(a.p, 8, 101, 46, 110)
@@ -166,4 +230,4 @@ def main():
     a.save("playground"); front.save("playground-front"); chute.save("playground-chute")
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__": main(); side(); back()

@@ -1,7 +1,7 @@
 """The dino carousel. The dinosaurs are little carved figures built out of balls in three dimensions and rendered at game
 pixels from every heading, so they turn as they go round. The roof and the deck are painted by angle, so they turn too.
 
-  python3 tools/sprites/carousel.py      then sheets.py: it writes art/rides/ and art/buildings/carousel.png
+  python3 tools/sprites/carousel.py      then sheets.py: it writes art/rides/ and art/buildings/carousel*.png
 """
 import math, os
 from PIL import Image
@@ -147,19 +147,22 @@ def brass(q, x, y0, y1):
 BW, BH = 32, 60
 
 
-def booth():      # the operator's, open at the front: they stand behind it, with the lever and a lamp drawn by the game
+def booth(view="front"):      # the operator's, open at the front and the sides: they stand behind it, with the lever and a lamp drawn by the game. side: its front to the left
     im = Image.new("RGBA", (BW, BH)); p = im.load()
     def box(x0, y0, x1, y1, c):
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1): p[x, y] = OL if x in (x0, x1) or y in (y0, y1) else c
-    for y in range(3, 20):      # the roof: green sheets down either side of a timber gable
+    for y in range(3, 20) if view == "side" else ():      # the roof from its side: one slope of sheets, ridge to eave
+        for x in range(2, 30): p[x, y] = tone(GREEN3 if x % 5 == 1 else GREEN, 1.12 if y == 3 else .82 if y > 17 else 1)
+    for y in range(3, 20) if view != "side" else ():      # and from its ends: sheets down either side of a timber gable
         w = 2 + round((y - 3) * .82)
         for x in range(16 - w, 16 + w):
             d = min(x - (16 - w), 16 + w - 1 - x); p[x, y] = tone((GREEN if x < 16 else GREEN2) if d % 5 else GREEN3, 1.08 if y == 3 else 1)
-    for y in range(10, 20):
+    for y in range(10, 20) if view != "side" else ():
         w = round((y - 9) * .95)
         for x in range(16 - w, 16 + w): p[x, y] = HI if x < 16 - w + 2 else LOW if x > 16 + w - 3 else hx("#3a2018") if y < 18 else WOOD
-    for y in range(12, 18): p[15, y] = HI; p[16, y] = LOW
+    if view != "side":
+        for y in range(12, 18): p[15, y] = HI; p[16, y] = LOW
     outline(im); box(2, 20, 29, 23, WOOD)      # the beam, posts, counter, boards and stone foot
     for x in range(3, 29): p[x, 21] = EDGE
     for x in (3, 25):
@@ -168,8 +171,20 @@ def booth():      # the operator's, open at the front: they stand behind it, wit
     box(3, 42, 28, 53, PANEL)
     for y in range(43, 53):
         for x in range(4, 28): p[x, y] = LOW if x % 6 == 3 else WOOD if x % 6 == 4 else PANEL
-    box(1, 39, 30, 43, WOOD)
-    for x in range(2, 30): p[x, 40] = EDGE
+    if view == "back":      # boarded up to the beam, with the way in
+        box(3, 23, 28, 53, PANEL)
+        for y in range(24, 53):
+            for x in range(4, 28): p[x, y] = LOW if x % 6 == 3 else WOOD if x % 6 == 4 else PANEL
+        for x in (3, 25):
+            box(x, 23, x + 3, 53, WOOD)
+            for y in range(24, 53): p[x + 1, y] = HI
+        box(10, 27, 21, 53, WOOD); box(12, 30, 19, 36, hx("#3a2018"))
+        for y in range(28, 53): p[11, y] = HI; p[20, y] = LOW
+        p[19, 42] = p[19, 43] = hx("#f4c048")
+    else:
+        l, r = (0, 28) if view == "side" else (1, 30)      # the counter: from the side it stands out in front
+        box(l, 39, r, 43, WOOD)
+        for x in range(l + 1, r): p[x, 40] = EDGE
     box(2, 53, 29, 59, STONE)
     for y in range(54, 59):
         for x in range(3, 29): p[x, y] = OL if (x + (y > 56) * 4) % 9 == 0 else STONE2 if y in (56, 58) else STONE
@@ -185,20 +200,30 @@ def pieces():      # what src/view/rides.js puts together
     for k in range(8):
         b.paste(deck(k / 4).crop((0, 84, W, 134)), (k * W, 0))
         for g in (0, 1): b.paste(roof(k / 4, g).crop((0, 0, W, 74)), (k * W, 50 + 74 * g))
-    b.paste(drum().crop((0, 36, W, 112)), (0, 50 + 74 * 2)); b.paste(booth(), (W, 50 + 74 * 2)); b.save(os.path.join(out, "parts.png"))
+    b.paste(drum().crop((0, 36, W, 112)), (0, 50 + 74 * 2)); 
+    for n, view in enumerate(("front", "side", "back")): b.paste(booth(view), (W + n * BW, 50 + 74 * 2))
+    b.save(os.path.join(out, "parts.png"))
 
 
-def still():      # standing empty, for the menu, the hand and its panel
+BACK = {"front": 0, "side": 26, "back": 28}      # px the booth stands in from the near edge (`booth` in data.js)
+
+
+def still(view="front"):      # standing empty, for the menu, the hand and its panel. side: facing left. Facing left or away, the booth is on the left
     up = 22; im = Image.new("RGBA", (W, H + up)); im.alpha_composite(deck(), (0, up)); q = im.load(); seats = []
     for k in range(6): a = math.pi / 2 - 2 * math.pi * k / 6; seats.append((MY + ORBIT * TILT * math.sin(a), MX + ORBIT * math.cos(a), k))
     for y, x, k in sorted(seats + [(MY, 0, None)], key=lambda s: s[0]):
         if k is None: im.alpha_composite(drum(), (0, up)); continue
         a = 2 * math.pi * k / 6; x, y = round(x), round(y) + up; brass(q, x + round(4 * math.cos(a)), y - EAVE, y + round(-4 * math.sin(a) * TILT)); im.alpha_composite(carve(k, k * 4)[0], (x - CX, y - CY - 3))
-    im.alpha_composite(roof(), (0, up)); im = im.crop((0, 0, W + BW, H + up)); q = im.load(); by = H + up - BH
-    for y in range(23, 40):
-        for x in range(6, 26): q[W + x, by + y] = hx("#3a2018")
-    im.alpha_composite(Image.open(os.path.join(ROOT, "people", "vendors.png")).convert("RGBA").crop((24, 36, 48, 57)), (W + 4, by + 20)); im.alpha_composite(booth(), (W, by))
-    im.alpha_composite(topper(0), (MX - CX, up + MY - EAVE - PEAK - CY + 3)); im.save(os.path.join(ROOT, "buildings", "carousel.png"))
+    im.alpha_composite(roof(), (0, up)); im.alpha_composite(topper(0), (MX - CX, up + MY - EAVE - PEAK - CY + 3))
+    left = view != "front"; whole = Image.new("RGBA", (W + BW, H + up)); whole.alpha_composite(im, (BW if left else 0, 0)); im = whole; q = im.load(); bx, by = 0 if left else W, H + up - BH - BACK[view]
+    if view != "back":
+        for y in range(23, 40):
+            for x in range(6, 26): q[bx + x, by + y] = hx("#3a2018")
+        who = Image.open(os.path.join(ROOT, "people", "vendors.png")).convert("RGBA"); who = who.crop((0, 36, 24, 57)).transpose(Image.FLIP_LEFT_RIGHT) if left else who.crop((24, 36, 48, 57))
+        im.alpha_composite(who, (bx + 4, by + 20))
+    im.alpha_composite(booth(view), (bx, by)); im.save(os.path.join(ROOT, "buildings", "carousel" + ("" if view == "front" else "-" + view) + ".png"))
 
 
-if __name__ == "__main__": pieces(); still()
+if __name__ == "__main__":
+    pieces()
+    for view in BACK: still(view)

@@ -7,7 +7,7 @@ import { hourOf, isDay } from "../sim/day.js";
 import { TILE } from "./display.js";
 import { BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
-import { bldSize, FACING } from "../sim/grid.js";
+import { bldSize, turns, FACING } from "../sim/grid.js";
 import { uncrateProblem, penProblem } from "../sim/animals.js";
 import { preyWarning } from "../sim/hunts.js";
 import { bodyBox, buildingUnder, personBox } from "./renderer.js";
@@ -78,7 +78,7 @@ export class UI {
     if (next === this.tool && tool === "select") return;
     this.tool = next;
     this.cancelAsk(); this.preview = null; this.ghost = null; this.drag = null; this.moving = null; this.rot = null; this.look = null; $("stat").textContent = "";
-    $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && !BUILDINGS[this.tool.slice(6)].anySide ? `<button data-turn title="Turn it (R or right click)">Turn</button>`
+    $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && turns(BUILDINGS[this.tool.slice(6)]) ? `<button data-turn title="Turn it (R or right click)">Turn</button>`
       : TOOL_KIND[this.tool] === "decor" && DECOR[this.tool.slice(6)].looks.length > 1 ? `<button data-turn title="Another look (R or right click)">Next look</button>` : "";
     if (this.tool !== "crate") this.dropId = 0;
     this.canvas.style.cursor = this.tool === "select" ? "default" : this.tool === "move" ? "grab" : "crosshair";
@@ -137,6 +137,8 @@ export class UI {
   idle(b) { const why = b && this.world.buildingProblem(b); return why ? `${BUILDINGS[b.type].name}: ${why}` : ""; }
   // R (Shift+R back), or the Turn button: turn the building being placed or carried a quarter turn. Placing, it faces a path on its own until turned.
   turn(dir) {
+    const kind = this.moving ? this.moving.type : TOOL_KIND[this.tool] === "place" && this.tool.slice(6);
+    if (kind && !turns(BUILDINGS[kind])) { $("stat").textContent = "Can't turn that."; return; }
     if (this.moving) {
       const m = this.moving, [w, h] = bldSize(BUILDINGS[m.type], (m.rot = (m.rot + (dir < 0 ? 3 : 1)) & 3));
       m.dx = Math.min(m.dx, w - 1); m.dy = Math.min(m.dy, h - 1); m.moved = true; this.moveGhost(this.last || m.from); return;

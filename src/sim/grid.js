@@ -38,7 +38,22 @@ export function neighbours(g, i) {
 // Buildings turn in quarter turns, clockwise: rot 0 has its front on the south edge (the way the art is drawn), 1 west, 2 north, 3 east.
 // A turned building swaps its width and height; a turned plant only flips. People use it only from the tiles just past its front edge, unless its type has anySide.
 export const FACING = ["south", "west", "north", "east"];
+// Whether turning a type changes anything: not one that's used from any side and has only the one picture (a dish, a lamp, a ball).
+export const turns = def => !def.fixed && (!def.anySide || !!def.plant || !def.still && def.spriteSide !== def.sprite);
 export const bldSize = (def, rot = 0) => (rot & 1 && !def.plant && !def.still && !def.broad ? [def.h, def.w] : [def.w, def.h]);
+// What a type is like at a turn: what's in its `views` for the side or the back in place of what it's like from the front, mirrored facing east.
+const poses = new Map();
+export function posed(def, rot = 0) {
+  const r = rot & 3; if (!def.views || !r) return def;
+  if (!poses.has(def)) {
+    const side = { ...def, ...def.views.side }, W = def.w * 16, across = p => [W - p[0], ...p.slice(1)], look = f => Array.isArray(f) ? [-f[0], f[1]] : -f;
+    const spots = l => l && l.map(([x, y, f, ...more]) => [W - x, y, look(f), ...more]), e = { ...side, spots: spots(side.spots), pits: spots(side.pits) };
+    if (e.laps) e.laps = { ...e.laps, way: e.laps.way.map(across) };
+    if (e.gear) e.gear = { ...e.gear, swings: e.gear.swings.map(across), seesaw: across(e.gear.seesaw) };
+    poses.set(def, [def, side, { ...def, ...def.views.back }, e]);
+  }
+  return poses.get(def)[r];
+}
 // Is column u of its footprint a gap (def.gap)? A flipped one's gaps are flipped too.
 // v: the row, counted from the back: the back wall (def.back rows) has none.
 export const isGap = (def, rot, u, v = 0) => def.open ? def.open[v][rot & 1 ? def.w - 1 - u : u] === "." : !!def.gap && v >= (def.back || 0) && def.gap.includes(rot & 1 ? def.w - 1 - u : u);

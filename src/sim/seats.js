@@ -4,7 +4,7 @@
 // seatOf says where to draw them.
 import { BUILDINGS } from "./data.js";
 import { DAY_MIN, SPEED } from "./config.js";
-import { bldSize } from "./grid.js";
+import { bldSize, posed } from "./grid.js";
 import { pathsBeside } from "./shops.js";
 import { rideOf } from "./rides.js";
 
@@ -20,15 +20,28 @@ function doorOf(state, m) {
   const [x, y] = up ? [near, r === 0 ? b.y + h + 0.02 : b.y - 0.1] : [r === 1 ? b.x + 0.1 : b.x + w - 0.1, near + 0.4], k = Math.min(1, Math.max(0, Math.min(def.stay - m.t, m.t) / RISE));
   return { x: m.x + (x - m.x) * k, y: m.y + (y - m.y) * k, z: up ? m.y + (y - m.y) * k : b.y - 0.01, look: m.t < RISE ? [[0, 1], [-1, 0], [0, -1], [1, 0]][r] : m.look, up: 0, gone: k >= 1 };
 }
+// The way from the path to a spot: straight there, or round the rim of a pool (`round`) that's in between, as short as it goes.
+const RIM = 1.08;   // how close to the pool they pass: its rim is 1 from the middle
+function wayIn(b, def, from, to) {
+  if (!def.round) return [from, to];
+  const rx = def.round[0], ry = def.round[1] + def.wall / 2, cx = b.x + def.w / 2, cy = b.y + def.h - ry / 16, flat = p => [(p.x - cx) * 16 / rx, (p.y - cy) * 16 / ry];
+  const clear = (p, q) => { const [ax, ay] = flat(p), [bx, by] = flat(q), dx = bx - ax, dy = by - ay, u = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + dx * u, ay + dy * u) >= RIM; };
+  if (clear(from, to)) return [from, to];
+  const [ax, ay] = flat(from), [bx, by] = flat(to), a = Math.atan2(ay, ax), d = Math.atan2(by, bx) - a, turn = Math.atan2(Math.sin(d), Math.cos(d)), n = Math.ceil(Math.abs(turn) / 0.2);
+  const rim = Array.from({ length: n + 1 }, (_, i) => { const w = a + turn * i / n; return { x: cx + 1.14 * rx * Math.cos(w) / 16, y: cy + 1.14 * ry * Math.sin(w) / 16 }; });
+  const on = Math.max(0, rim.findLastIndex(p => clear(from, p))), off = rim.findIndex((p, i) => i >= on && clear(p, to));
+  return [from, ...rim.slice(on, off < 0 ? n + 1 : off + 1), to];
+}
 // Whoever's turn it is in one with `pits` climbs in, digs, holds up what they found and climbs out: { x, y, z, look, up: 0, pit, walk: how far
 // they've come while on the move, dig: 0 to 1 how far down they are, found }.
 const HOLDS = 1.6;   // park minutes they show it off
 function pitOf(state, m) {
   if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
-  const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !(def.pits || def.spots)) return null;
+  const b = state.buildings.find(b => b.id === m.shop), def = b && posed(BUILDINGS[b.type], b.rot); if (!def || !(def.pits || def.spots)) return null;
   const pit = b.desks.indexOf(m.id); if (pit < 0) return null;
-  const [px, py, face] = (def.pits || def.spots)[pit], x = b.x + px / 16, y = b.y + py / 16, dx = x - m.x, dy = y - m.y, far = Math.hypot(dx, dy), walk = Math.min(def.stay / 3, far / SPEED.guest), since = def.stay - m.t;
-  const k = Math.max(0, Math.min(1, since / walk, m.t / walk)), out = m.t < walk, to = out ? -1 : 1, at = { x: m.x + dx * k, y: m.y + dy * k, z: m.y + dy * k, up: 0, ...def.pits ? { pit } : { spot: pit } };
+  const [px, py, face] = (def.pits || def.spots)[pit], way = wayIn(b, def, m, { x: b.x + px / 16, y: b.y + py / 16 }), legs = way.slice(1).map((p, i) => Math.hypot(p.x - way[i].x, p.y - way[i].y)), far = legs.reduce((n, l) => n + l, 0), walk = Math.min(def.stay / 3, far / SPEED.guest), since = def.stay - m.t;
+  const k = Math.max(0, Math.min(1, since / walk, m.t / walk)), out = m.t < walk, to = out ? -1 : 1; let on = far * k, n = 0; while (n < legs.length - 1 && on > legs[n]) on -= legs[n++];
+  const p = way[n], dx = way[n + 1].x - p.x, dy = way[n + 1].y - p.y, u = legs[n] ? on / legs[n] : 1, at = { x: p.x + dx * u, y: p.y + dy * u, z: p.y + dy * u, up: 0, ...def.pits ? { pit } : { spot: pit } };
   if (k < 1) return { ...at, walk: far * (out ? 2 - k : k), look: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx) * to, 0] : [0, Math.sign(dy) * to] };
   const plays = def.spots && def.spots[pit][3];
   if (plays === "slide") return { ...at, ...lapOf(def.laps, (since - walk) / (def.stay - 2 * walk), def.stay - 2 * walk, b) };
@@ -41,7 +54,7 @@ function lapOf({ long, way }, k, turn, b) {
   while (t > way[n][2]) t -= way[n++][2];
   const [x0, y0, long1, how] = way[n], [x1, y1] = way[n + 1], f = how === "slide" && n && way[n - 1][3] !== "slide" ? (t / long1) ** 1.6 : t / long1, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
   const on = how === "sit" || how === "slide";
-  return { x: b.x + x / 16, y: b.y + y / 16, z: b.y + y / 16, look: [x1 < x0 ? -1 : 1, 0], ...on ? { plays: "slide" } : { walk: Math.hypot(x - x0, y - y0) / 16 } };
+  return { x: b.x + x / 16, y: b.y + y / 16, z: b.y + y / 16, look: x1 === x0 ? [0, Math.sign(y1 - y0)] : [x1 < x0 ? -1 : 1, 0], ...on ? { plays: "slide" } : { walk: Math.hypot(x - x0, y - y0) / 16, hid: how === "hid" } };
 }
 // A building with `spots` works the same, but they only stand there, facing its way: { ..., spot } in place of pit.
 // Where to draw a guest who isn't simply where they stand, or null.
