@@ -18,13 +18,14 @@ import { pointsFull } from "../sim/science.js";
 import { researchHtml, pointsText } from "./research.js";
 import { labHtml, labAction, labLive, labBind, sellBtn } from "./labs.js";
 import { priceOf } from "../sim/shops.js";
-import { isClosed } from "../sim/money.js";
+import { afford, isClosed } from "../sim/money.js";
 import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, prestigePanel, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel, closedPanel } from "./panels.js";
 import { Overlay } from "./overlay.js";
 import { esc, fmtMoney, fmtTemp, ico } from "./icons.js";
 export { esc };
 
 const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel, research: researchHtml };
+const SKETCHED = tool => tool === "path" || tool === "staffpath" || tool.startsWith("fence:");   // the paint tools with a ghost
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || d.climate || b.stock); };
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
 const UNIT_KEY = "ppt2-unit";   // which unit this browser shows the temperature in: a taste, not part of the park
@@ -35,7 +36,7 @@ const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((
 export class UI {
   constructor(world, canvas, cam, hooks) {
     this.world = world; this.canvas = canvas; this.cam = cam; this.hooks = hooks;
-    this.tool = "select"; this.drag = null; this.hover = null; this.preview = null; this.previewOk = true; this.ghost = null;
+    this.tool = "select"; this.drag = null; this.hover = null; this.preview = null; this.previewOk = true; this.sketch = null; this.ghost = null;
     this.selected = null; this.person = 0; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
     this.unit = savedUnit(); this.board = ""; this.info = false; this.exView = ""; this.sellAsk = 0; this.fireAsk = 0; this.buyInto = 0;
     this.buildTools(); this.bindInput();
@@ -47,7 +48,7 @@ export class UI {
   get small() { return window.innerWidth <= 760; }
   // How much of the map's right side the open board covers (on a phone it comes up from the bottom instead).
   sideWidth() { return this.small || !this.lastPanel ? 0 : $("side").offsetWidth + 16; }
-  get view() { return { preview: this.preview, previewOk: this.previewOk, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
+  get view() { return { preview: this.preview, previewOk: this.previewOk, sketch: this.sketch, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
@@ -176,6 +177,14 @@ export class UI {
     this.ghost = { type, x, y, rot, ok: !why };
     $("stat").textContent = why || this.world.frontProblem(type, x, y, rot);
   }
+  // Fences and paths: what the tiles under the cursor or the drag would become, and the ones it can't go on. The renderer
+  // draws ui.sketch only while its tiles are the preview.
+  sketchTiles(tiles) {
+    const w = this.world, plan = w.paintPlan(this.tool, tiles), broke = plan.ops.size && !afford(w.state, plan.cost);
+    this.preview = tiles; this.previewOk = true;
+    this.sketch = { tiles, tool: this.tool, ok: !broke, on: new Set(plan.ops.keys()), blocked: plan.blocked, price: this.drag && plan.cost ? fmtMoney(plan.cost) : "" };
+    $("stat").textContent = broke ? "Not enough money." : plan.ops.size ? "" : plan.why;
+  }
   // Clutter: the piece follows the cursor. Its look varies from tile to tile until the player picks one.
   decorGhost(t) {
     this.last = t;
@@ -282,7 +291,7 @@ export class UI {
       }
       this.cancelAsk();
       this.drag = { from: t, kind };
-      if (this.tool === "bulldoze") this.doomed([t]); else { this.preview = this.dragTiles(t, t, kind); this.previewOk = true; }
+      if (this.tool === "bulldoze") this.doomed([t]); else if (SKETCHED(this.tool)) this.sketchTiles(this.dragTiles(t, t, kind)); else { this.preview = this.dragTiles(t, t, kind); this.previewOk = true; }
     });
     c.addEventListener("pointermove", e => {
       if (this.touches.has(e.pointerId)) { this.touches.set(e.pointerId, [e.clientX, e.clientY]); if (this.pinch) { this.movePinch(); return; } }
@@ -301,8 +310,9 @@ export class UI {
       else if (this.tool === "move") this.moveHover(this.hover, this.mapAt(e));
       else if (this.drag) {
         const tiles = this.dragTiles(this.drag.from, this.hover, this.drag.kind);
-        if (this.tool === "bulldoze") this.doomed(tiles); else this.preview = tiles;
+        if (this.tool === "bulldoze") this.doomed(tiles); else if (SKETCHED(this.tool)) this.sketchTiles(tiles); else this.preview = tiles;
       } else if (this.tool === "bulldoze" && !this.asking) this.doomed([this.hover]);
+      else if (SKETCHED(this.tool) && !this.asking) this.sketchTiles([this.hover]);
       else if (this.preview && !this.asking) this.preview = null;
     });
     const lift = e => { this.touches.delete(e.pointerId); if (!this.pinch) return false; if (!this.touches.size) this.pinch = null; return true; };

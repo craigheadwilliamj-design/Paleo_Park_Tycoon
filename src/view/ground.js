@@ -84,6 +84,18 @@ function paint(m, world) {
   }
 }
 
+// Paths not laid yet (on: a set of tiles) as they'd look, joined to what's there. sx, sy: map pixels to screen.
+export function sketchPath(ctx, world, struct, on, sx, sy, z) {
+  const g = world.state.grid, [, row, flat] = PATH_ROW.find(r => r[0] === struct), terrain = art && art.terrain, cells = new Set();
+  for (const i of on) for (const v of [-1, 0]) for (const u of [-1, 0]) cells.add(`${i % g.w + u},${((i / g.w) | 0) + v}`);
+  const paved = (x, y) => { if (x < 0 || y < 0 || x >= g.w || y >= g.h) return false; const i = y * g.w + x; return on.has(i) || (world.derived.paved.get(i) || g.struct[i]) === struct; };
+  if (!terrain || !terrain.ready) { ctx.fillStyle = flat; for (const i of on) ctx.fillRect(sx((i % g.w) * TILE), sy(((i / g.w) | 0) * TILE), TILE * z, TILE * z); return; }
+  for (const c of cells) {
+    const [x, y] = c.split(",").map(Number), n = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].reduce((n, p) => n * 2 + (paved(...p) ? 1 : 0), 0);
+    ctx.drawImage(terrain, n * TILE, row * TILE, TILE, TILE, sx(x * TILE + HALF), sy(y * TILE + HALF), TILE * z, TILE * z);
+  }
+}
+
 // The clutter in a square of the map: its top left corner and size in map pixels. Also what the snow puts back on top (weather.js).
 export function clutter(ctx, world, X0, Y0, size) {
   if (!art || !art.details.ready) return;

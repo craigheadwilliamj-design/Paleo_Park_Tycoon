@@ -3,12 +3,12 @@
 import { isOpen } from "../sim/day.js";
 import { TILE, displayPx, personPx, staffRow, noStaffArt, guestLook, KID_SHORT } from "./display.js";
 import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
-import { groundCanvas, drawWater, drawFloor, drawDecor } from "./ground.js";
+import { groundCanvas, drawWater, drawFloor, drawDecor, sketchPath } from "./ground.js";
 import { hash, placedDecor } from "../sim/decor.js";
-import { S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
+import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, BIOMES } from "../sim/data.js";
 import { drawGear } from "./playground.js";
-import { posed, fenceId, bldSize, frontTiles } from "../sim/grid.js";
+import { posed, fenceId, setFence, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf } from "../sim/movers.js";
 import { filterWall, mirrored } from "../sim/water.js";
@@ -311,7 +311,8 @@ export function draw(ctx, world, cam, ui) {
   for (const m of state.staff) if (noStaffArt(m.role) && !m.caught) drawLabel(ctx, m.role[0].toUpperCase() + m.role.slice(1), sx(m.x), sy(m.y) - personPx() * z, z);
 
   // Tool preview and hover.
-  if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
+  if (ui.preview && ui.sketch && ui.sketch.tiles === ui.preview) drawSketch(ctx, world, ui.sketch, cam, T, z, floorAt);
+  else if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
   // Placement ghost: the footprint tinted (white fits, red doesn't) under a see-through copy of the building.
   const boxed = ui.ghost && ui.ghost.crate !== undefined && state.animals.find(a => a.id === ui.ghost.crate);
   if (boxed) {   // moving an animal: a see-through crate on the tile
@@ -348,6 +349,42 @@ export function draw(ctx, world, cam, ui) {
       const danger = Math.max(0, ...state.animals.filter(a => a.ex === ui.selectedEx && !a.crated && SPECIES[a.sp].moves !== "swim").map(a => SPECIES[a.sp].danger));
       if (t.weakest >= 0 && danger > t.security) {   // mark the tile that will give way
         ctx.strokeStyle = "#ff5a3a"; ctx.lineWidth = 2; ctx.strokeRect(sx(t.weakest % g.w) + 1, sy((t.weakest / g.w) | 0) + 1, T - 2, T - 2); } }
+  }
+}
+
+// The ghost of a fence or path being dragged out: each tile tinted (white fits, red doesn't) under a see-through copy of what it would
+// become. Drawn solid on a canvas of its own first, so tall walls that overlap don't show through each other.
+let sheer = null;
+function drawSketch(ctx, world, sk, cam, T, z, floorAt) {
+  const g = world.state.grid, sx = X => Math.round((X - cam.x) * z), sy = Y => Math.round((Y - cam.y) * z);
+  const at = i => [sx((i % g.w) * TILE), sy(((i / g.w) | 0) * TILE)];
+  ctx.fillStyle = sk.ok ? "#ffffff40" : "#ff404066"; for (const i of sk.on) ctx.fillRect(...at(i), T, T);
+  if (sk.on.size) {
+    const W = ctx.canvas.width, H = ctx.canvas.height; sheer = sheer || document.createElement("canvas");
+    if (sheer.width !== W || sheer.height !== H) { sheer.width = W; sheer.height = H; }
+    const q = sheer.getContext("2d"); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = false;
+    if (!sk.tool.startsWith("fence:")) sketchPath(q, world, sk.tool === "path" ? S_PATH : S_STAFF, sk.on, sx, sy, z);
+    else sketchFence(q, world.state, sk, at, T, z, floorAt);
+    ctx.save(); ctx.globalAlpha = 0.6; ctx.drawImage(sheer, 0, 0); ctx.restore();
+  }
+  ctx.fillStyle = "#ff404066"; for (const i of sk.blocked) ctx.fillRect(...at(i), T, T);
+  if (sk.price) {   // what it costs, in the middle of the part in view
+    const mid = (k, off, full) => { const v = sk.tiles.map(t => t[k]), lo = (Math.min(...v) * TILE - off) * z, hi = ((Math.max(...v) + 1) * TILE - off) * z; return Math.round((Math.max(0, Math.min(full, lo)) + Math.max(0, Math.min(full, hi))) / 2); };
+    const big = Math.max(z, 3 * (window.devicePixelRatio || 1)), half = 7.5 * Math.max(1, Math.round(big / 2));
+    drawLabel(ctx, sk.price, mid(0, cam.x, ctx.canvas.width), mid(1, cam.y, ctx.canvas.height) + half, big, sk.ok ? undefined : "#ff8a78");
+  }
+}
+function sketchFence(q, { grid: g, power }, sk, at, T, z, floorAt) {
+  const id = sk.tool.slice(6), f = FENCES[id], im = spriteImg(f.power && !power.on ? f.spriteOff : f.sprite), isFence = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && (sk.on.has(y * g.w + x) || g.struct[y * g.w + x] === S_FENCE);
+  const xs = sk.tiles.map(t => t[0]), ys = sk.tiles.map(t => t[1]), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // The grid with the new wall in it, and the inside of the ring as a full tank, so a tank's far wall shows its back.
+  const now = f.tank && { ...g, struct: g.struct.slice(), fence: g.fence.slice(), flags: g.flags.slice() };
+  if (now) for (const i of sk.on) setFence({ ...now, cond: [], water: [], ex: [] }, i, id);
+  const floor = (x, y) => (x > l && x < r && y > t && y < b ? { level: 2 } : floorAt(x, y));
+  for (const i of [...sk.on].sort((a, b) => a - b)) {
+    const x = i % g.w, y = (i / g.w) | 0, [px, py] = at(i);
+    if (px < -T || px > q.canvas.width || py < -T || py > q.canvas.height + 5 * T) continue;
+    if (!im) { q.fillStyle = f.color; q.fillRect(px, py, T, T); } else if (f.tank) drawTank(q, now, px, py, T, z, x, y, "good", isFence, floor); else drawFence(q, im, px, py, T, z, x, y, "good", isFence, 0, () => false);
   }
 }
 

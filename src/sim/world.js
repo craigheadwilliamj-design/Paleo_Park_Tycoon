@@ -94,46 +94,53 @@ export class World {
   // Paint a tool over a list of [x, y] tiles. Tools: path, staffpath (staff only), water:shallow, water:deep, water:none,
   // fence:<type>, gate, chute. Bulldoze takes things away.
   paint(tool, tiles) {
-    const g = this.state.grid;
-    let cost = 0, done = 0, why = "";
-    const ops = [];
+    const { ops, cost, why } = this.paintPlan(tool, tiles);
+    if (!ops.size) return why || "Nothing to change.";
+    if (!this.spend(cost, "build")) return "Not enough money.";
+    for (const op of ops.values()) op();
+    this.changed();
+    this.replan(tiles.filter(([x, y]) => inside(this.state.grid, x, y)).map(([x, y]) => idx(this.state.grid, x, y)));
+    return "";
+  }
+  // What painting these tiles would do. Read only, so the view can show it first. ops: tile -> what changes it; blocked: the tiles
+  // it can't go on; why: the last reason one was. A tile that's already as asked is in neither.
+  paintPlan(tool, tiles) {
+    const g = this.state.grid, ops = new Map(), blocked = new Set();
+    let cost = 0, why = "";
+    const no = (i, text) => { why = text; blocked.add(i); }, none = text => ({ ops: new Map(), blocked: new Set(tiles.filter(([x, y]) => inside(g, x, y)).map(([x, y]) => idx(g, x, y))), cost: 0, why: text });
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
       const i = idx(g, x, y), s = g.struct[i];
-      if (s === S_BUILDING || this.derived.slabs.has(i)) { why = "Something is built there."; continue; }
+      if (s === S_BUILDING || this.derived.slabs.has(i)) { no(i, "Something is built there."); continue; }
       if (tool === "path" || tool === "staffpath") {
         const kind = tool === "path" ? S_PATH : S_STAFF;
-        if (g.water[i]) why = "Not on water.";
-        else if (s !== kind) { ops.push(() => { clearTile(g, i); g.struct[i] = kind; }); cost += PRICE[tool]; }
+        if (g.water[i]) no(i, "Not on water.");
+        else if (s === S_FENCE) no(i, "A fence is in the way.");   // left standing: a drag paves around it
+        else if (s !== kind) { ops.set(i, () => { clearTile(g, i); g.struct[i] = kind; }); cost += PRICE[tool]; }
       }
       else if (tool.startsWith("water:")) {
         const w = { none: W_NONE, shallow: W_SHALLOW, deep: W_DEEP }[tool.slice(6)];
-        if (s === 0) { ops.push(() => { g.water[i] = w; }); cost += w ? PRICE.water : 0; } else why = "Clear it first.";   // bare ground only
+        if (s === 0) { ops.set(i, () => { g.water[i] = w; }); cost += w ? PRICE.water : 0; } else no(i, "Clear it first.");   // bare ground only
       }
       else if (tool.startsWith("fence:")) {
         const id = tool.slice(6), f = FENCES[id];
-        if (!f) return "No such fence.";
-        const early = fenceProblem(this.state, id); if (early) return early;
-        if (g.water[i]) { why = "Not on water."; continue; }
-        if (!(s === S_FENCE && g.fence[i] - 1 === Object.keys(FENCES).indexOf(id))) { ops.push(() => setFence(g, i, id)); cost += f.price; }
+        if (!f) return none("No such fence.");
+        const early = fenceProblem(this.state, id); if (early) return none(early);
+        if (g.water[i]) { no(i, "Not on water."); continue; }
+        if (!(s === S_FENCE && g.fence[i] - 1 === Object.keys(FENCES).indexOf(id))) { ops.set(i, () => setFence(g, i, id)); cost += f.price; }
       }
       else if (tool === "gate" || tool === "chute" || tool === "ladder") {
-        const early = toolProblem(this.state, tool); if (early) return early;
-        if (s !== S_FENCE) { why = tool === "ladder" ? "Ladders go on tank walls." : "Gates and chutes go on a fence."; continue; }
+        const early = toolProblem(this.state, tool); if (early) return none(early);
+        if (s !== S_FENCE) { no(i, tool === "ladder" ? "Ladders go on tank walls." : "Gates and chutes go on a fence."); continue; }
         const tank = !!FENCES[fenceId(g, i)]?.holds;   // the way over a tank wall is a ladder, and nothing goes through one
-        if (tank !== (tool === "ladder")) { why = tank ? "Not on a tank wall." : "Ladders go on tank walls."; continue; }
+        if (tank !== (tool === "ladder")) { no(i, tank ? "Not on a tank wall." : "Ladders go on tank walls."); continue; }
         const bit = tool === "chute" ? F_CHUTE : F_GATE;
         if (g.flags[i] & bit) continue;
-        ops.push(() => { g.flags[i] = (g.flags[i] & ~(F_GATE | F_CHUTE)) | bit; }); cost += PRICE[tool];
+        ops.set(i, () => { g.flags[i] = (g.flags[i] & ~(F_GATE | F_CHUTE)) | bit; }); cost += PRICE[tool];
       }
-      else return "No such tool.";
+      else return none("No such tool.");
     }
-    if (!ops.length) return why || "Nothing to change.";
-    if (!this.spend(cost, "build")) return "Not enough money.";
-    for (const op of ops) op();
-    this.changed();
-    this.replan(tiles.filter(([x, y]) => inside(g, x, y)).map(([x, y]) => idx(g, x, y)));
-    return "";
+    return { ops, blocked, cost, why };
   }
 
   // What bulldozing these tiles would take, and what it gives back. Read only, so the view can show it first.
