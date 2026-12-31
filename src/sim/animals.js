@@ -154,7 +154,7 @@ function idleSpots(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex), crowd = crowding(state, a);
   const free = dryOf(state, a, roomy(derived, a, standable(state, derived, a))).filter(i => !crowd(i) && !derived.slabs.has(i));   // a basking rock is for basking, and a wallow for wallowing
   if (!t) return free;
-  const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, [...tilesOf(state, [...t.feeders, ...t.props]), ...pilesIn(state, derived, a.ex).map(p => tileOf(g, p))]).keys()].filter(i => body.has(i));
+  const body = bodyTiles(t, a.sp), used = [...headSpots(g, a.sp, [...tilesOf(state, [...t.feeders, ...t.drinkers, ...t.props]), ...pilesIn(state, derived, a.ex).map(p => tileOf(g, p))]).keys()].filter(i => body.has(i));
   const clear = free.filter(i => !used.some(j => overlap(g, a.sp, i, a.sp, j)));
   return clear.length ? clear : free;
 }
@@ -261,11 +261,13 @@ function waterSpots(state, derived, a) {
   return t.tiles.filter(i => walkable(g, i, gaitOf(a.sp)) && (g.water[i] !== W_NONE || neighbours(g, i).some(j => g.water[j] !== W_NONE)));
 }
 
-// Its head over the edge of the water, its feet still on the bank: water at the head and none just before it.
+// Its head over the edge of the water, its feet still on the bank: water at the head and none just before it. Or at a water dish.
 function drinkSpots(state, derived, a) {
   const g = state.grid, t = derived.ex.get(a.ex), wet = t ? t.tiles.filter(i => g.water[i] !== W_NONE) : [], out = headSpots(g, a.sp, wet);
   for (const [i, w] of out) { const back = Math.sign(i % g.w - w % g.w); if (back && g.water[w + back] !== W_NONE) out.delete(i); }
-  return [out, wet];
+  const dishes = t ? tilesOf(state, t.drinkers) : [];
+  for (const [i, d] of headSpots(g, a.sp, dishes)) if (!out.has(i)) out.set(i, d);
+  return [out, [...wet, ...dishes]];
 }
 
 // The dead animals in its pen, if it eats meat or fish.

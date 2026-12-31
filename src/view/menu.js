@@ -40,7 +40,7 @@ const ICON = {
   ladder: `<g fill="none" stroke="#1c2a33" stroke-width="4"><path d="M6 6v17M14 6v17M3 6h19"/></g><g fill="none" stroke="#c3d0d6" stroke-width="2"><path d="M6 7v15M14 7v15M6 12h8M6 17h8"/></g><path d="M3 5h15v2H3z" fill="#eef4f6"/><path d="M18 5h4v2h-4z" fill="#ecc23f"/>`,
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: fencePic,
-  building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(artUrl(b.sprite), 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
+  building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(artUrl(b.sprite), 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 2 ? 20 - 16 * b.high / (16 * b.w) : b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
   decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 320, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
   staffpath: patch(1),
 };
