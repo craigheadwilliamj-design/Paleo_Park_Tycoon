@@ -36,6 +36,7 @@ import { pounceLasts, pounceGone, pounceSteps } from "../src/view/pounce.js";
 import { plowLasts, plowGone, plowSteps } from "../src/view/plow.js";
 import { threshLasts, threshGone, threshSteps } from "../src/view/thresh.js";
 import { dragLasts, dragGone, dragSteps } from "../src/view/drag.js";
+import { strikeLasts, strikeGone, strikeSteps } from "../src/view/strike.js";
 import { hourOf, minuteAt, gateRush, isOpen } from "../src/sim/day.js";
 import { mix, fairTicket, guestName, tasteOf, suits, funOf, visitStars, review, words, grumbleInfo } from "../src/sim/opinions.js";
 import { waterLoad, murkStage, seaKnown, homeRank, clearness, crashing, blooming, filterPen, filterWall, filterWalls, waterFlags } from "../src/sim/water.js";
@@ -2469,6 +2470,22 @@ test("a loose Hyaenodon gets them by the ankle, drags them backward and eats the
     step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); near((a.x - c.x) * way, 3.4 + 1.2 - 2.4 + 1.6);
   }
   assert.equal(review(loosePark("hyae", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "drag" }).about, "drag");
+});
+test("a loose Kelenken strikes them down with one blow and eats them: gone in the dust, and moving as the picture does", () => {
+  const S = SPECIES.kele.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(strikeLasts * 2, S.mins); near(strikeGone * 2, S.down); assert.equal(S.steps.length, strikeSteps.length);
+  S.steps.forEach(([from, to, by, stops], i) => { near(from, strikeSteps[i][0] * 2); near(to, strikeSteps[i][1] * 2); near(by, strikeSteps[i][2]); assert.equal(!!stops, !!strikeSteps[i][3]); });
+  for (const [far, way, wall] of [[7, 1], [7, -1], [5.5, 1], [2.5, -1], [6, 1, 4]]) {
+    const { w, s, a } = loosePark("kele", 95, { crowd: 1 }), m = s.guests[0]; let c, hit = 0, slow = 9; s.science.done = ["fence:stone", "fence:glass", "fence:concrete"];
+    if (wall) assert.equal(w.paint("fence:concrete", line(48 + wall, 33, 48 + wall, 36)), "");
+    Object.assign(m, { x: 48.5, y: 34.5, t: 999, plan: "watch" }); Object.assign(a, { x: 48.5 - way * far, y: 34.25, act: "hunt", hunt: { who: m.id, run: true, wind: 9, look: 0 } });
+    w.advance(0.02); if (wall) { assert.ok(a.act !== "snatch"); continue; }   // no room for it: the plain way
+    assert.ok(m.caught && a.act === "snatch"); assert.equal(a.face, way); const from = m.x;
+    for (let k = 0; k < 300 && !hit; k++) { const x = a.x; w.advance(0.02); c = s.scraps[0]; if (c.stage === "snatch" && S.mins - c.t >= S.steps[0][1] - 1e-6) hit = 1; else slow = Math.min(slow, (a.x - x) * way / 0.02); }
+    assert.ok(hit && slow > 2.5, `${far} ${slow}`); assert.ok((m.x - from) * way > 0.9, "they ran for it"); near((m.x + way * SPEED.guest * CROWD.run * S.steps[0][1] - c.x) * way, S.reach + S.steps[0][2]);
+    const step = stop => { for (let k = 0; k < 500 && !stop(); k++) w.advance(0.05); }; step(() => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.need.hunger < 95 && a.noHunt > 0);
+    step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); near((a.x - c.x) * way, 3.4);
+  }
+  assert.equal(review(loosePark("kele", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "strike" }).about, "strike");
 });
 test("a Carnotaurus with something in the way of its run gets them the plain way instead", () => {
   const { w, s, a, run } = loosePark("cnot", 95, { crowd: 1 }), m = s.guests[0]; s.science.done = ["fence:stone", "fence:glass", "fence:concrete"]; Object.assign(m, { x: 50.5, y: 34.5, t: 999, plan: "watch" }); Object.assign(a, { x: 47.5, y: 34.5, act: "hunt", hunt: { who: m.id, run: true, wind: 9, look: 0 } });

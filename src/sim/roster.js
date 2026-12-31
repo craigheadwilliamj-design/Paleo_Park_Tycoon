@@ -189,7 +189,7 @@ export const ROSTER = {
           body: [4, 1], group: [2, 6], foodType: "greens", toys: ["forage", "melon"], food: 16, appeal: 7, price: 10200, moves: "land", color: "#c09a62",
           tall: 1.15, provisional: BUT_V1 },
   kele: { name: "Kelenken", plush: "bird", size: 3, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Neogene", stars: 2.5, len: 2.5, danger: 4, biomes: ["grassland", "desert"], water: 0.05,
-          body: [4, 1], group: [1, 3], foodType: "meat", toys: ["shank", "ball"], food: 12, appeal: 10, price: 11900, moves: "land", color: "#6a3f39",
+          body: [4, 1], group: [1, 3], foodType: "meat", toys: ["shank", "ball"], food: 12, appeal: 10, price: 11900, moves: "land", color: "#6a3f39", snatch: { scene: "strike", mins: 7.8, down: 3.9, reach: 2.125, run: 5.25, surge: 5, ahead: 4, steps: [[0, 0.84, 3.4]] },
           sprite: { name: "kelenken", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.4,   // box: standing
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 12, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 13, s: 3.2 }, attack: { frames: 12, s: 1.5 },
                     box: { east: [96, 13, 224, 102], west: [96, 13, 224, 102] } }, provisional: DRAWN },
