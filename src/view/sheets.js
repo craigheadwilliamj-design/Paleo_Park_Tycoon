@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "4f79caf0869ac01fa17333bd140f937c39439843588f96c8bc94d0d36fb6845c";
+export const MADE_FROM = "b1c6b90afdfd20f8588794e59016de35aabfd5aee9cdd084ec2aaf2eaf59741e";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 472, 304, 320, 112],
@@ -14,16 +14,17 @@ export const CUTS = {
   "art/animals/carcharodontosaurus-stand-east.png": ["stands", 0, 536, 248, 112],
   "art/animals/carnotaurus-stand-east.png": ["stands", 248, 536, 320, 112],
   "art/animals/coelophysis-stand-east.png": ["stands", 512, 984, 208, 104],
-  "art/animals/cotylorhynchus-stand-east.png": ["stands", 512, 1392, 128, 72],
+  "art/animals/cotylorhynchus-stand-east.png": ["stands", 640, 1392, 128, 72],
   "art/animals/daeodon-stand-east.png": ["stands", 0, 176, 320, 128],
-  "art/animals/dimetrodon-stand-east.png": ["stands", 640, 1392, 128, 72],
+  "art/animals/dimetrodon-stand-east.png": ["stands", 768, 1392, 128, 72],
   "art/animals/diplocaulus-stand-east.png": ["stands", 160, 1392, 160, 80],
   "art/animals/diplodocus-stand-east.png": ["stands", 568, 536, 384, 112],
-  "art/animals/dodo-stand-east.png": ["stands", 768, 1392, 112, 72],
+  "art/animals/dodo-stand-east.png": ["stands", 896, 1392, 112, 72],
   "art/animals/dryosaurus-stand-east.png": ["stands", 720, 984, 216, 104],
   "art/animals/dunkleosteus-stand-east.png": ["stands", 624, 1296, 160, 88],
   "art/animals/eryops-stand-east.png": ["stands", 240, 1200, 208, 96],
   "art/animals/erythrosuchus-stand-east.png": ["stands", 0, 648, 320, 112],
+  "art/animals/greatauk-stand-east.png": ["stands", 320, 1392, 128, 80],
   "art/animals/hyaenodon-stand-east.png": ["stands", 320, 648, 320, 112],
   "art/animals/ichthyosaurus-stand-east.png": ["stands", 448, 1200, 240, 96],
   "art/animals/iguanodon-stand-east.png": ["stands", 472, 0, 200, 136],
@@ -50,7 +51,7 @@ export const CUTS = {
   "art/animals/styracosaurus-stand-east.png": ["stands", 384, 1096, 176, 104],
   "art/animals/tanystropheus-stand-east.png": ["stands", 480, 872, 320, 112],
   "art/animals/thylacine-stand-east.png": ["stands", 432, 1296, 192, 96],
-  "art/animals/tiktaalik-stand-east.png": ["stands", 320, 1392, 192, 80],
+  "art/animals/tiktaalik-stand-east.png": ["stands", 448, 1392, 192, 80],
   "art/animals/trilobite-stand-east.png": ["stands", 288, 1480, 144, 64],
   "art/animals/tyrannosaurus-stand-east.png": ["stands", 232, 304, 240, 120],
   "art/animals/utahraptor-stand-east.png": ["stands", 0, 984, 320, 112],
@@ -372,6 +373,7 @@ export const CLIPS = {
   "dunkleosteus": {"box": [8, 12, 152, 64], "attack": [0, 0], "eat": [0, 192], "idle": [0, 64], "walk": [0, 128]},
   "eryops": {"box": [24, 8, 164, 80], "attack": [0, 400], "eat": [0, 0], "idle": [0, 80], "lie": [0, 480], "rest": [0, 160], "swim": [0, 240], "walk": [0, 320]},
   "erythrosuchus": {"box": [32, 36, 264, 68], "attack": [0, 0], "eat": [0, 68], "idle": [0, 136], "lie": [0, 340], "rest": [0, 204], "walk": [0, 272]},
+  "greatauk": {"box": [28, 4, 88, 68], "attack": [0, 0], "eat": [0, 68], "idle": [0, 136], "lie": [0, 340], "rest": [0, 204], "swim": [0, 272], "walk": [792, 340]},
   "hyaenodon": {"box": [68, 16, 184, 92], "attack": [0, 0], "charge": [0, 92], "eat": [0, 184], "idle": [0, 276], "lie": [0, 552], "rest": [0, 368], "walk": [0, 460]},
   "ichthyosaurus": {"box": [28, 20, 184, 60], "attack": [0, 0], "eat": [0, 60], "idle": [0, 120], "lie": [0, 300], "rest": [0, 180], "walk": [0, 240]},
   "iguanodon": {"box": [12, 0, 180, 128], "attack": [0, 512], "eat": [0, 0], "idle": [0, 128], "lie": [0, 640], "rest": [0, 256], "walk": [0, 384]},

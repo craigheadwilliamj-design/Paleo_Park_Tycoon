@@ -111,7 +111,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 24. Stegosaurus
 25. Megalodon (built early, at the user's request)
 26. Basilosaurus (built early, at the user's request)
-27. Great Auk
+27. Great Auk (built early, at the user's request)
 28. Eryops (Carboniferous; built early, at the user's request)
 29. Estemmenosuchus
 30. Dunkleosteus

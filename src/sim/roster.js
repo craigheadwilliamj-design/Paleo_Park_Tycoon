@@ -48,8 +48,10 @@ export const ROSTER = {
           body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 28, appeal: 12, price: 18700, moves: "land", color: "#7f7a3a",
           tall: 0.55, provisional: BUT_V1 },
   gauk: { name: "Great Auk", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 0.8, danger: 1, biomes: ["tundra", "boreal"], water: 0.4, life: { land: 0.4, shallow: 0.15, deep: 0.45 }, weather: { snow: -1 },
-          body: [2, 1], group: [4, 12], foodType: "fish", toys: ["jet", "fishice"], food: 3, appeal: 5, price: 5100, moves: "both", color: "#2e3138",
-          tall: 0.95, provisional: ALL },
+          body: [2, 1], group: [4, 12], foodType: "fish", toys: ["jet", "fishice"], food: 3, appeal: 5, price: 5100, moves: "both", color: "#3a2729",
+          sprite: { name: "greatauk", frame: [128, 80], frames: 9, anchor: [64, 69], scale: 0.5, cycle: 0.85, swim: { frames: 16, cycle: 1.6 }, float: { swim: 54, still: 48, rest: 63 },   // box: standing
+                    idle: { frames: 16, s: 3.6 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 }, attack: { frames: 16, s: 1.7 },
+                    box: { east: [48, 18, 84, 70], west: [44, 18, 80, 70] } }, provisional: DRAWN },
   este: { name: "Estemmenosuchus", plush: "horns", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4, danger: 3, biomes: ["temperate", "wetland"], water: 0.1,
           body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 20, appeal: 7, price: 7650, moves: "land", color: "#6d4f5a",
           tall: 0.5, provisional: BUT_V1 },
