@@ -170,7 +170,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 83. Deinocheirus (Late Cretaceous)
 84. Protoceratops (Late Cretaceous)
 85. Brontotherium (Paleogene)
-86. Hyaenodon (Paleogene)
+86. Hyaenodon (Paleogene; built early, at the user's request)
 87. Amphicyon (Neogene)
 88. Daeodon (Neogene; built early, at the user's request)
 89. Thylacine (Quaternary; built early, at the user's request)
