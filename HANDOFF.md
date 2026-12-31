@@ -13,8 +13,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 46 animals, all animations | ✅ done, all in the look that matches the plants. |
-| The other 54 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| 47 animals, all animations | ✅ done, all in the look that matches the plants. |
+| The other 53 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
@@ -36,6 +36,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 ## Next up
 - **Scenes of animals killing people:** the T. rex (eats them), the mammoth (trunk slam), the Ankylosaurus (club swat), the Carnotaurus (runs them down, headbutts them out of their shoes, eats them), the Megalodon (eats an aquarist in three gulps, burps up a flipper), the Mosasaurus (thrashes an aquarist, eats them, spits out the air tank) and the Dunkleosteus (creeps up on an aquarist, bites them across the middle, chews, swallows them folded in half) are in the game, all approved from GIFs, on `main` and in the preview. Not slapstick, in the user's words: "The humor in it is from the ragdoll and sanitized violence, not because the mosasaur pulled a prank." The map is seen from above, so whoever's thrown goes sideways and lands, never up into the sky. The look, in the user's words: Zoo Tycoon and RollerCoaster Tycoon, bloodless, "almost cartoonist violence", rag dolls and no gore. They said they're tempted to make more. Ideas offered, none agreed: Arctodus bear hug, Velociraptor tug of war, Spinosaurus fish flip. Settled with the user: plant eaters can kill too, and it's all or nothing (no "sometimes they live"); stress sets off the mammoth and the Ankylosaurus, loose or with a keeper in their pen.
 - **The Utahraptor's human attack is approved, on `main` and in the preview** (`view/pounce.js`): it leaps feet first, kicks them flying, grabs them by the legs, shakes and slams them, trots off with them and eats them in a flurry of dust. How it got there: `docs/history.md`. Claude's choices: the guests' lines and how much room it needs (about 15 tiles, less and it's the dust cloud).
+- **The Opabinia's art is approved and in the game, on `claude/nifty-cerf-97jrjo`, not merged and not in the preview.** The user said yes to the clips and to putting him in the game; ask before merging. Offered, not answered: Anomalocaris hunting them.
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **The Sacabambaspis's new art is approved, on `main` and in the preview** (from the user's updated picture, 32 px).
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
@@ -99,4 +100,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2026-12-31: `tests/sim.test.js` 313/313, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2026-12-31: `tests/sim.test.js` 314/314, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.

@@ -57,8 +57,11 @@ export const ROSTER = {
           body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 9, price: 15300, moves: "swim", cruise: true, color: "#4a5548",
           tall: 0.28, provisional: BUT_V1 },
   opab: { name: "Opabinia", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 0.5, len: 0.07, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [1, 1], group: [3, 8], foodType: "fish", toys: ["jet"], food: 1, appeal: 5, price: 3000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#b0654f",
-          tall: 0.45, provisional: BUT_V1 },
+          body: [2, 1], room: 1, group: [3, 8], foodType: "fish", toys: ["jet"], food: 1, appeal: 5, price: 3000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#294b97",
+          provisional: DRAWN,
+          sprite: { name: "opabinia", frame: [176, 88], frames: 16, anchor: [88, 54], scale: 0.25, cycle: 0.6,   // box: without the lunge or the trunk's reach
+                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [30, 17, 146, 56], west: [30, 17, 146, 56] } } },
   hyps: { name: "Hypsilophodon", plush: "biter", herd: true, size: 2, active: "day", period: "Cretaceous", stars: 0, len: 1.8, danger: 1, biomes: ["grassland", "temperate"], water: 0.05,
           body: [3, 1], group: [3, 8], foodType: "greens", toys: ["forage", "fruitice"], food: 4, appeal: 3, price: 3400, moves: "land", color: "#8b7b3f",
           tall: 0.45, provisional: BUT_V1 },
