@@ -25,6 +25,7 @@ import { drawPounce, pounceReady } from "./pounce.js";
 import { drawPlow, plowReady } from "./plow.js";
 import { drawThresh, threshReady } from "./thresh.js";
 import { drawDrag, dragReady } from "./drag.js";
+import { drawStrike, strikeReady } from "./strike.js";
 import { cut, clipFrame, flipFrames } from "./art.js";
 import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from "./shadows.js";
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
@@ -933,7 +934,7 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 }
 
 // An animal with a scene of its own, and whoever it has (a species' snatch.scene). False until the pictures are in.
-const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], pounce: [pounceReady, drawPounce], plow: [plowReady, drawPlow], thresh: [threshReady, drawThresh], drag: [dragReady, drawDrag], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart] };
+const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], pounce: [pounceReady, drawPounce], plow: [plowReady, drawPlow], thresh: [threshReady, drawThresh], drag: [dragReady, drawDrag], strike: [strikeReady, drawStrike], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart] };
 const sceneOf = sp => { const [ready, draw] = SCENES[SPECIES[sp].snatch.scene], name = spriteOf(sp).name; return [() => ready(name), draw]; };
 function drawEating(ctx, state, c, a, fx, fy, z) {
   const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), [ready, draw] = sceneOf(a.sp), im = ready(), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
