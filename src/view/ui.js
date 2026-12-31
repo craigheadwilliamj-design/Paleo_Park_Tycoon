@@ -182,7 +182,7 @@ export class UI {
   sketchTiles(tiles) {
     const w = this.world, plan = w.paintPlan(this.tool, tiles), broke = plan.ops.size && !afford(w.state, plan.cost);
     this.preview = tiles; this.previewOk = true;
-    this.sketch = { tiles, tool: this.tool, ok: !broke, on: new Set(plan.ops.keys()), blocked: plan.blocked };
+    this.sketch = { tiles, tool: this.tool, ok: !broke, on: new Set(plan.ops.keys()), blocked: plan.blocked, price: this.drag && plan.cost ? fmtMoney(plan.cost) : "" };
     $("stat").textContent = broke ? "Not enough money." : plan.ops.size ? "" : plan.why;
   }
   // Clutter: the piece follows the cursor. Its look varies from tile to tile until the player picks one.

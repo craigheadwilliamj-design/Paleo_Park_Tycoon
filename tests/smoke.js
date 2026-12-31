@@ -526,13 +526,13 @@ const sketch = await page.evaluate(async () => {
   const send = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, button: 0, bubbles: true }));
   const out = {}, had = g.struct.join();
   ui.closePanel(); cam.zoom = 2; cam.x = 16 * 16; cam.y = 56 * 16;
-  ui.setTool("path"); send("pointermove", 25, 72); out.hover = ui.sketch.on.size; await frame();
-  send("pointerdown", 25, 71); send("pointermove", 25, 67); out.path = [ui.sketch.on.size, ui.sketch.blocked.size]; await frame(); out.kept = g.struct.join() === had;
-  send("pointerup", 25, 67); out.wall = g.struct[69 * g.w + 25];
+  ui.setTool("path"); send("pointermove", 25, 72); out.hover = ui.sketch.on.size; out.quiet = ui.sketch.price; await frame();
+  send("pointerdown", 25, 71); send("pointermove", 25, 67); out.path = [ui.sketch.on.size, ui.sketch.blocked.size]; out.price = ui.sketch.price; const booked = w.state.books.today.build || 0; await frame(); out.kept = g.struct.join() === had;
+  send("pointerup", 25, 67); out.paid = "$" + (w.state.books.today.build - booked); out.wall = g.struct[69 * g.w + 25];
   for (const f of ["hedge", "lagoon"]) { ui.setTool("fence:" + f); send("pointerdown", 20, 72); send("pointermove", 24, 76); out[f] = ui.sketch.on.size; await frame(); send("pointercancel", 24, 76); }
   ui.setTool("select"); out.gone = ui.preview === null; return out;
 });
-if (sketch.hover !== 1 || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
+if (sketch.hover !== 1 || sketch.quiet || !sketch.price || sketch.price !== sketch.paid || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
 
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }

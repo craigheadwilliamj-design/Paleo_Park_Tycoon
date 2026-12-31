@@ -34,10 +34,10 @@ export function placeholderImg(path) {
   return blocks.get(path);
 }
 // Its name over the block on the map, at a size that can be read at any zoom. x: its middle, y: its top, on screen.
-export function drawLabel(ctx, name, x, y, z) {
+export function drawLabel(ctx, name, x, y, z, color = "#fff6e4") {
   const size = 15 * Math.max(1, Math.round(z / 2));   // whole multiples keep the font crisp
   ctx.save(); ctx.font = `${size}px "Jersey 15", monospace`; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.lineJoin = "round";
-  ctx.lineWidth = size / 4; ctx.strokeStyle = INK; ctx.strokeText(name, x, y - 2); ctx.fillStyle = "#fff6e4"; ctx.fillText(name, x, y - 2);
+  ctx.lineWidth = size / 4; ctx.strokeStyle = INK; ctx.strokeText(name, x, y - 2); ctx.fillStyle = color; ctx.fillText(name, x, y - 2);
   ctx.restore();
 }
 // The same block for the boards, as the inside of an svg. It says NO ART and never the name, which a card may still be keeping quiet.

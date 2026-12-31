@@ -368,6 +368,11 @@ function drawSketch(ctx, world, sk, cam, T, z, floorAt) {
     ctx.save(); ctx.globalAlpha = 0.6; ctx.drawImage(sheer, 0, 0); ctx.restore();
   }
   ctx.fillStyle = "#ff404066"; for (const i of sk.blocked) ctx.fillRect(...at(i), T, T);
+  if (sk.price) {   // what it costs, in the middle of the part in view
+    const mid = (k, off, full) => { const v = sk.tiles.map(t => t[k]), lo = (Math.min(...v) * TILE - off) * z, hi = ((Math.max(...v) + 1) * TILE - off) * z; return Math.round((Math.max(0, Math.min(full, lo)) + Math.max(0, Math.min(full, hi))) / 2); };
+    const big = Math.max(z, 3 * (window.devicePixelRatio || 1)), half = 7.5 * Math.max(1, Math.round(big / 2));
+    drawLabel(ctx, sk.price, mid(0, cam.x, ctx.canvas.width), mid(1, cam.y, ctx.canvas.height) + half, big, sk.ok ? undefined : "#ff8a78");
+  }
 }
 function sketchFence(q, { grid: g, power }, sk, at, T, z, floorAt) {
   const id = sk.tool.slice(6), f = FENCES[id], im = spriteImg(f.power && !power.on ? f.spriteOff : f.sprite), isFence = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && (sk.on.has(y * g.w + x) || g.struct[y * g.w + x] === S_FENCE);
