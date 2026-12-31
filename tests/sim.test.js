@@ -1,5 +1,5 @@
 // Headless sim tests: no browser, just the sim modules. Run with `node --test tests/sim.test.js`.
-import { breakChance } from "../src/sim/rides.js";
+import { breakChance, midOf, rideOf } from "../src/sim/rides.js";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -3773,6 +3773,19 @@ test("a carousel breaks down halfway round: nobody pays, the line goes, and it s
   s.clock = minuteAt(10); w.hire("mechanic"); until(() => !b.ride.broken, 4000);
   assert.equal(b.ride.cond, 100); assert.equal(told("Dino Carousel is running again."), 1); assert.equal(w.buildingProblem(b), ""); assert.equal(s.staff[0].done.service, 1); assert.ok(!s.jobs.some(j => j.kind === "service"));
   again(); until(() => b.uses.today > 0);
+});
+
+test("a carousel's booth goes to the end guests come from, and from the side they walk round it", () => {
+  for (const rot of [0, 1, 2, 3]) {
+    const { w, s, b, riders } = ridePark(6), def = BUILDINGS.carousel; Object.assign(b, { rot }); assert.equal(bldTiles(s.grid, b.x, b.y, def, rot).length, 27, "same ground");
+    const [x0, x1] = [1, 2].includes(rot) ? [0, 1.7] : [7.3, 9], foot = b.y + def.h - def.ride.booth[rot] / 16;
+    assert.ok(Math.abs(midOf(b) - (x0 ? 56 : 88)) < 1);
+    if (rot & 1) for (let k = 0; k < 6; k++) for (let t = 8; t >= 4; t -= 0.05) {
+      const m = riders[k], y = b.y + 0.3 + k * 0.48, x = rot === 1 ? b.x - 0.4 : b.x + def.w + 0.4; b.desks = [0, 0, 0, 0, 0, 0]; b.desks[k] = m.id;
+      Object.assign(m, { x, y, spot: [x, y], stage: "desk", plan: "use", shop: b.id, t, rode: false }); const at = rideOf(s, m);
+      assert.ok(at && (at.on || !(at.x > b.x + x0 && at.x < b.x + x1 && at.y < foot)), `through the booth: ${rot} ${k} ${t}`);
+    }
+  }
 });
 
 test("a worn carousel is serviced between rides, with nobody on it, and one well kept hardly ever breaks", () => {

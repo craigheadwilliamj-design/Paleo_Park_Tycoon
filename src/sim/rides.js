@@ -40,10 +40,14 @@ export function ridesTick(state, bus, dt) {
 // What mechanics have to do on the rides: mend what broke down, and service what's getting worn (staff.js posts them).
 export const rideJobs = state => state.buildings.filter(b => b.ride && (b.ride.broken || b.ride.cond < RIDES.serviceAt))
   .map(b => ({ key: `service:${b.id}`, kind: "service", role: "mechanic", bld: b.id, pri: b.ride.broken ? 3 : 1 }));
+// The middle of its deck, px from the left. The booth beside it is at the end guests come from: on the right facing south or east, else on the left.
+// How far in from the near edge that stands, px, is `booth`, by b.rot.
+export const boothLeft = b => b.rot === 1 || b.rot === 2;
+export const midOf = b => { const { w, ride } = BUILDINGS[b.type]; return boothLeft(b) ? w * 16 - ride.mid : ride.mid; };
 // Where a seat is, in tiles: { x, y, turn: 0 to 1 from the front, the way it's going round }. turn 0 heads east, a quarter north.
 export function rideSeat(b, k) {
   const def = BUILDINGS[b.type], r = def.ride, turn = (b.ride.turn + k / def.lanes) % 1, a = Math.PI / 2 - 2 * Math.PI * turn;
-  return { x: b.x + (r.mid + r.orbit * Math.cos(a)) / 16, y: b.y + def.h + (r.orbit * r.tilt * Math.sin(a) - r.up) / 16, turn };
+  return { x: b.x + (midOf(b) + r.orbit * Math.cos(a)) / 16, y: b.y + def.h + (r.orbit * r.tilt * Math.sin(a) - r.up) / 16, turn };
 }
 // Whoever's turn it is, off the path in front and on their way to a seat, in it, or on the way back: { x, y, z, look, up: 0, ride, seat, on: in the
 // seat, deck: up on the ride (it draws them itself), walk: how far they've come }.
@@ -51,9 +55,11 @@ export function rideOf(state, m) {
   if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
   const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.ride) return null;
   const k = b.desks.indexOf(m.id); if (k < 0) return null;
-  const r = def.ride, s = rideSeat(b, k), dx = s.x - m.x, dy = s.y - m.y, far = Math.hypot(dx, dy), walk = Math.min(r.climb, far / SPEED.guest);
-  const by = Math.max(0, Math.min(1, (m.rode ? m.t : 2 * r.climb - m.t) / walk)), x = m.x + dx * by, y = m.y + dy * by, way = m.rode ? -1 : 1, spot = { x, y, z: y, up: 0, ride: b.id, seat: k };
+  // From the side, they go round in front of the booth: down the path to the corner first.
+  const r = def.ride, s = rideSeat(b, k), turn = b.rot & 1 ? { x: m.x, y: Math.max(m.y, b.y + def.h - 0.6) } : m, first = Math.hypot(turn.x - m.x, turn.y - m.y);
+  const far = first + Math.hypot(s.x - turn.x, s.y - turn.y), walk = Math.min(r.climb, far / SPEED.guest), by = Math.max(0, Math.min(1, (m.rode ? m.t : 2 * r.climb - m.t) / walk));
+  const [p, q, u] = by * far < first ? [m, turn, by * far / first] : [turn, s, (by * far - first) / (far - first)], dx = q.x - p.x, dy = q.y - p.y, x = p.x + dx * u, y = p.y + dy * u, way = m.rode ? -1 : 1, spot = { x, y, z: y, up: 0, ride: b.id, seat: k };
   if (by >= 1) return { ...spot, y: y - 1.1, on: true, deck: true, look: [Math.cos(2 * Math.PI * s.turn) < 0 ? -1 : 1, 0] };
-  const X = (x - b.x) * 16 - r.mid, Y = (y - b.y - def.h) * 16 + r.up;
+  const X = (x - b.x) * 16 - midOf(b), Y = (y - b.y - def.h) * 16 + r.up;
   return { ...spot, deck: X * X + (Y / r.tilt) ** 2 < r.rim ** 2, walk: far * (m.rode ? 2 - by : by), look: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx) * way, 0] : [0, Math.sign(dy) * way] };
 }
