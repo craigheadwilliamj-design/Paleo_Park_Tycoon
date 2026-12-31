@@ -49,12 +49,14 @@ export function flail(q, cell, x, y, ang, t, wild, legs = 1) {
 }
 // Bent double over something: x, y is their waist. top, legs: which way each half is turned (0 as when upright, clockwise). halves: which to draw. slack: how far their arms swing.
 // "body" is the top half without head and arms, for one who's in a mouth that far. kick: how far their legs are swung apart.
+// "armL", "armR": one arm on its own, turned by slack.
 export function fold(q, cell, x, y, top, legs, halves, slack = 0, kick = 0) {
   stamp(q, x, y, out => {
     const put = (k, ang, turned) => { const p = PIECES[k], dx = p[4] - 12, dy = p[5] - 24, c = Math.cos(ang), s = Math.sin(ang); turn(out, cell, p, turned, N / 2 + dx * c - dy * s, N / 2 + dx * s + dy * c); };
     if (halves.includes("legs")) { put("legL", legs, legs - 0.15 - kick); put("legR", legs, legs + 0.2 + kick); }
     if (halves.includes("body")) put("torso", top, top);
     if (halves.includes("top")) { put("armL", top, slack + 0.15); put("armR", top, slack - 0.15); put("torso", top, top); put("head", top, top + slack * 0.4); }
+    for (const k of ["armL", "armR"]) if (halves.includes(k)) put(k, top, slack);
   });
 }
 // One of their shoes on its own.

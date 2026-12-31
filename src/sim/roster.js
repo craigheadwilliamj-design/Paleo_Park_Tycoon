@@ -226,7 +226,7 @@ export const ROSTER = {
           body: [6, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 30, appeal: 11, price: 17850, moves: "land", color: "#6e6660",
           tall: 0.52, provisional: ALL },
   hyae: { name: "Hyaenodon", plush: "furry", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 2, len: 2.5, danger: 3, biomes: ["grassland", "desert"], water: 0.05,
-          body: [5, 1], group: [3, 8], foodType: "meat", toys: ["shank", "carcass"], food: 10, appeal: 7, price: 7650, moves: "land", color: "#ca5e35",
+          body: [5, 1], group: [3, 8], foodType: "meat", toys: ["shank", "carcass"], food: 10, appeal: 7, price: 7650, moves: "land", color: "#ca5e35", snatch: { scene: "drag", mins: 17.46, down: 14.82, reach: 2.75, run: 4.75, surge: 5, ahead: 5.8, steps: [[0, 0.84, 3.4], [0.84, 1.56, 1.2, true], [2.16, 2.84, -0.8, true], [3.16, 3.84, -0.8, true], [4.16, 4.84, -0.8, true], [9.06, 9.44, 1.6]] },
           provisional: DRAWN,
           sprite: { name: "hyaenodon", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.2,   // box: standing
                     idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 16, s: 1.8 },

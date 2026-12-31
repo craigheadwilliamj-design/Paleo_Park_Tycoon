@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "f9e8c9e244f5cafeab2cbf8752ab413c909f0553f1a0cfef44e32489020b08a8";
+export const MADE_FROM = "4f79caf0869ac01fa17333bd140f937c39439843588f96c8bc94d0d36fb6845c";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 472, 304, 320, 112],
@@ -372,7 +372,7 @@ export const CLIPS = {
   "dunkleosteus": {"box": [8, 12, 152, 64], "attack": [0, 0], "eat": [0, 192], "idle": [0, 64], "walk": [0, 128]},
   "eryops": {"box": [24, 8, 164, 80], "attack": [0, 400], "eat": [0, 0], "idle": [0, 80], "lie": [0, 480], "rest": [0, 160], "swim": [0, 240], "walk": [0, 320]},
   "erythrosuchus": {"box": [32, 36, 264, 68], "attack": [0, 0], "eat": [0, 68], "idle": [0, 136], "lie": [0, 340], "rest": [0, 204], "walk": [0, 272]},
-  "hyaenodon": {"box": [68, 16, 184, 92], "attack": [0, 0], "eat": [0, 92], "idle": [0, 184], "lie": [0, 460], "rest": [0, 276], "walk": [0, 368]},
+  "hyaenodon": {"box": [68, 16, 184, 92], "attack": [0, 0], "charge": [0, 92], "eat": [0, 184], "idle": [0, 276], "lie": [0, 552], "rest": [0, 368], "walk": [0, 460]},
   "ichthyosaurus": {"box": [28, 20, 184, 60], "attack": [0, 0], "eat": [0, 60], "idle": [0, 120], "lie": [0, 300], "rest": [0, 180], "walk": [0, 240]},
   "iguanodon": {"box": [12, 0, 180, 128], "attack": [0, 512], "eat": [0, 0], "idle": [0, 128], "lie": [0, 640], "rest": [0, 256], "walk": [0, 384]},
   "inostrancevia": {"box": [16, 4, 200, 108], "attack": [3200, 0], "eat": [3200, 108], "idle": [0, 0], "lie": [3200, 216], "rest": [0, 108], "walk": [0, 216]},
