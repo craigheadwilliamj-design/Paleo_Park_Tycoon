@@ -42,8 +42,11 @@ export const ROSTER = {
           body: [4, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 20, appeal: 8, price: 12750, moves: "land", color: "#7b6249",
           tall: 0.85, provisional: BUT_V1 },
   icht: { name: "Ichthyostega", size: 2, active: "day", period: "Devonian", stars: 0.5, len: 1.5, danger: 1, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.3, shallow: 0.55, deep: 0.15 }, weather: { rain: -1 },
-          body: [2, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 4, appeal: 4, price: 3400, moves: "both", color: "#5f6b45",
-          tall: 0.35, provisional: BUT_V1 },
+          body: [4, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 4, appeal: 4, price: 3400, moves: "both", color: "#b79334",
+          provisional: DRAWN,
+          sprite: { name: "ichthyostega", frame: [192, 96], frames: 16, anchor: [96, 85], scale: 0.5, cycle: 1.2, swim: { frames: 16, cycle: 1.6 }, float: { swim: 67, still: 67, rest: 76 },   // box: standing
+                    idle: { frames: 16, s: 3.8 }, lie: { frames: 7, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 17, s: 2.9 }, attack: { frames: 16, s: 1.5 },
+                    box: { east: [36, 53, 156, 86], west: [36, 53, 156, 86] } } },
   steg: { name: "Stegosaurus", plush: "sail", herd: true, size: 4, active: "day", period: "Jurassic", stars: 3.5, len: 7, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 28, appeal: 12, price: 18700, moves: "land", color: "#7f7a3a",
           tall: 0.55, provisional: BUT_V1 },
