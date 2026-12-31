@@ -164,7 +164,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 77. Diplocaulus (Carboniferous; built early, at the user's request)
 78. Tanystropheus (Triassic; built early, at the user's request)
 79. Dilophosaurus (Early Jurassic)
-80. Utahraptor (Early Cretaceous)
+80. Utahraptor (Early Cretaceous) (built early, at the user's request)
 81. Amargasaurus (Early Cretaceous)
 82. Styracosaurus (Late Cretaceous) (built early, at the user's request)
 83. Deinocheirus (Late Cretaceous)

@@ -196,8 +196,11 @@ export const ROSTER = {
           body: [7, 1], group: [2, 4], foodType: "meat", toys: ["carcass", "ball"], food: 16, appeal: 12, price: 13600, moves: "land", color: "#7a8f35",
           tall: 0.4, provisional: BUT_V1 },
   utah: { name: "Utahraptor", plush: "biter", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 3.5, len: 6, danger: 4, biomes: ["temperate", "desert"], water: 0.05,
-          body: [6, 1], group: [2, 5], foodType: "meat", toys: ["ball", "shank"], food: 15, appeal: 14, price: 20400, moves: "land", color: "#4d566b",
-          tall: 0.42, provisional: BUT_V1 },
+          body: [6, 1], group: [2, 5], foodType: "meat", toys: ["ball", "shank"], food: 15, appeal: 14, price: 20400, moves: "land", color: "#3e3c47",
+          provisional: DRAWN,
+          sprite: { name: "utahraptor", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.8,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.2 }, attack: { frames: 16, s: 1.7 },
+                    box: { east: [64, 39, 256, 103], west: [64, 39, 256, 103] } } },
   amar: { name: "Amargasaurus", plush: "neck", herd: true, size: 4, active: "day", period: "Cretaceous", stars: 3.5, len: 10, danger: 3, biomes: ["temperate", "desert"], water: 0.05,
           body: [9, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 34, appeal: 15, price: 28900, moves: "land", color: "#8f6b4a",
           tall: 0.38, provisional: ALL },
