@@ -149,7 +149,7 @@ export const SPECIES = survey({
                     attack: { frames: 12, s: 1.2 },
                     box: { east: [24, 12, 88, 63], west: [24, 12, 88, 63] } } },
   smil: { name: "Smilodon", plush: "furry", basks: 0.5, herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Quaternary", stars: 3.5, len: 2, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
-          body: [3, 1], group: [2, 5], foodType: "meat", toys: ["ball", "carcass", "shank"], food: 10, appeal: 13, price: 25500, moves: "land", color: "#ec8e2a",
+          body: [3, 1], group: [2, 5], foodType: "meat", toys: ["ball", "carcass", "shank"], hunts: ["macr"], food: 10, appeal: 13, price: 25500, moves: "land", color: "#ec8e2a",
           sprite: { name: "smilodon", frame: [160, 88], frames: 16, anchor: [80, 79], scale: 0.5, cycle: 1.9,   // box: standing
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.4 },
