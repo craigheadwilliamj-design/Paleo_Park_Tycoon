@@ -2157,7 +2157,7 @@ test("a shelter is solid with a doorway at one end, goes in a pen, and takes ani
   for (const d of dens) { assert.ok(existsSync(d.sprite), d.sprite); const same = dens.filter(o => o.den.size === d.den.size); assert.ok(same.every(o => o.price === d.price && o.den.holds === d.den.holds), "looks are only looks"); if (d.den.mask) assert.ok(existsSync(d.den.mask)); }
 });
 test("a shelter turns: end-on it is as long as its front, and animals walk in and out on the side its doorway is", () => {
-  for (const type of Object.keys(BUILDINGS).filter(k => BUILDINGS[k].den)) for (const rot of BUILDINGS[type].views ? [0, 1, 2, 3] : [0, 2]) {
+  for (const type of Object.keys(BUILDINGS).filter(k => BUILDINGS[k].den)) for (const rot of [0, 1, 2, 3]) {
     const p = stormPark("lyst", 0), { w, s } = p, def = BUILDINGS[type], side = rot === 0 || rot === 3 ? 1 : -1, y = 12; s.bonds = {};
     assert.equal(w.place(type, 22, y, rot), "", type + rot); const b = s.buildings.at(-1), [bw, bh] = bldSize(def, rot);
     for (let k = 0; k < 2; k++) w.spawn("lyst", p.e.id).traits = [];
@@ -2171,7 +2171,8 @@ test("a shelter turns: end-on it is as long as its front, and animals walk in an
 });
 test("Turn goes round a shelter's ends, or flips one with no picture of its end; an old flipped one stays as it was", () => {
   assert.deepEqual([0, 1, 2, 3].map(r => nextRot(BUILDINGS.shelter_timber_m, r)), [1, 2, 3, 0]);
-  assert.deepEqual([nextRot(BUILDINGS.shelter_rock_m, 0), nextRot(BUILDINGS.shelter_rock_m, 2), nextRot(BUILDINGS.shelter_rock_m, 0, -1)], [2, 0, 2]);
+  const flat = { ...BUILDINGS.shelter_rock_l, views: undefined }; assert.deepEqual([nextRot(flat, 0), nextRot(flat, 2), nextRot(flat, 0, -1)], [2, 0, 2]);
+  assert.ok(Object.values(BUILDINGS).every(d => !d.den || d.views && existsSync(d.views.side.sprite) && existsSync(d.views.side.ramp)), "every shelter has an end");
   const { w, s } = stormPark("lyst", 0); assert.equal(w.place("shelter_timber_m", 22, 18, 0), ""); const b = s.buildings.at(-1);
   for (const [was, now] of [[0, 0], [1, 2]]) { s.version = 32; b.rot = was; assert.equal(new World(deserialize(serialize(s))).state.buildings.find(o => o.id === b.id).rot, now); }
 });

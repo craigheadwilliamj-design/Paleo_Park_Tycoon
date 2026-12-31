@@ -102,7 +102,7 @@ A huge zoo den like the ones built for polar bears, made of smooth, sculpted art
 
 ## The ends of the two caves
 
-The Rock Den and the Snow Cave turned, seen from their end. The other seven are built from the user's front pictures (`tools/sprites/shelter_sides.py`); these two are sculpted, so they have to be drawn. Attach the shelter's own picture (`art/buildings/shelter-rock-m.png` or `shelter-rock-l.png`, 8 times its size, on white) and paste one whole block. The cave mouth stays on the long side, so it isn't in these pictures: the game adds the ramp on the right and mirrors the picture for the left.
+The Rock Den and the Snow Cave turned, seen from their end. Both made by the user and in the game (304 and 368 px high, `shrink_art.py --colours 24 --rare 3`). The other seven are built from the user's front pictures (`tools/sprites/shelter_sides.py`); these two are sculpted, so they have to be drawn. Attach the shelter's own picture (`art/buildings/shelter-rock-m.png` or `shelter-rock-l.png`, 8 times its size, on white) and paste one whole block. The cave mouth stays on the long side, so it isn't in these pictures: the game adds the ramp on the right and mirrors the picture for the left.
 
 In the game: Rock Den 8 x 14 tiles, about 144 x 308 px. Snow Cave 10 x 18 tiles, about 176 x 372 px.
 
