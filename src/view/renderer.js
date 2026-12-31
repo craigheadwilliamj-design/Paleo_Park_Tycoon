@@ -210,7 +210,7 @@ export function draw(ctx, world, cam, ui) {
     if (k === "b" && BUILDINGS[m.type].hung && spriteImg(BUILDINGS[m.type].hung.parts)) { ctx.globalAlpha = plantFade(state, ui, b, endOn(b) ? { ...BUILDINGS[b.type], sprite: BUILDINGS[b.type].spriteSide, w: 1, h: BUILDINGS[b.type].w } : undefined); drawHung(ctx, b, sx(b.x), sy(b.y), T, z); ctx.globalAlpha = 1; return; }
     if (k === "b" && BUILDINGS[m.type].smashed) { drawSmash(ctx, b, sx(b.x), sy(b.y), T, z); return; }
     if (k === "b" && BUILDINGS[m.type].half) { drawIce(ctx, b, sx(b.x), sy(b.y), T, z, state); return; }
-    if (k === "b" && BUILDINGS[m.type].cleans) { flips.set(m, drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m), clogShown(m))); return; }
+    if (k === "b" && BUILDINGS[m.type].cleans) { flips.set(m, drawFilter(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z, filterWall(state, derived, m), clogShown(m), m.rot)); return; }
     if (k === "b" && BUILDINGS[m.type].feeds && BUILDINGS[m.type].water) {   // standing on the bottom of a pond
       const def = BUILDINGS[m.type], f = feederFrame(state, derived, m);
       drawSunk(ctx, world, m.y * g.w + m.x, sx(m.x + def.w / 2), sy(m.y + def.h), def.w * TILE + 8, def.high + 4, z, animT, (q, x, y) => drawBuilding(q, def, x - def.w * T / 2, y - def.h * T, T, z, m.rot, f)); return;
@@ -324,7 +324,7 @@ export function draw(ctx, world, cam, ui) {
     if (!def.anySide) { ctx.fillStyle = "#ffd76a55"; for (const i of frontTiles(g, gh.x, gh.y, def, gh.rot)) ctx.fillRect(sx(i % g.w), sy((i / g.w) | 0), T, T); }   // where it's used from
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, bw * T, bh * T);
     ctx.save(); ctx.globalAlpha = 0.55; if (def.vendor && isOpen(state)) drawVendor(ctx, { ...gh, id: gh.id || state.nextId }, px, py, z, animT);   // whoever will mind it, so they don't vanish while it's in hand
-    if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh)); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
+    if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh), 0, gh.rot); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, bw * T - 1, bh * T - 1);
   }
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
@@ -672,18 +672,22 @@ function paneOf(def, clog) {
   }
   q.putImageData(d, 0, 0); panes.set(key, c); return c;
 }
-function drawFilter(ctx, def, px, py, z, wall, clog = 0) {
-  const T = TILE * z, im = spriteImg(def.sprite); if (!im) return false;
-  const P = def.pipe, reach = def.w * TILE + 5, w = im.naturalWidth, top = def.h * TILE - im.naturalHeight, flip = mirrored(wall);
-  ctx.save(); ctx.translate(px + (flip ? def.w * T : 0), py); ctx.scale(flip ? -z : z, z);
-  ctx.drawImage(im, 0, top);
-  const pane = clog > 2 && paneOf(def, clog); if (pane) ctx.drawImage(pane, def.pane[0], top + def.pane[1]);
+function drawFilter(ctx, type, px, py, z, wall, clog = 0, rot = 0) {
+  const def = posed(type, rot), [bw, bh] = bldSize(type, rot), side = rot & 1, T = TILE * z, im = spriteImg(def.sprite); if (!im) return false;
+  const P = def.pipe, reach = bw * TILE + 5, left = Math.floor((bw * TILE - im.naturalWidth) / 2), top = bh * TILE - im.naturalHeight, flip = mirrored(wall, rot);
   const dot = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); };
-  if (wall && wall.dx) {
-    const y = top + (wall.end ? P.lo : P.hi);
-    PIPE.forEach((c, k) => dot(c, P.x + (k === 0 || k === 4 ? 1 : 0), y + k, reach - 3 - P.x, 1));
+  const across = (from, y) => {   // a pipe to a wall on the right
+    PIPE.forEach((c, k) => dot(c, from + (k === 0 || k === 4 ? 1 : 0), y + k, reach - 3 - from, 1));
     dot(COLLAR[0], reach - 4, y - 2, 4, 9); COLLAR.slice(1).forEach((c, k) => dot(c, reach - 3, y - 1 + k * 2 + (k ? 1 : 0), 3, k ? 2 : 3));
-  } else if (wall && wall.dy < 0) {
+  };
+  if (side && wall && wall.dx) {   // out from behind it, to whichever side the wall's on
+    ctx.save(); ctx.translate(px + (wall.dx < 0 ? bw * T : 0), py); ctx.scale(wall.dx < 0 ? -z : z, z); across(bw * TILE / 2, wall.row * TILE - 1); ctx.restore();
+  }
+  ctx.save(); ctx.translate(px + (flip ? bw * T : 0), py); ctx.scale(flip ? -z : z, z);
+  ctx.drawImage(im, left, top);
+  const pane = clog > 2 && def.pane && paneOf(def, clog); if (pane) ctx.drawImage(pane, left + def.pane[0], top + def.pane[1]);
+  if (wall && wall.dx) { if (!side) across(P.x, top + (wall.end ? P.lo : P.hi)); }
+  else if (wall && wall.dy < 0) {
     const at = top + (P.from || 0);
     PIPE.forEach((c, k) => dot(c, P.up + k, at - 6, 1, P.deep + (k === 0 || k === 4 ? 0 : 2)));
     dot(COLLAR[0], P.up - 2, at - 9, 9, 4); COLLAR.slice(1).forEach((c, k) => dot(c, P.up - 1 + k * 2 + (k ? 1 : 0), at - 8, k ? 2 : 3, 2));

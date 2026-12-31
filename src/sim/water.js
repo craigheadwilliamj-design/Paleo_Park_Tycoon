@@ -65,7 +65,7 @@ export function drain(state, tiles) {
 }
 
 // The tanks a filter at b's place stands against, one entry each: { ex: the sea exhibit, dx, dy: which way its wall is, end: the wall runs along
-// as far as the filter's lower or right end }. A wall at its side comes before one behind or in front of it.
+// as far as the filter's lower or right end, row: the lowest of the filter's rows it's beside }. A wall at its side comes before one behind or in front of it.
 export function filterWalls(state, derived, b) {
   const g = state.grid, tiles = bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot), out = [];
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
@@ -73,9 +73,9 @@ export function filterWalls(state, derived, b) {
     for (const i of tiles) {
       const x = i % g.w + dx, y = Math.floor(i / g.w) + dy, f = y * g.w + x;
       if (x < 0 || y < 0 || x >= g.w || y >= g.h || !isFence(g, f) || !FENCES[fenceId(g, f)].holds) continue;
-      walls.push({ far: dx ? y > b.y : x > b.x, of: neighbours(g, f).map(j => derived.exOf[j]).filter(id => id && isTank(state.exhibits.find(e => e.id === id))) });
+      walls.push({ row: y - b.y, far: dx ? y > b.y : x > b.x, of: neighbours(g, f).map(j => derived.exOf[j]).filter(id => id && isTank(state.exhibits.find(e => e.id === id))) });
     }
-    for (const ex of new Set(walls.flatMap(w => w.of))) if (!out.some(o => o.ex === ex)) out.push({ ex, dx, dy, end: walls.some(w => w.far && (!w.of.length || w.of.includes(ex))) });
+    for (const ex of new Set(walls.flatMap(w => w.of))) if (!out.some(o => o.ex === ex)) out.push({ ex, dx, dy, row: Math.max(...walls.map(w => w.row)), end: walls.some(w => w.far && (!w.of.length || w.of.includes(ex))) });
   }
   return out;
 }
@@ -93,7 +93,8 @@ export function setFilterTank(state, derived, b, ex) {
   if (!filterWalls(state, derived, b).some(w => w.ex === ex)) return "Not against that tank.";
   b.tank = ex; return "";
 }
-export const mirrored = wall => !!wall && (wall.dx < 0 || wall.dy < 0 && !wall.end);   // its pipe is on the right of the picture: turned round for a wall on the left
+// Its pipe is on the right of the picture: turned round for a wall on the left. From its side the pipe's in the middle, and it's which way it faces.
+export const mirrored = (wall, rot = 0) => (rot & 1 ? rot === 3 : !!wall && (wall.dx < 0 || wall.dy < 0 && !wall.end));
 export const filterPen = (state, derived, b) => filterWall(state, derived, b)?.ex || 0;
 export const filtersOf = (state, derived, exId) => state.buildings.filter(b => BUILDINGS[b.type].cleans && filterPen(state, derived, b) === exId);
 // What a filter cleans a day right now, in the same units as food. Clogging slows it only past half way.
