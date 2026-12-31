@@ -48,6 +48,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 - **Swim, long and thin (Tanystropheus):** like a sea snake, one S wave from the shoulders to the tip of the tail, legs flat against the sides and still, neck stretched forward.
 
 - **Many small parts, by code (Opabinia, no generations, approved the first time):** cut the user's picture into its parts at full size (areas closed in by the dark lines), pose each part there, then snap every frame to game pixels. Flaps lean and shorten from the root in a wave, a trunk bends along its middle line, eyes are drawn by hand at each frame's spot. Bent at full size it isn't blocky.
+- **Legs, tentacles and spines, by code (Hallucigenia, no generations, approved the first time):** give each part a middle line and treat it as a ribbon: every point is so far along the line and so far to the side, so bending the line bends the part and never changes its length. The body is a ribbon too, and carries the roots of the rest. Legs reach for a planted foot by folding at a soft knee. Draw far legs, body, near legs, tentacles, the face again (so nothing covers the eye), then spines; snap to game pixels last, and move the body by whole game pixels only.
 
 ## What the user has turned down
 - **Eyes:** big white eyes ("anime girl eyes"); flashes and squints between frames.
@@ -70,4 +71,4 @@ Only after a yes. Say "updated the preview", not "published". The Artifact's slu
 4. `list_files` and the diff once more.
 
 ## What's left
-45 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+44 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.

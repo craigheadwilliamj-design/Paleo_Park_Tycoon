@@ -263,8 +263,11 @@ export const ROSTER = {
           body: [3, 1], group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 5, appeal: 7, price: 6800, moves: "swim", sea: true, seabed: true, seas: ["lime", "dark"], scenery: ["nose"], color: "#8f6a4a",
           tall: 0.4, provisional: ALL },
   hall: { name: "Hallucigenia", plush: "bug", legs: "many", herd: true, size: 1, active: "day", period: "Cambrian", stars: 0.5, len: 0.03, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [1, 1], group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 5, price: 2550, moves: "swim", sea: true, seabed: true, seas: ["slime", "lime"], scenery: ["hide", "nose"], color: "#a06f8f",
-          tall: 0.6, provisional: ALL },
+          body: [2, 1], room: 1, group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 5, price: 2550, moves: "swim", sea: true, seabed: true, seas: ["slime", "lime"], scenery: ["hide", "nose"], color: "#914883",
+          provisional: ALL.filter(k => k !== "tall"),
+          sprite: { name: "hallucigenia", frame: [176, 96], frames: 16, anchor: [88, 90], scale: 0.25, cycle: 0.4,   // box: without the rearing up or the reach of the tentacles
+                    idle: { frames: 16, s: 4.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [31, 35, 145, 91], west: [31, 35, 145, 91] } } },
   heli: { name: "Helicoprion", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Permian", stars: 3, len: 7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [7, 2], group: [1, 3], foodType: "fish", toys: ["ball", "fishice"], food: 22, appeal: 12, price: 18700, moves: "swim", sea: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#56708a",
           tall: 0.28, provisional: BUT_V1 },
