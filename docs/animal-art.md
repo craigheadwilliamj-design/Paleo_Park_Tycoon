@@ -6,7 +6,7 @@ All 100 species are already in the game and playable. The ones with no `sprite` 
 
 ## Rules
 - **Stop for a yes three times:** (1) the still drawing, its size, and using PixelLab for the clips; (2) the clips, as GIFs; (3) merging to `main` and updating the preview. Nothing is committed before the clips are approved. Keep art they haven't approved out of the repo folder when you end a turn (a hook asks for uncommitted work to be committed).
-- **PixelLab is scarce.** The balance is in `HANDOFF.md`, or `curl -s https://api.pixellab.ai/v2/balance`. A take is 1 generation in a 256 x 112 window, 2 in 256 x 176. The Stethacanthus's three in 192 x 96 cost about 6, so check the balance after the first take. One take a clip first; more only where it's bad, with attack and lie down the likeliest. Tell the user before an animal goes past 12, and the share left after every batch.
+- **PixelLab is scarce.** The balance is in `HANDOFF.md`, or `curl -s https://api.pixellab.ai/v2/balance`. A take is 1 generation in a 256 x 112 window, 2 in 256 x 176. Three takes in 192 x 96 (Stethacanthus) and three in 240 x 96 (Ichthyosaurus) each cost about 6, so check the balance after the first take. One take a clip first; more only where it's bad, with attack and lie down the likeliest. Tell the user before an animal goes past 12, and the share left after every batch.
 - Relay the approval question at the end of the message, in words, naming each thing you'd do.
 
 ## Steps
@@ -43,7 +43,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 - **Lie:** like a cow: kneels on the front legs first so the chest lowers while the hips are still up, then the hind legs fold and the hips sink, belly flat, legs tucked, chin down, eye shut.
 - **Swim:** crocodile swimming in place seen exactly from the side, legs folded back, the tail stays level at one height and ripples gently sideways, away from the viewer and toward, a slow small S wave. PixelLab won't leave a standing first frame: give it a swimming pose with the legs already tucked (made by hand from the drawing) as `--first`.
 - **Swim, when PixelLab keeps pumping the tail up and down (Diplocaulus, three takes):** make it by code from the tucked pose. The tail is swung sideways, so it gets shorter where it points toward or away from us and rises a pixel or two when it's away; the feet trail a beat later.
-- **Swim, a fish (Stethacanthus, right in one take):** the tail fin sweeps sideways, away from the viewer and then toward the viewer, so the tail looks shorter and longer in turn, staying level at one height, never rising and never dropping; a slow S wave runs from behind the head to the tail, the head sways very slightly.
+- **Swim, a fish or an ichthyosaur (Stethacanthus and Ichthyosaurus, each right in one take):** the tail fin sweeps sideways, away from the viewer and then toward the viewer, so the tail looks shorter and longer in turn, staying level at one height, never rising and never dropping; a slow S wave runs from behind the head to the tail, the head sways very slightly.
 - **Swim, long and thin (Tanystropheus):** like a sea snake, one S wave from the shoulders to the tip of the tail, legs flat against the sides and still, neck stretched forward.
 
 ## What the user has turned down
@@ -67,4 +67,4 @@ Only after a yes. Say "updated the preview", not "published". The Artifact's slu
 4. `list_files` and the diff once more.
 
 ## What's left
-56 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+55 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Psittacosaurus, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Hyaenodon, Amphicyon, Daeodon, Andrewsarchus, Thylacine. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.

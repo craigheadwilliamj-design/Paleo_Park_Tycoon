@@ -136,8 +136,11 @@ export const ROSTER = {
           body: [5, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 12, appeal: 7, price: 7650, moves: "swim", sea: true, seas: ["lime", "chalk"], breathes: true, scenery: ["nose"], cruise: true, color: "#5b7f78",
           tall: 0.25, provisional: BUT_V1 },
   ichy: { name: "Ichthyosaurus", herd: true, size: 2, active: "day", period: "Jurassic", stars: 1.5, len: 2, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [3, 1], group: [3, 8], foodType: "fish", toys: ["jet", "ball"], food: 7, appeal: 8, price: 8500, moves: "swim", sea: true, seas: ["dark", "lime"], breathes: true, scenery: ["thread", "nose"], cruise: true, color: "#3f5f80",
-          tall: 0.4, provisional: BUT_V1 },
+          body: [5, 1], room: 3, group: [3, 8], foodType: "fish", toys: ["jet", "ball"], food: 7, appeal: 8, price: 8500, moves: "swim", sea: true, seas: ["dark", "lime"], breathes: true, scenery: ["thread", "nose"], cruise: true, color: "#2c4337",
+          provisional: DRAWN,
+          sprite: { name: "ichthyosaurus", frame: [240, 96], frames: 16, anchor: [120, 71], scale: 0.5, cycle: 1.2,   // box: without the lunge
+                    idle: { frames: 16, s: 3.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4 }, eat: { frames: 16, s: 1.9 }, attack: { frames: 16, s: 1.3 },
+                    box: { east: [46, 24, 192, 77], west: [48, 24, 194, 77] } } },
   elsm: { name: "Elasmosaurus", size: 5, active: "day", period: "Cretaceous", stars: 3.5, len: 10.5, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [9, 2], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 34, appeal: 16, price: 32300, moves: "swim", sea: true, seas: ["chalk", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#4e7a86",
           tall: 0.3, provisional: BUT_V1 },

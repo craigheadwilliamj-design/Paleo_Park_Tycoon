@@ -1137,6 +1137,32 @@ test("a group of Stethacanthus lives in a shallow aquarium: eats and plays from 
   assert.ok(f.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_SHALLOW), "healthy, home and in the water");
 });
 
+test("a pod of Ichthyosaurus lives in a shallow aquarium: eats, plays and sleeps, stays healthy and in the water", () => {
+  const w = newPark(3), g = w.state.grid, ex = Math.floor(g.w / 2);
+  researchAll(w);
+  w.state.money = 1e6;
+  assert.equal(w.paint("path", line(ex - 22, 40, ex + 2, 40)), "");
+  assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
+  assert.equal(w.paint("fence:aquarium", ring(ex - 20, 28, ex - 2, 39)), "");
+  assert.equal(w.paint("ladder", [[ex - 4, 39]]), "");
+  const e = w.state.exhibits[0];
+  assert.equal(w.setBiome(e.id, "sea"), "");
+  assert.equal(w.paint("water:shallow", line(ex - 19, 29, ex - 3, 37)), ""); assert.equal(w.paint("water:none", line(ex - 19, 38, ex - 3, 38)), "");
+  for (let k = 0; k < 3; k++) assert.equal(w.place("filter", ex - 18 + k * 3, 26), "");
+  assert.equal(w.place("feeder", ex - 8, 38), "");   // on the land strip, beside the water
+  assert.equal(w.place("jet", ex - 12, 33), "");
+  assert.equal(w.place("shed", ex + 2, 42), "");
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
+  assert.equal(aquarist(w), "");
+  for (let i = 0; i < 4; i++) w.spawn("ichy", e.id);
+  const acts = new Set();
+  for (let h = 0; h < 24 * 4; h++) { w.advance(60); for (const a of w.state.animals) acts.add(a.act); }
+  const f = w.state.animals.filter(a => a.sp === "ichy");
+  assert.equal(f.length, 4);
+  assert.ok(acts.has("eat") && acts.has("play") && acts.has("rest"), "eats, plays and sleeps: " + [...acts]);
+  assert.ok(f.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_SHALLOW), "healthy, home and in the water");
+});
+
 test("a herd of Trilobites lives in a shallow Lime Sea aquarium: eats, plays and curls up to sleep, healthy and in the water", () => {
   const w = newPark(3), g = w.state.grid, ex = Math.floor(g.w / 2);
   researchAll(w);
