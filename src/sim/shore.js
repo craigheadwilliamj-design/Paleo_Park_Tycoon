@@ -5,7 +5,7 @@ import { SPECIES, BUILDINGS } from "./data.js";
 import { rand } from "./rng.js";
 import { matches } from "./opinions.js";
 import { tileOf } from "./movers.js";
-import { walkable, posed, mirrors } from "./grid.js";
+import { walkable } from "./grid.js";
 import { flood } from "./paths.js";
 import { isDay } from "./day.js";
 import { warmth, skyNow, airFor } from "./weather.js";
@@ -52,19 +52,12 @@ export function bankOf(state, spots) {
 export const mudSuits = (sp, def) => !!def.mud && (!def.fits || matches(sp, def.fits));
 // How much of its length has to be on a rock or in a wallow, tiles.
 export const lengthOn = (sp, def) => Math.min(SPECIES[sp].body[0], def.lies || Infinity);
-export const fitsOn = (sp, def) => lengthOn(sp, def) <= (def.across || def.top[1] - def.top[0]);   // def: posed
 // Where it can lie up on a basking rock in its pen with its whole body on the top, or (mud) down in a wallow. spots: where it can stand.
 export function perchOf(state, derived, a, spots, mud = false) {
   const g = state.grid;
-  const rows = new Map(), next = (b, def) => {   // across one: the furthest row free, two in front of whoever's on it or on their way, so nobody has to climb over them
-    if (!rows.has(b)) rows.set(b, Math.max(def.top[0], ...state.animals.map(o => { const i = o.path.length ? o.path[o.path.length - 1] : tileOf(g, o); return o !== a && !o.carried && !o.crated && derived.slabs.get(i) === b ? ((i / g.w) | 0) - b.y + 2 : 0; })));
-    return rows.get(b);
-  };
   return spots.filter(i => {
-    const b = derived.slabs.get(i), def = b && posed(BUILDINGS[b.type], b.rot); if (!b || !!def.mud !== mud || mud && !mudSuits(a.sp, def)) return false;
-    const row = ((i / g.w) | 0) - b.y; if (def.across) return fitsOn(a.sp, def) && row === next(b, def) && row < def.top[1];
-    if (row !== (def.row || 1)) return false;
-    const half = lengthOn(a.sp, def) / 2, x = i % g.w - b.x + 0.5, u = mirrors(def, b.rot) ? def.w - x : x;
+    const b = derived.slabs.get(i), def = b && BUILDINGS[b.type]; if (!b || !!def.mud !== mud || mud && !mudSuits(a.sp, def) || ((i / g.w) | 0) !== b.y + (def.row || 1)) return false;
+    const half = lengthOn(a.sp, def) / 2, x = i % g.w - b.x + 0.5, u = b.rot & 1 ? def.w - x : x;
     return u - half >= def.top[0] && u + half <= def.top[1];
   });
 }

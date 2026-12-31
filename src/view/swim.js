@@ -1,7 +1,6 @@
 // Animals in fresh water, half in and half out: the picture is lowered until the water crosses it at its own line (`float`,
 // data.js), and what's under takes the water's color and bends. A species that only swims is all the way under.
 // Looks only: the sim knows nothing of it. Sea pens have their own water (sea.js).
-import { posed, mirrors } from "../sim/grid.js";
 import { TILE } from "./display.js";
 import { S_FENCE, W_NONE, W_DEEP } from "../sim/config.js";
 import { BIOMES, BUILDINGS, SPECIES } from "../sim/data.js";
@@ -133,57 +132,22 @@ export function logTick(world, b, t) {
 export const logDown = (b, t) => Math.round((logs.get(b)?.x || 0) + Math.sin(t * 1.3 + b.id) * LOG.bob);
 // px, py: the top left of its picture on screen when it's still. The surface stays put while it moves.
 export function drawLog(ctx, world, b, im, px, py, z, t) {
-  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, def = posed(BUILDINGS[b.type], b.rot), down = logDown(b, t), line = def.floats - down, [water] = waterAt(world, b.y * world.state.grid.w + b.x), flip = mirrors(def, b.rot), stir = Math.min(1, Math.abs(logs.get(b)?.v || 0) / 7);
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, down = logDown(b, t), line = BUILDINGS[b.type].floats - down, [water] = waterAt(world, b.y * world.state.grid.w + b.x), flip = b.rot & 1, stir = Math.min(1, Math.abs(logs.get(b)?.v || 0) / 7);
   one = sized(one, w + 2, h + 2); const o = one.getContext("2d"); o.clearRect(0, 0, one.width, one.height); o.save(); if (flip) { o.translate(w, 0); o.scale(-1, 1); } o.drawImage(im, 0, 0, w, h); o.restore();
-  if (def.across) lapSides(ctx, b, w, line, px, py + down * z, z, t, mix(water, FOAM, 0.62), stir);
   ctx.drawImage(one, 0, 0, w, line, px, py + down * z, w * z, line * z);
   o.globalCompositeOperation = "source-atop"; o.fillStyle = css(mix(water, INK, 0.12), 0.62); o.fillRect(0, line, w, h - line); o.globalCompositeOperation = "source-over";
   for (let v = line; v < h; v++) ctx.drawImage(one, 0, v, w, 1, px + Math.round(Math.sin(v * 0.7 + t * 1.9 + b.id) * 0.7) * z, py + (v + down) * z, w * z, z);
   // The surface against its side, lapping, and rings off it, more of them when it's rocked.
   foam = sized(foam, w, 1); const f = foam.getContext("2d"); f.globalCompositeOperation = "source-over"; f.clearRect(0, 0, foam.width, foam.height); f.drawImage(one, 0, line, w, 1, 0, 0, w, 1); f.globalCompositeOperation = "source-in"; f.fillStyle = css(mix(water, FOAM, 0.62)); f.fillRect(0, 0, w, 1);
-  const y = py + def.floats * z;
+  const y = py + BUILDINGS[b.type].floats * z;
   for (let u = 0, n = 0; u < w; u += 7, n++) { const lap = Math.sin(n * 1.6 + t * 2.2 + b.id) + Math.sin(n * 4 - t * 1.4), wide = Math.min(7, w - u); ctx.globalAlpha = 0.6 + 0.18 * lap; ctx.drawImage(foam, u, 0, wide, 1, px + u * z, y + (lap > 0.9 ? -z : lap < -1.1 ? z : 0), wide * z, z); }
   ctx.fillStyle = css(mix(water, FOAM, 0.45));
-  for (let n = 0; n < 2 && !def.across; n++) {
+  for (let n = 0; n < 2; n++) {
     const p = (t * 0.32 + n / 2 + b.id * 0.1) % 1; ctx.globalAlpha = (0.22 + 0.5 * stir) * (1 - p);
     for (let u = 4; u < w - 8; u += 13) ctx.fillRect(px + Math.round(u + Math.sin(u + n) * 3) * z, y + Math.round(3 + p * 9 + Math.sin(u * 0.05 + n) * 1.5) * z, 6 * z, z);
     for (const s of [-1, 1]) ctx.fillRect(px + (s < 0 ? Math.round(-2 - p * 7) : Math.round(w + p * 7)) * z, y - z, 2 * z, 2 * z);
   }
   ctx.globalAlpha = 1;
-}
-// One seen from its end: the water along both its sides, lapping at them, and ripples going off to the left and right.
-let rim = null; const edges = new Map();   // edges: picture, flipped or not -> how far it reaches left and right, for every 6 rows
-function edgesOf(path, w, h) {
-  if (!edges.has(path)) {
-    const px = one.getContext("2d").getImageData(0, 0, w, h).data, out = [];
-    for (let v = 0; v < h; v += 6) { let l = w, r = -1; for (let y = v; y < Math.min(h, v + 6); y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3]) { l = Math.min(l, x); r = Math.max(r, x); } out.push(r < 0 ? null : [l, r]); }
-    edges.set(path, out);
-  }
-  return edges.get(path);
-}
-function lapSides(ctx, b, w, h, px, py, z, t, color, stir) {
-  const def = BUILDINGS[b.type], ends = edgesOf(posed(def, b.rot).sprite + mirrors(def, b.rot), w, h);
-  rim = sized(rim, w, h); const q = rim.getContext("2d"); q.globalCompositeOperation = "copy"; q.drawImage(one, 0, 0, w, h, 0, 0, w, h); q.globalCompositeOperation = "source-in"; q.fillStyle = css(color); q.fillRect(0, 0, w, h);
-  for (const side of [-1, 1]) for (let v = 0, n = 0; v < h; v += 6, n++) {
-    const high = Math.min(6, h - v), lap = Math.sin(n * 1.6 + t * 2.2 + b.id + side) + Math.sin(n * 4 - t * 1.4);
-    ctx.globalAlpha = 0.6 + 0.18 * lap; ctx.drawImage(rim, 0, v, w, high, px + side * (lap > 0.9 ? 2 : 1) * z, py + v * z, w * z, high * z);
-    for (let k = 0; k < 2; k++) {
-      const p = (t * 0.32 + k / 2 + b.id * 0.1) % 1, e = ends[n]; if (!e || (n + k) % 3 === 0) continue;
-      ctx.globalAlpha = (0.22 + 0.5 * stir) * (1 - p); ctx.fillStyle = css(color); ctx.fillRect(px + ((side < 0 ? e[0] : e[1]) + side * Math.round(3 + p * 9 + Math.sin(n + k) * 1.5)) * z, py + (v + 1) * z, z, 5 * z);
-    }
-  }
-  ctx.globalAlpha = 1;
-}
-// One lying across a log that's end-on goes limp once it's down: its head and tail hang over the sides. How limp, 0 to 1, eased.
-const limp = new WeakMap(), SAG = { from: 10, over: 24, most: 6 };   // px off its middle where it starts to hang, px more till it hangs all the way, and how far that is
-export function slump(a, t) {
-  const to = a.act === "bask" && !a.path.length ? 1 : 0, s = limp.get(a) || { v: to, t }; s.v += (to - s.v) * Math.min(1, Math.max(0, t - s.t) * 2); s.t = t; limp.set(a, s); return s.v;
-}
-let lying = null;
-export function drawSlumped(ctx, fx, fy, z, lax, body) {
-  const w = 160 * z, h = 90 * z, X = w / 2, Y = 80 * z; lying = sized(lying, w, h); const q = lying.getContext("2d"); q.clearRect(0, 0, lying.width, lying.height); q.imageSmoothingEnabled = false; body(q, X, Y);
-  const sag = u => Math.round(SAG.most * lax * Math.min(1, Math.max(0, (Math.abs(u) - SAG.from) / SAG.over)) ** 1.4);
-  for (let u = -80, to; u < 80; u = to) { to = u + 1; while (to < 80 && sag(to) === sag(u)) to++; ctx.drawImage(lying, X + u * z, 0, (to - u) * z, h, fx + u * z, fy - Y + sag(u) * z, (to - u) * z, h); }
 }
 // Hauling itself out: rising up in front of the log, wet to the surface. at: the surface, on screen.
 export function drawClimber(ctx, a, fx, fy, z, at, body) {

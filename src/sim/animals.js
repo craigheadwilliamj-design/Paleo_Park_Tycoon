@@ -4,7 +4,7 @@
 import { isDay, isOpen } from "./day.js";
 import { SPEED, WEAR, W_NONE, ANIMAL, DUNG, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, HEAT, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, BIOMES, DANGEROUS, gaitOf } from "./data.js";
-import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE, posed } from "./grid.js";
+import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
 import { walk, tileOf, placeAt } from "./movers.js";
 import { habitatScore, fitProblem, roomShare, lowWalls } from "./habitat.js";
@@ -19,7 +19,7 @@ import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFig
 import { waterFelt } from "./water.js";
 import { mess } from "./dung.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
-import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudSuits, fitsOn, lengthOn, mudTick } from "./shore.js";
+import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudSuits, lengthOn, mudTick } from "./shore.js";
 import { eatsMeat, pilesIn, eatPile, huntScore, startHunt, huntTick, turnOn, scrap, badBlood } from "./hunts.js";
 
 export const NEEDS = ["hunger", "thirst", "enrich"];
@@ -637,9 +637,9 @@ function choose(c, a) {
 }
 
 // Is there a basking rock in its pen? And one it fits on that hasn't got old? Or a wallow it fits in?
-const lies = (a, b) => fitsOn(a.sp, posed(BUILDINGS[b.type], b.rot)), mudFor = (a, b) => mudSuits(a.sp, BUILDINGS[b.type]) && lies(a, b);
+const fitsOn = (a, b) => { const def = BUILDINGS[b.type]; return lengthOn(a.sp, def) <= def.top[1] - def.top[0]; }, mudFor = (a, b) => mudSuits(a.sp, BUILDINGS[b.type]) && fitsOn(a, b);
 const hasSlab = (c, ok = b => !BUILDINGS[b.type].mud) => { for (const [i, b] of c.derived.slabs) if (c.t && c.derived.exOf[i] === c.t.id && ok(b)) return true; return false; };
-const freshSlab = (c, a) => hasSlab(c, b => !BUILDINGS[b.type].mud && lies(a, b) && !tiredOf(a, b.type));
+const freshSlab = (c, a) => hasSlab(c, b => !BUILDINGS[b.type].mud && fitsOn(a, b) && !tiredOf(a, b.type));
 
 // Is it outside this species' waking hours right now?
 const offHours = (state, s) => ((s.active || "day") === "day") !== isDay(state);

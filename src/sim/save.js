@@ -175,7 +175,6 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   }
   if (s.version < 23 && growMap(s, w, h)) s.bell.unshift({ text: "The park has four times the land now: more on both sides, and out behind.", day: s.day, clock: s.clock });
   if (s.version < 24) trimBacks(s);
-  if (s.version < 34) for (const b of s.buildings || []) if (b.type === "driftlog") b.rot = b.rot & 1 ? 2 : 0;   // and so is a log
   if (s.version < 33) for (const b of s.buildings || []) if (BUILDINGS[b.type]?.den) b.rot = b.rot & 1 ? 2 : 0;   // one flipped is a half turn now: a quarter shows its end
   if (s.version < 25) swapShelters(s);
   if (s.version < 26) {   // v25 -> v26: the feeding chute is researched. A park that has built one keeps it

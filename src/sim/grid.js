@@ -36,14 +36,14 @@ export function neighbours(g, i) {
 }
 
 // Buildings turn in quarter turns, clockwise: rot 0 has its front on the south edge (the way the art is drawn), 1 west, 2 north, 3 east.
-// A turned building swaps its width and height; a turned plant or rock only flips, unless it has a picture of its end (`views`). People use it only from the tiles just past its front edge, unless its type has anySide.
+// A turned building swaps its width and height; a turned plant only flips. People use it only from the tiles just past its front edge, unless its type has anySide.
 export const FACING = ["south", "west", "north", "east"];
 // Whether turning a type changes anything: not one that's used from any side and has only the one picture (a dish, a lamp, a ball).
 export const turns = def => !def.fixed && (!def.anySide || !!def.plant || !def.still && def.spriteSide !== def.sprite);
 // The next way round for a type (dir -1: the other way). A shelter with no picture of its end only flips.
 export const nextRot = (def, rot = 0, dir = 1) => (rot + (def.den && !def.views ? 2 : dir < 0 ? 3 : 1)) & 3;
 // A shelter's end is a size of its own (`views.side`): wider than its front is deep.
-export const bldSize = (def, rot = 0) => (def.den || def.plant && def.views ? rot & 1 && def.views ? [def.views.side.w, def.views.side.h] : [def.w, def.h] : rot & 1 && !def.plant && !def.still && !def.broad ? [def.h, def.w] : [def.w, def.h]);
+export const bldSize = (def, rot = 0) => (def.den ? rot & 1 && def.views ? [def.views.side.w, def.views.side.h] : [def.w, def.h] : rot & 1 && !def.plant && !def.still && !def.broad ? [def.h, def.w] : [def.w, def.h]);
 // What a type is like at a turn: what's in its `views` for the side or the back in place of what it's like from the front, mirrored facing east.
 const poses = new Map();
 export function posed(def, rot = 0) {
@@ -57,11 +57,9 @@ export function posed(def, rot = 0) {
   }
   return poses.get(def)[r];
 }
-// Is a plant's, rock's or shelter's picture mirrored at a turn? One with a picture of its end (`views`) is at 1 and 2; any other only flips.
-export const mirrors = (def, rot = 0) => (def.views ? rot === 1 || rot === 2 : !!(rot & 1));
 // Is column u of its footprint a gap (def.gap)? A flipped one's gaps are flipped too.
 // v: the row, counted from the back: the back wall (def.back rows) has none.
-export const isGap = (def, rot, u, v = 0) => def.open ? (d => d.open[v][mirrors(def, rot) ? d.w - 1 - u : u] === ".")(posed(def, rot)) : !!def.gap && v >= (def.back || 0) && def.gap.includes(rot & 1 ? def.w - 1 - u : u);
+export const isGap = (def, rot, u, v = 0) => def.open ? def.open[v][rot & 1 ? def.w - 1 - u : u] === "." : !!def.gap && v >= (def.back || 0) && def.gap.includes(rot & 1 ? def.w - 1 - u : u);
 // The tiles a building stands on, without its gaps, or (gaps) just those.
 export function bldTiles(g, x, y, def, rot = 0, gaps = false) {
   const [w, h] = bldSize(def, rot), out = [];
