@@ -42,7 +42,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Andrewsarchus's art, six animations and guest attack (`view/thresh.js`) are approved, on `main` and in the preview.** How the attack goes: `docs/history.md`. He uses the Mud Wallow.
 - **The Daeodon's art, six animations and guest attack (`view/plow.js`) are approved, on `main` and in the preview.** How the attack goes: `docs/history.md`.
 - **The Thylacine's art and six animations are approved, on `main` and in the preview.** No wallowing. He hunts Dodos when hungry (the user's yes), by the size rule.
-- **The Hyaenodon's art, six animations and guest attack (`view/drag.js`) are approved, tested, and on the branch `claude/intelligent-hamilton-nb877m`; not on `main` or in the preview yet: waiting for the user's yes.** No wallowing. He hunts smaller animals (Dodo, Thylacine, Psittacosaurus) and is hunted by bigger ones (Andrewsarchus, Daeodon), by the size rule.
+- **The Hyaenodon's art, six animations and guest attack (`view/drag.js`) are approved, on `main` and in the preview.** How the attack goes: `docs/history.md`. No wallowing. He hunts smaller animals (Dodo, Thylacine, Psittacosaurus) and is hunted by bigger ones (Andrewsarchus, Daeodon), by the size rule.
 - **The Macrauchenia's art and six animations are approved, on `main` and in the preview.** Smilodons hunt it (the user's yes).
 - **The Psittacosaurus's art is approved ("its perfect", one of the user's favorite dinosaurs), on `main` and in the preview.** Offered, not answered: whether he wallows, and whether Velociraptors hunt him (neither for now).
 - **The Opabinia's art is approved, on `main` and in the preview.**
