@@ -178,7 +178,7 @@ function paintSheet(m, world, img, skip) {
     if (def.water === "sea" || def.feeds && def.water) continue;   // under water: sea.js draws the shadow of what's in a tank
     if (def.flat || def.floats) continue;
     if (def.plant && !def.den) { plant(def.sprite, X, foot - 2, def.w, !!(rot & 1), def.long); continue; }
-    if (def.tall || def.cleans) { plant(def.sprite, X, foot, def.w, !!def.cleans && mirrored(filterWall(state, world.derived, b))); continue; }
+    if (def.tall || def.cleans) { const end = def.hung && rot & 1; plant(end ? def.spriteSide : def.sprite, X, foot, end ? bw : def.w, !!def.cleans && mirrored(filterWall(state, world.derived, b))); continue; }
     if (def.bubbles) continue;   // on the bottom
     if (def.half || def.smashed) continue;   // drawn with what moves: it shrinks
     if (def.rolls) continue;   // drawn with what moves

@@ -202,6 +202,8 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   if (s.version < 29 && s.science.done.includes(FENCE_TECH.aquarium)) s.science.done = [...new Set([...s.science.done, FENCE_TECH.lagoon, "aquarists", BUILD_TECH.filter])];
   // v29 -> v30: Information Boards and Park Maps used to work all over the park once researched. Now they're put up where they're wanted
   if (s.version < 30) { const had = ["signs", "maps"].filter(id => s.science.done.includes(id)).map(id => `${TECHS[id].name}s`); if (had.length) s.bell.unshift({ text: `${had.join(" and ")} can be built now, and only work where they stand.`, day: s.day, clock: s.clock }); }
+  // v30 -> v31: the Forage Box and Carcass Hang can be turned. One that was turned before that never looked it, and stays on the ground it had
+  if (s.version < 31) for (const b of s.buildings || []) if (["forage", "carcass"].includes(b.type)) b.rot = 0;
   s.version = SAVE_VERSION;
   return s;
 }
