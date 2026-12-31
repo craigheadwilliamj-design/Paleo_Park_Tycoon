@@ -28,6 +28,28 @@ class Pic:
     def save(self, name): self.im.save(os.path.join(ROOT, "buildings", name + ".png"))
 
 
+def turned(art, quarters, cx, cy):      # flat things on the ground, {(x, y): color}, turned clockwise about the middle of what they lie in
+    for _ in range(quarters): art = {(round(cx - (y - cy)), round(cy + (x - cx))): c for (x, y), c in art.items()}
+    return art
+
+
+def board_side(a, x, y, foot):      # a sign board from its end, 7 wide: it faces left and runs away from us, from y down; its near post stands at foot
+    a.box(x + 1, y + 34, x + 5, foot, WOOD)
+    for j in range(y + 35, foot): a.p[x + 2, j] = HI; a.p[x + 4, j] = LOW
+    a.box(x, y, x + 6, y + 36, WOOD)
+    for j in range(y + 1, y + 36): a.p[x + 1, j] = CREAM; a.p[x + 2, j] = DEEP; a.p[x + 4, j] = EDGE
+    a.box(x + 2, y + 22, x + 6, y + 36, LOW); a.bar(x + 3, x + 5, y + 23, EDGE); a.bar(x + 3, x + 5, y + 24, WOOD)
+
+
+def board_back(a, x0, y0, x1, y1, posts, foot):      # and from behind: planks, on its posts
+    a.box(x0, y0, x1, y1, WOOD); a.bar(x0 + 1, x1 - 1, y0 + 1, EDGE)
+    for y in range(y0 + 2, y1): a.bar(x0 + 1, x1 - 1, y, LOW if (y - y0) % 5 == 1 else HI if (y - y0) % 5 == 2 else WOOD)
+    a.bar(x0 + 1, x1 - 1, y1 - 1, LOW)
+    for x in posts:
+        a.box(x, y0 + 2, x + 4, foot, WOOD)
+        for y in range(y0 + 3, foot): a.p[x + 1, y] = HI; a.p[x + 3, y] = LOW
+
+
 def bench():
     a = Pic(32, 25)      # facing us
     a.box(14, 17, 17, 23, LOW); a.box(14, 21, 17, 24, STONE)

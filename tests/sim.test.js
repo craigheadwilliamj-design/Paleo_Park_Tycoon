@@ -12,7 +12,7 @@ import { partyOf } from "../src/sim/parties.js";
 import { warmth, degrees, seasonOn, tempNow, comfortOf, airFor, feels } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
-import { idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
+import { posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
 import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
@@ -3843,6 +3843,21 @@ test("touch pool, playground and observation tower: guests go once, pay, and get
   assert.equal(b("playground").uses.today, 6, "kids only, once each");
   assert.equal(b("playground").till.today, 0, "free");
   assert.ok(b("tower").uses.today >= 6, "up the tower: " + b("tower").uses.today);
+});
+
+test("the touch pool, playground and dig turn: each way has its own picture and places, guests use it from its front, and nobody walks through the pool", () => {
+  for (const type of ["touchpool", "playground", "dig"]) for (const rot of [0, 1, 2, 3]) {
+    const { w, ex } = buildPark(), s = w.state, def = BUILDINGS[type], x = ex + 6, y = 48, along = [line(x, y + def.h, x + def.w - 1, y + def.h), line(x - 1, y, x - 1, y + def.h - 1), line(x, y - 1, x + def.w - 1, y - 1), line(x + def.w, y, x + def.w, y + def.h - 1)][rot];
+    assert.equal(w.place(type, x, y, (rot + 3) % 4), ""); const b = s.buildings.at(-1); w.paint("path", along); assert.equal(w.buildingProblem(b), "No path at the front.");
+    assert.equal(w.rotateBuilding(b.id), ""); assert.equal(b.rot, rot); assert.equal(w.frontProblem(type, x, y, rot), "");
+    const now = posed(def, rot), places = d => d.spots || d.pits; assert.equal(places(now).length, def.lanes);
+    for (const other of [0, 1, 2, 3]) if (other !== rot) assert.notDeepEqual(places(now), places(posed(def, other)));
+    s.clock = minuteAt(12); s.ticket = 999; const [px, py] = along[2];
+    s.guests = Array.from({ length: 6 }, (_, k) => ({ id: 8000 + k, party: 0, kid: 1, seed: k * 77, x: px + 0.5, y: py + 0.5, face: 1, fx: 0, fy: 0, path: [], plan: "use", use: def.serves, shop: b.id, buys: true, stage: "go", waited: 0, spot: null, t: 0, fun: 0, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, wet: 0, gift: false, seen: [], saw: [], miss: [], until: 9999, at: 0, own: {} }));
+    const mine = new Set(s.guests.map(m => m.id)); let wet = 0;
+    for (let k = 0; k < 400; k++) { w.advance(0.1); if (def.round) for (const m of s.guests) if (mine.has(m.id)) { const at = spotOf(s, m); if (at && Math.hypot((at.x - b.x - def.w / 2) * 16 / def.round[0], (at.y - b.y - def.h + def.round[1] / 16) * 16 / def.round[1]) < 0.98) wet++; } }
+    assert.equal(b.uses.today, 6, `${type} turned ${rot}`); assert.equal(wet, 0, "in the pool, turned " + rot);
+  }
 });
 
 // ---- tanks fill themselves ----

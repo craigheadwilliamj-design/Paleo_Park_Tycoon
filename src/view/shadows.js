@@ -187,7 +187,7 @@ function paintSheet(m, world, img, skip) {
     let [l, r] = stand(path, im, sw); if (rot === 3 && !def.den) [l, r] = [sw - r, sw - l];
     if (def.ride) { const { up, rim, tilt, booth } = def.ride, mid = X + midOf(b); q.beginPath(); q.ellipse(mid + 5, foot - up + 11, rim, rim * tilt, 0, 0, 7); q.fill(); box(q, mid + rim * 0.3, foot - up - 4, rim * 0.7, 14, 40); box(q, boothLeft(b) ? mid - 86 : mid + 62, foot - 13 - booth[rot], 26, 12, 40); continue; }   // the deck's, and what stands on it
     if (def.round) { const [rx, ry] = def.round; q.beginPath(); q.ellipse(X + bw * TILE / 2 + 6, foot - ry + 2, rx, ry, 0, 0, 7); q.fill(); continue; }
-    if (def.pits || def.spots && !def.round) { box(q, X + 2, foot - bh * TILE + 6, bw * TILE - 4, bh * TILE - 7, 7); continue; }   // only its rim
+    if (def.pits || def.spots) { box(q, X + 2, foot - bh * TILE + 6, bw * TILE - 4, bh * TILE - 7, 7); continue; }   // only its rim
     if (def.gate) {   // the sun gets through it
       const [from, n] = def.gate; for (const x of [0, from + n]) box(q, X + x * TILE + 1, foot - deep - 1, from * TILE - 2, deep, 30); continue;
     }
