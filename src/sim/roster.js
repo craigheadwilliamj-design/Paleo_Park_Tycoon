@@ -154,8 +154,11 @@ export const ROSTER = {
           body: [5, 2], group: [1, 4], foodType: "greens", toys: ["scratcher", "melon"], food: 24, appeal: 10, price: 15300, moves: "land", color: "#8c7f66",
           tall: 0.42, provisional: BUT_V1 },
   psit: { name: "Psittacosaurus", plush: "bird", herd: true, size: 2, active: "day", period: "Cretaceous", stars: 0.5, len: 2, danger: 1, biomes: ["temperate", "boreal"], water: 0.05,
-          body: [3, 1], group: [3, 10], foodType: "greens", toys: ["forage", "fruitice"], food: 5, appeal: 4, price: 5100, moves: "land", color: "#6f5236",
-          tall: 0.5, provisional: BUT_V1 },
+          body: [3, 1], group: [3, 10], foodType: "greens", toys: ["forage", "fruitice"], food: 5, appeal: 4, price: 5100, moves: "land", color: "#c8502c",
+          provisional: DRAWN,
+          sprite: { name: "psittacosaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.1,   // box: standing
+                    idle: { frames: 16, s: 3.4 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 3.0 }, attack: { frames: 16, s: 1.5 },
+                    box: { east: [94, 25, 232, 102], west: [88, 25, 226, 102] } } },
   gall: { name: "Gallimimus", plush: "bird", herd: true, size: 3, active: "day", speed: 2, period: "Cretaceous", stars: 1.5, len: 6, danger: 2, biomes: ["desert", "grassland"], water: 0.05,
           body: [6, 1], group: [3, 10], foodType: "greens", toys: ["ball", "forage"], food: 12, appeal: 6, price: 7650, moves: "land", color: "#b08a4e",
           tall: 0.5, provisional: BUT_V1 },
