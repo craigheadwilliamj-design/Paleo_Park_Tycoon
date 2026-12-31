@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "e86a62b2ad76c8dbc857039c17be054cfb253bbb72faaeabcbf5d4be4ccebc36";
+export const MADE_FROM = "95027fd700c6c4eb75b95a6a9a3b49c7abb5156e47a5b6b3efb6687f85bee5c0";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 472, 304, 320, 112],
@@ -359,7 +359,7 @@ export const CLIPS = {
   "carnotaurus": {"box": [40, 4, 248, 100], "attack": [0, 400], "eat": [0, 0], "idle": [0, 100], "lie": [0, 500], "rest": [0, 200], "walk": [0, 300]},
   "coelophysis": {"box": [16, 32, 180, 68], "attack": [0, 272], "eat": [0, 0], "idle": [0, 68], "lie": [0, 340], "rest": [0, 136], "walk": [0, 204]},
   "cotylorhynchus": {"box": [4, 24, 120, 40], "attack": [0, 0], "eat": [0, 40], "idle": [0, 80], "lie": [0, 200], "rest": [0, 120], "walk": [0, 160]},
-  "daeodon": {"box": [48, 4, 224, 120], "attack": [0, 480], "eat": [0, 0], "idle": [0, 120], "lie": [0, 600], "rest": [0, 240], "walk": [0, 360]},
+  "daeodon": {"box": [48, 4, 224, 120], "attack": [0, 600], "charge": [0, 0], "eat": [0, 120], "idle": [0, 240], "lie": [0, 720], "rest": [0, 360], "walk": [0, 480]},
   "dimetrodon": {"box": [8, 12, 112, 52], "attack": [0, 0], "eat": [0, 208], "idle": [0, 52], "lie": [0, 260], "rest": [0, 104], "walk": [0, 156]},
   "diplocaulus": {"box": [20, 32, 124, 44], "attack": [0, 44], "eat": [0, 0], "idle": [0, 88], "lie": [0, 264], "rest": [0, 132], "swim": [0, 176], "walk": [0, 220]},
   "diplodocus": {"box": [16, 8, 348, 96], "attack": [0, 0], "eat": [0, 96], "idle": [0, 192], "lie": [0, 480], "rest": [0, 288], "walk": [0, 384]},
