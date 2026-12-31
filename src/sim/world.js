@@ -14,7 +14,7 @@ import { doorstep } from "./dens.js";
 import { newGrid, inside, idx, xy, neighbours, setFence, clearTile, isFence, fenceId, walkable, bldSize, bldTiles, isGap, frontTiles, autoRot, stamp, lift } from "./grid.js";
 import { flood } from "./paths.js";
 import { findRegions } from "./exhibits.js";
-import { newWater, fillWith, filterPen, waterTick, isTank, fillTanks, soak, drain } from "./water.js";
+import { newWater, fillWith, filterPen, keepTanks, setFilterTank, waterTick, isTank, fillTanks, soak, drain } from "./water.js";
 import { newPrestige, prestigeHour, prestigeNight, prestigeUp, rate } from "./prestige.js";
 import { upkeepOf } from "./upkeep.js";
 import { climateTick, climateBill } from "./climate.js";
@@ -68,6 +68,7 @@ export class World {
   changed() {
     const g = this.state.grid, before = g.ex.slice(), seas = new Set([...this.state.exhibits, ...(this.state.openPens || [])].filter(e => isTank(e) && !e.dry).map(e => e.id));
     rebuildExhibits(this.state, this.derived); if (fillTanks(this.state, this.derived, before, seas)) rebuildExhibits(this.state, this.derived);
+    keepTanks(this.state, this.derived);
     // clutter goes for good where it can't be any more: built on, dug up, drained. Sea plants in an empty tank wait for its water
     const empty = new Set(this.state.openPens.filter(e => e.dry).map(e => e.id));
     const fits = i => { const own = placedDecor(g, i); return own ? (DECOR[own.type].water === "sea" && empty.has(g.ex[i]) ? !g.struct[i] : !decorSpot(g, own.type, i)) : !g.struct[i] && !g.water[i]; };
@@ -405,6 +406,8 @@ export class World {
     if (!why) this.bus.emit("seaChanged", { ex: exId });
     return why;
   }
+  // Which of the tanks beside it a filter cleans.
+  setFilterTank(id, ex) { return setFilterTank(this.state, this.derived, this.state.buildings.find(b => b.id === id), ex); }
   // An exhibit or an animal: ids are never shared.
   rename(id, name) {
     const e = [...this.state.exhibits, ...this.state.animals].find(e => e.id === id), n = String(name).replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();

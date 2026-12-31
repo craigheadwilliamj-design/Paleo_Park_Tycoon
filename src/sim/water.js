@@ -64,21 +64,34 @@ export function drain(state, tiles) {
   for (const i of tiles) if (!stands(i)) g.water[i] = W_NONE;
 }
 
-// The tank wall a filter at b's place stands against: { ex: the sea exhibit behind it, dx, dy: which way it is, end: it runs along as far as the
-// filter's lower or right end }. null: none. A wall at its side comes before one behind or in front of it.
-export function filterWall(state, derived, b) {
-  const g = state.grid, tiles = bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot);
+// The tanks a filter at b's place stands against, one entry each: { ex: the sea exhibit, dx, dy: which way its wall is, end: the wall runs along
+// as far as the filter's lower or right end }. A wall at its side comes before one behind or in front of it.
+export function filterWalls(state, derived, b) {
+  const g = state.grid, tiles = bldTiles(g, b.x, b.y, BUILDINGS[b.type], b.rot), out = [];
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
-    let ex = 0, end = false;
+    const walls = [];
     for (const i of tiles) {
       const x = i % g.w + dx, y = Math.floor(i / g.w) + dy, f = y * g.w + x;
       if (x < 0 || y < 0 || x >= g.w || y >= g.h || !isFence(g, f) || !FENCES[fenceId(g, f)].holds) continue;
-      if (dx ? y > b.y : x > b.x) end = true;
-      ex = ex || neighbours(g, f).map(j => derived.exOf[j]).find(id => id && isTank(state.exhibits.find(e => e.id === id))) || 0;
+      walls.push({ far: dx ? y > b.y : x > b.x, of: neighbours(g, f).map(j => derived.exOf[j]).filter(id => id && isTank(state.exhibits.find(e => e.id === id))) });
     }
-    if (ex) return { ex, dx, dy, end };
+    for (const ex of new Set(walls.flatMap(w => w.of))) if (!out.some(o => o.ex === ex)) out.push({ ex, dx, dy, end: walls.some(w => w.far && (!w.of.length || w.of.includes(ex))) });
   }
-  return null;
+  return out;
+}
+// The one it cleans: its own (`b.tank`) while it stands against it, else the first. null: none.
+export function filterWall(state, derived, b) {
+  const walls = filterWalls(state, derived, b);
+  return walls.find(w => w.ex === b.tank) || walls[0] || null;
+}
+// Every filter holds on to the tank it cleans, so a new tank beside it doesn't take it. One whose tank is open for now waits for it to close.
+export function keepTanks(state, derived) {
+  for (const b of state.buildings) if (BUILDINGS[b.type].cleans && !(state.openPens || []).some(e => e.id === b.tank)) b.tank = filterPen(state, derived, b);
+}
+export function setFilterTank(state, derived, b, ex) {
+  if (!b || !BUILDINGS[b.type].cleans) return "Not a filter.";
+  if (!filterWalls(state, derived, b).some(w => w.ex === ex)) return "Not against that tank.";
+  b.tank = ex; return "";
 }
 export const mirrored = wall => !!wall && (wall.dx < 0 || wall.dy < 0 && !wall.end);   // its pipe is on the right of the picture: turned round for a wall on the left
 export const filterPen = (state, derived, b) => filterWall(state, derived, b)?.ex || 0;

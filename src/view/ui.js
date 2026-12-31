@@ -124,7 +124,7 @@ export class UI {
     if (t[0] !== m.from[0] || t[1] !== m.from[1]) m.moved = true;
     m.x = t[0] - m.dx; m.y = t[1] - m.dy; this.preview = null; this.last = t;
     const why = this.world.spotProblem(m.type, m.x, m.y, m.id, m.rot);
-    this.ghost = { id: m.id, type: m.type, x: m.x, y: m.y, rot: m.rot, ok: !why };
+    this.ghost = { id: m.id, tank: m.tank, type: m.type, x: m.x, y: m.y, rot: m.rot, ok: !why };
     $("stat").textContent = why || this.world.frontProblem(m.type, m.x, m.y, m.rot);
   }
   // Let go: a tap (no drag, no turn) turns the building a quarter turn where it stands; otherwise it goes down where the ghost is.
@@ -479,6 +479,7 @@ export class UI {
       else if (d.nameOk !== undefined) { done(true); return; }
       else if (d.view !== undefined) this.exView = d.view;
       else if (d.biome) this.say(w.setBiome(Number(d.ex), d.biome));
+      else if (d.tank) this.say(w.setFilterTank(Number(d.filter), Number(d.tank)));
       else if (d.sea) this.say(w.setSea(Number(d.ex), d.sea));
       else if (d.add) { this.setTool("select"); if (this.menu.cat !== "animals") this.menu.open("animals"); this.buyInto = Number(d.add); }
       else if (d.person) { this.openPerson(Number(d.person)); return; }
