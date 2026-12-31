@@ -145,7 +145,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 58. Elasmosaurus
 59. Ceratosaurus
 60. Doedicurus
-61. Psittacosaurus
+61. Psittacosaurus (built early, at the user's request)
 62. Gallimimus
 63. Pachycephalosaurus
 64. Iguanodon (built early, at the user's request)
