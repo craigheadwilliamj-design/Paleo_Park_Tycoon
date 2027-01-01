@@ -12,6 +12,10 @@ export const fmtTemp = (f, unit) => `${unit === "C" ? Math.round((f - 32) / 1.8)
 // The sheet's cells, left to right.
 export const ICONS = "ask check lock dna ticket drone path coin star guest sun meat drop ball heart happy meh bell hammer flask move crate dozer fence paw leaf info gear plus minus alert health moon pencil toilet seat bag sad rain snow fog storm fish broom".split(" ");
 export const ico = (name, px = 24, cls = "") => `<i class="ic ${cls}" style="width:${px}px;height:${px}px;background-size:${ICONS.length * px}px ${px}px;background-position:-${ICONS.indexOf(name) * px}px 0"></i>`;
+// The arrows on the grid pad, a letter a pixel: a straight one turned to point dx, dy, and a bent one for turning (left, or its mirror).
+const pixels = (rows, turn) => `<svg width="${rows[0].length * 3}" height="${rows.length * 3}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true" style="display:block;transform:${turn}"><path fill="currentColor" d="${rows.flatMap((r, y) => [...r].map((c, x) => (c === "X" ? `M${x} ${y}h1v1h-1z` : ""))).join("")}"/></svg>`;
+export const arrow = (dx, dy) => pixels(["...XX...", "..XXXX..", ".XXXXXX.", "XXXXXXXX", "...XX...", "...XX...", "...XX...", "...XX..."], `rotate(${dx ? dx * 90 : dy > 0 ? 180 : 0}deg)`);
+export const bend = dir => pixels(["..X......", ".XX......", "XXXXXX...", "XXXXXXX..", ".XX..XXX.", "..X...XX.", ".....XXX.", ".XXXXXX..", ".XXXXX..."], `scaleX(${-dir})`);
 // The picture for each kind of food, and for what a species eats.
 export const FOOD_ICON = { greens: "leaf", meat: "meat", fish: "fish" };
 export const foodIcon = sp => FOOD_ICON[SPECIES[sp].foodType];

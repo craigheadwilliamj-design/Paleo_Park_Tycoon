@@ -50,6 +50,8 @@
   #tools { position: absolute; z-index: 4; top: 80px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; white-space: nowrap; pointer-events: none; }
   #tools > * { pointer-events: auto; display: flex; gap: 8px; align-items: center; } #tools > :empty { display: none; }
   #stat, #why, #ask, #held { background: var(--cream); color: var(--bark); border: 4px solid var(--edge); padding: 6px 14px 8px; clip-path: var(--notch); } #why { background: #d9553f; color: #fff3d6; }
+  /* Grid: the pad that walks a building a tile at a time (ui.js). */
+  #held .pad { display: grid; grid-template-columns: repeat(3, 48px); gap: 4px; } #held .pad button { width: 48px; height: 48px; min-height: 0; padding: 0; touch-action: none; } #held .put { display: flex; gap: 8px; } #held .pad + .put { flex-direction: column; }
 
   /* Over the map: the staff's faces, thought bubbles, and the ring around the picked animal. */
   #over { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -138,7 +140,7 @@
     #hud .ic { zoom: .8334; }   /* 30 px in place of 36 */
     .plate { height: 40px; padding: 0 6px 0 2px; gap: 3px; font-size: 20px; } #hud .left .plate { flex: 1; } .plate.mid { padding: 0 3px 0 2px; gap: 4px; font-size: 19px; } .plate button { width: 28px; height: 32px; } #h-clock { min-width: 60px; } .sq { width: 42px; height: 42px; }
     .adding #side { visibility: hidden; }
-    #tools { top: auto; bottom: 88px; width: max-content; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; } #ask { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; }
+    #tools.up { bottom: 136px !important; } #tools { top: auto; bottom: 88px; width: max-content; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; } #ask { white-space: normal; flex-wrap: wrap; justify-content: center; text-align: center; }
     #faces { top: 104px; left: 6px; } #faces .wood { display: none; } #faces em { left: 40px; }
     .dock { left: 0; right: 0; bottom: 0; gap: 0; } .dock button { flex: 1; width: auto; min-width: 0; height: 76px; font-size: 16px; }
     .hand { left: 8px; bottom: 84px; } #build.open .hand { display: none; }
