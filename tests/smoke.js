@@ -229,6 +229,13 @@ const menu = await page.evaluate(() => {
   const plants = [card("cycad")]; plants.push(card("puzzle")); sc.plants.puzzle = 40; plants.push(card("puzzle")); sc.plants.puzzle = 100; plants.push(card("puzzle")); delete sc.plants.puzzle; card("puzzle");
   return { plants: plants.join("|"), periods, herds, shelf, gateBefore, picked, pressed, afterEsc1, shelfStill, closed, shopPrice, gateOn, crossCursor, dropOnTab, dropOnClose, dropOnSwitch };
 });
+// Every card icon cut from a sheet says how big that sheet really is: when a sheet grows and the number doesn't, the pieces come out wrong.
+const sheets = await page.evaluate(async () => {
+  const said = new Set([...document.querySelectorAll("[data-tray] image")].map(i => [i.getAttribute("href"), i.getAttribute("width"), i.getAttribute("height")].join("|")));
+  const wrong = await Promise.all([...said].map(async k => { const [src, w, h] = k.split("|"), im = new Image(); im.src = src; await im.decode(); return im.naturalWidth === +w && im.naturalHeight === +h ? "" : `${src.slice(0, 60)} is ${im.naturalWidth}x${im.naturalHeight}, not ${w}x${h}`; }));
+  return { n: said.size, wrong: wrong.filter(Boolean) };
+});
+if (!sheets.n || sheets.wrong.length) fails.push("icon sheets: " + (sheets.wrong.join(" | ") || "none found"));
 // The boards: hire and let go through the Staff shelf and board, set the ticket, buy an animal both ways, flip a switch; a face per member of staff.
 const boards = await page.evaluate(() => {
   const { world: w, ui } = window.__ppt, s = w.state, q = x => document.querySelector(x), side = q("#side"), out = {}, keep = s.exhibits[0].id;

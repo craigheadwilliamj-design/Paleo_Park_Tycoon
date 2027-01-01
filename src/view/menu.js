@@ -28,9 +28,10 @@ const box = inner => `<svg width="24" height="24" viewBox="0 0 40 40">${inner}</
 const wall = (f, cells, over) => { const at = (c, k) => (f.tank ? crop(f.sprite, 608, 2592, c * 16, k * 72, 16, 72, 10 + k * 10, -6, 10) : crop(f.sprite, 352, 1440, c * 16, k * 40, 16, 40, 4 + k * 16, -2, 16));
   return box((f.tank ? `<rect x="10" y="${Math.round(39 - f.tank * 0.625)}" width="20" height="${Math.round(f.tank * 0.625) - 4}" fill="${f.color}"/>` : "") + cells.map(at).join("") + (over ? crop(f.sprite, 352, 1440, over * 16, 0, 16, 40, 12, -2, 16) : "")); };
 // A patch of ground from the terrain sheet (tools/sprites/ground.py): a path row, or the park's water, with deep water in the middle.
+const TERRAIN_H = 16 * (4 + 2 * Object.keys(BIOMES).length);   // two rows of paths, two for the park, two a biome
 const PATCH = [1, 3, 2, 5, 15, 10, 4, 12, 8];
-const patch = (row, hole, deep) => box(PATCH.map((c, i) => crop("art/ground/terrain.png", 256, 352, (hole ? 15 - c : c) * 16, row * 16, 16, 16, 2 + i % 3 * 12, 2 + Math.floor(i / 3) * 12, 12)).join("")
-  + (deep ? [14, 13, 11, 7].map((c, i) => crop("art/ground/terrain.png", 256, 352, c * 16, 48, 16, 16, 10 + i % 2 * 10, 10 + (i >> 1) * 10, 10)).join("") : ""));
+const patch = (row, hole, deep) => box(PATCH.map((c, i) => crop("art/ground/terrain.png", 256, TERRAIN_H, (hole ? 15 - c : c) * 16, row * 16, 16, 16, 2 + i % 3 * 12, 2 + Math.floor(i / 3) * 12, 12)).join("")
+  + (deep ? [14, 13, 11, 7].map((c, i) => crop("art/ground/terrain.png", 256, TERRAIN_H, c * 16, 48, 16, 16, 10 + i % 2 * 10, 10 + (i >> 1) * 10, 10)).join("") : ""));
 export const fencePic = f => wall(f, [10, 10]);
 export const toolPic = tool => ICON[tool];
 const ICON = {
