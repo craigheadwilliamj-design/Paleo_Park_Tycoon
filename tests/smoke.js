@@ -520,6 +520,22 @@ const tanks = await page.evaluate(() => {
 });
 if (tanks.why.length || tanks.before !== "true,false" || tanks.after !== "false,true" || !tanks.hooked) fails.push("filter between two tanks: " + JSON.stringify(tanks));
 
+// A finger placing: a tap sets the ghost down and builds nothing, dragging it moves it, Cancel drops it, Place or a tap on it builds it. The grid shows with a build tool only.
+const finger = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, { placedDecor } = await import("./src/sim/decor.js");
+  ui.closePanel(); ui.setTool("select"); cam.zoom = 2; cam.x = 4 * 16; cam.y = 66 * 16; w.state.money += 5000;
+  const send = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, pointerType: "touch", button: 0, bubbles: true }));
+  const tap = (x, y) => { send("pointerdown", x, y); send("pointerup", x, y); send("pointerleave", x, y); }, n = () => w.state.buildings.length, at = () => ui.ghost && [ui.ghost.x, ui.ghost.y].join(), had = n(), out = { off: ui.view.grid };
+  ui.setTool("place:burger"); out.grid = ui.view.grid; tap(12, 76); out.held = at() === "11,75" && n() === had && !!document.querySelector("#held [data-put]");
+  send("pointerdown", 12, 76); send("pointermove", 15, 78); send("pointerup", 15, 78); send("pointerleave", 15, 78); out.carried = at() === "14,77" && n() === had; await new Promise(r => setTimeout(r, 300)); out.stays = at() === "14,77";
+  document.querySelector("#held [data-drop]").click(); out.dropped = !ui.ghost && !document.querySelector("#held button") && n() === had;
+  tap(12, 76); document.querySelector("#held [data-put]").click(); const b = w.state.buildings.at(-1); out.placed = n() === had + 1 && b.x === 11 && b.y === 75 && !ui.ghost;
+  tap(12, 76); out.red = !ui.ghost.ok && document.querySelector("#held [data-put]").disabled; tap(12, 76); out.refused = n() === had + 1 && !!ui.ghost;
+  ui.setTool("decor:fern"); out.cleared = !ui.ghost; const g = w.state.grid, i = 80 * g.w + 20; tap(20, 80); const first = !placedDecor(g, i); tap(20, 80); out.fern = first && !!placedDecor(g, i);
+  ui.setTool("select"); return out;
+});
+if (finger.off || Object.entries(finger).some(([k, v]) => k !== "off" && !v)) fails.push("placing with a finger: " + JSON.stringify(finger));
+
 // The ghost of a path and a fence: it follows the cursor and the drag, skips a fence in the way, draws, and lays nothing until let go.
 const sketch = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, frame = () => new Promise(r => setTimeout(r, 300));
@@ -530,9 +546,22 @@ const sketch = await page.evaluate(async () => {
   send("pointerdown", 25, 71); send("pointermove", 25, 67); out.path = [ui.sketch.on.size, ui.sketch.blocked.size]; out.price = ui.sketch.price; const booked = w.state.books.today.build || 0; await frame(); out.kept = g.struct.join() === had;
   send("pointerup", 25, 67); out.paid = "$" + (w.state.books.today.build - booked); out.wall = g.struct[69 * g.w + 25];
   for (const f of ["hedge", "lagoon"]) { ui.setTool("fence:" + f); send("pointerdown", 20, 72); send("pointermove", 24, 76); out[f] = ui.sketch.on.size; await frame(); send("pointercancel", 24, 76); }
+  // Dragged back to where it began, it turns red and letting go builds nothing; out again and it builds; a plain tap lays one tile.
+  const now = () => g.struct.join(), spent = () => w.state.books.today.build || 0;
+  out.cancel = [];
+  for (const tool of ["path", "staffpath", "fence:hedge", "water:shallow"]) {
+    ui.setTool(tool); const was = now() + g.water.join(), paid = spent(); send("pointerdown", 20, 73); const tap = !!ui.view.back; send("pointermove", 23, 75); send("pointermove", 20, 73);
+    const red = !!ui.view.back && !(tool.startsWith("water") ? ui.previewOk : ui.sketch.ok); await frame(); send("pointerup", 20, 73); out.cancel.push(!tap && red && now() + g.water.join() === was && spent() === paid && !ui.preview && !ui.drag);
+  }
+  ui.setTool("path"); send("pointerdown", 20, 73); send("pointermove", 22, 73); send("pointermove", 20, 73); send("pointermove", 21, 73); send("pointerup", 21, 73); out.again = [20, 21, 22].map(x => g.struct[73 * g.w + x]).join();
+  send("pointerdown", 20, 75); send("pointerup", 20, 75); out.tap = g.struct[75 * g.w + 20];
+  // Bulldoze the same: back to the start keeps it all, a tap takes one tile.
+  const two = () => [20, 21].map(x => g.struct[73 * g.w + x]).join();
+  ui.setTool("bulldoze"); send("pointerdown", 20, 73); send("pointermove", 21, 73); const marked = ui.preview.length; send("pointermove", 23, 76); const box = JSON.stringify(ui.view.box) === "[[20,73],[23,76]]"; await frame(); send("pointermove", 20, 73); const white = box && !ui.view.box && !!ui.view.back && ui.previewOk === true; await frame(); send("pointerup", 20, 73);
+  out.spared = [marked, white, two(), !!ui.asking].join(); send("pointerdown", 20, 73); send("pointerup", 20, 73); out.razed = two();
   ui.setTool("select"); out.gone = ui.preview === null; return out;
 });
-if (sketch.hover !== 1 || sketch.quiet || !sketch.price || sketch.price !== sketch.paid || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
+if (sketch.hover !== 1 || sketch.quiet || !sketch.price || sketch.price !== sketch.paid || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || sketch.cancel.some(ok => !ok) || sketch.again !== "1,1,0" || sketch.tap !== 1 || sketch.spared !== "2,true,1,1,false" || sketch.razed !== "0,1" || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
 
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }

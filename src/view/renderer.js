@@ -155,6 +155,14 @@ export function draw(ctx, world, cam, ui) {
     if (g.flags[i] & F_CHUTE) { ctx.fillStyle = "#3b2a1a"; ctx.fillRect(px + T * 0.3, py - front + T * 0.35, T * 0.4, T * 0.3); }
   }
 
+  // The tile grid, on the ground while a build tool is out.
+  if (ui.grid) {
+    const l = sx(Math.max(0, x0)), r = sx(Math.min(g.w, x1 + 1)), t = sy(Math.max(0, y0)), b = sy(Math.min(g.h, y1 + 1)), line = Math.max(1, Math.round(z / 4));
+    ctx.fillStyle = "#ffffff2e";
+    for (let x = Math.max(0, x0); x <= Math.min(g.w, x1 + 1); x++) ctx.fillRect(sx(x), t, line, b - t);
+    for (let y = Math.max(0, y0); y <= Math.min(g.h, y1 + 1); y++) ctx.fillRect(l, sy(y), r - l, line);
+  }
+
   // Where each ordered move is headed: a faint crate outline.
   for (const j of state.jobs) if (j.kind === "haul") {
     const px = sx(j.tile % g.w), py = sy((j.tile / g.w) | 0);
@@ -338,7 +346,15 @@ export function draw(ctx, world, cam, ui) {
     if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh), 0, gh.rot); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, bw * T - 1, bh * T - 1);
   }
-  if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
+  if (ui.box) {   // Bulldoze's drag: the whole box, over bare ground too; what goes is marked darker
+    const [[ax, ay], [bx, by]] = ui.box, x = sx(Math.min(ax, bx)), y = sy(Math.min(ay, by)), w = sx(Math.max(ax, bx) + 1) - x, h = sy(Math.max(ay, by) + 1) - y, line = Math.max(2, Math.round(z));
+    ctx.fillStyle = "#ff404038"; ctx.fillRect(x, y, w, h); ctx.strokeStyle = "#ff4040"; ctx.lineWidth = line; ctx.strokeRect(x + line / 2, y + line / 2, w - line, h - line);
+  }
+  if (ui.back) {   // a drag back where it began: said above the finger that hides the tile
+    const dpr = window.devicePixelRatio || 1, px = sx(ui.back[0]), py = sy(ui.back[1]), up = py - 36 * dpr;
+    drawLabel(ctx, "Cancel", px + Math.round(T / 2), up > 90 * dpr ? up : py + T + 60 * dpr, Math.max(z, 3 * dpr), "#ff8a78");
+  }
+  if (ui.hover && !ui.preview && !ui.ghost && !ui.box) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
     const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), pic = pictureOf(bld), l = Math.min(0, pic ? pic.x - bld.x * TILE : 0), r = Math.max(w * TILE, pic ? pic.x + pic.w - bld.x * TILE : 0), up = Math.max(0, pic ? pic.h - h * TILE : 0);
@@ -1097,7 +1113,7 @@ function drawWindows(ctx, def, px, py, z) {
   for (const k of [-0.5, 0.5]) ctx.fillRect(px + (def.w * TILE / 2 + k * apart - w / 2) * z, py + (def.h * TILE - hi) * z, w * z, (hi - lo) * z);
 }
 // Where a building's picture is on the map, in map px (what drawBuilding does), or null without one.
-function pictureOf(b) {
+export function pictureOf(b) {
   const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && !def.plant && !def.frames && rawImg(path); if (!im) return null;
   const [bw, bh] = bldSize(def, rot), k = def.natural ? 1 : bw * TILE / im.naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
   return { path, im, k, flip: rot === 3 || !!flips.get(b), x: b.x * TILE + (def.natural ? Math.floor((bw * TILE - w) / 2) : 0), y: (b.y + bh) * TILE - h, w, h };
