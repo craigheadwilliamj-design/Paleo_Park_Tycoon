@@ -591,7 +591,7 @@ export class UI {
     const html = isClosed(s) ? closedPanel(this) : this.board ? BOARDS[this.board](this) : bld ? (isLab ? labHtml(this, bld) : buildingPanel(this, bld))
       : who ? personPage(this, who) : gst ? guestPage(this, gst) : this.info && this.selected ? animalPage(this, this.selected) : e ? exhibitPanel(this, e) : "";
     side.className = full ? "full" : this.board; $("stage").classList.toggle("sided", !!html); $("stage").classList.toggle("lab", full);
-    if (html !== this.lastPanel) { this.fill(side, html); }
+    if (html !== this.lastPanel) { this.fill(side, html); $("stage").style.setProperty("--side", side.offsetWidth + "px"); }   // the build tools' buttons keep clear of it
     if (full) labLive(this, side);
   }
 
