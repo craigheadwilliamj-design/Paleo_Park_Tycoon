@@ -5,7 +5,7 @@ For a fresh thread: this is all you need, plus `CLAUDE.md` and the animal's entr
 All 100 species are already in the game and playable. The ones with no `sprite` show as labelled blocks. The user sends a picture and a name; you turn it into six clips (seven for one that also swims, four for a fish).
 
 ## Rules
-- **Stop for a yes three times:** (1) the still drawing, its size, and using PixelLab for the clips; (2) the clips, as GIFs; (3) merging to `main` and updating the preview. Nothing is committed before the clips are approved. Keep art they haven't approved out of the repo folder when you end a turn (a hook asks for uncommitted work to be committed).
+- **Stop for a yes three times:** (1) the still drawing, its size, and using PixelLab for the clips; (2) the clips, as GIFs; (3) merging to `main`. Nothing is committed before the clips are approved. Keep art they haven't approved out of the repo folder when you end a turn (a hook asks for uncommitted work to be committed).
 - **PixelLab is scarce.** The balance is in `HANDOFF.md`, or `curl -s https://api.pixellab.ai/v2/balance`. A take is 1 generation in a 256 x 112 window, 2 in 256 x 176 (the Utahraptor's five takes in 256 x 112 cost 2 each). Three takes in 192 x 96 (Stethacanthus) and three in 240 x 96 (Ichthyosaurus) each cost about 6, and four in 128 x 80 (Great Auk) cost 3 each: a small window is not cheaper. Lately a take in 256 x 112 costs 2 (Hyaenodon, Kelenken), and the balance lags: right after a batch it can show half the real cost, so count on 2 a take. One take a clip first; more only where it's bad, with attack and lie down the likeliest. Tell the user before an animal goes past 12, and the share left after every batch.
 - Relay the approval question at the end of the message, in words, naming each thing you'd do.
 
@@ -21,7 +21,7 @@ All 100 species are already in the game and playable. The ones with no `sprite` 
 9. **After the yes, the game:** in `roster.js` add the `sprite`, drop `tall`, set `color`, `provisional: DRAWN`, and make `body` long enough to cover the art. Then `python3 tools/sprites/sheets.py`. Decide `wallows` (comment above `SPECIES`, data.js) and ask if unsure. Offer a prey or hunting pairing if one is obvious.
 10. **Check:** `npm test` (the sim, the roster and the browser parts can run at the same time); `node tools/animals/poses.mjs <id> $OUT` and look at the pictures; `node tools/animals/pens.mjs <fence> 1 <id> 4` for each fence, with a smaller neighbor, with a hunter, and `--unfed`.
 11. **Docs:** the counts and the PixelLab balance in `HANDOFF.md`, the count in `AGENTS.md` section 4, "What's left" below, and a bullet for the animal in `docs/history.md` (size, generations, what was turned down, test pens); "(built early, at the user's request)" in `docs/plan.md`'s roster if it's out of order; anything odd about the art in `docs/architecture.md` "Drawing".
-12. **Merge:** fetch first, `main` moves a lot. A conflict in `src/view/sheets.js` or `art/sheets/stands.png`: take either side, rerun `sheets.py`. Then the preview, below.
+12. **Merge:** fetch first, `main` moves a lot. A conflict in `src/view/sheets.js` or `art/sheets/stands.png`: take either side, rerun `sheets.py`. The preview (below) only if the user asks for it.
 
 ## The sprite entry
 ```js
@@ -71,7 +71,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 - "We want accurate movements": check how the real animal moved (the Cameroceras shoots backwards).
 
 ## Updating the preview
-Only after a yes. Say "updated the preview", not "published". The Artifact's slug is `e70e491e-1446-40fc-b2ec-64e3b4188aa0`; other sessions update it too.
+Only when the user asks for it by name; don't offer it. Say "updated the preview", not "published". The Artifact's slug is `e70e491e-1446-40fc-b2ec-64e3b4188aa0`; other sessions update it too.
 1. `get_artifact` for the version, `list_files`, then `python3 tools/animals/preview-diff.py <commit it was last updated from>` (`fe732af` on 2026-12-31; replace this when you update it; if a lot differs, another session has updated it since, so try newer commits on `main`). Only `index.html` and `vendor/jersey-15/LICENSE.txt` should differ without you having changed them. Anything that's neither your change nor "same as" the old commit is somebody's: look first.
 2. `read_file` each file you'll replace, `art/sheets/stands.png` included, or it answers 409.
 3. `publish_files`, `mode: patch`, that `base_version`. An animal is usually `art/sheets/<name>.png`, `art/sheets/stands.png`, `src/sim/roster.js`, `src/view/sheets.js`. Never the originals from `art/animals/`.

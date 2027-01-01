@@ -30,4 +30,6 @@ Shared rules for every assistant are in `AGENTS.md` (including the start/end-of-
 `npm test` (or `node --test tests/sim.test.js tests/roster/*.test.js` and `node tests/smoke.js`). `node tests/smoke.js --shot out.png` saves a screenshot. Run both after any change.
 
 ## Publish
+**Only when the user asks for it by name** (their rule, 2027-01-01): merging doesn't include it, and don't offer it.
+
 Preview artifact: https://claude.ai/artifact/VXqpuMkhig187z6FshjGn3 (separate from v1's). Publish with `file_path: index.html`, that `url`, and `files` listing each changed `src/...` or `art/...` file at its own path. The preview holds at most 512 files, so animals, buildings, plants and rocks go up only as `art/sheets/*.png`, never their originals: run `python3 tools/sprites/sheets.py` after changing any of them. `index.html` has no doctype or head (the publish adds them). The viewer has no `alert`/`confirm`/`prompt`, so confirmations live in the page.

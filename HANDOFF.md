@@ -52,8 +52,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Opabinia's art is approved, on `main` and in the preview.**
 - **The Hallucigenia's art and six animations are approved, on `main` and in the preview**, made by code (no PixelLab). His feet slide a little when he walks (`docs/history.md`); told, not answered.
 - **The Ichthyostega's art and seven animations are approved, on `main` and in the preview.** No wallowing; he climbs onto the Floating Log (both the user's call).
-- **The Carcinosoma (second drawing) and his dart, float and settle movement are approved and in the game, on branch `claude/nice-newton-du02mq`, not merged and not in the preview**: ask first.
-- **The Jaekelopterus is approved and in the game on the same branch**, not merged and not in the preview either. He strokes and glides (`darts` with `glide`).
+- **The Carcinosoma (second drawing) and his dart, float and settle movement are approved and on `main`**, not in the preview.
+- **The Jaekelopterus is approved and on `main`**, not in the preview. He strokes and glides (`darts` with `glide`).
 - **Idea waiting for a yes:** a physics swim for the Stethacanthus, as a test of whether this works for vertebrates.
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **The Sacabambaspis's new art is approved, on `main` and in the preview** (from the user's updated picture, 32 px).
@@ -97,6 +97,7 @@ Don't settle these without them.
 ## Rules that bite
 - Every animation goes to the user as a GIF and waits for a yes before it is committed, pushed or published. A stop hook asks for uncommitted work to be committed; this rule wins.
 - Don't merge or publish without the user's say-so. Only a Claude Code session can update the Artifact (`CLAUDE.md` "Publish").
+- **The preview is only updated when the user asks for it by name** (2027-01-01). It's behind `main` from the Carcinosoma on.
 - **The preview holds at most 512 files**, so only the sheets go up (`tools/sprites/sheets.py`), never the originals.
 - **Never regenerate finished art**: animal frames in `art/source/` are cleaned pixel by pixel, and many plants were finished by hand after `shrink_art.py`, so running it again loses that. `docs/history.md` says which ("don't re-run it").
 - The user's own animal edits come through the Pixel Editor artifact (https://claude.ai/artifact/EM2pt152SMWcat2DraeLHj; loop in `tools/pixeled/README.md`) and `tools/sprites/pixelpull.py`, then `strips.py`. Its pack still has the old frames of the first ten animals: rebuild it (`pixelpack.py`) and republish before the user edits the new ones. The strip builder drops repeated end frames, so edits to those never reach the game.
