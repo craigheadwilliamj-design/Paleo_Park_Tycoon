@@ -218,7 +218,7 @@ function spotFor(state, derived, a, m) {
     let on = 0; while (on < spare && open(need + toward * (on + 0.5))) on += 0.5;
     return [x, y, toward, goes, mins, 0, 0, Math.min(1, on / spare)];
   }
-  if (S.leaps) return leapFor(g, derived, a, m, S, toward);
+  if (S.leaps) return m.role === "aquarist" ? leapFor(g, derived, a, m, S, toward) : null;   // those scenes are of a diver; anyone wading in a pond gets the cloud
   if (S.shoo && toward * (far - m.x) > 0 && clear(tile(a.x, y))) {
     let ok = true; for (let x = m.x; ok && toward * (far - x) > 0; x += toward * 0.5) ok = clear(tile(x, m.y));
     if (ok && clear(tile(far, m.y))) return [a.x, y, toward, far];

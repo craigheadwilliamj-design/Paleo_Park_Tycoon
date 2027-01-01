@@ -19,6 +19,7 @@ import { drawSnatch, snatchSheet } from "./snatch.js";
 import { drawChomp, chompReady, chompStart } from "./chomp.js";
 import { drawThrash, thrashReady, thrashStart, thrashSpit, drawAirTank } from "./thrash.js";
 import { drawCrunch, crunchReady, crunchStart } from "./crunch.js";
+import { drawRoll, rollReady, rollStart } from "./roll.js";
 import { drawSlam, SLAM } from "./slam.js";
 import { drawSwat, swatReady } from "./swat.js";
 import { drawButt, buttReady } from "./butt.js";
@@ -1029,7 +1030,7 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 }
 
 // An animal with a scene of its own, and whoever it has (a species' snatch.scene). False until the pictures are in.
-const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], pounce: [pounceReady, drawPounce], plow: [plowReady, drawPlow], thresh: [threshReady, drawThresh], drag: [dragReady, drawDrag], strike: [strikeReady, drawStrike], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart] };
+const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], pounce: [pounceReady, drawPounce], plow: [plowReady, drawPlow], thresh: [threshReady, drawThresh], drag: [dragReady, drawDrag], strike: [strikeReady, drawStrike], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart], roll: [rollReady, drawRoll, rollStart] };
 const sceneOf = sp => { const [ready, draw] = SCENES[SPECIES[sp].snatch.scene], name = spriteOf(sp).name; return [() => ready(name), draw]; };
 function drawEating(ctx, state, c, a, fx, fy, z) {
   const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), [ready, draw] = sceneOf(a.sp), im = ready(), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
@@ -1037,7 +1038,7 @@ function drawEating(ctx, state, c, a, fx, fy, z) {
   draw(ctx, name, (SPECIES[a.sp].snatch.mins - c.t) / 2, im, people, who.role ? null : rawImg("art/people/guests-pose.png"), who.role ? staffRow(who.role, who.look) : guestLook(who.id), fx, fy, z, (a.face || 1) > 0, Math.abs(a.x - c.x));
   return true;
 }
-// The same in a tank (chomp.js, thrash.js, crunch.js), inside its water. apart: how far they were drawn from it just before, so nobody jumps as it starts.
+// The same in a tank (chomp.js, thrash.js, crunch.js, roll.js), inside its water. apart: how far they were drawn from it just before, so nobody jumps as it starts.
 const apart = new WeakMap();
 function clearFor(state, a) { const c = a.act === "snatch" && state.scraps.find(c => c.a === a.id && c.leap && c.stage !== "after"); return !c ? 0 : c.stage === "strike" ? Math.max(0, 1 - c.t) * 0.4 : Math.min(1, 0.4 + (SPECIES[a.sp].snatch.mins - c.t) * 0.8, c.t); }
 function drawChomping(q, state, c, a, fx, fy, z) {

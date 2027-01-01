@@ -59,7 +59,7 @@ export const ROSTER = {
           body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 20, appeal: 7, price: 7650, moves: "land", color: "#6d4f5a",
           tall: 0.5, provisional: BUT_V1 },
   rhiz: { name: "Rhizodus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Carboniferous", stars: 2.5, len: 6, danger: 4, biomes: ["wetland", "tropical"], seas: ["fresh"], water: 0.9,
-          body: [8, 2], room: 14, group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 9, price: 15300, moves: "swim", cruise: true, color: "#4f6a5a",
+          body: [8, 2], room: 14, group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 9, price: 15300, moves: "swim", cruise: true, color: "#4f6a5a", snatch: { scene: "roll", mins: 15.6, down: 13.9, reach: 6.5625, surge: 3.5, leaps: [4, 3, 2], under: -0.25, open: 5, steps: [[2, 2.44, 0.7], [2.44, 3.5, 0.3, true]] },
           provisional: DRAWN,
           sprite: { name: "rhizodus", frame: [352, 128], frames: 16, anchor: [176, 91], scale: 0.5, cycle: 1.2,   // box: without the lunge
                     idle: { frames: 16, s: 4.2 }, eat: { frames: 22, s: 2.5 }, attack: { frames: 22, s: 1.9 },
