@@ -4545,6 +4545,32 @@ for (const [id, name] of [["tapegrass", "tape grass"], ["stonewort", "stonewort"
   w.bulldoze([[x, y]]); w.paint("water:deep", [[x, y]]); assert.equal(w.setSea(e.id, "modern"), "", "once it's gone");
 });
 
+test("a sunken tree stands only in a freshwater tank, keeps salt water out, lets a Jaekelopterus under it but not a Rhizodus, and survives a save", () => {
+  const { w, e, ex, top } = tank(), s = w.state, g = s.grid, x = ex - 14, y = top + 5, at = (u, v) => v * g.w + u;
+  assert.equal(w.place("sunkentree", x, y), "Needs fresh water."); assert.notEqual(w.place("sunkentree", ex + 6, 20), "", "on land");
+  w.paint("water:deep", line(ex + 5, 20, ex + 14, 24)); assert.equal(w.place("sunkentree", ex + 6, 22), "Sunken Trees go inside an exhibit.", "a pond in the park");
+  assert.equal(w.setSea(e.id, "fresh"), ""); w.advance(DAY_MIN + 15);
+  const solid = () => [0, 1, 2, 3, 4, 5, 6].map(u => (g.struct[at(x + u, y)] ? "#" : ".")).join("");
+  assert.equal(w.place("sunkentree", x, y, 0), ""); assert.equal(solid(), "###..##");
+  const b = s.buildings.find(b => b.type === "sunkentree"), cross = sp => wayTo(s, w.derived, { sp, ex: e.id, x: x + 3.5, y: y - 1.5, path: [] }, [at(x + 3, y + 2)]), under = p => [3, 4].some(u => p.includes(at(x + u, y)));
+  assert.ok(under(cross("jaek")), "a medium one goes under"); assert.ok(cross("rhiz").length && !under(cross("rhiz")), "a big one goes around");
+  const money = s.money; assert.equal(w.setSea(e.id, "modern"), "A sunken tree is in there."); assert.equal(e.water.sea, "fresh"); assert.equal(s.money, money, "nothing spent");
+  const back = new World(deserialize(serialize(s))), kept = back.state.buildings.find(b => b.type === "sunkentree"); assert.deepEqual([kept.x, kept.y, kept.rot], [x, y, 0]); back.advance(30); assert.equal(back.setSea(e.id, "modern"), "A sunken tree is in there.");
+  assert.equal(w.moveBuilding(b.id, x, y, 1), ""); assert.equal(solid(), "##..###", "turned, the way through turns with it");
+  assert.equal(w.bulldoze([[x, y]]), ""); assert.equal(w.setSea(e.id, "modern"), "", "once it's gone");
+});
+
+test("a Jaekelopterus swims under a sunken tree for fun, and a Rhizodus never does", () => {
+  const { w, e, ex, top } = tank(), s = w.state, g = s.grid, x = ex - 14, y = top + 5; assert.equal(w.setSea(e.id, "fresh"), ""); w.advance(DAY_MIN + 15);
+  assert.equal(w.place("sunkentree", x, y, 0), ""); const a = w.spawn("jaek", e.id), b = w.spawn("rhiz", e.id); let under = 0;
+  for (let k = 0; k < 900; k++) {
+    w.advance(1); for (const m of [a, b]) { m.need.hunger = 0; m.need.enrich = Math.min(m.need.enrich, 20); m.health = 100; }
+    const gap = m => Math.floor(m.y) === y && [3, 4].includes(Math.floor(m.x) - x);
+    if (a.act === "thread" && gap(a)) under++; assert.ok(b.act !== "thread" && !gap(b), "too big");
+  }
+  assert.ok(under > 0, "under the trunk on purpose");
+});
+
 test("a freshwater tank takes the river swimmers and nothing from the sea, and the other way round", () => {
   const { w, e, ex } = tank(), other = tank(), at = (v, t) => v.derived.ex.get(t.id).tiles.find(i => v.state.grid.water[i] === W_DEEP && !v.state.grid.struct[i]);
   assert.equal(penProblem(w.state, w.derived, "rhiz", e.id), "Needs fresh water."); assert.equal(penProblem(w.state, w.derived, "prio", e.id), "Not an aquatic animal.");

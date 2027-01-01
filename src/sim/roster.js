@@ -144,7 +144,7 @@ export const ROSTER = {
           body: [8, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 44, appeal: 17, price: 25500, moves: "land", color: "#6d5a7c",
           tall: 0.6, provisional: BUT_V1 },
   jaek: { name: "Jaekelopterus", plush: "bug", legs: "many", size: 3, active: "day", rests: false, period: "Devonian", stars: 2, len: 2.5, danger: 3, biomes: ["wetland", "tropical"], seas: ["fresh"], water: 0.9,
-          body: [5, 1], room: 4, group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 10, appeal: 9, price: 11900, moves: "swim", cruise: true, color: "#3a6668",
+          body: [5, 1], room: 4, group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 10, appeal: 9, price: 11900, moves: "swim", scenery: ["thread"], cruise: true, color: "#3a6668",
           provisional: ALL.filter(k => k !== "tall"),
           darts: { glide: true, tiles: 2.7, mins: 6.4, from: 4.6, share: [0, 0.02, 0.038, 0.058, 0.083, 0.118, 0.164, 0.216, 0.269, 0.32, 0.368, 0.413, 0.455, 0.495, 0.532, 0.566, 0.599, 0.63, 0.66, 0.689, 0.717, 0.744, 0.771, 0.797, 0.823, 0.848, 0.872, 0.896, 0.918, 0.94, 0.961, 0.981, 1] },
           sprite: { name: "jaekelopterus", frame: [240, 128], frames: 34, anchor: [120, 96], scale: 0.5, cycle: 2.7, kick: [[16, 2.2], [18, 4.2]],   // box: swimming and hanging still

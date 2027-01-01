@@ -2,7 +2,7 @@
 // An exhibit's water is e.water (newWater); everything a sea does differently is a field of its entry in SEAS (data.js).
 import { DAY_MIN, W_NONE, W_SHALLOW, W_DEEP, S_NONE, S_PATH, S_BUILDING, WATER } from "./config.js";
 import { SEAS, SITES, SPECIES, BIOMES, BUILDINGS, DECOR, FENCES } from "./data.js";
-import { neighbours, isFence, fenceId, bldTiles, walkable, xy } from "./grid.js";
+import { idx, neighbours, isFence, fenceId, bldTiles, walkable, xy } from "./grid.js";
 import { placedDecor } from "./decor.js";
 import { range } from "./rng.js";
 import { animalsIn } from "./animals.js";
@@ -142,6 +142,8 @@ export function fillWith(state, derived, e, sea, spend) {
   const grows = water => derived.ex.get(e.id).tiles.some(i => DECOR[placedDecor(state.grid, i)?.type]?.[water]);
   if (fresh && grows("salt")) return "Saltwater plants grow here.";
   if (!fresh && grows("fresh")) return "Freshwater plants grow here.";
+  const river = !fresh && state.buildings.find(b => BUILDINGS[b.type].river && derived.exOf[idx(state.grid, b.x, b.y)] === e.id);
+  if (river) return `A ${BUILDINGS[river.type].name.toLowerCase()} is in there.`;
   if (!spend(seaPrice(derived.ex.get(e.id)))) return "Not enough money.";
   Object.assign(e.water, { was: e.water.sea, sea, turn: WATER.turnDays * DAY_MIN, spell: 0, next: 0 });
   return "";

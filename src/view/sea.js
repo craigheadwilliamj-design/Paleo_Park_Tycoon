@@ -136,7 +136,7 @@ let sheet = null, one = null;
 const sized = (c, w, h) => { c = c || document.createElement("canvas"); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } return c; };
 // Build the pens in view. swimmers: a pen's animals, { a, box } (box: their picture's edges in map px). low(q, id, sink): draws what lies on the bottom; sink(x, y, half, paint) draws a piece of it tinted by the water.
 // A diver (an aquarist) is one of them too: { a, box, up: 0 to 1, how near the surface the ladder has them, top: how high the wall is }. clear: how far the water has cleared for a scene (chomp.js), 0 to 1.
-// plants: a pen's plants on the bottom, { x, y (tile), w (tiles wide, 1 if left out), im, flip, sways }, drawn among the animals.
+// plants: a pen's plants on the bottom, { x, y (tile), w (tiles wide, 1 if left out), im, flip, sways, gaps (a rock's or tree's open tiles) }, drawn among the animals.
 // shade(q, a, x, y) and body(q, a, x, y) draw an animal's shadow and the animal, its feet at a screen spot. rain(q): drops landing. Returns pieces for the walkers' pass.
 // loose(q, id): draws what floats free in front of them all.
 export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, shade, body, selected, loose }) {
@@ -162,7 +162,9 @@ export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, sha
       const float = Math.min((p.deep ? 9 : 4) * rise, raw[1] - (topAt(p, a.x * TILE, a.y * TILE) + 2)), [near, foot] = byGlass(p, a.x * TILE, a.y * TILE), low = float + (raw[3] - foot + float * 0.3 - float) * near, lift = Math.round(low + (Math.min(top, raw[1] - topAt(p, a.x * TILE, a.y * TILE)) - low) * up);   // at the front it swims past the window
       drifts.set(a, { x: slide, y: -lift, t }); now.add(a);
       return { a, x: a.x * TILE + slide, box: [raw[0] + slide, raw[1], raw[2] + slide, raw[3]], at: a.y + Math.max(0, -lift) / TILE, tall, bed, off: bed ? off : 1, rise, lift, up, diver, clear, floor: near ? foot + 3 : 1e9 };
-    }).sort((m, n) => m.at - n.at);   // at: the row it's drawn at, so one down at the window is in front of the plants it has come past
+    });
+    for (const w of plants(p.id)) if (w.gaps) for (const s of here) goUnder(world.state.grid, s, w);
+    here.sort((m, n) => m.at - n.at);   // at: the row it's drawn at, so one down at the window is in front of the plants it has come past
     for (const s of here) { q.globalAlpha = (0.3 - 0.1 * s.rise) * (1 - 0.6 * s.up); shade(q, s.a, sx(s.x), sy(Math.min(s.floor, s.a.y * TILE + (s.bed ? 0 : p.deep ? 7 : 3) + Math.max(0, -s.lift)))); }
     q.globalAlpha = 1;
     const grown = plants(p.id).sort((m, n) => m.y - n.y); let next = 0;
@@ -268,6 +270,17 @@ export function drawPiece(ctx, r, cam) {
 // How far each swimmer is drawn from where the sim has it, map px: what taps and bubbles go by too.
 const drifts = new WeakMap(), now = new Set();
 export function driftOf(a) { const d = now.has(a) && drifts.get(a); return d ? [d.x, d.y] : [0, 0]; }
+// On its way through the gap in a rock or a sunken tree, it's drawn behind it and down by the bottom, so it shows through the gap and not across the front.
+// Only one that's going through: one swimming past in front stays in front. near: tiles behind the gap's row and in front of it where that holds; ease: tiles it sinks over.
+const UNDER = { back: 1.2, front: 2.2, ease: 0.7, soon: 4 }, through = new WeakMap();   // animal -> the first gap tile of the piece it's been in
+function goUnder(g, s, { gaps, y }) {
+  const { a } = s, dy = a.y - Math.floor(gaps[0] / g.w) - 0.5, x = Math.floor(a.x), c = gaps.map(i => i % g.w);
+  if (dy < -UNDER.back || dy > UNDER.front || x < c[0] || x > c.at(-1)) { if (through.get(a) === gaps[0]) through.delete(a); return; }
+  if (gaps.includes(Math.floor(a.y) * g.w + x)) through.set(a, gaps[0]);
+  if (through.get(a) !== gaps[0] && !(a.path || []).slice(0, UNDER.soon).some(i => gaps.includes(i))) return;
+  const k = Math.min(1, (dy < 0 ? dy + UNDER.back : UNDER.front - dy) / UNDER.ease);
+  s.at = Math.min(s.at, y + 0.7); if (s.lift > 0) { s.lift = Math.round(s.lift * (1 - k)); drifts.get(a).y = -s.lift; }
+}
 // Sideways, so its nose or tail doesn't run into the beach or a wall: the sim only keeps its middle in the water. Eased.
 function slideOf(p, a, box, t) {
   const x = Math.floor(a.x), rows = [Math.floor(a.y), Math.floor((box[1] + box[3]) / 2 / TILE)].filter((y, i) => !i || p.wet(x, y)); let l = -1e9, e = 1e9;
