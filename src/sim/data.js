@@ -48,11 +48,11 @@ export const PARK_GROUND = "#7d8c58";   // mowed turf outside every exhibit
 export const PARK_WATER = ["#5c94a6", "#3d7186"];
 
 // Species. len: real length in meters (diet, danger and display size). danger 1 to 5 (fence tier needed).
-// biomes: preferred first; the rest are acceptable. water: share of the pen it wants as water, and which kind.
+// biomes: its favorite, then at most one it also likes (the user's rule). water: share of the pen it wants as water, and which kind.
 // space: tiles per animal. group: [min, max]. food: units a day of foodType. appeal: guest draw.
 // moves: "land", "swim" or "both". sea: lives in sea water (needs a sea exhibit). cruise: keeps swimming while it wanders instead of stopping at each spot.
 // life (moves "both"): how it splits its time between land, shallow and deep water, adding up to 1; the pen's water has to match (shore.js, habitat.js).
-// basks (optional): a land animal that lies in the sun on a basking rock, and how keen it is, 0 to 1 (those with a life bask by its land).
+// basks (optional): a land animal that lies in the sun on a basking rock, and how keen it is, 0 to 1. One with a life basks by its land, unless this says otherwise.
 // lurks (optional, with life): it lies in the water with only its eyes and back showing, and hunts from there.
 // seabed (optional): it crawls on the bottom of its tank instead of swimming up in the water (view/sea.js).
 // darts (optional): it moves by kicks instead of at one speed: dart, float, settle (movers.js). tiles: the longest kick; mins: park minutes one takes; share: how much of
@@ -148,7 +148,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 11, min: 6 }, rest: { frames: 16, s: 4.3 }, eat: { frames: 16, s: 3.2 },
                     attack: { frames: 16, s: 1.5 },
                     box: { east: [36, 27, 156, 93], west: [36, 27, 156, 93] } } },
-  dodo: { name: "Dodo", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 1, danger: 1, biomes: ["tropical", "temperate"], water: 0.05,
+  dodo: { name: "Dodo", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 1, danger: 1, biomes: ["tropical", "coastal"], water: 0.05,
           body: [2, 1], group: [3, 8], foodType: "greens", toys: ["forage"], food: 3, appeal: 4, price: 4250, moves: "land", color: "#5a6b8c",
           sprite: { name: "dodo", frame: [112, 72], frames: 16, anchor: [56, 62], scale: 0.5, cycle: 0.95,   // box: standing
                     idle: { frames: 16, s: 3.2 }, lie: { frames: 14, min: 5 }, rest: { frames: 16, s: 3.4 }, eat: { frames: 16, s: 2.4 },
@@ -160,7 +160,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.4 },
                     box: { east: [26, 24, 132, 80], west: [28, 24, 134, 80] } } },
-  spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical", "coastal"], water: 0.5, life: { land: 0.4, shallow: 0.4, deep: 0.2 },
+  spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "coastal"], water: 0.5, life: { land: 0.4, shallow: 0.4, deep: 0.2 },
           body: [11, 2], group: [1, 2], foodType: "fish", toys: ["jet", "scratcher"], food: 45, appeal: 24, price: 63750, moves: "both", color: "#5f5e33",
           sprite: { name: "spinosaurus", frame: [256, 112], frames: 16, anchor: [128, 100], cycle: 4.6, swim: { frames: 16, cycle: 5 }, float: { swim: 76, still: 72, rest: 94 },   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 10, min: 7 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },

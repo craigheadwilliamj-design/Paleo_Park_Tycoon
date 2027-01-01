@@ -2,6 +2,7 @@
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
 import { newRide } from "./rides.js";
 import { newWater } from "./water.js";
+import { crateUp } from "./animals.js";
 import { SAVE_VERSION, F_CHUTE, PRICE, MAP_W, MAP_H } from "./config.js";
 import { doorstep } from "./dens.js";
 import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, neighbours, idx, isFence, fenceId } from "./grid.js";
@@ -209,6 +210,11 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   // v33 -> v34: litter stays on the paths, bins fill up and restrooms get dirty, and janitors look after all three
   for (const b of s.buildings || []) { const def = BUILDINGS[b.type]; if (def.holds) b.full = b.full || 0; if (def.soils) { b.grime = b.grime || 0; b.shut = b.shut || 0; } }
   if (s.version < 34) { s.trash = []; newFaces(s); s.bell.unshift({ text: "Litter stays where it falls now, bins fill up and restrooms get dirty. Janitors can be hired.", day: s.day, clock: s.clock }); }
+  if (s.version < 35) {   // v34 -> v35: the Nothosaurus lives on the coast now, not in a tank. One in a tank is in a crate, to be moved
+    const out = s.animals.filter(a => a.sp === "noth" && !a.crated && BIOMES[(s.exhibits || []).find(e => e.id === a.ex)?.biome]?.sea);
+    for (const a of out) { crateUp(s, { exOf: s.grid.ex }, a); delete a.hunt; }
+    if (out.length) s.bell.unshift({ text: `Nothosaurus lives in Coastal exhibits now. ${out.length > 1 ? `${out.length} are in crates.` : `${out[0].name} is in a crate.`}`, day: s.day, clock: s.clock });
+  }
   s.version = SAVE_VERSION;
   return s;
 }

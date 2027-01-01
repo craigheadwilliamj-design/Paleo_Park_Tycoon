@@ -4560,3 +4560,22 @@ test("Coastal is a land biome: it makes no tank, holds land animals and no sea o
   assert.equal(w.setBiome(e.id, "coastal"), ""); assert.ok(!w.state.grid.water.some(Boolean)); w.spawn("gauk", e.id);
   assert.equal(habitatScore(w.state, "gauk", w.derived.ex.get(e.id), 1).biome, 1); assert.equal(penProblem(w.state, w.derived, "dunk", e.id), "Needs an aquatic exhibit.");
 });
+
+test("the Nothosaurus is a coast animal that needs a lot of water, and one in an older park's tank waits in a crate", () => {
+  const { w, e } = tank(), n = w.spawn("noth", e.id), t = w.derived.ex.get(e.id); w.spawn("anom", e.id);
+  assert.equal(penProblem(w.state, w.derived, "noth", e.id), "Not an aquatic animal.");
+  assert.ok(habitatScore(w.state, "noth", { ...t, biome: "coastal", land: 50, shallow: 25, deep: 25 }, 2).water < 0.7, "half water isn't enough");
+  const s = JSON.parse(serialize(w.state)); s.version = 34; const back = new World(deserialize(JSON.stringify(s))), a = back.state.animals.find(a => a.id === n.id);
+  assert.ok(a.crated && !a.escaped && a.ex === e.id); assert.ok(!back.state.animals.find(a => a.sp === "anom").crated, "the others stay as they were");
+  assert.match(back.state.bell[0].text, /Nothosaurus lives in Coastal exhibits now/);
+  const p = back, c = back.state.grid.w >> 1; assert.equal(p.paint("fence:stone", ring(c + 6, 26, c + 24, 39)), ""); assert.equal(p.paint("gate", [[c + 10, 39]]), "");
+  const pen = p.state.exhibits.find(x => x.id !== e.id); assert.equal(p.setBiome(pen.id, "coastal"), ""); assert.equal(p.paint("path", line(c + 1, 40, c + 24, 40)), "");
+  assert.equal(p.moveAnimal(a.id, c + 14, 32), ""); for (let k = 0; k < 60 && (a.crated || a.ex !== pen.id); k++) p.advance(15);
+  assert.ok(!a.crated && a.ex === pen.id, "the aquarist brings it over to the beach");
+});
+
+test("an animal has a favorite biome and at most one more it likes", () => {
+  for (const [id, s] of Object.entries(SPECIES)) assert.ok(s.biomes.length >= 1 && s.biomes.length <= 2 && new Set(s.biomes).size === s.biomes.length && s.biomes.every(b => BIOMES[b]), id);
+  const at = k => Object.keys(SPECIES).filter(id => SPECIES[id].biomes[k] === "coastal").sort();
+  assert.deepEqual([at(0), at(1)], [["comp", "gauk", "kent", "noth", "tany"], ["ambu", "cnot", "dodo", "scel", "spin"]]);
+});
