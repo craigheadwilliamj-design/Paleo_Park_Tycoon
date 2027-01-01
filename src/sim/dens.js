@@ -1,6 +1,7 @@
 // Shelters (`den`, data.js): solid buildings with a doorway at one end. An animal walks up to the doorstep and in through it side on, and is out of
 // sight till it comes out again the same way. It keeps its place on the map, the doorstep, all the while: a.den is the shelter it's heading
 // for or in, a.within how far in it is (0 to 1, left out while it's outside) and a.gone how far that is from the doorstep when it's all the way in, tiles.
+import { byId } from "./byid.js";
 import { SPEED, DEN } from "./config.js";
 import { SPECIES, BUILDINGS, gaitOf } from "./data.js";
 import { idx, inside, walkable, bldSize, posed } from "./grid.js";
@@ -14,7 +15,7 @@ export const hidden = a => a.within >= 1;       // out of sight
 // How much of it guests can see, 0 to 1 (a.view: how well a tank shows it, water.js).
 export const seen = a => (hidden(a) ? 0 : a.view ?? 1);
 
-const denOf = (state, id) => state.buildings.find(b => b.id === id && BUILDINGS[b.type].den);
+const denOf = (state, id) => { const b = byId(state.buildings, id); return b && BUILDINGS[b.type].den ? b : undefined; };
 const fitsIn = (b, sp) => BUILDINGS[b.type].den.size >= SPECIES[sp].size;
 const densIn = (state, t) => state.buildings.filter(b => t.shelters.includes(b.id));
 // Is there a shelter in the pen that takes this species at all? And room in them all for n animals?

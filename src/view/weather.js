@@ -86,10 +86,12 @@ export function drawAir(ctx, cam, { kind, amount }, t) {
 }
 // Drops landing: a tick on the ground, a ring on water. Under everyone's feet.
 const DROP = { cell: 22, beat: 0.42 };
-export function drawSplashes(ctx, { state }, cam, { kind, amount }, t) {
+// box: only those in this part of the map, { x, y, w, h } in map pixels; left out, the whole view.
+export function drawSplashes(ctx, { state }, cam, { kind, amount }, t, box) {
   if (!wetSky(kind)) return;
-  const g = state.grid, z = cam.zoom, n = DROP.cell, X1 = cam.x + ctx.canvas.width / z, Y1 = cam.y + ctx.canvas.height / z;
-  for (let v = Math.floor(cam.y / n); v * n < Y1; v++) for (let u = Math.floor(cam.x / n); u * n < X1; u++) {
+  const g = state.grid, z = cam.zoom, n = DROP.cell, edge = box ? 4 : 0;   // a ring reaches that far out of its square
+  const { x: X0, y: Y0, w, h } = box || { x: cam.x, y: cam.y, w: ctx.canvas.width / z, h: ctx.canvas.height / z }, X1 = X0 + w + edge, Y1 = Y0 + h + edge;
+  for (let v = Math.floor((Y0 - edge) / n); v * n < Y1; v++) for (let u = Math.floor((X0 - edge) / n); u * n < X1; u++) {
     const run = t / DROP.beat + hash(u, v + 37), turn = Math.floor(run), f = Math.floor((run - turn) * 4), key = turn % 997;
     if (f > 2 || hash(u + key * 13, v + 911) > amount * (kind === "storm" ? 1 : 0.8)) continue;
     const x = Math.floor((u + hash(u + key, v)) * n), y = Math.floor((v + hash(u, v + key)) * n), i = Math.floor(y / TILE) * g.w + Math.floor(x / TILE);
@@ -108,17 +110,32 @@ const CHUNK = 256, STEPS = 8, BARE = 3;   // map px, steps from none to full, px
 const WHITE = [240, 245, 252], DAPPLE = [224, 233, 246], EDGE = [186, 203, 226], RIM = [104, 124, 158];
 const covers = new WeakMap();
 let hills = null;
+// Painting a chunk, or snow onto a sprite, takes a few ms, and a step changes all of them at once: so each frame only does a few, and the rest keep the last step's until their turn.
+const SPEND = 3;   // ms a frame
+let spent = 0;
+const costing = make => { const t = performance.now(), got = make(); spent += performance.now() - t; return got; };
 export function drawSnow(ctx, world, cam, cover) {
+  spent = 0;
   const step = Math.round(cover * STEPS); if (!step) return;
   let m = covers.get(world);
-  if (!m) { m = { chunks: new Map() }; covers.set(world, m); world.bus.on("tilesChanged", () => m.chunks.clear()); }
-  if (m.step !== step || m.state !== world.state) { m.step = step; m.state = world.state; m.chunks.clear(); }
+  if (!m) { m = { chunks: new Map() }; covers.set(world, m); world.bus.on("tilesChanged", () => { for (const c of m.chunks.values()) c.look = true; }); }
+  if (m.state !== world.state) { m.state = world.state; m.chunks.clear(); }
   const g = world.state.grid, z = cam.zoom, X1 = Math.min(g.w * TILE, cam.x + ctx.canvas.width / z), Y1 = Math.min(g.h * TILE, cam.y + ctx.canvas.height / z);
   for (let y = Math.max(0, Math.floor(cam.y / CHUNK)); y * CHUNK < Y1; y++) for (let x = Math.max(0, Math.floor(cam.x / CHUNK)); x * CHUNK < X1; x++) {
     const key = y * 1000 + x;
-    if (!m.chunks.has(key)) m.chunks.set(key, chunk(world, x * CHUNK, y * CHUNK, step / STEPS));
-    ctx.drawImage(m.chunks.get(key), Math.round((x * CHUNK - cam.x) * z), Math.round((y * CHUNK - cam.y) * z), CHUNK * z, CHUNK * z);
+    let c = m.chunks.get(key);
+    if (c && c.look) { c.look = false; if (c.on !== groundIn(world, x, y)) c = null; }   // the ground there changed: now. Only elsewhere: it's still good
+    if (c ? c.step !== step && spent < SPEND : step > 1 || spent < SPEND) { c = { step, on: groundIn(world, x, y), im: costing(() => chunk(world, x * CHUNK, y * CHUNK, step / STEPS)) }; m.chunks.set(key, c); }
+    if (c) ctx.drawImage(c.im, Math.round((x * CHUNK - cam.x) * z), Math.round((y * CHUNK - cam.y) * z), CHUNK * z, CHUNK * z);
   }
+}
+// All of the ground a chunk's picture depends on, as one string: its tiles and two past each edge.
+function groundIn({ state, derived: { exOf, paved } }, cx, cy) {
+  const g = state.grid, n = CHUNK / TILE, biome = new Map(state.exhibits.map(e => [e.id, e.biome])); let out = "";
+  for (let y = Math.max(0, cy * n - 2); y < Math.min(g.h, (cy + 1) * n + 3); y++) for (let x = Math.max(0, cx * n - 2); x < Math.min(g.w, (cx + 1) * n + 3); x++) {
+    const i = y * g.w + x; out += `${g.struct[i]}${g.water[i]}${paved.has(i) ? "p" : ""}${g.decor[i]}${biome.get(exOf[i]) || ""},`;
+  }
+  return out;
 }
 function chunk(world, X0, Y0, cover) {
   hills = hills || smooth(CHUNK, [64, 16, 4], 5);
@@ -154,13 +171,16 @@ function chunk(world, X0, Y0, cover) {
 
 // ---- snow on what stands ----
 // A copy of a sprite with snow on whatever faces up: its top edges and, on plants, the tops of its clumps, which the art lights.
-const capped = new Map();
+const capped = [null, new Map(), new Map()];   // by how deep it lies: path -> picture
 export const SNOWS_ON = /^art\/(plants|rocks|fences|buildings)\/(?!ball|jet|crates|cart|feeder|water-|snowy|wallow|shelter-rock-l)/;   // the Snow Cave has its own
 const WALLS = new Map(Object.values(BUILDINGS).filter(d => d.views?.side?.wall).map(d => [d.views.side.sprite, d.views.side]));   // a shelter end-on: all of it above its wall (px) is roof, whatever that's made of; on rock (ledges) it thins out down the face to the palest ledges
 export function snowOn(path, im, cover) {
   const deep = cover > 0.6 ? 2 : cover > 0.25 ? 1 : 0; if (!deep) return im;
-  const key = path + deep;
-  if (capped.has(key)) return capped.get(key);
+  const had = capped[deep].get(path); if (had) return had;
+  if (spent >= SPEND) return capped[3 - deep].get(path) || im;   // its turn comes
+  const c = costing(() => capIt(path, im, deep)); capped[deep].set(path, c); return c;
+}
+function capIt(path, im, deep) {
   const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"); c.width = c.naturalWidth = w; c.height = c.naturalHeight = h;
   const q = c.getContext("2d", { willReadFrequently: true }); q.drawImage(im, 0, 0);
   const pic = q.getImageData(0, 0, w, h), src = pic.data.slice(), out = pic.data, solid = (x, y) => y >= 0 && y < h && src[(y * w + x) * 4 + 3] > 127, any = (x, y) => y >= 0 && src[(y * w + x) * 4 + 3] > 12;   // any: something there, if only glass
@@ -186,7 +206,7 @@ export function snowOn(path, im, cover) {
       put(x, y, lum(x, y) >= top ? WHITE : roof && lum(x, y) < part(0.4) ? EDGE : DAPPLE);
   }
   q.putImageData(pic, 0, 0);
-  capped.set(key, c); return c;
+  return c;
 }
 
 // ---- umbrellas ----

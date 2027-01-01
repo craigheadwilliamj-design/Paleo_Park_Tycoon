@@ -17,9 +17,15 @@ const INK = [9, 38, 66];
 const made = new WeakMap();   // world -> its sea pens, until the tiles change
 export function seaPens(world) {
   let m = made.get(world);
-  if (!m) { m = {}; made.set(world, m); world.bus.on("tilesChanged", () => { m.pens = null; }); }
-  if (!m.pens || m.state !== world.state) { m.state = world.state; m.pens = world.state.exhibits.filter(e => BIOMES[e.biome].sea).map(e => layOut(world, e)).filter(Boolean).sort((a, b) => a.y - b.y); }
-  m.pens.forEach((p, k) => { if (p.look !== lookOf(p.e)) m.pens[k] = layOut(world, p.e); });
+  if (!m) { m = { pens: [] }; made.set(world, m); world.bus.on("tilesChanged", () => { m.dirty = true; }); }
+  if (m.dirty || m.state !== world.state) {
+    const old = m.state === world.state ? new Map(m.pens.map(p => [p.id, p])) : new Map(); m.dirty = false; m.state = world.state;
+    m.pens = world.state.exhibits.filter(e => BIOMES[e.biome].sea).map(e => {   // one whose own tiles are as they were stays as it is: its floor takes long to paint
+      const p = old.get(e.id), plan = planOf(world, e); if (!p || p.plan !== plan) return layOut(world, e, plan);
+      p.e = e; panes.delete(p); return p;
+    }).filter(Boolean).sort((a, b) => a.y - b.y);
+  }
+  m.pens.forEach((p, k) => { if (p.look !== lookOf(p.e)) m.pens[k] = layOut(world, p.e, p.plan); });
   return m.pens;
 }
 // The colors a pen's water is painted in: its sea's, or on the way there from the last one, in STEPS steps.
@@ -28,9 +34,19 @@ const turned = w => Math.round((1 - w.turn / (WATER.turnDays * DAY_MIN)) * STEPS
 const lookOf = e => [e.water.was, e.water.sea, turned(e.water)].join();
 const colorsOf = ({ water: w }) => SEAS[w.was].water.map((c, k) => mix(rgb(c), rgb(SEAS[w.sea].water[k]), turned(w)));
 
+// All of the tiles a pen's water goes by, as one string: its own and the ring round them.
+function planOf({ state: { grid: g }, derived: { exOf } }, e) {
+  let x0 = g.w, y0 = g.h, x1 = -1, y1 = -1, out = e.biome;
+  for (let i = 0; i < exOf.length; i++) if (exOf[i] === e.id) { const x = i % g.w, y = (i / g.w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  out += [x0, y0, x1, y1];
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(g.h - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(g.w - 1, x1 + 1); x++) {
+    const i = y * g.w + x; out += `,${exOf[i] === e.id ? 1 : 0}${g.water[i]}${g.struct[i] === S_FENCE ? g.fence[i] : ""}`;
+  }
+  return out;
+}
 // The pieces of a pen's water, in map pixels: { x, y, w, h, key, floor, end, glass }: key what they sort by, floor and end the rows its tiles start and stop at, glass how tall the window in front of it is (0: none). Under a wall the water runs on to its rim or window.
-function layOut({ state: { grid: g }, derived: { exOf } }, e) {
-  const wet = (x, y) => exOf[y * g.w + x] === e.id && g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] !== W_NONE;
+function layOut({ state: { grid: g }, derived }, e, plan) {
+  const wet = (x, y) => derived.exOf[y * g.w + x] === e.id && g.struct[y * g.w + x] !== S_FENCE && g.water[y * g.w + x] !== W_NONE;
   const wall = (x, y) => (g.struct[y * g.w + x] === S_FENCE && FENCES[fenceId(g, y * g.w + x)].tank) || 0;
   const rects = [], add = (x, y, w, h, key, floor, end, glass) => rects.push({ x, y, w, h, key, floor, end, glass });
   for (let x = 0; x < g.w; x++) for (let y = 0; y < g.h; y++) {
@@ -52,7 +68,7 @@ function layOut({ state: { grid: g }, derived: { exOf } }, e) {
   rects.sort((a, b) => a.y - b.y || a.h - b.h || a.key - b.key || a.x - b.x);
   for (let k = rects.length - 1; k; k--) { const a = rects[k - 1], b = rects[k]; if (a.x + a.w === b.x && ["y", "h", "key", "floor", "end", "glass"].every(n => a[n] === b[n])) { a.w += b.w; rects.splice(k, 1); } }
   const x = Math.min(...rects.map(r => r.x)), y = Math.min(...rects.map(r => r.y));
-  const pen = { id: e.id, e, look: lookOf(e), wet, mine: (x, y) => exOf[y * g.w + x] === e.id, rects, x, y, w: Math.max(...rects.map(r => r.x + r.w)) - x, h: Math.max(...rects.map(r => r.y + r.h)) - y };
+  const pen = { id: e.id, e, plan, look: lookOf(e), wet, mine: (x, y) => derived.exOf[y * g.w + x] === e.id, rects, x, y, w: Math.max(...rects.map(r => r.x + r.w)) - x, h: Math.max(...rects.map(r => r.y + r.h)) - y };
   pen.deep = rects.some(r => g.water[Math.floor((r.y + r.h / 2) / TILE) * g.w + Math.min(g.w - 1, Math.floor((r.x + r.w / 2) / TILE))] === W_DEEP);
   pen.water = colorsOf(e); Object.assign(pen, paintFloor(pen, g, rgb(BIOMES[e.biome].ground)));
   return pen;
@@ -137,7 +153,7 @@ const sized = (c, w, h) => { c = c || document.createElement("canvas"); if (c.wi
 // Build the pens in view. swimmers: a pen's animals, { a, box } (box: their picture's edges in map px). low(q, id, sink): draws what lies on the bottom; sink(x, y, half, paint) draws a piece of it tinted by the water.
 // A diver (an aquarist) is one of them too: { a, box, up: 0 to 1, how near the surface the ladder has them, top: how high the wall is }. clear: how far the water has cleared for a scene (chomp.js), 0 to 1.
 // plants: a pen's plants on the bottom, { x, y (tile), w (tiles wide, 1 if left out), im, flip, sways, gaps (a rock's or tree's open tiles) }, drawn among the animals.
-// shade(q, a, x, y) and body(q, a, x, y) draw an animal's shadow and the animal, its feet at a screen spot. rain(q): drops landing. Returns pieces for the walkers' pass.
+// shade(q, a, x, y) and body(q, a, x, y) draw an animal's shadow and the animal, its feet at a screen spot. rain(q, box): drops landing in a box of the map. Returns pieces for the walkers' pass.
 // loose(q, id): draws what floats free in front of them all.
 export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, shade, body, selected, loose }) {
   const z = cam.zoom, W = ctx.canvas.width, H = ctx.canvas.height, sx = X => Math.round((X - cam.x) * z), sy = Y => Math.round((Y - cam.y) * z), out = []; now.clear();
@@ -191,8 +207,9 @@ export function fillTanks(ctx, world, cam, t, { swimmers, plants, low, rain, sha
     for (let y = Math.floor(p.y / S) * S; y < p.y + p.h; y += S) for (let x = Math.floor(p.x / S) * S; x < p.x + p.w; x += S) if (sx(x + S) > 0 && sx(x) < W && sy(y + S) > 0 && sy(y) < H) q.drawImage(im, sx(x), sy(y), S * z, S * z);
     q.globalAlpha = 1;
     cloud(q, p, sx, sy, z, t);
-    drawWater(q, world, t, { x: cam.x, y: cam.y, w: W / z, h: H / z }, sx, sy, z);
-    rain(q);
+    const l = Math.max(cam.x, p.x), u = Math.max(cam.y, p.y), box = { x: l, y: u, w: Math.min(cam.x + W / z, p.x + p.w) - l, h: Math.min(cam.y + H / z, p.y + p.h) - u };   // only as much of it as shows
+    drawWater(q, world, t, box, sx, sy, z);
+    rain(q, box);
     // Nothing of the water shows past its edge; then the shore itself: damp sand, and foam that creeps in and out.
     if (p.shore) { q.globalCompositeOperation = "destination-in"; q.drawImage(p.floor, sx(p.x), sy(p.y), Math.round(p.w * z), Math.round(p.h * z)); q.globalCompositeOperation = "source-over"; }
     if (p.shore) q.drawImage(p.shore[Math.floor(t / FOAM.s) % FOAM.n], sx(p.x), sy(p.y), Math.round(p.w * z), Math.round(p.h * z));
@@ -351,8 +368,10 @@ export function tanksIn(world, cam, W, H) {
   }
   return [a, b, Math.max(1, c - a), Math.max(1, d - b)];
 }
-// Could something standing at m, up to `tall` tiles high, be in front of a tank?
-export const coversTank = (world, m, tall) => seaPens(world).some(p => m.x > p.x / TILE - 4 && m.x < (p.x + p.w) / TILE + 4 && m.y > p.y / TILE - 1 && m.y < (p.y + p.h) / TILE + tall);
+// The sea pens in view.
+export const tanksShown = (world, cam, W, H) => { const z = cam.zoom; return seaPens(world).filter(p => p.x < cam.x + W / z && p.y < cam.y + H / z && p.x + p.w > cam.x && p.y + p.h > cam.y); };
+// Could something standing at m, up to `tall` tiles high and `wide` either way, be in front of one of these tanks?
+export const coversTank = (pens, m, tall, wide) => pens.some(p => m.x > p.x / TILE - wide && m.x < (p.x + p.w) / TILE + wide && m.y > p.y / TILE - 1 && m.y < (p.y + p.h) / TILE + tall);
 // The window in a tile of front wall. paint(q) draws the wall on a tile's cell (16 x 72): its glass is what can be seen through.
 const panes = new WeakMap();
 export function glowGlass(q, world, x, y, px, py, z, paint) {
@@ -375,6 +394,9 @@ export function spillTanks(q, world, alpha, X0, Y0, W, H) {
     q.globalAlpha = alpha; q.drawImage(spillOf(p), x - X0, y - Y0); q.globalAlpha = 1;
   }
 }
+// Changes when they do: a pen's shape is laid out anew (and with it its spill) whenever the tiles change.
+let laid = 0;
+export const spillKey = world => seaPens(world).map(p => (p.no ??= ++laid)).join("-");
 function spillOf(p) {
   if (p.spill) return p.spill;
   const n = LAMP.out, c = document.createElement("canvas"), w = c.width = p.w + 2 * n, h = c.height = p.h + 2 * n, q = c.getContext("2d"), im = q.createImageData(w, h);

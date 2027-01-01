@@ -265,14 +265,14 @@ function snatching(state, bus, c, dt) {
   const a = state.animals.find(m => m.id === c.a), m = c.who && personOf(state, c.who);
   if (!a || a.act !== "snatch" || !c.victim && !(m && m.caught === a.id)) {   // darted in time, or they've gone
     if (a && a.act === "snatch") { a.act = "idle"; a.t = 1; }
-    if (m) { delete m.caught; delete m.backs; }
+    if (m) { m.caught = m.backs = undefined; }
     c.done = true; return;
   }
   if (c.stage === "strike") {
     const to = c.to || [a.x, a.y], k = Math.min(1, dt / c.t);
     a.x += (to[0] - a.x) * k; a.y += (to[1] - a.y) * k; if (c.back) m.x += (c.back - m.x) * k; if (c.row) m.y += (c.row - m.y) * k;
     if ((c.t -= dt) > 1e-9) return;
-    dt = SPECIES[a.sp].snatch.steps ? -Math.min(0, c.t) : 0; c.stage = "snatch"; delete m.backs; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y;   // one on the run doesn't break stride
+    dt = SPECIES[a.sp].snatch.steps ? -Math.min(0, c.t) : 0; c.stage = "snatch"; m.backs = undefined; c.t = SPECIES[a.sp].snatch.mins; c.x = a.x; c.y = a.y;   // one on the run doesn't break stride
     if (!dt) return;
   }
   c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t), c.last) * (c.leap || 1);
@@ -285,7 +285,7 @@ function mauling(state, bus, c, dt) {
   const a = state.animals.find(m => m.id === c.a), m = personOf(state, c.who);
   if (c.stage !== "settle" && !(a && m && a.act === "scrap" && m.caught === a.id)) {   // it was darted in time, or they've gone
     if (a && a.act === "scrap") { a.act = "idle"; a.t = 1; }
-    if (m) delete m.caught;
+    if (m) m.caught = undefined;
     c.stage = "settle"; c.t = SCRAP.settle; return;
   }
   if (c.stage === "strike" && c.t <= SCRAP.pounce) pounce(state, c, a, m, dt);

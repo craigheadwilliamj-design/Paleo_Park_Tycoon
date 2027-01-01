@@ -1,5 +1,6 @@
 // Saving: the state as JSON, typed-array grid layers as base64. Derived data is rebuilt on load.
 // Every save carries a version; migrate() brings older saves up to date one version at a time.
+import { blankGuest } from "./parties.js";
 import { newRide } from "./rides.js";
 import { newWater } from "./water.js";
 import { crateUp } from "./animals.js";
@@ -41,7 +42,9 @@ export function deserialize(text, w = MAP_W, h = MAP_H) {
   const raw = JSON.parse(text);
   const g = newGrid(raw.grid.w, raw.grid.h);
   for (const [k, Type] of Object.entries(LAYERS)) if (raw.grid[k]) g[k].set(fromB64(raw.grid[k], Type));
-  return migrate({ ...raw, grid: g }, w, h);
+  const s = migrate({ ...raw, grid: g }, w, h);
+  s.guests = s.guests.map(m => Object.assign(blankGuest(), m));
+  return s;
 }
 
 // v10 -> v11: research tracks, researchers and site scouting became research points, technologies and expeditions to a time. Nothing unlocked is lost: finished steps

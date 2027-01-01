@@ -54,6 +54,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   people.js           who staff are: names, looks, traits, stars, applicants, wages
   litter.js           litter, bins filling up, restrooms getting dirty, janitors' jobs
   guests.js           arrivals, needs, stands, viewing, rating, litter, panic
+  byid.js             byId(list, id): finding something by its id, fast
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing
   science.js          research points and technologies, drones and expeditions, genomes, cloning, reports
   progress.js         when each species lived, DNA rarity, research values, periods to calibrate, TECHS (all provisional)
@@ -68,6 +69,7 @@ src/view/             drawing and UI. Reads the sim; changes it only through Wor
   art.js              pictures out of art/sheets/, by their original's path; sheets.js (generated) says where each sits
   placeholder.js      the labelled block a species without art is drawn as (spriteOf)
   ball.js             a ball rolling on land and floating in water
+  changes.js          which tiles differ since a picture of the map was last painted
   shadows.js          the shadows everything throws on the ground
   swim.js             animals half in and half out of fresh water, and diving
   sea.js              sea pens as tanks full of water, with the animals inside it

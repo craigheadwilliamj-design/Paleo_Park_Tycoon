@@ -21,6 +21,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Dragging a fence, path, water or Bulldoze back to where it began cancels it, Bulldoze shows a red box, a tile grid shows while building, and on touch a building waits as a ghost until Place or a second tap (a playtester's phone notes) | ✅ on `main`, not in the preview yet; tested on an emulated phone only |
 | Grid button while placing, and with Move: arrows walk the building a tile at a time, and turn it (the playtester's idea) | ✅ on `main`, not in the preview yet; tested on an emulated phone only. Claude's choices: after Place the next step lands right beside the last one, and it stays on until turned off |
 | A day the shops lose money shows as -$11 in red, not +-$11; it no longer pays the park through upkeep, and the Money board's bars hold up | ✅ on `claude/dreamy-hypatia-12k96z`, not merged or in the preview |
+| Speed in a big park (the user: it chugs at 4 stars with 700 to 800 guests, worst in rain and snow) | ✅ on `claude/cool-noether-l0r7uz`, not merged or in the preview. Same park, same pictures, less work: what it rests on is in `docs/architecture.md` "Keeping it fast". Only measured without a graphics card, so ❓ how it feels on the user's machine |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |
@@ -149,4 +150,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2027-01-01: `tests/sim.test.js` 348/348, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2027-01-01: `tests/sim.test.js` 355/355, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.

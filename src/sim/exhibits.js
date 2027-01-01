@@ -1,14 +1,15 @@
 // Regions and exhibits. A region is a 4-connected patch of tiles that aren't fence; one that never reaches
 // the map edge is an exhibit. Exhibits are rebuilt after every grid change, keeping their id (and so their name,
 // biome and animals) by matching the most overlap with their old tiles.
+import { byId } from "./byid.js";
 import { W_SHALLOW, W_DEEP, S_PATH, S_BUILDING, COND, ANIMAL, HEAT } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS } from "./data.js";
-import { neighbours, fenceId, isFence, bldTiles, bldSize, gateTiles } from "./grid.js";
+import { neighbours, beside, fenceId, isFence, bldTiles, bldSize, gateTiles } from "./grid.js";
 import { newWater } from "./water.js";
 import { climateTick } from "./climate.js";
 
 export function findRegions(g) {
-  const n = g.w * g.h, region = new Int32Array(n).fill(-1), list = [];
+  const n = g.w * g.h, region = new Int32Array(n).fill(-1), list = [], near = new Int32Array(4);
   for (let s = 0; s < n; s++) {
     if (region[s] !== -1 || isFence(g, s)) continue;
     const r = { id: list.length, tiles: [], edge: false };
@@ -17,7 +18,7 @@ export function findRegions(g) {
       const i = stack.pop(); r.tiles.push(i);
       const x = i % g.w, y = (i / g.w) | 0;
       if (x === 0 || y === 0 || x === g.w - 1 || y === g.h - 1) r.edge = true;
-      for (const j of neighbours(g, i)) if (region[j] === -1 && !isFence(g, j)) { region[j] = r.id; stack.push(j); }
+      for (let k = 0, n = beside(g, i, near); k < n; k++) { const j = near[k]; if (region[j] === -1 && !isFence(g, j)) { region[j] = r.id; stack.push(j); } }
     }
     list.push(r);
   }
@@ -65,7 +66,8 @@ export function rebuildExhibits(state, derived) {
   derived.regionOf = region;
   derived.regions = list;
   derived.ex = new Map();
-  for (const e of next) derived.ex.set(e.id, tally(state, derived, e));
+  const tiles = new Map(next.map(e => [e.id, []])); for (let i = 0; i < n; i++) if (exOf[i]) tiles.get(exOf[i]).push(i);   // one look over the map for them all
+  for (const e of next) derived.ex.set(e.id, tally(state, derived, e, tiles.get(e.id)));
 }
 
 // The tiles in the shade of a tree (`shade`, data.js): those round its foot.
@@ -79,13 +81,13 @@ function shadeIn(state) {
 }
 
 // What an exhibit holds, for habitat scores, security and viewing. Never saved.
-export function tally(state, derived, e) {
-  const g = state.grid, t = { id: e.id, tiles: [], land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], holds: 0, drinkers: [], props: [], shelters: [] };
+// tiles: every tile of it, in order.
+export function tally(state, derived, e, tiles) {
+  const g = state.grid, t = { id: e.id, tiles, land: 0, shallow: 0, deep: 0, fences: [], gates: [], chutes: [], viewing: [], feeders: [], holds: 0, drinkers: [], props: [], shelters: [] };
   const fenceSet = new Set(), viewSet = new Set();
-  for (let i = 0; i < derived.exOf.length; i++) if (derived.exOf[i] === e.id) {
-    t.tiles.push(i);
+  for (const i of tiles) {
     if (g.water[i] === W_SHALLOW) t.shallow++; else if (g.water[i] === W_DEEP) t.deep++; else t.land++;
-    if (g.struct[i] === S_BUILDING) { const b = state.buildings.find(b => b.id === g.bld[i]); if (b) { const list = BUILDINGS[b.type].feeds ? t.feeders : BUILDINGS[b.type].drinks ? t.drinkers : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].den ? t.shelters : null; if (list && !list.includes(b.id)) { list.push(b.id); t.holds += BUILDINGS[b.type].feeds || 0; } } }
+    if (g.struct[i] === S_BUILDING) { const b = byId(state.buildings, g.bld[i]); if (b) { const list = BUILDINGS[b.type].feeds ? t.feeders : BUILDINGS[b.type].drinks ? t.drinkers : BUILDINGS[b.type].enrich ? t.props : BUILDINGS[b.type].den ? t.shelters : null; if (list && !list.includes(b.id)) { list.push(b.id); t.holds += BUILDINGS[b.type].feeds || 0; } } }
     for (const j of neighbours(g, i)) if (isFence(g, j)) fenceSet.add(j);
   }
   for (const f of fenceSet) {

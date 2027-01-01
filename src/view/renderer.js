@@ -1,5 +1,6 @@
 // Draws the world onto a canvas. Reads the sim, never writes to it.
 // Approved sprites replace placeholders as artwork becomes available.
+import { byId } from "../sim/byid.js";
 import { isOpen } from "../sim/day.js";
 import { TILE, displayPx, personPx, staffRow, noStaffArt, guestLook, KID_SHORT } from "./display.js";
 import { spriteOf, isPlaceholder, placeholderImg, drawLabel } from "./placeholder.js";
@@ -35,7 +36,7 @@ import { drawSweep, drawMop, drawBag, drawFull, drawGrime } from "./mess.js";
 import { LITTER } from "../sim/config.js";
 import { parked, drawDrone, drawDroneShadow } from "./drone.js";
 import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
-import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
+import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank, tanksShown } from "./sea.js";
 import { isUnder } from "../sim/shore.js";
 import { settle, sunkOf, swimming, drawSwimmer, drawSunk, logOf, logTick, logDown, drawLog, drawClimber } from "./swim.js";
 import { thaw } from "../sim/weather.js";
@@ -70,6 +71,13 @@ export function draw(ctx, world, cam, ui) {
   const x0 = Math.max(0, Math.floor(cam.x / TILE)), y0 = Math.max(0, Math.floor(cam.y / TILE));
   const x1 = Math.min(g.w, Math.ceil((cam.x + W / z) / TILE) + 1), y1 = Math.min(g.h, Math.ceil((cam.y + H / z) / TILE) + 1);
   const sx = x => Math.round((x * TILE - cam.x) * z), sy = y => Math.round((y * TILE - cam.y) * z);
+  // What can show in the view, in tiles: the picture of whatever stands at x, y reaches at most `side` tiles either way and `up` above its feet.
+  const vx0 = cam.x / TILE, vy0 = cam.y / TILE, vx1 = vx0 + W / z / TILE, vy1 = vy0 + H / z / TILE;
+  const shows = (x, y, side, up) => x > vx0 - side && x < vx1 + side && y > vy0 - 1 && y < vy1 + up;
+  const personShows = m => m.sit || m.stage === "desk" ? shows(m.x, m.y, 12, 14) : shows(m.x, m.y, m.carry ? 9 : 3, m.carry ? 9 : 5);   // one in a seat or on a ride is drawn there, not where they stand
+  const animalShows = a => shows(a.x, a.y, 18, 18);
+  // Buildings: some pictures are a good deal bigger than what they stand on. Toys in the pens go on whether or not anyone's looking.
+  const bldShows = b => { const def = BUILDINGS[b.type]; if (def.inside && !def.plant) return true; const [w, h] = bldSize(def, b.rot); return b.x < vx1 + 14 && b.x + w > vx0 - 14 && b.y < vy1 + 27 && b.y + h > vy0 - 2; };
   const biomeOf = i => { const id = derived.exOf[i]; const e = id && state.exhibits.find(e => e.id === id); return e ? e.biome : null; };
 
   // Ground, water and paths, already painted (ground.js): just the part in view.
@@ -82,7 +90,7 @@ export function draw(ctx, world, cam, ui) {
   drawSplashes(ctx, world, cam, sky, animT);
 
   toys.clear(); swims.clear();   // who's at something that shows on them (clip, rubs, crumbs)
-  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = state.buildings.find(b => b.id === a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
+  for (const a of state.animals) if (a.act === "play" && a.toy && !a.path.length) { const b = byId(state.buildings, a.toy); if (b && ["clip", "rubs", "bubbles"].some(k => BUILDINGS[b.type][k])) { toys.set(a, b); if (g.water[tileOf(g, a)] !== W_NONE) swims.add(a); } }
   const hidden = a => inDen(a) || a.act === "scrap" && state.scraps.some(c => closed(c) && (c.a === a.id || c.b === a.id));   // in a shelter, or inside a cloud of dust
   for (const a of state.animals) if (SPECIES[a.sp].snatch && (a.escaped || a.ex && state.staff.some(m => derived.exOf[tileOf(g, m)] === a.ex))) sceneOf(a.sp)[0]();   // ready before it's needed
   const eaten = m => !!m.caught && state.scraps.some(c => (closed(c) || c.stage === "snatch") && c.who === m.id), eating = a => a.act === "snatch" && state.scraps.find(c => c.stage === "snatch" && c.a === a.id);
@@ -115,13 +123,13 @@ export function draw(ctx, world, cam, ui) {
     for (const o of balls.values()) if (!o.wet && near(o)) castBall(q, o.path, o.im, ...at(o), z);
     for (const p of state.piles) if (near(p) && !lost(p)) castBox(q, ...at(p), ...pileBox(p), z);
     for (const a of state.animals) if (!a.carried && near(a) && !hidden(a) && !under(a) && !logOf(world, a)) { if (a.crated) { const [w, h] = CRATE.sizes[crateSize(SPECIES[a.sp])], [fx, fy] = at(a); castBox(q, fx, fy + T * 0.25, w, h, z); } else if (indoors(a)) throughDoor(q, state, a, sx, sy, z, false, m => shadeAnimal(q, m, Math.round((m.x * TILE - cam.x) * z), at(a)[1], z, false)); else shadeAnimal(q, a, ...at(a), z, swimming(a)); }
-    for (const p of [...state.staff, ...state.guests]) if (near(p) && !eaten(p) && !divers.has(p) && !(p.role && climbs(g, tileOf(g, p)))) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[state.animals.find(a => a.id === p.carry.crate).sp], ...at(p), z); }
+    for (const all of [state.staff, state.guests]) for (const p of all) if (personShows(p) && !eaten(p) && !divers.has(p) && !(p.role && climbs(g, tileOf(g, p)))) { const o = (p.sit || p.stage === "desk") && spotOf(state, p); if (o && o.pit === undefined && o.spot === undefined && (!o.ride || o.deck)) continue; castPerson(q, ...at(o || p), z, p.kid); if (p.carry && p.carry.crate) castHaul(q, p, SPECIES[byId(state.animals, p.carry.crate).sp], ...at(p), z); }
   });
 
   for (const b of state.buildings) if (BUILDINGS[b.type].drone && !parked(b)) drawDroneShadow(ctx, b, cam, z);
   const running = state.buildings.filter(b => b.on && BUILDINGS[b.type].climate && b.id !== movingId), further = effect(state, "climateReach");
   for (const b of running) { const def = BUILDINGS[b.type]; if (def.bulb) drawWarmth(ctx, b, sx(b.x + def.w / 2), sy(b.y + 0.5), z, animT, def.reach + further, lit); }
-  for (const b of [ui.ghost, state.buildings.find(b => b.id === ui.selectedBld)]) if (b && b.type) { if (BUILDINGS[b.type].climate) reaches(b); else if (BUILDINGS[b.type].sign) reads(b); }
+  for (const b of [ui.ghost, byId(state.buildings, ui.selectedBld)]) if (b && b.type) { if (BUILDINGS[b.type].climate) reaches(b); else if (BUILDINGS[b.type].sign) reads(b); }
 
   // Fences with a sprite wait for the walkers' pass below, so an animal behind one is hidden by it. The rest are
   // placeholders: a top and a short front face, both tinted by condition. Gates and chutes are marked.
@@ -184,10 +192,10 @@ export function draw(ctx, world, cam, ui) {
     const def = BUILDINGS[b.type], im = def.plant && b.id !== movingId && sunk(b) && rawImg(def.sprite); if (!im) continue;
     const [u, v] = offShore(b, def); weeds.push({ x: b.x + u, y: b.y + def.h - 1 + v, w: def.w, ex: derived.exOf[b.y * g.w + b.x], im, flip: !!(b.rot & 1), sways: 0, gaps: def.gap && bldTiles(g, b.x, b.y, def, b.rot, true) });
   }
-  for (const c of state.scraps) if (c.leap && c.stage === "strike") { const a = state.animals.find(a => a.id === c.a), m = state.staff.find(m => m.id === c.who); if (a && m) { const [u, v] = driftOf(m), [x, y] = driftOf(a); apart.set(c, [m.x * TILE + u - a.x * TILE - x, m.y * TILE + v - a.y * TILE - y]); } }
+  for (const c of state.scraps) if (c.leap && c.stage === "strike") { const a = byId(state.animals, c.a), m = state.staff.find(m => m.id === c.who); if (a && m) { const [u, v] = driftOf(m), [x, y] = driftOf(a); apart.set(c, [m.x * TILE + u - a.x * TILE - x, m.y * TILE + v - a.y * TILE - y]); } }
   const water = fillTanks(ctx, world, cam, animT, {
     plants: id => weeds.filter(w => w.ex === id),
-    rain: q => drawSplashes(q, world, cam, sky, animT),
+    rain: (q, p) => drawSplashes(q, world, cam, sky, animT, p),
     swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a), clear: clearFor(state, a), off: offBottom(a) }))
       .concat([...divers].filter(([m]) => derived.exOf[tileOf(g, m)] === id && !eaten(m)).map(([m, d]) => ({ a: m, box: diverBox(m).map((v, k) => v + d.push[k % 2]), diver: true, ...d }))),
     low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && !BUILDINGS[b.type].plant && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
@@ -195,14 +203,15 @@ export function draw(ctx, world, cam, ui) {
     shade: (q, a, x, y) => { if (a.sp) shadeAnimal(q, a, x, y, z, true); else { q.fillStyle = "#06263f"; const w = a.fx && !busy(a) ? 13 : 7; for (const [d, v] of [[4, -3], [1, -2], [0, -1], [0, 0], [1, 1], [4, 2]]) q.fillRect(x - (w - d) * z, y + v * z, 2 * (w - d) * z, z); } }, body: (q, a, x, y) => a.sp ? eating(a) && drawChomping(q, state, eating(a), a, x, y, z) || drawAnimal(q, a, x, y, z, false, true) : swimDiver(q, a, x, y, z, animT), selected: ui.selected,
     loose: (q, id) => { for (const c of state.scraps) if (c.leap && SPECIES[c.sp]?.snatch.after) drawSpat(q, world, c, id, cam); },
   });
+  const blds = state.buildings.filter(bldShows);
   const walkers = [
     ...water,
     ...lampsOf(world).filter(l => l.x >= x0 - 1 && l.x <= x1 && l.y >= y0 && l.y < y1 + 3).map(l => ({ k: "l", m: { x: l.x, y: l.y + 0.8 }, b: l })),
-    ...walls, ...stands, ...state.buildings.filter(b => BUILDINGS[b.type].den && b.id !== movingId).map(b => ({ k: "ramp", sort: -1, m: b, b })), ...state.buildings.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || bldSize(BUILDINGS[b.type], b.rot)[1] - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b, sort: endOn(b) ? b.y + BUILDINGS[b.type].w / 2 - 0.6 : undefined }),
+    ...walls, ...stands, ...blds.filter(b => BUILDINGS[b.type].den && b.id !== movingId).map(b => ({ k: "ramp", sort: -1, m: b, b })), ...blds.filter(b => b.id !== movingId && !sunk(b)).map(b => BUILDINGS[b.type].plant ? { k: "p", sort: BUILDINGS[b.type].flat ? -1 : undefined, m: { x: b.x, y: b.y + (BUILDINGS[b.type].back || bldSize(BUILDINGS[b.type], b.rot)[1] - 0.1) }, b } : { k: "b", m: balls.get(b) || b, b, sort: endOn(b) ? b.y + BUILDINGS[b.type].w / 2 - 0.6 : undefined }),
     // What stands in front of whoever's in it (front, data.js) goes down again after them.
-    ...state.buildings.filter(b => b.id !== movingId && posed(BUILDINGS[b.type], b.rot).front).map(b => { const { h, frontAt } = posed(BUILDINGS[b.type], b.rot); return { k: "p", m: { x: b.x, y: b.y + (frontAt ? frontAt / TILE : h - 0.1) }, b, front: true }; }),
+    ...blds.filter(b => b.id !== movingId && posed(BUILDINGS[b.type], b.rot).front).map(b => { const { h, frontAt } = posed(BUILDINGS[b.type], b.rot); return { k: "p", m: { x: b.x, y: b.y + (frontAt ? frontAt / TILE : h - 0.1) }, b, front: true }; }),
     ...state.piles.filter(p => !lost(p)).map(p => ({ k: "m", m: { x: p.x, y: p.y - 0.2 }, b: p })), ...state.scraps.filter(c => cloudIs(c) > 0).map(c => ({ k: "z", m: { x: c.x, y: c.y + 0.4 }, b: c })),
-    ...state.animals.filter(a => !a.carried && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.filter(s => !eaten(s) && !divers.has(s)).map(s => ({ k: "s", m: s, sort: climbs(g, tileOf(g, s)) ? Math.floor(s.y) + 0.95 : undefined })), ...drops.map(d => ({ k: "j", m: { x: d.x / TILE, y: d.row }, b: d })), ...state.guests.filter(m => !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
+    ...state.animals.filter(a => !a.carried && animalShows(a) && !hidden(a) && !under(a)).map(a => ({ k: a.crated ? "c" : "a", m: a, sort: indoors(a) ? a.y + 0.45 : undefined })), ...state.staff.filter(s => personShows(s) && !eaten(s) && !divers.has(s)).map(s => ({ k: "s", m: s, sort: climbs(g, tileOf(g, s)) ? Math.floor(s.y) + 0.95 : undefined })), ...drops.map(d => ({ k: "j", m: { x: d.x / TILE, y: d.row }, b: d })), ...state.guests.filter(m => personShows(m) && !eaten(m)).map(gst => { const seat = spotOf(state, gst); return { k: "g", m: gst, seat, sort: seat ? seat.z : gst.gate ? behindArch(state, gst.y) : gst.y }; }).filter(p => !(p.seat && (p.seat.gone || p.seat.deck))),
   ].sort((p, q) => (p.sort ?? p.m.y) - (q.sort ?? q.m.y));
   const put = (ctx, { k, m, ty, art, c, b, own, front, r, seat }) => {
     if (k === "w") { drawPiece(ctx, r, cam); return; }
@@ -237,12 +246,12 @@ export function draw(ctx, world, cam, ui) {
         drawPerson(ctx, p.m, x, y, z, "guests", guestLook(p.m.id, p.m.kid), look, has, animT);
       })) return;
     }
-    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : m.on && BUILDINGS[m.type].spin ? 1 + spinAt(m, BUILDINGS[m.type].spin.n, animT) : m.on === false ? -1 : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].gear) carries.set(m, drawGear(ctx, posed(BUILDINGS[m.type], m.rot), m, sx(m.x), sy(m.y), z, animT, m.desks.map(id => { const who = id && state.guests.find(q => q.id === id), at = who && spotOf(state, who); return !!at && at.plays === "sit"; })));
+    if (k === "b") { if (BUILDINGS[m.type].windows) drawWindows(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), z); if (BUILDINGS[m.type].vendor && isOpen(state)) drawVendor(ctx, m, sx(m.x), sy(m.y), z, animT); if (BUILDINGS[m.type].bubbles) ctx.globalAlpha = 0.62; if (BUILDINGS[m.type].tall) ctx.globalAlpha = plantFade(state, ui, b); drawBuilding(ctx, BUILDINGS[m.type], sx(m.x), sy(m.y), T, z, m.rot, BUILDINGS[m.type].frames ? feederFrame(state, derived, m) : m.on && BUILDINGS[m.type].spin ? 1 + spinAt(m, BUILDINGS[m.type].spin.n, animT) : m.on === false ? -1 : 0, BUILDINGS[m.type].hangs ? (m.left || 0) / BUILDINGS[m.type].hangs.n : 1); if (BUILDINGS[m.type].gear) carries.set(m, drawGear(ctx, posed(BUILDINGS[m.type], m.rot), m, sx(m.x), sy(m.y), z, animT, m.desks.map(id => { const who = id && byId(state.guests, id), at = who && spotOf(state, who); return !!at && at.plays === "sit"; })));
       if (BUILDINGS[m.type].lookout) {   // whoever has gone up, behind the near rail
         const def = BUILDINGS[m.type], im = spriteImg(def.sprite), front = spriteImg(def.lookout.front);
         if (im && front) {
           const X = sx(m.x) + Math.floor((def.w * TILE - im.naturalWidth) / 2) * z, Y = sy(m.y) + (def.h * TILE - im.naturalHeight) * z;
-          m.desks.forEach((id, k) => { const who = id && state.guests.find(q => q.id === id), up = who && spotOf(state, who); if (up && up.gone) { const [x, y, look] = def.lookout.at[k], has = carried(state, who, sky); if (has) has.walk = undefined; drawPerson(ctx, who, X + x * z, Y + y * z, z, "guests", guestLook(who.id, who.kid), look, has, animT); } });
+          m.desks.forEach((id, k) => { const who = id && byId(state.guests, id), up = who && spotOf(state, who); if (up && up.gone) { const [x, y, look] = def.lookout.at[k], has = carried(state, who, sky); if (has) has.walk = undefined; drawPerson(ctx, who, X + x * z, Y + y * z, z, "guests", guestLook(who.id, who.kid), look, has, animT); } });
           ctx.save(); if (m.rot === 3) { ctx.translate(2 * X + im.naturalWidth * z, 0); ctx.scale(-1, 1); } ctx.drawImage(front, X, Y, im.naturalWidth * z, im.naturalHeight * z); ctx.restore();   // mirrored with its picture
         }
       }
@@ -272,7 +281,7 @@ export function draw(ctx, world, cam, ui) {
       const [w, h] = drawCrate(ctx, SPECIES[m.sp], fx, fy + T * 0.25, z);
       if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
     }
-    else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
+    else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[byId(state.animals, m.carry.crate).sp], fx, fy, z);
     else if (k === "s" && m.role === "janitor") drawJanitor(ctx, state, m, fx, fy, z);
     else if (k === "s") { drawStaff(ctx, g, m, fx, fy, z); if (m.stage === "work" && state.jobs.some(j => j.id === m.job && j.kind === "scoop")) drawShovel(ctx, m, fx, fy, z, animT); }
     else {
@@ -291,12 +300,12 @@ export function draw(ctx, world, cam, ui) {
     }
   };
   // After dark the tanks are lit from inside. What of that light can be seen is kept on a sheet of its own (glow): each piece of water adds its share, and whatever stands in front takes its shape out again.
-  const glow = lit > 0 && water.length ? glowSheet(ctx) : null;
+  const glow = lit > 0 && water.length ? glowSheet(ctx) : null, tanks = glow && tanksShown(world, cam, W, H);
   for (const it of walkers) {
     put(ctx, it);
     if (!glow) continue;
     if (it.k === "w") glowPiece(glow, it, cam);
-    else if (coversTank(world, it.m, it.k === "p" || it.k === "d" ? 9 : 3)) {
+    else if (coversTank(tanks, it.m, it.k === "p" || it.k === "d" ? 9 : 3, it.k === "g" || it.k === "f" || it.k === "l" ? 1.5 : 4)) {
       glow.save(); glow.globalCompositeOperation = "destination-out"; put(glow, it); glow.restore();
       if (it.k === "f") glowGlass(glow, world, it.m.x, it.ty, sx(it.m.x), sy(it.ty), z, q => drawTank(q, g, 0, 56, TILE, 1, it.m.x, it.ty, it.c, isFence, () => null));
     }
@@ -327,7 +336,7 @@ export function draw(ctx, world, cam, ui) {
   if (ui.preview && ui.sketch && ui.sketch.tiles === ui.preview) drawSketch(ctx, world, ui.sketch, cam, T, z, floorAt);
   else if (ui.preview) for (const [x, y] of ui.preview) { ctx.fillStyle = ui.previewOk === "warn" ? "#ffb02e66" : ui.previewOk ? "#ffffff55" : "#ff404055"; ctx.fillRect(sx(x), sy(y), T, T); }
   // Placement ghost: the footprint tinted (white fits, red doesn't) under a see-through copy of the building.
-  const boxed = ui.ghost && ui.ghost.crate !== undefined && state.animals.find(a => a.id === ui.ghost.crate);
+  const boxed = ui.ghost && ui.ghost.crate !== undefined && byId(state.animals, ui.ghost.crate);
   if (boxed) {   // moving an animal: a see-through crate on the tile
     const gh = ui.ghost, px = sx(gh.x), py = sy(gh.y);
     ctx.fillStyle = gh.ok ? "#ffffff40" : "#ff404066"; ctx.fillRect(px, py, T, T);
@@ -355,12 +364,12 @@ export function draw(ctx, world, cam, ui) {
     drawLabel(ctx, "Cancel", px + Math.round(T / 2), up > 90 * dpr ? up : py + T + 60 * dpr, Math.max(z, 3 * dpr), "#ff8a78");
   }
   if (ui.hover && !ui.preview && !ui.ghost && !ui.box) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
-  const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
+  const bld = ui.selectedBld && byId(state.buildings, ui.selectedBld);
   if (bld) {
     const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), pic = pictureOf(bld), l = Math.min(0, pic ? pic.x - bld.x * TILE : 0), r = Math.max(w * TILE, pic ? pic.x + pic.w - bld.x * TILE : 0), up = Math.max(0, pic ? pic.h - h * TILE : 0);
     brackets(ctx, sx(bld.x) + l * z, sy(bld.y) - up * z, (r - l) * z, h * T + up * z, z);
   }
-  const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && state.guests.find(m => m.id === ui.guest);
+  const who = ui.staff ? state.staff.find(m => m.id === ui.staff) : ui.guest && byId(state.guests, ui.guest);
   if (who) { const [l, t, r, b] = personBox(who, state); brackets(ctx, Math.round((l - cam.x) * z), Math.round((t - cam.y) * z), (r - l) * z, (b - t) * z, z); }
   if (ui.selectedEx) {
     const t = derived.ex.get(ui.selectedEx);
@@ -560,7 +569,7 @@ function settleDivers(state, under, t) {
     const at = off !== undefined && gap(off) < 2.2 ? off : from !== undefined && gap(from) < 2.2 ? from : undefined, near = at === undefined ? 0 : 1 - gap(at) / 2.2, l = at !== undefined && ladderAt(g, at);
     // At a job they face what they're working on: the thing it's for, or the nearest feeder.
     const job = busy(m) && m.job && state.jobs.find(j => j.id === m.job), mid = b => b.x + BUILDINGS[b.type].w / 2 - m.x, span = b => Math.abs(mid(b)) + Math.abs(b.y - m.y);
-    const it = job && (job.bld ? state.buildings.find(b => b.id === job.bld) : job.kind === "feed" && state.buildings.filter(b => BUILDINGS[b.type].feeds).sort((a, b) => span(a) - span(b))[0]);
+    const it = job && (job.bld ? byId(state.buildings, job.bld) : job.kind === "feed" && state.buildings.filter(b => BUILDINGS[b.type].feeds).sort((a, b) => span(a) - span(b))[0]);
     divers.set(m, { face: (it && Math.sign(mid(it))) || m.fx || 1, up: near, top: l ? Math.max(0, climbs(g, at) - 16 - CLIMB.under) : 0, push: l ? [l.dx * 10 * near, l.dy * (l.dy < 0 ? 19 : 10) * near] : [0, 0], falls: l && from === at && off === undefined && gap(at) < 0.35 ? (l.dx ? 37 : l.dy > 0 ? 39 : 41) : 0 });
   }
 }
@@ -836,6 +845,7 @@ const toys = new Map();   // this frame's animals at an item that shows on them 
 const spriteImgs = new Map();
 let snowLies = 0;   // how much snow lies this frame, 0 to 1
 // An animal facing west is its east picture mirrored (art.js).
+const snowy = new Map();   // path -> whether snow lies on it
 const WEST = /^art\/animals\/(.+)-west\.png$/, flipped = new Map();
 function rawImg(path) {   // null until it's loaded
   const block = placeholderImg(path); if (block !== undefined) return block;
@@ -851,7 +861,9 @@ function rawImg(path) {   // null until it's loaded
 }
 function spriteImg(path) {
   const im = rawImg(path);
-  return im && snowLies && SNOWS_ON.test(path) ? snowOn(path, im, snowLies) : im;
+  if (!im || !snowLies) return im;
+  let on = snowy.get(path); if (on === undefined) snowy.set(path, on = SNOWS_ON.test(path));
+  return on ? snowOn(path, im, snowLies) : im;
 }
 function facingOf(m, sp, w) {
   const side = (m.face || 1) > 0 ? "east" : "west", ns = m.fy < 0 ? "north" : "south";
@@ -977,7 +989,7 @@ function wallOf(def) {
 const goers = new WeakMap();
 // over: with the wall round the doorway (mask) laid back over it.
 function throughDoor(q, state, a, sx, sy, z, over, draw) {
-  const b = state.buildings.find(b => b.id === a.den); if (!b) return;
+  const b = byId(state.buildings, a.den); if (!b) return;
   if (!goers.has(a)) goers.set(a, {});
   const m = Object.assign(goers.get(a), a, { x: a.x + a.within * a.gone, path: [0], act: "wander" }), line = Math.round(sx(doorLine(b)));
   q.save(); q.beginPath(); q.rect(doorway(b) > 0 ? line : line - 9999, -9999, 9999, 99999); q.clip(); draw(m); q.restore();
@@ -1040,7 +1052,7 @@ function drawSpat(q, world, c, id, cam) {
   const { state, derived } = world, g = state.grid, z = cam.zoom, S = SPECIES[c.sp].snatch, s = (S.mins + (c.stage === "after" ? S.after : 0) - c.t) / 2 - thrashSpit; if (c.stage === "strike" || s < 0) return;
   const way = c.to[2], x = c.x + way * c.leap, wet = (u, v) => u >= 0 && v >= 0 && u < g.w && v < g.h && derived.exOf[Math.floor(v) * g.w + Math.floor(u)] === id && !!g.water[Math.floor(v) * g.w + Math.floor(u)]; if (!wet(x, c.y)) return;
   if (!spat.has(c)) {
-    const a = c.stage === "after" ? null : state.animals.find(a => a.id === c.a), row = c.y - 2.3; let ahead = 0, above = 0; while (ahead < 14 && wet(x + way * (ahead + 0.5), row)) ahead += 0.5; while (above < 9 && wet(x + way * 6, c.y - above - 0.5)) above += 0.5;
+    const a = c.stage === "after" ? null : byId(state.animals, c.a), row = c.y - 2.3; let ahead = 0, above = 0; while (ahead < 14 && wet(x + way * (ahead + 0.5), row)) ahead += 0.5; while (above < 9 && wet(x + way * 6, c.y - above - 0.5)) above += 0.5;
     spat.set(c, { at: a ? driftOf(a) : [0, 0], ahead: ahead * TILE, above: above * TILE });
   }
   const { at: [u, v], ahead, above } = spat.get(c); drawAirTank(q, s, Math.round((x * TILE + u - cam.x) * z), Math.round((c.y * TILE + v - cam.y) * z), z, way > 0, ahead, above);
@@ -1048,7 +1060,7 @@ function drawSpat(q, world, c, id, cam) {
 // A hunt's end or a fight: the cloud, and whoever's head or tail is out of it just now.
 let dyed = null;
 function drawScrap(ctx, state, c, fx, fy, z, wet, water) {
-  const pair = [c.a, c.b].map(id => state.animals.find(a => a.id === id));
+  const pair = [c.a, c.b].map(id => byId(state.animals, id));
   if (closed(c)) for (const p of glimpses(c, pair, animT)) {
     const sp = spriteOf(p.m.sp);
     const { tip, cut, mid } = reach(c, pair, p), k = sp.scale || 1, east = p.face > 0, b = sp.box[east ? "east" : "west"], end = endOf(sp, east, p.head); if (end === null) continue;
@@ -1176,7 +1188,7 @@ function carried(state, m, sky) {
 }
 // Down in the fossil dig: the shovel in their hands, or what they've found.
 // The playground somebody is on, and how far down its moving parts have each of its spots.
-const kidIn = (state, m) => m.stage === "desk" && state.buildings.find(b => b.id === m.shop && BUILDINGS[b.type].gear) || null, carries = new WeakMap();
+const kidIn = (state, m) => { const b = m.stage === "desk" && byId(state.buildings, m.shop); return b && BUILDINGS[b.type].gear ? b : null; }, carries = new WeakMap();
 function digging(has, { walk, found, dig }, m) {
   has.walk = walk; if (walk !== undefined) return;
   Object.assign(has, { up: null, balloon: null, does: found ? { pose: "cheer", hop: true } : null, find: found ? Math.floor(hash(m.id, 61) * FINDS) : -1, hole: found ? 0 : dig, dig: !found });

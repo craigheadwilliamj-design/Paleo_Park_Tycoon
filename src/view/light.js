@@ -3,7 +3,7 @@
 import { TILE } from "./display.js";
 import { hash } from "../sim/decor.js";
 import { hourOf } from "../sim/day.js";
-import { spillTanks, tanksIn } from "./sea.js";
+import { spillTanks, spillKey, tanksIn } from "./sea.js";
 import { weatherAt, gloom, flashAt } from "./weather.js";
 import { S_NONE, S_PATH, W_NONE } from "../sim/config.js";
 import { BUILDINGS } from "../sim/data.js";
@@ -90,6 +90,7 @@ export function pool(r, rgb, power) {
 }
 const WARM = [255, 232, 190], GLOW = [52, 26, 2];
 
+let shine = null, lastMap = "";   // the lamps' own glow added on top, one pixel a map pixel too; and what both were last made for
 let map = null, night = null;   // the light over the view, one pixel a map pixel; the same at the screen's size, with the tanks' glow on it
 // Tint what's been drawn so far. t: seconds on the view's clock, for the fireflies and lightning; running: that clock isn't paused. glow: the light seen in the tanks (glowSheet, sea.js), or null.
 export function drawLight(ctx, world, cam, t, running = true, glow = null) {
@@ -99,9 +100,9 @@ export function drawLight(ctx, world, cam, t, running = true, glow = null) {
   const X0 = Math.floor(cam.x), Y0 = Math.floor(cam.y), W = Math.ceil(ctx.canvas.width / z) + 2, H = Math.ceil(ctx.canvas.height / z) + 2;
   const at = [Math.round((X0 - cam.x) * z), Math.round((Y0 - cam.y) * z), W * z, H * z];
   map = map || document.createElement("canvas");
-  if (map.width !== W || map.height !== H) { map.width = W; map.height = H; }
-  const q = map.getContext("2d");
-  q.globalAlpha = 1; q.fillStyle = `rgb(${tint})`; q.fillRect(0, 0, W, H);
+  shine = shine || document.createElement("canvas");
+  if (map.width !== W || map.height !== H) { map.width = shine.width = W; map.height = shine.height = H; }
+  const q = map.getContext("2d"), s = shine.getContext("2d");
   const lights = [];
   if (lit) {
     for (const l of lampsOf(world)) if (lit > l.on) lights.push([l.x * TILE + 8, l.y * TILE + 4, LAMPS.reach]);
@@ -112,13 +113,18 @@ export function drawLight(ctx, world, cam, t, running = true, glow = null) {
     }
   }
   const seen = lights.filter(([x, y, r]) => x + r > X0 && x - r < X0 + W && y + r > Y0 && y - r < Y0 + H);
-  const each = (c, color, power, alpha, sx, sy, k) => {
-    c.globalAlpha = alpha;
-    for (const [x, y, r, k1 = 1] of seen) { c.globalAlpha = alpha * k1; const p = pool(r, color, power); c.drawImage(p, sx(Math.round(x) - r), sy(Math.round(y) - p.height / 2 | 0), p.width * k, p.height * k); }
+  const each = (c, color, power) => {
+    for (const [x, y, r, k = 1] of seen) { c.globalAlpha = lit * k; const p = pool(r, color, power); c.drawImage(p, Math.round(x) - r - X0, (Math.round(y) - p.height / 2 | 0) - Y0); }
     c.globalAlpha = 1;
   };
-  each(q, WARM, 1, lit, x => x - X0, y => y - Y0, 1);
-  if (lit) spillTanks(q, world, lit, X0, Y0, W, H);
+  const now = [X0, Y0, W, H, tint, lit, seen, lit ? spillKey(world) : ""].join();
+  if (now !== lastMap) {   // the same light as last frame, mostly
+    lastMap = now;
+    q.globalAlpha = 1; q.fillStyle = `rgb(${tint})`; q.fillRect(0, 0, W, H);
+    each(q, WARM, 1);
+    if (lit) spillTanks(q, world, lit, X0, Y0, W, H);
+    s.globalCompositeOperation = "source-over"; s.clearRect(0, 0, W, H); s.globalCompositeOperation = "lighter"; each(s, GLOW, 2);
+  }
   ctx.save(); ctx.imageSmoothingEnabled = false;
   if (glow) {   // over the tanks, a copy of the map with their glow on it (added to a little, so they shine); round them, just the map
     const [bx, by, bw, bh] = tanksIn(world, cam, glow.width, glow.height);
@@ -129,7 +135,7 @@ export function drawLight(ctx, world, cam, t, running = true, glow = null) {
     ctx.globalCompositeOperation = "multiply"; ctx.drawImage(night, ...box);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, glow.width, glow.height); ctx.rect(bx, by, bw, bh); ctx.clip("evenodd"); ctx.drawImage(map, ...at); ctx.restore();
   } else { ctx.globalCompositeOperation = "multiply"; ctx.drawImage(map, ...at); }
-  ctx.globalCompositeOperation = "lighter"; each(ctx, GLOW, 2, lit, x => at[0] + (x - X0) * z, y => at[1] + (y - Y0) * z, z);
+  ctx.globalCompositeOperation = "lighter"; if (seen.length) ctx.drawImage(shine, ...at);
   if (flash) { ctx.fillStyle = `rgba(150, 175, 230, ${flash * 0.3})`; ctx.fillRect(...at); }
   ctx.restore();
   if (lit > 0.85 && !sky.kind && !sky.cover) fireflies(ctx, world, t, (lit - 0.85) / 0.15, X0, Y0, W, H, (x, y) => [Math.round((x - cam.x) * z), Math.round((y - cam.y) * z)], z);

@@ -35,6 +35,16 @@ export function neighbours(g, i) {
   return out;
 }
 
+// The same without making a list, for searches over the whole map: fills `out` (4 long) and returns how many.
+export function beside(g, i, out) {
+  const x = i % g.w; let n = 0;
+  if (x > 0) out[n++] = i - 1;
+  if (x < g.w - 1) out[n++] = i + 1;
+  if (i >= g.w) out[n++] = i - g.w;
+  if (i < g.w * (g.h - 1)) out[n++] = i + g.w;
+  return n;
+}
+
 // Buildings turn in quarter turns, clockwise: rot 0 has its front on the south edge (the way the art is drawn), 1 west, 2 north, 3 east.
 // A turned building swaps its width and height; a turned plant only flips. People use it only from the tiles just past its front edge, unless its type has anySide.
 export const FACING = ["south", "west", "north", "east"];
