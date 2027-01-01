@@ -18,9 +18,9 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 A single prehistoric Weichselia fern, short and bushy, with a short, thick, dark brown stem held up by five thick roots that spread out at the bottom like stilts. From the top of the stem grow five long, bare, reddish-brown stalks that spread out like a fan. At the end of each stalk is one large leaf shaped like an open hand, with five thick, pointed, feathery fingers. The leaves are dusty olive-green with paler edges. There are clear gaps between the leaves. No single trunk, no palm shape, no flowers, no fruit, no grass.
 ```
 
-## Coastal (five of six done)
+## Coastal (done)
 
-Monterey Cypress, Screw Pine, Beach Grass, Sea Holly and Sea Thrift are in the game; Beach Morning Glory is to do. Picked by Claude to cover warm and cold shores, with shapes and colours the other plants don't have. The one to do is tiny: the user's first Beach Grass had thin, fine leaves and broke up, and a second one in very large blocks, nearly at game size, shrank cleanly. So ask for that: "Drawn as a very small sprite, about 32 pixels wide, with very large square pixels, a one-pixel dark outline and only two or three shades per colour." A picture drawn at 40 px and shrunk to 28 had its outline break up (the user called the Sea Holly's a mess): `tools/sprites/shrink_outline.py` shrinks the colours alone and draws the outline new. Its size and price are Claude's guesses. They go under Nature > Modern > Coastal.
+Monterey Cypress, Screw Pine, Beach Grass, Sea Holly, Sea Thrift and Beach Morning Glory are all in the game. Picked by Claude to cover warm and cold shores, with shapes and colours the other plants don't have. Tiny plants need chunky pictures: the user's first Beach Grass had thin, fine leaves and broke up, and a second one in very large blocks, nearly at game size, shrank cleanly. So ask for one like it: "Drawn as a very small sprite, about 32 pixels wide, with very large square pixels, a one-pixel dark outline and only two or three shades per colour." A picture drawn at 40 px and shrunk to 28 had its outline break up (the user called the Sea Holly's a mess): `tools/sprites/shrink_outline.py` shrinks the colours alone and draws the outline new. They go under Nature > Modern > Coastal.
 
 ### Monterey Cypress
 
@@ -84,7 +84,7 @@ A single small sea thrift plant. At the bottom is one low, round, dense green cu
 
 ### Beach Morning Glory
 
-Beach Morning Glory: a vine that lies on the sand; animals could walk over it, like lily pads. About 14 px, flat, $40.
+Beach Morning Glory: a vine that lies on the sand; animals could walk over it, like lily pads. Done: 64x16 px, 4x1 and flat, $60; vines laid end to end join up.
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.

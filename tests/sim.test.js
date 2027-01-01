@@ -4561,6 +4561,18 @@ test("Coastal is a land biome: it makes no tank, holds land animals and no sea o
   assert.equal(habitatScore(w.state, "gauk", w.derived.ex.get(e.id), 1).biome, 1); assert.equal(penProblem(w.state, w.derived, "dunk", e.id), "Needs an aquatic exhibit.");
 });
 
+test("Beach Morning Glory lies flat: animals of any size and keepers walk over it", () => {
+  const w = rich(); assert.equal(w.paint("fence:stone", ring(20, 20, 37, 32)), ""); const s = w.state, g = s.grid, [e] = s.exhibits; w.setBiome(e.id, "coastal");
+  for (let x = 21; x < 37; x += 4) assert.equal(w.place("morningglory", x, 26), "");
+  const auk = w.spawn("gauk", e.id), big = w.spawn("kent", e.id); w.hire("keeper");
+  const side = { [auk.id]: new Set(), [big.id]: new Set() }; for (const a of [auk, big]) { a.x = 28.5; a.y = 23.5; a.path = []; }
+  for (let n = 0; n < 6000 && ![auk, big].every(a => side[a.id].has(-1) && side[a.id].has(0) && side[a.id].has(1)); n++) {
+    w.advance(1); for (const a of [auk, big]) { for (const k in a.need) a.need[k] = 0; a.health = 100; a.stress = 0; side[a.id].add(Math.sign(Math.floor(a.y) - 26)); }
+  }
+  for (const a of [auk, big]) assert.deepEqual([...side[a.id]].sort(), [-1, 0, 1], `${a.sp} gets across`);
+  for (let x = 21; x < 37; x++) assert.ok(walkable(g, 26 * g.w + x, "staff"));
+});
+
 test("the Nothosaurus is a coast animal that needs a lot of water, and one in an older park's tank waits in a crate", () => {
   const { w, e } = tank(), n = w.spawn("noth", e.id), t = w.derived.ex.get(e.id); w.spawn("anom", e.id);
   assert.equal(penProblem(w.state, w.derived, "noth", e.id), "Not an aquatic animal.");
