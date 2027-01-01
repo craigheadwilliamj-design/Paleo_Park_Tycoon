@@ -145,3 +145,15 @@ Pixel art game sprite drawn as a very small sprite, about 24 pixels tall, with v
 
 A single red tiger lotus growing underwater. Six big, round, wavy-edged leaves, deep wine red with a few darker spots, each on its own short, thin stem, all growing from one point at the bottom. The leaves are at different heights and tilt in different directions. Low and wide. No flower, no floating leaves, no lily pads, no green leaves, no roots.
 ```
+
+### Sunken Tree
+
+Sunken Tree (the user's idea): a drowned trunk on the bottom with a big tangle of roots at one end. A building like the Sea Arch, not a `DECOR` piece: about 96x48 px, 6x1, $450, with open tiles under the trunk to swim through. On a building `fresh` already means "not in a tank", so this one needs a name of its own (`river`) for "freshwater tanks only".
+
+```
+Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
+
+Pixel art game sprite drawn as a small sprite, about 96 pixels wide and 48 pixels tall, with very large square pixels, an even one-pixel dark outline, large simple shapes, and only four shades per colour with hard edges between them. Muted natural colours, light from the top left. No smooth gradients, no tiny details, no ground, no shadow on the ground, no water, no bubbles, transparent background. The whole tree is visible, with clear empty space on all sides.
+
+A dead tree lying on its side at the bottom of a river, seen from the side. On the left is a big, round tangle of thick, twisted, bare roots, as tall as the whole picture, with a few large open holes between the roots. From it one long, thick, dark brown trunk runs to the right, held up off the ground like a low bridge, with one wide, empty, open space underneath it. The right end of the trunk is broken and jagged and rests on the ground, with one short, bare, broken branch pointing up. A few patches of dull green algae on top of the trunk. No leaves, no thin twigs, no fish, no plants.
+```
