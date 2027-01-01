@@ -103,6 +103,14 @@ export function clutter(ctx, world, X0, Y0, size) {
   const from = v => Math.max(0, v / TILE - 1), to = (v, n) => Math.min(n, (v + size) / TILE + 2);   // pieces are bigger than their tile
   for (const { x, y, row, col } of clutterOf(world, from(X0), from(Y0), to(X0, g.w), to(Y0, g.h))) drawDetail(ctx, row, col, x * TILE - X0, y * TILE - Y0, 1);
 }
+// What's washed up on a beach lies any way round: a row of the sheet a turn, the first its ground's own and the rest after all the grounds' (tools/sprites/ground.py).
+// low: how many px high it lies, by its column, for a shadow that hugs it. Ordinary clutter stands up and has none.
+const TURNS = 8, TURNED = { [KIND.coastal]: { from: Object.keys(KIND).length + 1, low: [2, 2, 2, 1, 1, 1, 3, 3, 3, 1, 1, 1] } };
+function lying(row, col, x, y) {
+  const d = TURNED[row]; if (!d) return { row };
+  const t = Math.floor(hash(x * 13 + 401, y * 29 + 83) * TURNS);
+  return { row: t ? d.from + t - 1 : row, low: d.low[col] };
+}
 // The clutter lying in a box of tiles, by its row and column in the sheet: what the player placed, and what grows by itself.
 export function clutterOf({ state, derived: { exOf } }, x0 = 0, y0 = 0, x1 = state.grid.w, y1 = state.grid.h) {
   const g = state.grid, kindOf = new Map(state.exhibits.map(e => [e.id, KIND[e.biome]])), out = [];
@@ -111,7 +119,7 @@ export function clutterOf({ state, derived: { exOf } }, x0 = 0, y0 = 0, x1 = sta
     if (g.struct[i] || g.water[i]) continue;
     if (own) { const d = DECOR[own.type]; if (d.from) out.push({ x, y, row: KIND[d.from] || 0, col: d.looks[own.look] }); continue; }   // the rest stand up (renderer.js)
     const look = wildDecor(g, exOf, i);
-    if (look >= 0) out.push({ x, y, row: kindOf.get(exOf[i]) || 0, col: look });
+    if (look >= 0) out.push({ x, y, col: look, ...lying(kindOf.get(exOf[i]) || 0, look, x, y) });
   }
   return out;
 }

@@ -150,9 +150,10 @@ function paintSheet(m, world, img, skip) {
   };
   const art = detailArt();
   if (!art) m.missing = true;
-  else for (const { x, y, row, col } of clutterOf(world)) {
+  else for (const { x, y, row, col, low } of clutterOf(world)) {
     const n = art.cell, X = x * TILE + (TILE - n) / 2, Y = y * TILE + TILE - 2 - n;
-    lay(q, castOf(`detail${row},${col}`, art.im, [col * n, row * n, n, n], n, n, n, 8, false), X, Y, 1);
+    if (low) for (let k = 1; k <= low; k++) q.drawImage(inked(`detail${row},${col}`, art.im, [col * n, row * n, n, n]), X + k, Y + Math.ceil(k / 2));   // it lies flat: its own shape, slid out from under it
+    else lay(q, castOf(`detail${row},${col}`, art.im, [col * n, row * n, n, n], n, n, n, 8, false), X, Y, 1);
     q.globalCompositeOperation = "destination-out"; q.drawImage(art.im, col * n, row * n, n, n, X, Y, n, n); q.globalCompositeOperation = "source-over";   // it's painted on the ground, under this sheet: keep it lit
   }
   walls(q, world, true, get);
@@ -207,10 +208,10 @@ function walls(q, { state: { grid: g } }, tanks, img) {
   }
 }
 const inks = new Map();
-function inked(path, im) {
+function inked(path, im, [sx, sy, w, h] = [0, 0, im.naturalWidth, im.naturalHeight]) {
   if (!inks.has(path)) {
-    const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
-    const q = c.getContext("2d"); q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = INK; q.fillRect(0, 0, c.width, c.height);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const q = c.getContext("2d"); q.drawImage(im, sx, sy, w, h, 0, 0, w, h); q.globalCompositeOperation = "source-in"; q.fillStyle = INK; q.fillRect(0, 0, c.width, c.height);
     inks.set(path, c);
   }
   return inks.get(path);

@@ -8,7 +8,7 @@ terrain.png: 16 cells of 16 px a row. The cell is which corners are the upper te
 draws the cells centred on tile corners. Row 0 guest path and row 1 staff path (clear where the ground shows), then two rows
 for each ground (the park, then BIOMES in order): its water with the bank (upper = ground, clear where the ground shows) and
 its deep water (upper = shallow). Each ground's rows are the same tiles moved onto its own colors.
-details.png: a row a ground, DETAILS cells of 32 px, each standing on the middle of the cell's bottom edge.
+details.png: a row a ground, DETAILS cells of 32 px, each standing on the middle of the cell's bottom edge; then the turned rows (TURNED, below).
 shore.png: LAPS rows a ground, the light lapping at its bank: the same cells as its water row, a step a row.
 patches.png: a 256 px tile of soft light and dark patches, laid over a pen's ground.
 """
@@ -18,7 +18,15 @@ from PIL import Image, ImageFilter
 SRC, OUT, DETAILS, CELL = "art/ground/source", "art/ground", 12, 32
 SAND = {"desert", "sea", "coastal", "none", "tundra"}      # grounds with the sandy bank; the rest have the grassy one
 PLAIN_BANK = {"none", "tundra"}                 # ... whose bank takes the ground's own color instead of the sand's
-LIKE = {"coastal": "sea"}                       # a ground with no details of its own: whose it shares
+LIKE = {}                                       # a ground with no details of its own: whose it shares
+# Things washed up on a beach lie any way round, so each has TURNS pictures: details.png has a row of them a turn, after the grounds' own (the first is
+# the ground's row itself). Redrawn from the big originals: a rotated game-size picture would be mush. width: px it's shrunk to. lean: degrees it's turned,
+# then the same mirrored; never upside down, so the light stays on top. flat: how much its depth is squashed once turned. green: the kelp came out dung brown.
+TURNS, TURNED = 8, {"coastal": {
+    **{n: dict(width=20, lean=(0, -32, 34, 62), flat=.85) for n in ("06", "15")}, "09": dict(width=20, lean=(0, 42, 70, 100), flat=.85),
+    **{n: dict(width=20, lean=(0, 50, 100, -50), flat=.85, green=.16) for n in ("27", "28", "29")},
+    **{n: dict(width=w, lean=(0, 14, -14, 24), flat=1) for n, w in (("37", 18), ("42", 18), ("46", 17))},
+    **{n: dict(width=18, lean=(0, 60, -45, 100), flat=.9) for n in ("51", "55", "60")}}}
 hx = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 mean = lambda c: sum(c) / 3
 gap = lambda a, b: sum(abs(u - v) for u, v in zip(a, b))
@@ -73,9 +81,31 @@ def shore():    # light on the water's edge: a dash by the bank, growing, slidin
                     if e == d and lo <= along < hi and not (skip and along % 5 < skip): out.putpixel((i * 16 + x, (k * LAPS + f) * 16 + y), lit + (255,))
     out.save(f"{OUT}/shore.png")
 
+def turned(src, width, lean, flat, green=0, mirror=False, K=12):    # smaller, turned, its black outline swapped for a darker tone of what it's round
+    import numpy as np
+    a = np.array(Image.open(src).convert("RGBA")); fill = (a[..., 3] > 127) & (a[..., :3].max(2) >= 30); xs = np.where(fill)[1]
+    k = (width - 2) / (xs.max() - xs.min() + 1); a[~fill] = 0; a[fill, 3] = 255; a = Image.fromarray(a)
+    a = a.resize((a.width * K, a.height * K), 0).rotate(lean, 0, expand=True); a = a.resize((a.width, round(a.height * (flat if lean else 1))), 0); a = np.asarray(a.crop(a.getbbox())).astype(float)
+    if mirror: a = a[:, ::-1]
+    w, h = max(2, round(a.shape[1] * k / K)), max(2, round(a.shape[0] * k / K)); X, Y = np.linspace(0, a.shape[1], w + 1).astype(int), np.linspace(0, a.shape[0], h + 1).astype(int); o = np.zeros((h + 2, w + 2, 4))
+    for j in range(h):
+        for i in range(w):
+            p = a[Y[j]:Y[j + 1], X[i]:X[i + 1]]; on = p[..., 3] > 0
+            if on.mean() >= .45: c, n = np.unique(p[on][:, :3], axis=0, return_counts=True); o[j + 1, i + 1] = (*c[n.argmax()], 255)
+    near = lambda m: [np.roll(m, d, (0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    on = o[..., 3] > 0; on &= sum(m.astype(int) for m in near(on)) > 0; o[~on] = 0
+    if green: o[on, 0] *= 1 - green; o[on, 1] *= 1 + green * .35
+    n = sum(m.astype(int) for m in near(on)); rim = ~on & (n > 0); o[rim, :3] = sum(near(o))[rim, :3] / n[rim][:, None] * .42 + np.array([6, 4, 8]); o[rim, 3] = 255
+    im = Image.fromarray(o.clip(0, 255).astype(np.uint8)); return im.crop(im.getbbox())
 def details():
-    names = list(grounds()); out = Image.new("RGBA", (DETAILS * CELL, len(names) * CELL))
+    names = list(grounds()); out = Image.new("RGBA", (DETAILS * CELL, (len(names) + len(TURNED) * (TURNS - 1)) * CELL))
+    for m, (n, pieces) in enumerate(TURNED.items()):
+        for i, (f, p) in enumerate(pieces.items()):
+            for t in range(TURNS):
+                half = TURNS // 2; a = turned(f"{SRC}/{n}-{f}.png", p["width"], p["lean"][t % half], p["flat"], p.get("green", 0), t >= half); assert a.width <= CELL and a.height <= CELL, (n, f, t, a.size)
+                r = names.index(n) if not t else len(names) + m * (TURNS - 1) + t - 1; out.paste(a, (i * CELL + (CELL - a.width) // 2, r * CELL + CELL - a.height))
     for r, n in enumerate(names):
+        if n in TURNED: continue
         ims = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(f"{SRC}/{LIKE.get(n, n)}-*.png"))]
         for i in range(DETAILS if ims else 0):
             a = ims[i % len(ims)]; assert a.width <= CELL and a.height <= CELL, (n, a.size)
