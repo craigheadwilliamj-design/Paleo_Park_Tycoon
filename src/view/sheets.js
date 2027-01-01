@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "0379844b4d19f7a90bc091c04a1b5cad45404bbe60a30601d09ea15341519a7f";
+export const MADE_FROM = "80cc232c327894308abc56b6caa389bfcd697beb48cc583a3d245e54f988c580";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 240, 432, 320, 112],

@@ -233,7 +233,7 @@ export const SPECIES = survey({
                     attack: { frames: 14, s: 1.5 },
                     box: { east: [28, 40, 172, 136], west: [28, 40, 172, 136] } } },
   eryo: { name: "Eryops", size: 2, active: "day", period: "Carboniferous", stars: 1, len: 2, danger: 2, biomes: ["wetland", "tropical"], water: 0.4, life: { land: 0.5, shallow: 0.35, deep: 0.15 }, weather: { rain: -1 },
-          body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 7, appeal: 7, price: 7650, moves: "both", color: "#6a5c43",
+          body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 7, appeal: 7, price: 7650, moves: "both", color: "#5a6c34",
           sprite: { name: "eryops", frame: [208, 96], frames: 16, anchor: [104, 85], scale: 0.5, cycle: 1.4, swim: { frames: 16, cycle: 1.8 }, float: { swim: 56, still: 57, rest: 75 },   // box: standing
                     idle: { frames: 16, s: 3.7 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.6 }, eat: { frames: 16, s: 2.4 }, attack: { frames: 11, s: 1.6 },
                     box: { east: [32, 36, 176, 86], west: [32, 36, 176, 86] } } },
