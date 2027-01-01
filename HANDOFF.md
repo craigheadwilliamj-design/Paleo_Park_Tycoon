@@ -50,7 +50,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
   ```bash
   python3 tools/sprites/shrink_outline.py pic.webp art/plants/stonewort.png 31 .6 --line 241e17
   ```
-  Amazon Sword (`swordplant`) is built, its picture, size, wording and numbers approved (2027-01-01); on its branch `claude/peaceful-tesla-tcnw2k`, not on `main` or in the preview. 30 px (asked for 31; `--flat` trims a row), so no `shallow` picture, $80, `cleans` 0.5, `sways` 1. `shrink_art.py` broke up the stems. From the user's picture (1536x1024, transparent):
+  Amazon Sword (`swordplant`) is built, its picture, size, wording and numbers approved (2027-01-01); on `main`, not in the preview. 30 px (asked for 31; `--flat` trims a row), so no `shallow` picture, $80, `cleans` 0.5, `sways` 1. `shrink_art.py` broke up the stems. From the user's picture (1536x1024, transparent):
   ```bash
   python3 tools/sprites/shrink_outline.py pic.webp art/plants/swordplant.png 31 .4 --line 241e17 --flat
   ```
