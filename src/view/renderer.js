@@ -180,7 +180,7 @@ export function draw(ctx, world, cam, ui) {
   const water = fillTanks(ctx, world, cam, animT, {
     plants: id => weeds.filter(w => w.ex === id),
     rain: q => drawSplashes(q, world, cam, sky, animT),
-    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a), clear: clearFor(state, a) }))
+    swimmers: id => state.animals.filter(a => derived.exOf[tileOf(g, a)] === id && under(a) && !hidden(a)).map(a => ({ a, box: simBox(a), clear: clearFor(state, a), off: offBottom(a) }))
       .concat([...divers].filter(([m]) => derived.exOf[tileOf(g, m)] === id && !eaten(m)).map(([m, d]) => ({ a: m, box: diverBox(m).map((v, k) => v + d.push[k % 2]), diver: true, ...d }))),
     low: (q, id, sink) => { for (const b of state.buildings) if (sunk(b) && !BUILDINGS[b.type].plant && b.id !== movingId && derived.exOf[b.y * g.w + b.x] === id) { if (!BUILDINGS[b.type].bubbles) { const def = BUILDINGS[b.type], f = feederFrame(state, derived, b), [u, v] = offShore(b, def); sink(b.x + def.w / 2 + u, b.y + def.h + v, 40, (o, x, y) => drawBuilding(o, def, x - def.w * T / 2, y - def.h * T, T, z, b.rot, f), 0.6); continue; } q.globalAlpha = 0.62; drawBuilding(q, BUILDINGS[b.type], sx(b.x), sy(b.y), T, z, b.rot); q.globalAlpha = 1; }
       for (const p of state.piles) if (lost(p) && derived.exOf[tileOf(g, p)] === id) sink(p.x, p.y, 40, (o, x, y) => { castBox(o, x, y, ...pileBox(p), z); o.globalCompositeOperation = "destination-out"; o.globalAlpha = 1 - dark; o.fillRect(0, 0, 80 * z, 80 * z); o.globalCompositeOperation = "source-over"; o.globalAlpha = 1; drawPile(o, spriteImg, p, x, y, z); }); },
@@ -897,6 +897,14 @@ function kickFrame(sp, t) {
   let f = 0;
   for (const [n, mins] of sp.kick) { if (t < mins) return f + Math.floor(t / mins * n); f += n; t -= mins; }
   return f - 1;
+}
+// How far off the bottom a bottom dweller is, 0 to 1: one that goes by kicks floats up and settles again.
+const ease = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+function offBottom(a) {
+  const D = SPECIES[a.sp].darts, sp = spriteOf(a.sp); if (!D || !sp.afloat) return 0;
+  const run = a.hunt || !a.kick, w = walked.get(a); if (run && !(w && a.path && a.path.length)) return 0;
+  const t = run ? kickTime(D, (w.d / sp.cycle) % 1) : a.kick.t, [up, top, sink, down] = sp.afloat;
+  return ease((t - up) / (top - up)) * (1 - ease((t - sink) / (down - sink)));
 }
 // Moving through water, a sprite with a swim strip swims instead of walking (the Tiktaalik), on the same distance.
 function swimFrame(sp, w) {
