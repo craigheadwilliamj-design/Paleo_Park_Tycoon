@@ -98,12 +98,13 @@ export class UI {
     this.turnBar(); if (this.walking) this.startWalk();
   }
   get placing() { return ["place", "decor"].includes(TOOL_KIND[this.tool]); }
-  get walking() { return this.gridOn && this.placing; }
-  get canTurn() { return this.placing && (TOOL_KIND[this.tool] === "decor" ? DECOR[this.tool.slice(6)].looks.length > 1 : turns(BUILDINGS[this.tool.slice(6)])); }
+  get walking() { return this.gridOn && (this.placing || this.tool === "move"); }
+  get canTurn() { return this.lifted ? turns(BUILDINGS[this.lifted.type]) : this.placing && (TOOL_KIND[this.tool] === "decor" ? DECOR[this.tool.slice(6)].looks.length > 1 : turns(BUILDINGS[this.tool.slice(6)])); }
   // Beside the word: Turn (the pad has its own while Grid is on) and Grid.
   turnBar() {
     const turn = !this.canTurn || this.gridOn ? "" : TOOL_KIND[this.tool] === "place" ? `<button data-turn title="Turn it (R or right click)">Turn</button>` : `<button data-turn title="Another look (R or right click)">Next look</button>`;
-    $("turn").innerHTML = this.placing ? `${turn}<button data-grid aria-pressed="${this.gridOn}" title="Move it a tile at a time">Grid</button>` : "";
+    $("tools").classList.toggle("up", this.walking && !this.placing);   // clear of the Move button on a phone
+    $("turn").innerHTML = this.placing || this.tool === "move" ? `${turn}<button data-grid aria-pressed="${this.gridOn}" title="Move it a tile at a time">Grid</button>` : "";
   }
 
   // Bulldoze: mark what would go and show the money back; a plan that asks first waits for Yes in the tool bar.
@@ -134,9 +135,19 @@ export class UI {
     return pic && !(on && on.y > pic.b.y) ? pic.b : on;
   }
   footprint(type, x, y, rot) { const [w, h] = bldSize(BUILDINGS[type], rot), out = []; for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) out.push([xx, yy]); return out; }
-  grab(t, at) {
+  // With Grid on, a tap picks the building up and it waits (lifted, held) for the pad: Move puts it down, Cancel leaves it where it was.
+  lift(t, at) {
+    const b = this.pickUp(t, at); if (!b) return;
+    this.dropHeld(); this.preview = null; this.lifted = { id: b.id, type: b.type, tank: b.tank, rot: b.rot || 0 };
+    this.hold([b.x, b.y]); this.follow();
+  }
+  pickUp(t, at) {
     const b = this.buildingAt(t, at);
-    if (!b) { const g = this.world.state.grid, id = t[0] >= 0 && t[1] >= 0 && t[0] < g.w && t[1] < g.h && g.bld[t[1] * g.w + t[0]]; this.say(id ? "Can't move that." : "Nothing to move."); return; }
+    if (!b) { const g = this.world.state.grid, id = t[0] >= 0 && t[1] >= 0 && t[0] < g.w && t[1] < g.h && g.bld[t[1] * g.w + t[0]]; this.say(id ? "Can't move that." : "Nothing to move."); }
+    return b;
+  }
+  grab(t, at) {
+    const b = this.pickUp(t, at); if (!b) return;
     this.moving = { id: b.id, type: b.type, dx: t[0] - b.x, dy: t[1] - b.y, x: b.x, y: b.y, rot: b.rot || 0, from: t, moved: false };
     this.moveGhost(t);
   }
@@ -158,6 +169,7 @@ export class UI {
   idle(b) { const why = b && this.world.buildingProblem(b); return why ? `${BUILDINGS[b.type].name}: ${why}` : ""; }
   // R (Shift+R back), or the Turn button: turn the building being placed or carried a quarter turn. Placing, it faces a path on its own until turned.
   turn(dir) {
+    if (this.lifted) { if (this.canTurn) { this.lifted.rot = nextRot(BUILDINGS[this.lifted.type], this.lifted.rot, dir); this.hold(this.last); } return; }
     const kind = this.moving ? this.moving.type : TOOL_KIND[this.tool] === "place" && this.tool.slice(6);
     if (kind && !turns(BUILDINGS[kind])) { $("stat").textContent = "Can't turn that."; return; }
     if (this.moving) {
@@ -180,7 +192,7 @@ export class UI {
   // Anywhere else it still pans. Returns true when it turned something.
   rightTurn(t, back, at) {
     const dir = back ? -1 : 1;
-    if (this.moving || ["place", "decor"].includes(TOOL_KIND[this.tool])) { this.turn(dir); return true; }
+    if (this.moving || this.lifted || this.placing) { this.turn(dir); return true; }
     const b = this.tool === "move" && this.buildingAt(t, at);
     if (!b) return false;
     this.say(this.world.rotateBuilding(b.id, dir)); this.moveHover(t, at); return true;
@@ -199,13 +211,20 @@ export class UI {
   }
   // A finger has no cursor to show the ghost under, so a tap sets the ghost down and it stays (held): drag it to move it, tap it or
   // press Place to build it there. A tap anywhere else brings it over; dragging the map still pans.
-  aim(t) { if (TOOL_KIND[this.tool] === "decor") this.decorGhost(t); else this.placeGhost(t); }
+  aim(t) {
+    const m = this.lifted;
+    if (m) {   // t is its corner
+      const why = this.world.spotProblem(m.type, t[0], t[1], m.id, m.rot); this.last = t; this.ghost = { ...m, x: t[0], y: t[1], ok: !why };
+      $("stat").textContent = why || this.world.frontProblem(m.type, t[0], t[1], m.rot);
+    } else if (TOOL_KIND[this.tool] === "decor") this.decorGhost(t); else this.placeGhost(t);
+  }
   hold(t) {
+    if (this.lifted && !this.world.state.buildings.some(b => b.id === this.lifted.id)) { this.dropHeld(); return; }   // gone meanwhile
     this.held = true; this.aim(t);
-    const id = this.tool.slice(6), cost = this.tool.startsWith("decor:") ? DECOR[id].price ?? PRICE.decor : BUILDINGS[id].price;
+    const id = this.tool.slice(6), cost = this.lifted ? 0 : this.tool.startsWith("decor:") ? DECOR[id].price ?? PRICE.decor : BUILDINGS[id].price;
     const key = (step, pic, name, off) => `<button data-step="${step}" aria-label="${name}" title="${name}"${off ? " disabled" : ""}>${pic}</button>`, fixed = !this.canTurn;
     const pad = this.gridOn ? `<div class="pad">${key("left", bend(-1), "Turn left", fixed)}${key("0,-1", arrow(0, -1), "Up")}${key("right", bend(1), "Turn right", fixed)}${key("-1,0", arrow(-1, 0), "Left")}<span></span>${key("1,0", arrow(1, 0), "Right")}<span></span>${key("0,1", arrow(0, 1), "Down")}</div>` : "";
-    const html = `${pad}<div class="put"><button class="o" data-put>Place ${fmtMoney(cost)}</button><button data-drop>Cancel</button></div>`;
+    const html = `${pad}<div class="put"><button class="o" data-put>${this.lifted ? "Move" : `Place ${fmtMoney(cost)}`}</button><button data-drop>Cancel</button></div>`;
     if (html !== this.heldHtml) $("held").innerHTML = this.heldHtml = html;   // left alone while it's the same, so a press isn't lost
     $("held").querySelector("[data-put]").disabled = !this.ghost.ok;
   }
@@ -214,9 +233,10 @@ export class UI {
   toggleGrid() {
     this.gridOn = !this.gridOn; try { localStorage.setItem(GRID_KEY, this.gridOn ? "1" : "0"); } catch (e) { /* storage can be unavailable */ }
     this.turnBar();
-    if (this.held && this.ghost) { this.hold(this.last); this.follow(); } else if (this.gridOn) this.startWalk(); else this.dropHeld();
+    if (this.lifted && !this.gridOn) this.dropHeld(); else if (this.held && this.ghost) { this.hold(this.last); this.follow(); } else if (this.gridOn) this.startWalk(); else { this.dropHeld(); $("stat").textContent = ""; }
   }
   startWalk() {
+    if (!this.placing) { $("stat").textContent = "Pick a building."; return; }
     const k = (window.devicePixelRatio || 1) / this.cam.zoom;
     for (let n = 0; n < 2; n++) {   // twice: the pad takes some of the view once it's up
       const [l, t, r, b] = this.openMap(); this.hold(this.onMap([Math.floor(((l + r) / 2 * k + this.cam.x) / TILE), Math.floor(((t + b) / 2 * k + this.cam.y) / TILE)]));
@@ -226,7 +246,7 @@ export class UI {
   onMap([x, y]) { const g = this.world.state.grid; return [Math.max(0, Math.min(g.w - 1, x)), Math.max(0, Math.min(g.h - 1, y))]; }
   step(way) {
     if (!this.held) return;
-    if (way === "left" || way === "right") { this.turn(way === "left" ? -1 : 1); this.hold(this.last); this.follow(); return; }
+    if (way === "left" || way === "right") { this.turn(way === "left" ? -1 : 1); if (!this.lifted) this.hold(this.last); this.follow(); return; }
     const [dx, dy] = way.split(",").map(Number), def = BUILDINGS[this.tool.slice(6)], [w, h] = this.ghost || !def ? [1, 1] : bldSize(def, this.put);
     this.hold(this.onMap([this.last[0] + dx * w, this.last[1] + dy * h])); this.follow();
   }
@@ -251,11 +271,16 @@ export class UI {
   }
   putHeld() {
     if (!this.held) return;
+    if (this.lifted) {
+      const m = this.lifted, [x, y] = this.last, why = this.world.moveBuilding(m.id, x, y, m.rot);
+      if (why) this.hold(this.last); else this.dropHeld();
+      this.say(why || this.idle(this.world.state.buildings.find(b => b.id === m.id))); return;
+    }
     const t = this.last, why = this.click(t, TOOL_KIND[this.tool]);
     this.put = this.ghost && this.ghost.rot;
     if (why) this.hold(t); else if (!this.gridOn) this.dropHeld(); else { this.ghost = null; $("stat").textContent = ""; $("held").querySelector("[data-put]").disabled = true; }
   }
-  dropHeld() { if (this.held) { this.ghost = null; $("stat").textContent = ""; } this.held = false; this.carry = null; this.stopSteps(); $("held").innerHTML = this.heldHtml = ""; }
+  dropHeld() { if (this.held) { this.ghost = null; $("stat").textContent = ""; } this.held = false; this.carry = this.lifted = null; this.stopSteps(); $("held").innerHTML = this.heldHtml = ""; }
   // Fences and paths: what the tiles under the cursor or the drag would become, and the ones it can't go on. The renderer
   // draws ui.sketch only while its tiles are the preview.
   sketchTiles(tiles) {
@@ -367,10 +392,11 @@ export class UI {
       if (e.button === 2 && this.rightTurn(this.tileAt(e), e.shiftKey, this.mapAt(e))) return;
       if (e.button === 2 || e.button === 1 || this.tool === "select" && e.shiftKey) { this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y }; return; }
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
-      if (kind === "move") { this.grab(t, this.mapAt(e)); return; }
-      if ((e.pointerType === "touch" || this.gridOn) && ["place", "decor"].includes(kind)) {
-        if (this.onHeld(t, this.mapAt(e))) this.carry = { from: t, dx: t[0] - this.last[0], dy: t[1] - this.last[1], moved: false };
-        else this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true, tap: () => this.hold(t) };
+      if (kind === "move" && !this.gridOn) { this.grab(t, this.mapAt(e)); return; }
+      if ((e.pointerType === "touch" || this.gridOn) && ["place", "decor", "move"].includes(kind)) {
+        const at = this.mapAt(e);
+        if (this.onHeld(t, at)) this.carry = { from: t, dx: t[0] - this.last[0], dy: t[1] - this.last[1], moved: false };
+        else this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true, tap: () => (kind === "move" ? this.lift(t, at) : this.hold(t)) };
         return;
       }
       if (["drop", "click", "place", "decor", "buy"].includes(kind)) {
@@ -400,7 +426,7 @@ export class UI {
         this.pan.click = false; this.pan.tap = null;
         this.cam.x = this.pan.cx - (dx * dpr) / this.cam.zoom; this.cam.y = this.pan.cy - (dy * dpr) / this.cam.zoom; this.hooks.clamp();
       } else if (this.moving) this.moveGhost(this.hover);
-      else if (this.walking) return;   // the pad has it, not the cursor
+      else if (this.walking && (this.placing || this.held)) return;   // the pad has it, not the cursor
       else if (TOOL_KIND[this.tool] === "place") this.placeGhost(this.hover);
       else if (TOOL_KIND[this.tool] === "decor") this.decorGhost(this.hover);
       else if (this.tool === "crate") this.dropGhost(this.hover);
@@ -437,7 +463,7 @@ export class UI {
       if (k === "arrowleft" || k === "a") this.cam.x -= step; else if (k === "arrowright" || k === "d") this.cam.x += step;
       else if (k === "arrowup" || k === "w") this.cam.y -= step; else if (k === "arrowdown" || k === "s") this.cam.y += step;
       else if (k === " ") { this.speed = this.speed ? 0 : 1; e.preventDefault(); }
-      else if (k === "r" && (this.moving || ["place", "decor"].includes(TOOL_KIND[this.tool]))) this.turn(e.shiftKey ? -1 : 1);
+      else if (k === "r" && (this.moving || this.lifted || this.placing)) this.turn(e.shiftKey ? -1 : 1);
       else if (k === "escape") {   // drop Bulldoze or Move first, then close the list, then the tray (a tool in them goes with it), then the panel
         if (this.asking && this.tool !== "bulldoze") this.cancelAsk();
         else if (["bulldoze", "move", "crate"].includes(this.tool)) this.setTool("select");

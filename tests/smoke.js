@@ -552,6 +552,18 @@ const walk = await page.evaluate(async () => {
 });
 if (Object.values(walk).some(ok => !ok)) fails.push("grid pad: " + JSON.stringify(walk));
 
+// Grid with the Move tool: a tap picks a building up, the pad walks and turns it, Cancel leaves it be, Move puts it down.
+const shift = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, $ = s => document.querySelector(s), c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, out = {}, b = w.state.buildings.at(-1), { x, y } = b, rot = b.rot || 0, money = w.state.money;
+  cam.zoom = 2; cam.x = (x - 20) * 16; cam.y = (y - 12) * 16;
+  const at = () => ({ clientX: r.left + ((b.x + 1.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((b.y + 2.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, pointerType: "touch", button: 0, bubbles: true }), tap = () => { for (const t of ["pointerdown", "pointerup", "pointerleave"]) c.dispatchEvent(new PointerEvent(t, at())); }, step = s => $(`#held [data-step="${s}"]`).click();
+  ui.setTool("move"); $("[data-grid]").click(); out.waits = !ui.ghost; tap(); out.lifted = !!ui.ghost && ui.ghost.id === b.id && !!$("#held .pad");
+  step("1,0"); step("0,1"); out.walked = ui.ghost.x === x + 1 && ui.ghost.y === y + 1 && ui.ghost.ok && b.x === x && b.y === y; $("#held [data-drop]").click(); out.kept = !ui.ghost && b.x === x && b.y === y;
+  tap(); step("1,0"); step("right"); await new Promise(r => setTimeout(r, 300)); $("#held [data-put]").click(); out.moved = b.x === x + 1 && b.y === y && b.rot === ((rot + 1) & 3) && !ui.ghost && !$("#held button") && w.state.money >= money;
+  $("[data-grid]").click(); out.off = !ui.gridOn; ui.setTool("select"); return out;
+});
+if (Object.values(shift).some(ok => !ok)) fails.push("grid pad with Move: " + JSON.stringify(shift));
+
 // The ghost of a path and a fence: it follows the cursor and the drag, skips a fence in the way, draws, and lays nothing until let go.
 const sketch = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, frame = () => new Promise(r => setTimeout(r, 300));
