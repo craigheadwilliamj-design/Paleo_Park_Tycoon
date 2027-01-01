@@ -3453,6 +3453,7 @@ test("upkeep grows with the park, and goes easy on a young one", () => {
   for (const s of [small, big]) s.prestige.stars = 5;
   assert.equal(upkeepOf(small, day(100, 18)), 0, "two pens and a few guests cost nothing extra");
   assert.ok(upkeepOf(big, day(400, 50)) > upkeepOf(small, day(400, 50)) && upkeepOf(big, day(800, 50)) > upkeepOf(big, day(400, 50)));
+  assert.equal(upkeepOf(big, { ...day(400, 0), shops: -50 }), 0, "a day the shops lost money never pays the park");
   let last = -1; for (const n of [1, 1.5, 2, 2.5, 3, 3.5]) { big.prestige.stars = n; const u = upkeepOf(big, day(400, 25)); assert.ok(u > last && u <= 4500, `${n} stars: ${u}`); last = u; }
   big.prestige.stars = 1; assert.equal(upkeepOf(big, day(400, 25)), 0); big.prestige.stars = 2; big.prestige.best = 5; assert.ok(upkeepOf(big, day(400, 25)) <= 2000, "a park that fell gets a break");
  
