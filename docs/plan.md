@@ -115,7 +115,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 28. Eryops (Carboniferous; built early, at the user's request)
 29. Estemmenosuchus
 30. Dunkleosteus
-31. Rhizodus (Carboniferous)
+31. Rhizodus (Carboniferous; built early, at the user's request)
 32. Opabinia (built early, at the user's request)
 33. Hypsilophodon
 34. Oviraptor
