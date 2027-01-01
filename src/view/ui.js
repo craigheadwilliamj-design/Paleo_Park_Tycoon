@@ -7,10 +7,11 @@ import { hourOf, isDay } from "../sim/day.js";
 import { TILE } from "./display.js";
 import { BUILDINGS, DECOR, SPECIES } from "../sim/data.js";
 import { hash } from "../sim/decor.js";
+import { PRICE } from "../sim/config.js";
 import { bldSize, nextRot, turns, FACING } from "../sim/grid.js";
 import { uncrateProblem, penProblem } from "../sim/animals.js";
 import { preyWarning } from "../sim/hunts.js";
-import { bodyBox, buildingUnder, personBox } from "./renderer.js";
+import { bodyBox, buildingUnder, personBox, pictureOf } from "./renderer.js";
 import { spotOf } from "../sim/seats.js";
 import { sellPrice } from "../sim/world.js";
 import { BuildMenu, TOOL_KIND } from "./menu.js";
@@ -48,19 +49,21 @@ export class UI {
   get small() { return window.innerWidth <= 760; }
   // How much of the map's right side the open board covers (on a phone it comes up from the bottom instead).
   sideWidth() { return this.small || !this.lastPanel ? 0 : $("side").offsetWidth + 16; }
-  get view() { return { preview: this.preview, previewOk: this.previewOk, sketch: this.sketch, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
+  get view() { return { grid: !["click", "buy"].includes(TOOL_KIND[this.tool]), box: this.drag && this.tool === "bulldoze" && !this.drag.back && [this.drag.from, this.drag.to], back: this.drag && this.drag.back && this.drag.from, preview: this.preview, previewOk: this.previewOk, sketch: this.sketch, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
   // The word under the top bar: why a click was refused, the money back while bulldozing, a yes/cancel when it asks.
   buildTools() {
     const bar = $("tools");
-    bar.innerHTML = `<span id="why"></span><span id="stat"></span><span id="turn"></span><span id="ask"></span>`;
+    bar.innerHTML = `<span id="why"></span><span id="stat"></span><span id="turn"></span><span id="held"></span><span id="ask"></span>`;
     bar.onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.yes !== undefined) { const go = this.asking; this.cancelAsk(); if (go) go(); }
       if (b.dataset.no !== undefined) this.cancelAsk();
       if (b.dataset.turn !== undefined) this.turn(1);
+      if (b.dataset.put !== undefined) this.putHeld();
+      if (b.dataset.drop !== undefined) this.dropHeld();
     };
     this.menu = new BuildMenu($("build"), {
       pick: tool => this.pickTool(tool),
@@ -78,7 +81,7 @@ export class UI {
     const next = tool === this.tool ? "select" : tool;
     if (next === this.tool && tool === "select") return;
     this.tool = next;
-    this.cancelAsk(); this.preview = null; this.ghost = null; this.drag = null; this.moving = null; this.rot = null; this.look = null; $("stat").textContent = "";
+    this.cancelAsk(); this.dropHeld(); this.preview = null; this.ghost = null; this.drag = null; this.moving = null; this.rot = null; this.look = null; $("stat").textContent = "";
     $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && turns(BUILDINGS[this.tool.slice(6)]) ? `<button data-turn title="Turn it (R or right click)">Turn</button>`
       : TOOL_KIND[this.tool] === "decor" && DECOR[this.tool.slice(6)].looks.length > 1 ? `<button data-turn title="Another look (R or right click)">Next look</button>` : "";
     if (this.tool !== "crate") this.dropId = 0;
@@ -145,13 +148,13 @@ export class UI {
       m.dx = Math.min(m.dx, w - 1); m.dy = Math.min(m.dy, h - 1); m.moved = true; this.moveGhost(this.last || m.from); return;
     }
     if (TOOL_KIND[this.tool] === "decor") {
-      const n = DECOR[this.tool.slice(6)].looks.length, t = this.hover || this.last;
+      const n = DECOR[this.tool.slice(6)].looks.length, t = this.held ? this.last : this.hover || this.last;
       this.look = ((this.ghost ? this.ghost.look : this.look ?? 0) + (dir < 0 ? n - 1 : 1)) % n;
       if (t) this.decorGhost(t);
       return;
     }
     if (TOOL_KIND[this.tool] !== "place") return;
-    const t = this.hover || this.last;
+    const t = this.held ? this.last : this.hover || this.last;
     const now = this.rot ?? (this.ghost ? this.ghost.rot : 0);
     this.rot = nextRot(BUILDINGS[this.tool] || {}, now, dir);
     if (t) this.placeGhost(t); else $("stat").textContent = `Faces ${FACING[this.rot]}.`;
@@ -177,6 +180,26 @@ export class UI {
     this.ghost = { type, x, y, rot, ok: !why };
     $("stat").textContent = why || this.world.frontProblem(type, x, y, rot);
   }
+  // A finger has no cursor to show the ghost under, so a tap sets the ghost down and it stays (held): drag it to move it, tap it or
+  // press Place to build it there. A tap anywhere else brings it over; dragging the map still pans.
+  aim(t) { if (TOOL_KIND[this.tool] === "decor") this.decorGhost(t); else this.placeGhost(t); }
+  hold(t) {
+    this.held = true; this.aim(t);
+    const id = this.tool.slice(6), cost = this.tool.startsWith("decor:") ? DECOR[id].price ?? PRICE.decor : BUILDINGS[id].price;
+    const html = `<button class="o" data-put${this.ghost.ok ? "" : " disabled"}>Place ${fmtMoney(cost)}</button><button data-drop>Cancel</button>`;
+    if (html !== this.heldHtml) $("held").innerHTML = this.heldHtml = html;   // left alone while it's the same, so a press isn't lost
+  }
+  onHeld([x, y], [mx, my]) {
+    const gh = this.ghost; if (!this.held || !gh) return false;
+    const [w, h] = gh.type ? bldSize(BUILDINGS[gh.type], gh.rot) : [1, 1], pic = gh.type && pictureOf(gh);
+    return x >= gh.x && y >= gh.y && x < gh.x + w && y < gh.y + h || !!pic && mx >= pic.x && my >= pic.y && mx < pic.x + pic.w && my < pic.y + pic.h;
+  }
+  putHeld() {
+    if (!this.held) return;
+    const t = this.last, why = this.click(t, TOOL_KIND[this.tool]);
+    if (why) this.hold(t); else this.dropHeld();
+  }
+  dropHeld() { if (this.held) { this.ghost = null; $("stat").textContent = ""; } this.held = false; this.carry = null; $("held").innerHTML = this.heldHtml = ""; }
   // Fences and paths: what the tiles under the cursor or the drag would become, and the ones it can't go on. The renderer
   // draws ui.sketch only while its tiles are the preview.
   sketchTiles(tiles) {
@@ -184,6 +207,13 @@ export class UI {
     this.preview = tiles; this.previewOk = true;
     this.sketch = { tiles, tool: this.tool, ok: !broke, on: new Set(plan.ops.keys()), blocked: plan.blocked, price: this.drag && plan.cost ? fmtMoney(plan.cost) : "" };
     $("stat").textContent = broke ? "Not enough money." : plan.ops.size ? "" : plan.why;
+  }
+  // A drag back on the tile it began on (drag.back): letting go there does nothing. What it would build turns red; for Bulldoze,
+  // whose marks are red already, the tile turns white.
+  cancelTile(tiles) {
+    if (SKETCHED(this.tool)) { this.sketchTiles(tiles); Object.assign(this.sketch, { ok: false, blocked: new Set(tiles.map(([x, y]) => y * this.world.state.grid.w + x)), price: "" }); }
+    else { this.preview = tiles; this.previewOk = this.tool === "bulldoze"; }
+    $("stat").textContent = "Let go to cancel.";
   }
   // Clutter: the piece follows the cursor. Its look varies from tile to tile until the player picks one.
   decorGhost(t) {
@@ -282,6 +312,11 @@ export class UI {
       if (e.button === 2 || e.button === 1 || this.tool === "select" && e.shiftKey) { this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y }; return; }
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
       if (kind === "move") { this.grab(t, this.mapAt(e)); return; }
+      if (e.pointerType === "touch" && ["place", "decor"].includes(kind)) {
+        if (this.onHeld(t, this.mapAt(e))) this.carry = { from: t, dx: t[0] - this.last[0], dy: t[1] - this.last[1], moved: false };
+        else this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true, tap: () => this.hold(t) };
+        return;
+      }
       if (["drop", "click", "place", "decor", "buy"].includes(kind)) {
         const at = this.mapAt(e), hid = kind === "click" && buildingUnder(this.world.state, ...at), seen = m => m && !(hid && hid.solid && m.y < hid.b.y && !spotOf(this.world.state, m)) && m;   // seen: not behind a building right there
         const who = kind === "click" && seen(this.staffAt(e)), near = !who && seen(this.animalAt(e)), g0 = kind === "click" && !who && seen(this.guestAt(e)), gst = g0 && !(near && near.y > g0.y) && g0, a = !gst && near, tap = () => kind === "drop" ? this.drop(t) : who ? this.openPerson(who.id) : gst ? this.openGuest(gst.id) : this.click(t, kind, a, at);
@@ -290,13 +325,19 @@ export class UI {
         return;
       }
       this.cancelAsk();
-      this.drag = { from: t, kind };
+      this.drag = { from: t, to: t, kind };
       if (this.tool === "bulldoze") this.doomed([t]); else if (SKETCHED(this.tool)) this.sketchTiles(this.dragTiles(t, t, kind)); else { this.preview = this.dragTiles(t, t, kind); this.previewOk = true; }
     });
     c.addEventListener("pointermove", e => {
       if (this.touches.has(e.pointerId)) { this.touches.set(e.pointerId, [e.clientX, e.clientY]); if (this.pinch) { this.movePinch(); return; } }
       this.hover = this.tileAt(e);
       if (e.button === 2 && (e.buttons & 2) && this.moving) { this.turn(e.shiftKey ? -1 : 1); return; }   // right pressed while carrying (a chord: no pointerdown)
+      if (this.carry) {
+        const k = this.carry, [x, y] = this.hover; k.moved = k.moved || x !== k.from[0] || y !== k.from[1];
+        if (k.moved) this.hold([x - k.dx, y - k.dy]);
+        return;
+      }
+      if (this.held && e.pointerType !== "touch" && !this.pan) this.dropHeld();   // a mouse has taken over
       if (this.pan) {
         const dpr = window.devicePixelRatio || 1, dx = e.clientX - this.pan.x, dy = e.clientY - this.pan.y;
         if (this.pan.click && Math.hypot(dx, dy) < 6) return;
@@ -309,26 +350,28 @@ export class UI {
       else if (TOOL_KIND[this.tool] === "buy") this.buyHover(this.hover);
       else if (this.tool === "move") this.moveHover(this.hover, this.mapAt(e));
       else if (this.drag) {
-        const tiles = this.dragTiles(this.drag.from, this.hover, this.drag.kind);
-        if (this.tool === "bulldoze") this.doomed(tiles); else if (SKETCHED(this.tool)) this.sketchTiles(tiles); else this.preview = tiles;
+        const d = this.drag, tiles = this.dragTiles(d.from, this.hover, d.kind), home = this.hover[0] === d.from[0] && this.hover[1] === d.from[1];
+        d.to = this.hover; d.left = d.left || !home; d.back = d.left && home && d.kind !== "tile";   // one-tile tools (gates, chutes) just follow the finger
+        if (d.back) this.cancelTile(tiles); else if (this.tool === "bulldoze") this.doomed(tiles); else if (SKETCHED(this.tool)) this.sketchTiles(tiles); else { this.preview = tiles; this.previewOk = true; $("stat").textContent = ""; }
       } else if (this.tool === "bulldoze" && !this.asking) this.doomed([this.hover]);
       else if (SKETCHED(this.tool) && !this.asking) this.sketchTiles([this.hover]);
       else if (this.preview && !this.asking) this.preview = null;
     });
     const lift = e => { this.touches.delete(e.pointerId); if (!this.pinch) return false; if (!this.touches.size) this.pinch = null; return true; };
-    c.addEventListener("pointercancel", e => { lift(e); this.pan = this.drag = this.moving = null; this.ghost = null; if (!this.asking) this.preview = null; });
+    c.addEventListener("pointercancel", e => { lift(e); this.pan = this.drag = this.moving = this.carry = null; if (!this.held) this.ghost = null; if (!this.asking) this.preview = null; });
     c.addEventListener("pointerup", e => {
       if (lift(e)) return;
       const tap = this.pan && this.pan.tap; this.pan = tap ? null : this.pan; if (tap) tap();
       if (this.moving) this.putDown();
+      if (this.carry) { const tapped = !this.carry.moved; this.carry = null; if (tapped) this.putHeld(); }
       if (this.drag) {
         const tiles = this.dragTiles(this.drag.from, this.hover || this.drag.from, this.drag.kind);
-        if (this.tool === "bulldoze") this.bulldoze(tiles); else this.say(this.world.paint(this.tool, this.preview));
+        if (this.drag.back) this.say(""); else if (this.tool === "bulldoze") this.bulldoze(tiles); else this.say(this.world.paint(this.tool, this.preview));
         this.drag = null; if (!this.asking) { this.preview = null; $("stat").textContent = ""; }
       }
       this.pan = null;
     });
-    c.addEventListener("pointerleave", () => { this.hover = null; if (!this.moving && !this.asking) this.ghost = null; if (!this.drag && !this.asking && !this.moving) { this.preview = null; $("stat").textContent = ""; } });
+    c.addEventListener("pointerleave", () => { this.hover = null; if (!this.moving && !this.asking && !this.held) this.ghost = null; if (!this.drag && !this.asking && !this.moving && !this.held) { this.preview = null; $("stat").textContent = ""; } });
     c.addEventListener("wheel", e => { e.preventDefault(); this.hooks.zoom(e.deltaY < 0 ? 1 : -1, e); }, { passive: false });
     window.addEventListener("keydown", e => {
       if (e.target.closest && e.target.closest("input,select,.gt-track")) return;
@@ -350,7 +393,7 @@ export class UI {
 
   // Two fingers: zoom a step each time they spread or close enough, about the point between them, and pan along with it.
   startPinch() {
-    this.pan = this.drag = this.moving = null; this.ghost = null; this.cancelAsk(); this.preview = null;
+    this.pan = this.drag = this.moving = this.carry = null; this.cancelAsk(); if (!this.held) this.ghost = null; this.preview = null;
     this.pinch = this.fingers();
   }
   fingers() { const [[ax, ay], [bx, by]] = [...this.touches.values()]; return { d: Math.max(1, Math.hypot(ax - bx, ay - by)), x: (ax + bx) / 2, y: (ay + by) / 2 }; }
@@ -377,9 +420,9 @@ export class UI {
   click([x, y], kind, a, at) {
     this.cancelAsk();
     const w = this.world, g = w.state.grid;
-    if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return; }
+    if (kind === "place") { const type = this.tool.slice(6); const why = w.place(type, ...this.placeCorner(type, [x, y]), this.placeRot()); this.say(why || this.idle(w.state.buildings.at(-1))); this.placeGhost([x, y]); return why; }
     if (kind === "buy") { const ex = this.penUnder([x, y]); if (!ex) { this.say("Not in an exhibit."); return; } this.buyHover([x, y]); $("stat").textContent = ""; const lit = this.preview; this.buy(this.tool.slice(4), ex); this.preview = lit; return; }
-    if (kind === "decor") { this.decorGhost([x, y]); const why = w.decorate(this.tool.slice(6), x, y, this.ghost.look); this.decorGhost([x, y]); this.say(why); if (!why) $("stat").textContent = ""; return; }
+    if (kind === "decor") { this.decorGhost([x, y]); const why = w.decorate(this.tool.slice(6), x, y, this.ghost.look); this.decorGhost([x, y]); this.say(why); if (!why) $("stat").textContent = ""; return why; }
     // Select (staff went to openPerson already): the animal or crate under the cursor (a), else a building with a panel (labs, guest buildings, the shed), else the exhibit.
     const on = x >= 0 && y >= 0 && x < g.w && y < g.h, hit = !a && this.hitAt([x, y], at), b = hit && hasPanel(hit) && hit;
     this.board = ""; this.sellAsk = this.fireAsk = this.person = 0; this.info = this.info && !!a; this.buyInto = 0;
@@ -409,6 +452,7 @@ export class UI {
     this.badge = document.createElement("em"); $("hud").querySelector('[data-board="messages"]').append(this.badge);
   }
   refresh() {
+    if (this.held && !this.carry && !this.pressing) this.hold(this.last);   // someone may have walked into the spot, or the money changed
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").classList.toggle("debt", s.money < 0 && !s.sandbox); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";

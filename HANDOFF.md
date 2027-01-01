@@ -18,6 +18,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Paths no longer take fences down (the user hit it), and fences and paths have a see-through ghost like buildings, with the price on it during a drag | ✅ on `main` and in the preview |
+| Dragging a fence, path, water or Bulldoze back to where it began cancels it, Bulldoze shows a red box, a tile grid shows while building, and on touch a building waits as a ghost until Place or a second tap (a playtester's phone notes) | ✅ on `main`, not in the preview yet; tested on an emulated phone only |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |
