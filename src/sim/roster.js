@@ -15,8 +15,11 @@ const DRAWN = BUT_V1.filter(k => k !== "tall");   // BUT_V1, for a species that 
 
 export const ROSTER = {
   plhy: { name: "Platyhystrix", plush: "sail", size: 1, active: "day", period: "Permian", stars: 0.5, len: 1, danger: 1, biomes: ["desert", "grassland"], water: 0.15, life: { land: 0.85, shallow: 0.15, deep: 0 }, weather: { rain: -1 },
-          body: [2, 1], group: [2, 5], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 5, price: 3850, moves: "both", color: "#8a4a3a",
-          tall: 0.6, provisional: BUT_V1 },
+          body: [4, 1], group: [2, 5], foodType: "fish", toys: ["jet", "fishice"], food: 2, appeal: 5, price: 3850, moves: "both", color: "#a19b42",
+          provisional: DRAWN,
+          sprite: { name: "platyhystrix", frame: [256, 112], frames: 16, anchor: [128, 101], scale: 0.5, cycle: 1.2, swim: { frames: 16, cycle: 1.5 }, float: { swim: 83, still: 83, rest: 92 },   // box: standing
+                    idle: { frames: 16, s: 3.8 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 15, s: 2.8 }, attack: { frames: 12, s: 1.5 },
+                    box: { east: [76, 34, 180, 102], west: [76, 34, 180, 102] } } },
   scut: { name: "Scutosaurus", plush: "lizard", wallows: true, herd: true, size: 3, active: "day", period: "Permian", stars: 1, len: 3, danger: 2, biomes: ["desert", "grassland"], water: 0.1,
           body: [4, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "fruitice"], food: 14, appeal: 6, price: 6800, moves: "land", color: "#302a29",
           provisional: DRAWN,

@@ -3896,6 +3896,18 @@ test("a small semi-aquatic animal climbs onto a floating log from the front; one
   assert.equal(up.size, 4); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "");
   e.biome = Object.keys(BIOMES).find(k => BIOMES[k].sea); assert.equal(w.placeProblem("driftlog", ex - 30, 18), "Not in a tank.");
 });
+test("Platyhystrix, who never picks deep water on his own, still swims out to a floating log in a deep pond", () => {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35;
+  assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), ""); const pool = []; for (let x = ex - 36; x <= ex - 14; x++) for (let y = 5; y <= 22; y++) pool.push([x, y]);
+  const e = s.exhibits.find(e => w.derived.exOf[idx(g, ex - 20, 14)] === e.id);
+  assert.equal(w.paint("water:deep", pool), ""); assert.equal(w.place("driftlog", ex - 30, 10), ""); const b = s.buildings.at(-1), a = w.spawn("plhy", e.id);
+  a.x = ex - 10.5; a.y = 14.5; a.path = []; let up = false;
+  for (let k = 0; k < 3000 && !up; k++) {
+    s.clock = DAY_MIN / 2; for (const n in a.need) a.need[n] = 0; a.shore = {}; a.stress = 0; if (a.act !== "bask") a.t = Math.min(a.t, 2);
+    w.advance(0.5); up = a.act === "bask" && !a.path.length && w.derived.slabs.get(idx(g, Math.floor(a.x), Math.floor(a.y))) === b;
+  }
+  assert.ok(up); assert.ok(a.x - 2 >= b.x + 1 && a.x + 2 <= b.x + 7, "all of him on the log");
+});
 test("a big plant eater wallows, one at a time, and comes out muddy; a hunter and one too long for it keep off", () => {
   const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35; s.clock = DAY_MIN / 2;
   assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
