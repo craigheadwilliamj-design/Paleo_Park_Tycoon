@@ -22,7 +22,7 @@ import { priceOf } from "../sim/shops.js";
 import { afford, isClosed } from "../sim/money.js";
 import { exhibitPanel, animalPage, buildingPanel, staffPanel, personPage, guestPage, prestigePanel, guestsPanel, moneyPanel, messagesPanel, labsPanel, parkPanel, closedPanel } from "./panels.js";
 import { Overlay } from "./overlay.js";
-import { esc, fmtMoney, fmtTemp, ico } from "./icons.js";
+import { arrow, bend, esc, fmtMoney, fmtTemp, ico } from "./icons.js";
 export { esc };
 
 const BOARDS = { staff: staffPanel, prestige: prestigePanel, guests: guestsPanel, money: moneyPanel, messages: messagesPanel, labs: labsPanel, park: parkPanel, research: researchHtml };
@@ -30,6 +30,7 @@ const SKETCHED = tool => tool === "path" || tool === "staffpath" || tool.startsW
 const hasPanel = b => { const d = BUILDINGS[b.type]; return !!(d.lab || d.serves || d.cleans || d.climate || b.stock); };
 const SPEEDS = [0, 1, 4, 10];   // the top bar's speed buttons, times normal speed (main.js); 0 is pause
 const UNIT_KEY = "ppt2-unit";   // which unit this browser shows the temperature in: a taste, not part of the park
+const GRID_KEY = "ppt2-grid", savedGrid = () => { try { return localStorage.getItem(GRID_KEY) === "1"; } catch (e) { return false; } };
 const savedUnit = () => { try { return localStorage.getItem(UNIT_KEY) === "C" ? "C" : "F"; } catch (e) { return "F"; } };
 const $ = id => document.getElementById(id);
 const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((t % 1) * 6 + 1e-6) * 10; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -37,7 +38,7 @@ const fmtClock = c => { const t = hourOf(c), h = Math.floor(t), m = Math.floor((
 export class UI {
   constructor(world, canvas, cam, hooks) {
     this.world = world; this.canvas = canvas; this.cam = cam; this.hooks = hooks;
-    this.tool = "select"; this.drag = null; this.hover = null; this.preview = null; this.previewOk = true; this.sketch = null; this.ghost = null;
+    this.gridOn = savedGrid(); this.tool = "select"; this.drag = null; this.hover = null; this.preview = null; this.previewOk = true; this.sketch = null; this.ghost = null;
     this.selected = null; this.person = 0; this.selectedEx = 0; this.selectedBld = 0; this.speed = 1; this.lastPanel = null;
     this.unit = savedUnit(); this.board = ""; this.info = false; this.exView = ""; this.sellAsk = 0; this.fireAsk = 0; this.buyInto = 0;
     this.buildTools(); this.bindInput();
@@ -64,7 +65,16 @@ export class UI {
       if (b.dataset.turn !== undefined) this.turn(1);
       if (b.dataset.put !== undefined) this.putHeld();
       if (b.dataset.drop !== undefined) this.dropHeld();
+      if (b.dataset.grid !== undefined) this.toggleGrid();
+      if (b.dataset.step && !e.detail) this.step(b.dataset.step);   // from the keyboard; a press steps as it lands, below
     };
+    // A pad button steps when pressed and goes on stepping while it's held down.
+    bar.addEventListener("pointerdown", e => {
+      const b = e.target.closest("[data-step]"); if (!b || b.disabled || e.button) return;
+      const go = () => this.step(b.dataset.step); this.stopSteps(); go();
+      if (b.dataset.step.includes(",")) this.stepT = setTimeout(() => { this.stepT = setInterval(go, 110); }, 350);
+    });
+    for (const ev of ["pointerup", "pointercancel", "blur"]) window.addEventListener(ev, () => this.stopSteps());
     this.menu = new BuildMenu($("build"), {
       pick: tool => this.pickTool(tool),
       act: d => { if (d.hire) { this.say(this.world.hire(Number(d.hire))); this.refresh(); } else if (d.genome) this.say("Clone it at the Genetics Lab."); },
@@ -82,11 +92,18 @@ export class UI {
     if (next === this.tool && tool === "select") return;
     this.tool = next;
     this.cancelAsk(); this.dropHeld(); this.preview = null; this.ghost = null; this.drag = null; this.moving = null; this.rot = null; this.look = null; $("stat").textContent = "";
-    $("turn").innerHTML = TOOL_KIND[this.tool] === "place" && turns(BUILDINGS[this.tool.slice(6)]) ? `<button data-turn title="Turn it (R or right click)">Turn</button>`
-      : TOOL_KIND[this.tool] === "decor" && DECOR[this.tool.slice(6)].looks.length > 1 ? `<button data-turn title="Another look (R or right click)">Next look</button>` : "";
     if (this.tool !== "crate") this.dropId = 0;
     this.canvas.style.cursor = this.tool === "select" ? "default" : this.tool === "move" ? "grab" : "crosshair";
     this.menu.setTool(this.tool);
+    this.turnBar(); if (this.walking) this.startWalk();
+  }
+  get placing() { return ["place", "decor"].includes(TOOL_KIND[this.tool]); }
+  get walking() { return this.gridOn && this.placing; }
+  get canTurn() { return this.placing && (TOOL_KIND[this.tool] === "decor" ? DECOR[this.tool.slice(6)].looks.length > 1 : turns(BUILDINGS[this.tool.slice(6)])); }
+  // Beside the word: Turn (the pad has its own while Grid is on) and Grid.
+  turnBar() {
+    const turn = !this.canTurn || this.gridOn ? "" : TOOL_KIND[this.tool] === "place" ? `<button data-turn title="Turn it (R or right click)">Turn</button>` : `<button data-turn title="Another look (R or right click)">Next look</button>`;
+    $("turn").innerHTML = this.placing ? `${turn}<button data-grid aria-pressed="${this.gridOn}" title="Move it a tile at a time">Grid</button>` : "";
   }
 
   // Bulldoze: mark what would go and show the money back; a plan that asks first waits for Yes in the tool bar.
@@ -186,8 +203,46 @@ export class UI {
   hold(t) {
     this.held = true; this.aim(t);
     const id = this.tool.slice(6), cost = this.tool.startsWith("decor:") ? DECOR[id].price ?? PRICE.decor : BUILDINGS[id].price;
-    const html = `<button class="o" data-put${this.ghost.ok ? "" : " disabled"}>Place ${fmtMoney(cost)}</button><button data-drop>Cancel</button>`;
+    const key = (step, pic, name, off) => `<button data-step="${step}" aria-label="${name}" title="${name}"${off ? " disabled" : ""}>${pic}</button>`, fixed = !this.canTurn;
+    const pad = this.gridOn ? `<div class="pad">${key("left", bend(-1), "Turn left", fixed)}${key("0,-1", arrow(0, -1), "Up")}${key("right", bend(1), "Turn right", fixed)}${key("-1,0", arrow(-1, 0), "Left")}<span></span>${key("1,0", arrow(1, 0), "Right")}<span></span>${key("0,1", arrow(0, 1), "Down")}</div>` : "";
+    const html = `${pad}<div class="put"><button class="o" data-put>Place ${fmtMoney(cost)}</button><button data-drop>Cancel</button></div>`;
     if (html !== this.heldHtml) $("held").innerHTML = this.heldHtml = html;   // left alone while it's the same, so a press isn't lost
+    $("held").querySelector("[data-put]").disabled = !this.ghost.ok;
+  }
+  // Grid: the building starts in the middle of the map in view and a pad walks it a tile at a time, so no finger has to land on a tile.
+  // Once it's placed the pad stays (ghost null, held still on), and the next step sets another one down right beside it.
+  toggleGrid() {
+    this.gridOn = !this.gridOn; try { localStorage.setItem(GRID_KEY, this.gridOn ? "1" : "0"); } catch (e) { /* storage can be unavailable */ }
+    this.turnBar();
+    if (this.held && this.ghost) { this.hold(this.last); this.follow(); } else if (this.gridOn) this.startWalk(); else this.dropHeld();
+  }
+  startWalk() {
+    const k = (window.devicePixelRatio || 1) / this.cam.zoom;
+    for (let n = 0; n < 2; n++) {   // twice: the pad takes some of the view once it's up
+      const [l, t, r, b] = this.openMap(); this.hold(this.onMap([Math.floor(((l + r) / 2 * k + this.cam.x) / TILE), Math.floor(((t + b) / 2 * k + this.cam.y) / TILE)]));
+    }
+    this.follow();
+  }
+  onMap([x, y]) { const g = this.world.state.grid; return [Math.max(0, Math.min(g.w - 1, x)), Math.max(0, Math.min(g.h - 1, y))]; }
+  step(way) {
+    if (!this.held) return;
+    if (way === "left" || way === "right") { this.turn(way === "left" ? -1 : 1); this.hold(this.last); this.follow(); return; }
+    const [dx, dy] = way.split(",").map(Number), def = BUILDINGS[this.tool.slice(6)], [w, h] = this.ghost || !def ? [1, 1] : bldSize(def, this.put);
+    this.hold(this.onMap([this.last[0] + dx * w, this.last[1] + dy * h])); this.follow();
+  }
+  stopSteps() { clearTimeout(this.stepT); clearInterval(this.stepT); }
+  // The part of the map nothing covers, in CSS px: left, top, right, bottom.
+  openMap() {
+    const c = this.canvas.getBoundingClientRect(), bar = $("tools").getBoundingClientRect(), low = [...document.querySelectorAll(".tray")].map(x => x.getBoundingClientRect()).find(q => q.height) || { height: 0 };   // the shelf that's open
+    const t = this.small ? 104 : bar.bottom - c.top, b = Math.min(c.height, low.height ? low.top - c.top : c.height, this.small && bar.height ? bar.top - c.top : c.height);
+    return [8, t, c.width - (this.small ? 56 : this.sideWidth() + 8), Math.max(t + 40, b - 8)];
+  }
+  // Keep the ghost in sight while it walks.
+  follow() {
+    const gh = this.ghost; if (!gh) return;
+    const [l, t, r, b] = this.openMap(), k = this.cam.zoom / (window.devicePixelRatio || 1), [w, h] = gh.type ? bldSize(BUILDINGS[gh.type], gh.rot) : [1, 1];
+    const fit = (at, size, off, lo, hi) => { const a = (at * TILE - off) * k, z = a + size * TILE * k; return z > hi && a > lo ? Math.min(z - hi, a - lo) / k : a < lo && z < hi ? Math.max(a - lo, z - hi) / k : 0; };
+    this.cam.x += fit(gh.x, w, this.cam.x, l, r); this.cam.y += fit(gh.y, h, this.cam.y, t, b); this.hooks.clamp();
   }
   onHeld([x, y], [mx, my]) {
     const gh = this.ghost; if (!this.held || !gh) return false;
@@ -197,9 +252,10 @@ export class UI {
   putHeld() {
     if (!this.held) return;
     const t = this.last, why = this.click(t, TOOL_KIND[this.tool]);
-    if (why) this.hold(t); else this.dropHeld();
+    this.put = this.ghost && this.ghost.rot;
+    if (why) this.hold(t); else if (!this.gridOn) this.dropHeld(); else { this.ghost = null; $("stat").textContent = ""; $("held").querySelector("[data-put]").disabled = true; }
   }
-  dropHeld() { if (this.held) { this.ghost = null; $("stat").textContent = ""; } this.held = false; this.carry = null; $("held").innerHTML = this.heldHtml = ""; }
+  dropHeld() { if (this.held) { this.ghost = null; $("stat").textContent = ""; } this.held = false; this.carry = null; this.stopSteps(); $("held").innerHTML = this.heldHtml = ""; }
   // Fences and paths: what the tiles under the cursor or the drag would become, and the ones it can't go on. The renderer
   // draws ui.sketch only while its tiles are the preview.
   sketchTiles(tiles) {
@@ -312,7 +368,7 @@ export class UI {
       if (e.button === 2 || e.button === 1 || this.tool === "select" && e.shiftKey) { this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y }; return; }
       const t = this.tileAt(e), kind = TOOL_KIND[this.tool];
       if (kind === "move") { this.grab(t, this.mapAt(e)); return; }
-      if (e.pointerType === "touch" && ["place", "decor"].includes(kind)) {
+      if ((e.pointerType === "touch" || this.gridOn) && ["place", "decor"].includes(kind)) {
         if (this.onHeld(t, this.mapAt(e))) this.carry = { from: t, dx: t[0] - this.last[0], dy: t[1] - this.last[1], moved: false };
         else this.pan = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y, click: true, tap: () => this.hold(t) };
         return;
@@ -337,13 +393,14 @@ export class UI {
         if (k.moved) this.hold([x - k.dx, y - k.dy]);
         return;
       }
-      if (this.held && e.pointerType !== "touch" && !this.pan) this.dropHeld();   // a mouse has taken over
+      if (this.held && !this.gridOn && e.pointerType !== "touch" && !this.pan) this.dropHeld();   // a mouse has taken over
       if (this.pan) {
         const dpr = window.devicePixelRatio || 1, dx = e.clientX - this.pan.x, dy = e.clientY - this.pan.y;
         if (this.pan.click && Math.hypot(dx, dy) < 6) return;
         this.pan.click = false; this.pan.tap = null;
         this.cam.x = this.pan.cx - (dx * dpr) / this.cam.zoom; this.cam.y = this.pan.cy - (dy * dpr) / this.cam.zoom; this.hooks.clamp();
       } else if (this.moving) this.moveGhost(this.hover);
+      else if (this.walking) return;   // the pad has it, not the cursor
       else if (TOOL_KIND[this.tool] === "place") this.placeGhost(this.hover);
       else if (TOOL_KIND[this.tool] === "decor") this.decorGhost(this.hover);
       else if (this.tool === "crate") this.dropGhost(this.hover);
@@ -452,7 +509,7 @@ export class UI {
     this.badge = document.createElement("em"); $("hud").querySelector('[data-board="messages"]').append(this.badge);
   }
   refresh() {
-    if (this.held && !this.carry && !this.pressing) this.hold(this.last);   // someone may have walked into the spot, or the money changed
+    if (this.held && this.ghost && !this.carry) this.hold(this.last);   // someone may have walked into the spot, or the money changed
     if (!$("h-money")) this.buildHud();
     const s = this.world.state, b = s.books.today, set = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
     set("h-money", s.sandbox ? "∞" : fmtMoney(s.money)); $("h-money").classList.toggle("debt", s.money < 0 && !s.sandbox); $("h-money").title = s.sandbox ? "Sandbox: bank " + fmtMoney(s.money) : "";

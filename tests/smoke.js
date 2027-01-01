@@ -536,6 +536,22 @@ const finger = await page.evaluate(async () => {
 });
 if (finger.off || Object.entries(finger).some(([k, v]) => k !== "off" && !v)) fails.push("placing with a finger: " + JSON.stringify(finger));
 
+// Grid: the building starts in view, the pad walks and turns it, holding an arrow goes on stepping, and after Place the next step lands beside it.
+const walk = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), at = () => [ui.ghost.x, ui.ghost.y], n = () => w.state.buildings.length, had = n(), out = {};
+  cam.zoom = 2; cam.x = 4 * 16; cam.y = 66 * 16; w.state.money += 9000;
+  const step = s => $(`#held [data-step="${s}"]`).click(), by = (s, dx, dy) => { const [x, y] = at(); step(s); const [u, v] = at(); return u - x === dx && v - y === dy; };
+  ui.setTool("place:burger"); out.plain = !ui.ghost; $("[data-grid]").click(); out.up = !!ui.ghost && !!$("#held .pad") && n() === had;
+  out.steps = by("1,0", 1, 0) && by("-1,0", -1, 0) && by("0,-1", 0, -1) && by("0,1", 0, 1);
+  const r0 = ui.ghost.rot; step("right"); out.right = ui.ghost.rot === ((r0 + 1) & 3); step("left"); step("left"); out.left = ui.ghost.rot === ((r0 + 3) & 3); step("right");
+  const x0 = ui.ghost.x; $('#held [data-step="1,0"]').dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })); await wait(700); window.dispatchEvent(new PointerEvent("pointerup")); const x1 = ui.ghost.x; await wait(250); out.repeats = x1 - x0 >= 3 && ui.ghost.x === x1;
+  ui.hold([24, 86]); const [px, py] = at(); $("#held [data-put]").click(); const b = w.state.buildings.at(-1); out.placed = n() === had + 1 && b.x === px && b.y === py && !ui.ghost && !!$("#held .pad") && $("#held [data-put]").disabled;
+  step("1,0"); out.beside = ui.ghost.x === px + 4 && ui.ghost.y === py;
+  for (let k = 0; k < 60; k++) step("1,0"); const s = (ui.ghost.x * 16 - cam.x) * cam.zoom / (window.devicePixelRatio || 1); out.follows = s > 0 && s < innerWidth;
+  $("#held [data-drop]").click(); out.dropped = !ui.ghost && !$("#held button"); $("[data-grid]").click(); ui.setTool("select"); out.off = !ui.gridOn && !$("[data-grid]"); return out;
+});
+if (Object.values(walk).some(ok => !ok)) fails.push("grid pad: " + JSON.stringify(walk));
+
 // The ghost of a path and a fence: it follows the cursor and the drag, skips a fence in the way, draws, and lays nothing until let go.
 const sketch = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, frame = () => new Promise(r => setTimeout(r, 300));
