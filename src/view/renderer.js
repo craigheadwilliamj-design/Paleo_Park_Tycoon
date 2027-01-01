@@ -338,11 +338,15 @@ export function draw(ctx, world, cam, ui) {
     if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh), 0, gh.rot); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, bw * T - 1, bh * T - 1);
   }
+  if (ui.box) {   // Bulldoze's drag: the whole box, over bare ground too; what goes is marked darker
+    const [[ax, ay], [bx, by]] = ui.box, x = sx(Math.min(ax, bx)), y = sy(Math.min(ay, by)), w = sx(Math.max(ax, bx) + 1) - x, h = sy(Math.max(ay, by) + 1) - y, line = Math.max(2, Math.round(z));
+    ctx.fillStyle = "#ff404038"; ctx.fillRect(x, y, w, h); ctx.strokeStyle = "#ff4040"; ctx.lineWidth = line; ctx.strokeRect(x + line / 2, y + line / 2, w - line, h - line);
+  }
   if (ui.back) {   // a drag back where it began: said above the finger that hides the tile
     const dpr = window.devicePixelRatio || 1, px = sx(ui.back[0]), py = sy(ui.back[1]), up = py - 36 * dpr;
     drawLabel(ctx, "Cancel", px + Math.round(T / 2), up > 90 * dpr ? up : py + T + 60 * dpr, Math.max(z, 3 * dpr), "#ff8a78");
   }
-  if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
+  if (ui.hover && !ui.preview && !ui.ghost && !ui.box) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
     const def = BUILDINGS[bld.type], [w, h] = bldSize(def, bld.rot), pic = pictureOf(bld), l = Math.min(0, pic ? pic.x - bld.x * TILE : 0), r = Math.max(w * TILE, pic ? pic.x + pic.w - bld.x * TILE : 0), up = Math.max(0, pic ? pic.h - h * TILE : 0);

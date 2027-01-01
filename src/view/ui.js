@@ -48,7 +48,7 @@ export class UI {
   get small() { return window.innerWidth <= 760; }
   // How much of the map's right side the open board covers (on a phone it comes up from the bottom instead).
   sideWidth() { return this.small || !this.lastPanel ? 0 : $("side").offsetWidth + 16; }
-  get view() { return { back: this.drag && this.drag.back && this.drag.from, preview: this.preview, previewOk: this.previewOk, sketch: this.sketch, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
+  get view() { return { box: this.drag && this.tool === "bulldoze" && !this.drag.back && [this.drag.from, this.drag.to], back: this.drag && this.drag.back && this.drag.from, preview: this.preview, previewOk: this.previewOk, sketch: this.sketch, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
@@ -297,7 +297,7 @@ export class UI {
         return;
       }
       this.cancelAsk();
-      this.drag = { from: t, kind };
+      this.drag = { from: t, to: t, kind };
       if (this.tool === "bulldoze") this.doomed([t]); else if (SKETCHED(this.tool)) this.sketchTiles(this.dragTiles(t, t, kind)); else { this.preview = this.dragTiles(t, t, kind); this.previewOk = true; }
     });
     c.addEventListener("pointermove", e => {
@@ -317,7 +317,7 @@ export class UI {
       else if (this.tool === "move") this.moveHover(this.hover, this.mapAt(e));
       else if (this.drag) {
         const d = this.drag, tiles = this.dragTiles(d.from, this.hover, d.kind), home = this.hover[0] === d.from[0] && this.hover[1] === d.from[1];
-        d.left = d.left || !home; d.back = d.left && home && d.kind !== "tile";   // one-tile tools (gates, chutes) just follow the finger
+        d.to = this.hover; d.left = d.left || !home; d.back = d.left && home && d.kind !== "tile";   // one-tile tools (gates, chutes) just follow the finger
         if (d.back) this.cancelTile(tiles); else if (this.tool === "bulldoze") this.doomed(tiles); else if (SKETCHED(this.tool)) this.sketchTiles(tiles); else { this.preview = tiles; this.previewOk = true; $("stat").textContent = ""; }
       } else if (this.tool === "bulldoze" && !this.asking) this.doomed([this.hover]);
       else if (SKETCHED(this.tool) && !this.asking) this.sketchTiles([this.hover]);

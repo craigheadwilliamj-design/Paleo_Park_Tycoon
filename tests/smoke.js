@@ -541,7 +541,7 @@ const sketch = await page.evaluate(async () => {
   send("pointerdown", 20, 75); send("pointerup", 20, 75); out.tap = g.struct[75 * g.w + 20];
   // Bulldoze the same: back to the start keeps it all, a tap takes one tile.
   const two = () => [20, 21].map(x => g.struct[73 * g.w + x]).join();
-  ui.setTool("bulldoze"); send("pointerdown", 20, 73); send("pointermove", 21, 73); const marked = ui.preview.length; send("pointermove", 20, 73); const white = !!ui.view.back && ui.previewOk === true; await frame(); send("pointerup", 20, 73);
+  ui.setTool("bulldoze"); send("pointerdown", 20, 73); send("pointermove", 21, 73); const marked = ui.preview.length; send("pointermove", 23, 76); const box = JSON.stringify(ui.view.box) === "[[20,73],[23,76]]"; await frame(); send("pointermove", 20, 73); const white = box && !ui.view.box && !!ui.view.back && ui.previewOk === true; await frame(); send("pointerup", 20, 73);
   out.spared = [marked, white, two(), !!ui.asking].join(); send("pointerdown", 20, 73); send("pointerup", 20, 73); out.razed = two();
   ui.setTool("select"); out.gone = ui.preview === null; return out;
 });
