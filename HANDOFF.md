@@ -46,7 +46,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
   python3 -c "from PIL import Image; im=Image.open('pic.webp').convert('RGBA'); im=im.crop(im.getchannel('A').point(lambda v:255*(v>=128)).getbbox()); im.resize((im.width,im.height*60//100),0).save('squash60.png')"
   python3 tools/sprites/shrink_art.py squash60.png art/plants/tapegrass-young.png 32 --colours 8 --line
   ```
-  Stonewort is built, its picture, size, wording and numbers approved (2027-01-01); on its branch `claude/vigilant-davinci-ru9mbs`, not on `main` or in the preview. 31 px, so no `shallow` picture, $80, `cleans` 0.5, `sways` 1. At 22 px the middle stem broke. From the user's picture (1536x1024, transparent):
+  Stonewort is built, its picture, size, wording and numbers approved (2027-01-01); on `main`, not in the preview. 31 px, so no `shallow` picture, $80, `cleans` 0.5, `sways` 1. At 22 px the middle stem broke. From the user's picture (1536x1024, transparent):
   ```bash
   python3 tools/sprites/shrink_outline.py pic.webp art/plants/stonewort.png 31 .6 --line 241e17
   ```
