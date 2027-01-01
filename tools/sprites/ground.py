@@ -110,6 +110,7 @@ KINDS = {
     "wetland": "a muddy olive green marsh: a tuft of short reeds, or a clump of moss, or a small mud mound, or a few dark wet pebbles",
     "boreal": "a dark mossy conifer forest floor: a small pinecone, or a clump of pale grey-green lichen, or a few grey stones with moss, or a short fallen twig",
     "tundra": "cold pale tundra: a few cool grey stones, or a low cushion of dull purple heath, or a tuft of straw-colored frosty grass, or a small patch of snow",
+    "coastal": "a sandy ocean beach: a short piece of pale bleached driftwood, or a small heap of washed-up olive brown kelp, or two dark wet tide pool rocks with a few white barnacles, or a couple of pale seashells",
     "none": "bare brown dirt: a few rounded brown pebbles, or a small dirt clod, or a short dry twig, or a tiny weed sprout"}
 def tiles(name, shot):
     from plants import req, b64
