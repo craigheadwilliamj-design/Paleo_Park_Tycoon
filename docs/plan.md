@@ -176,7 +176,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 89. Thylacine (Quaternary; built early, at the user's request)
 90. American Mastodon (built early, at the user's request)
 91. Steller's Sea Cow (Quaternary)
-92. Carcinosoma (Silurian)
+92. Carcinosoma (Silurian; built early, at the user's request)
 93. Hallucigenia (Cambrian; built early, at the user's request)
 94. Helicoprion (Permian)
 95. Shonisaurus (Triassic)

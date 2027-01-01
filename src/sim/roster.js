@@ -263,8 +263,11 @@ export const ROSTER = {
           body: [8, 2], group: [2, 6], foodType: "greens", toys: ["jet", "ball"], food: 40, appeal: 12, price: 22100, moves: "swim", sea: true, seas: ["modern"], breathes: true, scenery: ["nose"], cruise: true, color: "#6a5f58",
           tall: 0.32, provisional: BUT_V1 },
   csom: { name: "Carcinosoma", plush: "bug", legs: "many", size: 2, active: "day", rests: false, period: "Silurian", stars: 1.5, len: 2.2, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [3, 1], group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 5, appeal: 7, price: 6800, moves: "swim", sea: true, seabed: true, seas: ["lime", "dark"], scenery: ["nose"], color: "#8f6a4a",
-          tall: 0.4, provisional: ALL },
+          body: [4, 1], room: 3, group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 5, appeal: 7, price: 6800, moves: "swim", sea: true, seabed: true, seas: ["lime", "dark"], scenery: ["nose"], color: "#67577a",
+          provisional: ALL.filter(k => k !== "tall"),
+          sprite: { name: "carcinosoma", frame: [320, 96], frames: 16, anchor: [160, 90], scale: 0.25, cycle: 0.6,   // box: without the lunge or the claws thrown up
+                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.2 }, attack: { frames: 16, s: 1.7 },
+                    box: { east: [32, 30, 289, 91], west: [31, 30, 288, 91] } } },
   hall: { name: "Hallucigenia", plush: "bug", legs: "many", herd: true, size: 1, active: "day", period: "Cambrian", stars: 0.5, len: 0.03, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], room: 1, group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 5, price: 2550, moves: "swim", sea: true, seabed: true, seas: ["slime", "lime"], scenery: ["hide", "nose"], color: "#914883",
           provisional: ALL.filter(k => k !== "tall"),
