@@ -54,7 +54,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Ichthyostega's art and seven animations are approved, on `main` and in the preview.** No wallowing; he climbs onto the Floating Log (both the user's call).
 - **The Carcinosoma (second drawing) and his dart, float and settle movement are approved and on `main`**, not in the preview.
 - **The Jaekelopterus is approved and on `main`**, not in the preview. He strokes and glides (`darts` with `glide`).
-- **The Rhizodus's art and four clips are approved and in the game, on branch `claude/friendly-rubin-u3ur90`**, not merged (ask first) and not in the preview. Near a bank part of him lies over the land, like every long pond swimmer, only he's the longest; the user was told.
+- **The Rhizodus's art and four clips are approved and on `main`**, not in the preview. Near a bank part of him lies over the land, like every long pond swimmer, only he's the longest; the user was told.
 - **Idea waiting for a yes:** a physics swim for the Stethacanthus, as a test of whether this works for vertebrates.
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **The Sacabambaspis's new art is approved, on `main` and in the preview** (from the user's updated picture, 32 px).
