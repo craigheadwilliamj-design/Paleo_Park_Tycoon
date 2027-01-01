@@ -18,9 +18,9 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 A single prehistoric Weichselia fern, short and bushy, with a short, thick, dark brown stem held up by five thick roots that spread out at the bottom like stilts. From the top of the stem grow five long, bare, reddish-brown stalks that spread out like a fan. At the end of each stalk is one large leaf shaped like an open hand, with five thick, pointed, feathery fingers. The leaves are dusty olive-green with paler edges. There are clear gaps between the leaves. No single trunk, no palm shape, no flowers, no fruit, no grass.
 ```
 
-## Coastal (three of six done)
+## Coastal (four of six done)
 
-Monterey Cypress, Screw Pine and Beach Grass are in the game; Sea Holly, Sea Thrift and Beach Morning Glory are to do. Picked by Claude to cover warm and cold shores, with shapes and colours the other plants don't have. The three to do are tiny: the user's first Beach Grass had thin, fine leaves and broke up, and a second one in very large blocks, nearly at game size, shrank cleanly. So ask for that: "Drawn as a very small sprite, about 32 pixels wide, with very large square pixels, a one-pixel dark outline and only two or three shades per colour." Sizes and prices of those to do are Claude's guesses. They go under Nature > Modern > Coastal.
+Monterey Cypress, Screw Pine, Beach Grass and Sea Holly are in the game; Sea Thrift and Beach Morning Glory are to do. Picked by Claude to cover warm and cold shores, with shapes and colours the other plants don't have. The two to do are tiny: the user's first Beach Grass had thin, fine leaves and broke up, and a second one in very large blocks, nearly at game size, shrank cleanly. So ask for that: "Drawn as a very small sprite, about 32 pixels wide, with very large square pixels, a one-pixel dark outline and only two or three shades per colour." A picture drawn at 40 px and shrunk to 28 had its outline break up (the user called the Sea Holly's a mess): `tools/sprites/shrink_outline.py` shrinks the colours alone and draws the outline new. Sizes and prices of those to do are Claude's guesses. They go under Nature > Modern > Coastal.
 
 ### Monterey Cypress
 
@@ -60,7 +60,7 @@ A single clump of beach grass from a sand dune. About ten long, thin, pointed, p
 
 ### Sea Holly
 
-Sea Holly: the blue one: nothing else in the game has that colour. About 22 px, 1x1, $60.
+Sea Holly: the blue one: nothing else in the game has that colour. Done: 32 px, 1x1, $60.
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
