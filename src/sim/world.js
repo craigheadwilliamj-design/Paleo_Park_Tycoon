@@ -235,6 +235,7 @@ export class World {
     const tank = this.state.exhibits.find(e => e.id === this.derived.exOf[i] && isTank(e)), why = decorSpot(g, type, i, !!tank);
     if (why) return why;
     if (DECOR[type].salt && SEAS[tank.water.sea].fresh) return "Needs salt water.";
+    if (DECOR[type].fresh && !SEAS[tank.water.sea].fresh) return "Needs fresh water.";
     if (g.decor[i] === decorCode(type, look)) return "Already there.";
     return afford(this.state, decorPrice(type)) ? "" : "Not enough money.";
   }

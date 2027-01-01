@@ -594,7 +594,7 @@ export const SITES = [
 
 // Ground clutter the player can place (decor.js). from: whose pictures it uses in art/ground/details.png (a biome, or park);
 // looks: which of them. One with sprites stands on its own instead, at its own size: its looks go through the sprites, then
-// through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it, "sea" on the bottom of a tank (salt: not a freshwater one); left out,
+// through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it, "sea" on the bottom of a tank (salt: not a freshwater one; fresh: only a freshwater one); left out,
 // land only. sways: how far its top swings in the water, px. shallow: its picture
 // in a tank that's only shallow, where the usual one would stick out of the water. flat: lies under everything that walks. price: PRICE.decor if left out. menu: its list in the build menu, and biome its tab there if that list has one for each biome. Saves hold a piece by its place in this list and its look: only add at the end.
 export const DECOR = {
@@ -631,6 +631,7 @@ export const DECOR = {
   kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", salt: true, sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a saltwater exhibit. Animals swim through it.", color: "#c9ae1a" },
   coral:    { name: "Coral", sprites: ["art/plants/coral.png", "art/plants/coral-pink.png", "art/plants/coral-yellow.png"], use: "nose", looks: [0, 1, 2, 3, 4, 5], water: "sea", salt: true, price: 80, menu: "water", tip: "Grows on the bottom of a saltwater exhibit. Animals swim over it.", color: "#f07a10" },
   sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", cleans: 0.5, use: "nose", looks: [0, 1], water: "sea", salt: true, sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a saltwater exhibit. Animals swim through them.", color: "#d8452a" },
+  tapegrass: { name: "Tape Grass", sprites: ["art/plants/tapegrass.png"], shallow: "art/plants/tapegrass-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", fresh: true, sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a freshwater exhibit. Animals swim through it.", color: "#6fa62c" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
 

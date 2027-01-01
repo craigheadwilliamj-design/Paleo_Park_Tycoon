@@ -139,7 +139,9 @@ export function fillWith(state, derived, e, sea, spend) {
   if (e.water.turn > 0) return "Still changing.";
   const fresh = !!SEAS[sea].fresh;
   if (animalsIn(state, e.id).some(a => fitProblem(a.sp, e.biome, sea))) return fresh ? "Saltwater animals live here." : "Freshwater animals live here.";
-  if (fresh && derived.ex.get(e.id).tiles.some(i => DECOR[placedDecor(state.grid, i)?.type]?.salt)) return "Saltwater plants grow here.";
+  const grows = water => derived.ex.get(e.id).tiles.some(i => DECOR[placedDecor(state.grid, i)?.type]?.[water]);
+  if (fresh && grows("salt")) return "Saltwater plants grow here.";
+  if (!fresh && grows("fresh")) return "Freshwater plants grow here.";
   if (!spend(seaPrice(derived.ex.get(e.id)))) return "Not enough money.";
   Object.assign(e.water, { was: e.water.sea, sea, turn: WATER.turnDays * DAY_MIN, spell: 0, next: 0 });
   return "";
