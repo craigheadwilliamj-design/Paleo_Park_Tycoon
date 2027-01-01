@@ -4573,3 +4573,9 @@ test("the Nothosaurus is a coast animal that needs a lot of water, and one in an
   assert.equal(p.moveAnimal(a.id, c + 14, 32), ""); for (let k = 0; k < 60 && (a.crated || a.ex !== pen.id); k++) p.advance(15);
   assert.ok(!a.crated && a.ex === pen.id, "the aquarist brings it over to the beach");
 });
+
+test("an animal has a favorite biome and at most one more it likes", () => {
+  for (const [id, s] of Object.entries(SPECIES)) assert.ok(s.biomes.length >= 1 && s.biomes.length <= 2 && new Set(s.biomes).size === s.biomes.length && s.biomes.every(b => BIOMES[b]), id);
+  const at = k => Object.keys(SPECIES).filter(id => SPECIES[id].biomes[k] === "coastal").sort();
+  assert.deepEqual([at(0), at(1)], [["comp", "gauk", "kent", "noth", "tany"], ["ambu", "cnot", "dodo", "scel", "spin"]]);
+});
