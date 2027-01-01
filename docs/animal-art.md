@@ -62,6 +62,8 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 ## What the user has turned down
 - **Eyes:** big white eyes ("anime girl eyes"); flashes and squints between frames.
 - **Mouth:** permanently open, except on a fish whose picture has it open (the Megalodon, the Rhizodus: "He does NOT need his mouth closed"); a jaw that looks pasted on; food, meat or a red tongue in it, ever.
+- **Redrawing a mouth PixelLab got right** (Estemmenosuchus): Claude replaced its open jaw to follow the see-through and no-red-tongue rules, and the user was furious ("The pixellab generations were fine!"). Show the take as it came first; change only specks unless they ask. His red tongue stays.
+- **A grazer that eats with its mouth shut** (the same animal): ask for the mouth to open wide.
 - **Attack** that's "literally just a little tail wiggle". **Idle** that's "barely there at all" (the breathing has to be visible), and later the opposite: "a little too much", looking around and sniffing on every loop.
 - **Eating** with the mouth shut the whole time (a meat eater), and a headbutt from a theropod ("Bite please").
 - **Eating:** a level head pasted on a sloping neck; a neck that bends inward; antlers that flip round as the head goes down. Horns, antlers and crests keep one shape and angle. One with arms uses them (Megatherium).
@@ -80,4 +82,4 @@ Only when the user asks for it by name; don't offer it. Say "updated the preview
 4. `list_files` and the diff once more.
 
 ## What's left
-40 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Estemmenosuchus, Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+39 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Moschops, Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
