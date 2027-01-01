@@ -31,6 +31,8 @@ import { drawShadows, strength, castAnimal, castPerson, castBox, castBall } from
 import { ballAt, drawBall, drawAfloat } from "./ball.js";
 import { drawRide } from "./rides.js";
 import { drawDung, drawShovel } from "./dung.js";
+import { drawSweep, drawMop, drawBag, drawFull, drawGrime } from "./mess.js";
+import { LITTER } from "../sim/config.js";
 import { parked, drawDrone, drawDroneShadow } from "./drone.js";
 import { mudAt, inMud, mudDepth, shaking, drawInMud, muddied, drawSpray, drawMudLife } from "./mud.js";
 import { seaPens, fillTanks, drawPiece, driftOf, glowSheet, glowPiece, glowGlass, coversTank } from "./sea.js";
@@ -74,7 +76,7 @@ export function draw(ctx, world, cam, ui) {
   ctx.drawImage(groundCanvas(world), x0 * TILE, y0 * TILE, (x1 - x0) * TILE, (y1 - y0) * TILE, sx(x0), sy(y0), (x1 - x0) * T, (y1 - y0) * T);
   drawWater(ctx, world, animT, { x: cam.x, y: cam.y, w: W / z, h: H / z }, X => Math.round((X - cam.x) * z), Y => Math.round((Y - cam.y) * z), z);
   drawSnow(ctx, world, cam, sky.cover);
-  for (const p of state.trash) drawLitter(ctx, p.k, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z);
+  for (const p of state.trash) if (p.x > x0 - 1 && p.x < x1 + 1 && p.y > y0 - 1 && p.y < y1 + 1) drawLitter(ctx, p.k, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z);
   for (const p of state.dung) if (p.x > x0 - 1 && p.x < x1 + 1 && p.y > y0 - 1 && p.y < y1 + 1) drawDung(ctx, p, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z, animT);
   for (const p of state.spills) drawSpill(ctx, p.kind, Math.round((p.x * TILE - cam.x) * z), Math.round((p.y * TILE - cam.y) * z), z, Math.min(1, (state.day * DAY_MIN + state.clock - p.at) / GUESTS.melts));
   drawSplashes(ctx, world, cam, sky, animT);
@@ -238,6 +240,8 @@ export function draw(ctx, world, cam, ui) {
       }
       if (BUILDINGS[m.type].drone && parked(b) && b.id !== movingId) drawDrone(ctx, b, cam, z, animT);
       if (BUILDINGS[m.type].bulb && m.on && b.id !== movingId) drawBulb(ctx, m, sx(m.x + 1), sy(m.y + 1), z, animT, BUILDINGS[m.type].bulb);
+      if (BUILDINGS[m.type].holds) drawFull(ctx, m, sx(m.x), sy(m.y), z, animT);
+      if (BUILDINGS[m.type].soils) drawGrime(ctx, m, sx(m.x), sy(m.y), z, animT);
       if (BUILDINGS[m.type].loop) drawLoop(ctx, posed(BUILDINGS[m.type], m.rot), sx(m.x), sy(m.y), z, animT + m.id, m.rot === 3); ctx.globalAlpha = 1; return; }
     if (k === "f" && FENCES[fenceId(g, ty * g.w + m.x)].tank) { drawTank(ctx, g, sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, floorAt); return; }
     if (k === "f") { drawFence(ctx, spriteImg(art), sx(m.x), sy(ty), T, z, m.x, ty, c, isFence, g.flags[ty * g.w + m.x], fallen); return; }
@@ -261,6 +265,7 @@ export function draw(ctx, world, cam, ui) {
       if (ui.selected === m) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(fx - w / 2 - z, fy + T * 0.25 - h - z, w + 2 * z, h + 2 * z); }
     }
     else if (m.carry && m.carry.crate) drawHaul(ctx, m, SPECIES[state.animals.find(a => a.id === m.carry.crate).sp], fx, fy, z);
+    else if (k === "s" && m.role === "janitor") drawJanitor(ctx, state, m, fx, fy, z);
     else if (k === "s") { drawStaff(ctx, g, m, fx, fy, z); if (m.stage === "work" && state.jobs.some(j => j.id === m.job && j.kind === "scoop")) drawShovel(ctx, m, fx, fy, z, animT); }
     else {
       const has = carried(state, m, sky), toss = tossOf(state, m);
@@ -274,7 +279,7 @@ export function draw(ctx, world, cam, ui) {
         const b = kidIn(state, m), { w, h, gear } = posed(BUILDINGS[b.type], b.rot), over = seat.hid ? gear.hide : gear.chute, im = over && spriteImg(over);
         if (im) { ctx.save(); ctx.translate(sx(b.x), sy(b.y + h) - im.naturalHeight * z); if (b.rot === 3) { ctx.translate(w * T, 0); ctx.scale(-1, 1); } ctx.drawImage(im, 0, 0, im.naturalWidth * z, im.naturalHeight * z); ctx.restore(); }
       }
-      if (toss) drawLitter(ctx, m.id, Math.round((toss.x * TILE - cam.x) * z), Math.round((toss.y * TILE - cam.y) * z), z);
+      if (toss) drawLitter(ctx, m.rub === "thirst" ? 1 : m.id % 2 * 2, Math.round((toss.x * TILE - cam.x) * z), Math.round((toss.y * TILE - cam.y) * z), z);
     }
   };
   // After dark the tanks are lit from inside. What of that light can be seen is kept on a sheet of its own (glow): each piece of water adds its share, and whatever stands in front takes its shape out again.
@@ -473,6 +478,14 @@ function drawTank(ctx, g, px, py, T, z, x, y, cond, isFence, floorAt) {
   if (flags & F_CHUTE) for (const k of [0, 1]) part(im, down ? 37 : backs[k] ? 36 : 35, row, k);
 }
 
+// A janitor, side on with whatever they're working with in both hands, or walking about with their broom.
+function drawJanitor(ctx, state, m, fx, fy, z) {
+  const job = m.job && state.jobs.find(j => j.id === m.job), busy = m.stage === "work" && !m.path.length && !m.fled, face = m.face || 1;
+  if (!job || !busy) { drawPerson(ctx, m, fx, fy, z, "staff", staffRow("janitor", m.look)); if (job && job.kind === "wash" && m.stage === "wait") drawMop(ctx, m, fx, fy, z, animT, false); return; }
+  if (job.kind === "wash") drawMop(ctx, m, fx, fy, z, animT, true);
+  drawPerson(ctx, m, fx, fy, z, "staff", staffRow("janitor", m.look, "Push"), [face, 0]);
+  if (job.kind === "sweep") drawSweep(ctx, m, fx, fy, z, animT); else if (job.kind === "empty") drawBag(ctx, m, fx, fy, z, animT, Math.max(0, Math.min(1, 1 - m.t / LITTER.bin.mins)));
+}
 // A member of staff. On a tank wall: up its ladder, across the platform and a big step into the water; or out of it, and down.
 function drawStaff(ctx, g, m, fx, fy, z) {
   const c = climbOf(g, m), row = staffRow(m.role, m.look, m.carry ? "Full" : ""); if (!c) { drawPerson(ctx, m, fx, fy, z, "staff", row); return; }

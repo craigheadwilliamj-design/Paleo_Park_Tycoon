@@ -4,7 +4,7 @@ A sheet has one row a person and 27 columns of 24 x 36 px: side (facing east; th
 back, each a standing frame and then 8 walking frames. guests.png holds 40 adults, 10 big kids and 10 little ones. Feet stand on row 34, the middle of the cell. In the side view a
 foot on the ground moves back 10 px in half a cycle, so a cycle covers 20 px (1.25 tiles). Every person is the same body
 put together from parts (legs, arms, head, hair or hat, bag, what they carry), so a change here changes everybody.
-staff.png rows: ten faces for each of keeper, keeper with a feed pail, keeper with both arms out pushing a cart, mechanic, guard, aquarist, aquarist with a feed pail, aquarist pushing a cart (display.js staffRow).
+staff.png rows: ten faces for each of keeper, keeper with a feed pail, keeper with both arms out pushing a cart, mechanic, guard, aquarist, aquarist with a feed pail, aquarist pushing a cart, janitor with a broom, janitor with both arms out for what's in their hands (view/mess.js) (display.js staffRow).
 divers.png: the aquarists off the ground, 44 x 36 cells, a row each and then each with a pail. 32 columns: swimming side on, towards us and away (8 each),
 at work (4), up a ladder (4), up one behind a wall, facing us (4), and the jump in, a big step and then falling, side on, towards us and away (2 each).
 
@@ -23,7 +23,7 @@ def palette(skin, hair, top, leg, shoe="#3a2f2a", hat="#c9a86a", bag="#a8583a"):
     p = {}
     for k, c, f in (("s", skin, .8), ("h", hair, .72), ("t", top, .76), ("p", leg, .76), ("b", shoe, .7), ("k", hat, .76), ("g", bag, .74)):
         p[k] = hx(c); p[k.upper()] = dk(hx(c), f)
-    p.update(o=hx("#1c1512"), e=hx("#1c1512"), w=hx("#f4efe2"), m=hx("#8b9298"), M=hx("#5c646b"), r=hx("#b0584a"), R=hx("#7c3a30"), y=hx("#e8c24a"), Y=hx("#b8862c"), c=hx("#a9e4ee"), C=hx("#5fa9bd"))
+    p.update(o=hx("#1c1512"), e=hx("#1c1512"), w=hx("#f4efe2"), m=hx("#8b9298"), M=hx("#5c646b"), r=hx("#b0584a"), R=hx("#7c3a30"), y=hx("#e8c24a"), Y=hx("#b8862c"), c=hx("#a9e4ee"), C=hx("#5fa9bd"), n=hx("#d8a860"))
     return p
 
 
@@ -48,6 +48,7 @@ BAG_S = ["ooo..", "oggoo", "oggggo", "ogGGgo", "oggggo", "ogGGgo", "oggggo", ".o
 BAG_F = ["...g......g..."] * 4
 BAG_B = ["...oooooooo...", "...oggggggo...", "...oggggggo...", "...ogGGGGgo...", "...oggggggo...", "...oggggggo...", "...oooooooo..."]
 PAIL = ["...o...", "..o.o..", ".o...o.", "ooooooo", "oryrRro", "ommmmMo", "ommmmMo", ".omMMo.", ".ooooo."]
+BROOM = ["...o...", "..ono.."] + ["..ono.."] * 18 + [".orrRo.", ".oyyYo.", ".oyYyo.", "oyyYyYo", "oyYyYyo", ".ooooo."]      # stood on its bristles
 BOX = ["..ooo..", "ooo.ooo", "orrrrRo", "orrrrRo", "oRRRRRo", "ooooooo"]
 
 
@@ -131,6 +132,9 @@ HOLD_S = {(10, 18): "T", (11, 18): "T", (10, 19): "T", (11, 19): "T", (12, 20): 
 HOLD_F = {(16, 17): "T", (16, 18): "T", (16, 19): "T", (16, 20): "T", (17, 20): "s", (17, 19): "s", (18, 19): "s", (18, 18): "s", (17, 18): "s", (17, 17): "s", (18, 17): "s"}
 
 
+BROOM_ARM = {(11, 18): "T", (11, 19): "T", (12, 19): "T", (12, 20): "T", (13, 20): "T", (13, 21): "T", (14, 20): "s", (14, 21): "s", (15, 20): "s", (15, 21): "s", (16, 20): "s", (16, 21): "s"}      # a hand round the broom
+
+
 # Poses for standing still (guests-pose.png: side, front, back of each): the arms, drawn after the head. In the front and back views the
 # right half is given; both: the left arm does the same, else it hangs.
 ARM = lambda pts: {(x, y): ch for x, y, ch in pts}
@@ -186,6 +190,7 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
         if push: c.part(push_arm(False, bob)); return c.im
         if "armless" in extra: return c.im
         if "hold" in extra: c.part({(x, y + bob): ch for (x, y), ch in HOLD_S.items()}); return c.im
+        if "broom" in extra: c.rows(BROOM, 13, TOP + 3 + bob); c.part({(x, y + bob): ch for (x, y), ch in BROOM_ARM.items()}); return c.im
         arm = side_arm(swing, False, bob); hand = max(arm, key=lambda q: (q[1], q[0]))
         body = {(x, y) for y in range(TOP + 10 + bob, TOP + 17 + bob) for x in range(X + 4, X + 9)}
         for (x, y) in arm:      # outlined only where it leaves the body, a dark edge along its front inside it
@@ -229,6 +234,8 @@ def person(view, frame, look):      # frame: 0 standing, 1 to 8 walking
     for name, f, b, y in (("long", LONG_F, LONG_B, 4), ("curly", CURLY_F, CURLY_B, 0), ("cap", CAP_F, CAP_B, 0), ("hat", HAT, HAT, -2)):
         if name in extra: c.rows(s(b if back else f), X, TOP + y + bob)
     if "dive" in extra: c.rows(MASK_B if back else MASK_F, X, TOP + (5 if back else 3) + bob)
+    if "broom" in extra:      # in the hand on our right from the front, on our left from behind
+        x = 0 if back else 17; c.rows(BROOM, x, TOP + 3 + bob); c.part({(x + 2 + i, TOP + 14 + bob + k): "s" for i in (0, 1) for k in (0, 1)})
     for name, art in (("pail", PAIL), ("box", BOX)):
         if name in extra: c.rows(art, X - 2 if back else X + 9, TOP + 16 + bob + max(-1, min(1, l - r if not back else r - l)))
     return c.im
@@ -265,10 +272,12 @@ CREW = {
     "keeper": [(2, 2, "hat", 0), (4, 0, "curly", 0), (3, 2, "long", 0), (0, 7, "hat", 1), (1, 4, "curly", 0), (5, 0, "long hat", 2), (2, 1, "long hat", 0), (1, 5, "short", 0), (3, 0, "short", 0), (0, 4, "long hat", 1)],
     "mechanic": [(0, 3, "cap", 0), (5, 0, "cap", 1), (0, 5, "long cap", 1), (3, 0, "short", 0), (2, 1, "long cap", 0), (1, 7, "short", 0), (4, 0, "curly", 0), (1, 4, "cap", 2), (3, 2, "long", 0), (5, 0, "long cap", 2)],
     "aquarist": [(1, 2, "short", 0), (4, 0, "curly", 1), (0, 6, "long", 2), (3, 1, "short", 3), (5, 0, "short", 0), (2, 2, "long", 1), (0, 4, "short", 2), (4, 1, "long", 3), (1, 3, "curly", 2), (3, 7, "short", 1)],
+    "janitor": [(3, 7, "cap", 0), (0, 4, "long cap", 1), (5, 0, "short", 0), (2, 2, "curly", 0), (1, 5, "cap", 1), (4, 0, "long cap", 0), (0, 7, "short", 0), (3, 0, "cap", 2), (1, 3, "long", 0), (2, 1, "long cap", 2)],
     "guard": [(4, 0, "cap", 0), (1, 6, "long cap", 0), (5, 0, "curly", 0), (2, 3, "cap", 0), (0, 4, "short", 0), (3, 1, "long cap", 0), (0, 7, "cap", 0), (2, 0, "curly", 0), (4, 0, "long", 0), (1, 5, "short", 0)],
 }
 UNIFORM = {"keeper": ("#5a8a48", "#b89c6a", "#5a4030", ("#c8ae72", "#8a6242", "#d8d4c8")), "mechanic": ("#d98a34", "#41597c", "#3a2f2a", ("#e0b83c", "#c8443c", "#3c6ea8")),
            "aquarist": ("#3d5170", "#3d5170", "#3d5170", ("#f08a2c", "#e8504a", "#35c0a8", "#e6c832")),
+           "janitor": ("#7a5a92", "#5e4674", "#2f2a33", ("#4d3a62", "#e0b83c", "#d8d4c8")),
            "guard": ("#8fa6c4", "#39415a", "#26221f", ("#39415a",))}
 
 
@@ -277,7 +286,7 @@ def crew(job, *carry):
     return [dict(pal=palette(SKIN[s], HAIR[h], top, leg, shoe, hats[c]), extra=wear.split() + list(carry)) for s, h, wear, c in CREW[job]]
 
 
-STAFF = crew("keeper") + crew("keeper", "pail") + crew("keeper", "push") + crew("mechanic", "box") + crew("guard", "badge") + crew("aquarist", "dive") + crew("aquarist", "dive", "pail") + crew("aquarist", "dive", "push")
+STAFF = crew("keeper") + crew("keeper", "pail") + crew("keeper", "push") + crew("mechanic", "box") + crew("guard", "badge") + crew("aquarist", "dive") + crew("aquarist", "dive", "pail") + crew("aquarist", "dive", "push") + crew("janitor", "broom") + crew("janitor", "push")
 
 
 DW = 44      # a diver's cell; the middle of it is where they are

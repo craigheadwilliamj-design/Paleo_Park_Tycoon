@@ -23,6 +23,7 @@ import { buzzing, fairTicket, funOf, watched, grumble, settled, wentHome, mix } 
 import { guestStudies } from "./science.js";
 import { readBoard, wayfinding, signFor, readingSpots, facing } from "./signs.js";
 import { warmth, pouring } from "./weather.js";
+import { binsNear, binIt, dropLitter, minding, slob } from "./litter.js";
 import { gateRush, isOpen, minuteAt } from "./day.js";
 
 export { pathsBeside };
@@ -154,13 +155,15 @@ function errand(state, derived, party, kinds, home = false) {
         continue;
       }
     } else {
-      const fronts = stands.flatMap(b => pathsBeside(state, b));
+      for (const m of party) if (wanting(m, serves) > 70 && slob(m)) dropLitter(state, derived, m);
+      if (!party.some(m => wanting(m, serves) > 70)) continue;
+      const fronts = binsNear(state, tileOf(state.grid, party[0])).flatMap(b => pathsBeside(state, b));
       if (fronts.length && together(party, m => { const buys = wanting(m, serves) > (GUESTS.also[serves] ?? 70); return { plan: "use", use: serves, shop: 0, buys, look: null, t: buys ? def.stay ?? 4 : 0 }; }, (m, by) => goTo(state, m, fronts, by)) === "ok") return true;
     }
     for (const m of party) if (wanting(m, serves, home) > 70) {
       grumble(state, m, serves, there);
       if (serves === "gift") m.gift = false;   // no stand to reach: stop wanting one
-      if (serves === "litter") { m.litter = 0; state.litter = (state.litter || 0) + 1; state.trash = [...state.trash, { x: m.x + 0.35 * (m.face || 1), y: m.y + 0.12, k: m.id % 3 }].slice(-150); }   // no bin to reach: it goes on the path
+      if (serves === "litter") dropLitter(state, derived, m);   // no bin close by: it goes on the path
     }
   }
   return false;
@@ -202,6 +205,8 @@ export function guestTick(state, derived, bus, dt) {
       m.thirst = Math.min(100, (m.thirst || 0) + dry);
       m.bladder = Math.min(100, (m.bladder || 0) + dt * 100 / 360 * (m.kid ? GUESTS.kidBladder : 1));
       m.wet = rain && !hasUmbrella(m) ? Math.min(100, (m.wet || 0) + dt * rain * 100 / GUESTS.soak) : Math.max(0, (m.wet || 0) - dt * 100 / GUESTS.dryOff);
+      if (m.cup && state.day * DAY_MIN + state.clock >= m.cup) { m.cup = 0; m.litter = 71; m.rub = "thirst"; }
+      minding(state, m, dt);
       m.tired = Math.min(100, (m.tired || 0) + dt * 100 / GUESTS.tiredMin * wayfinding(state, derived, m));
     }
     // One of them has to think again: so do the rest, once they've counted what they were just looking at.
@@ -280,6 +285,7 @@ function doing(state, derived, crowd, m, dt) {
     m[m.use] = 0; settled(m, m.use);
     const at = tileOf(state.grid, m), b = m.sit ? benchOf(state, m) : state.buildings.find(b => BUILDINGS[b.type].serves === m.use && pathsBeside(state, b).includes(at));
     if (b) b.uses.today++;
+    if (m.use === "litter" && b) binIt(state, derived, m, b);
     m.sit = null;
   }
   return true;

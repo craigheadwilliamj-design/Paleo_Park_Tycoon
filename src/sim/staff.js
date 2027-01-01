@@ -1,10 +1,10 @@
 // The job board and the staff who work it. Systems post jobs; staff of the matching role claim the best one
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
-// goes to see an animal, a mechanic looks over the fences, a guard stands with the guests. A scientist has no jobs: they go from pen to pen and study.
+// goes to see an animal, a mechanic looks over the fences, a guard stands with the guests, a janitor waits near the food. A scientist has no jobs: they go from pen to pen and study.
 // An aquarist does what has to be done inside a tank: up the ladder and into the water. Keepers stay out of tanks. Who they are is people.js.
 import { takeOut, putBack } from "./stores.js";
 import { effect, bestStudy, scientistStudies } from "./science.js";
-import { SPEED, FOOD, COND, STAFF, PLAY, WATER, RIDES, CROWD, DUNG, S_PATH, S_STAFF, W_DEEP, DAY_MIN } from "./config.js";
+import { SPEED, FOOD, COND, STAFF, PLAY, WATER, RIDES, CROWD, DUNG, S_PATH, S_STAFF, W_DEEP, DAY_MIN, LITTER } from "./config.js";
 import { SPECIES, DANGEROUS, BUILDINGS, FENCES } from "./data.js";
 import { neighbours, walkable, idx, isFence, fenceId, frontTiles } from "./grid.js";
 import { route, flood } from "./paths.js";
@@ -16,6 +16,7 @@ import { walk, tileOf, placeAt } from "./movers.js";
 import { waterJobs, isTank, handClean } from "./water.js";
 import { rideJobs } from "./rides.js";
 import { dungJobs, dungIn, scoop, droned } from "./dung.js";
+import { litterJobs, patch, sweep, holds } from "./litter.js";
 import { banksOf } from "./shore.js";
 import { charging, restless } from "./hunts.js";
 import { animalsIn, crateUp, uncrateProblem, letOut, crateOn } from "./animals.js";
@@ -70,8 +71,8 @@ export function planJobs(state, derived, bus) {
   for (const j of state.jobs.filter(j => j.kind === "feed" && !j.by && !state.exhibits.some(e => e.id === j.ex))) dropJob(state, j);
   for (const e of state.exhibits) { const why = planFeed(state, derived, e); if (why && bus) bus.emit("notify", { text: `Hungry in ${e.name}: ${why}`, urgent: true }); }
   planHangs(state, derived);
-  const due = [...waterJobs(state, derived), ...rideJobs(state), ...dungJobs(state, derived).filter(j => !dangerousPen(state, j.ex) || byChute(state, derived, j.ex) && !edgy(state, j.ex))];   // without a chute, dangerous ones are scooped while they're in there feeding (scoopToo)
-  for (const j of state.jobs.filter(j => ["unclog", "scrub", "clean", "service", "scoop"].includes(j.kind) && !j.by && !due.some(k => k.key === j.key))) dropJob(state, j);
+  const due = [...waterJobs(state, derived), ...rideJobs(state), ...dungJobs(state, derived).filter(j => !dangerousPen(state, j.ex) || byChute(state, derived, j.ex) && !edgy(state, j.ex)), ...litterJobs(state, derived)];   // without a chute, dangerous ones are scooped while they're in there feeding (scoopToo)
+  for (const j of state.jobs.filter(j => ["unclog", "scrub", "clean", "service", "scoop", "sweep", "empty", "wash"].includes(j.kind) && !j.by && !due.some(k => k.key === j.key))) dropJob(state, j);
   for (const j of due) { postJob(state, j); state.jobs.find(k => k.key === j.key).pri = j.pri; }
   for (const a of state.animals) if (a.escaped && !a.crated)
     postJob(state, { key: `catch:${a.id}`, kind: "catch", role: "guard", animal: a.id, pri: 5 });
@@ -134,13 +135,14 @@ function goals(state, derived, stage, job) {
     }
     return beside;
   }
-  if (job.kind === "unclog" || job.kind === "service") { const b = state.buildings.find(b => b.id === job.bld); return b ? besideBuilding(state, b).filter(j => !derived.exOf[j]) : []; }
+  if (["unclog", "service", "empty", "wash"].includes(job.kind)) { const b = state.buildings.find(b => b.id === job.bld); return b ? besideBuilding(state, b).filter(j => !derived.exOf[j]) : []; }
   if (job.kind === "scrub" || job.kind === "clean") {   // the glass from the inside, or all through the water
     const t = derived.ex.get(job.ex), open = t ? t.tiles.filter(i => walkable(g, i, "dive")) : [];
     return spread(job.kind === "clean" ? open : open.filter(i => neighbours(g, i).some(j => isFence(g, j))), job);
   }
   if (job.kind === "scoop")   // pile to pile
     return dungIn(state, derived, job.ex).map(p => tileOf(g, p)).filter(i => walkable(g, i, "staff"));
+  if (job.kind === "sweep") return patch(state, derived, job.cell).map(p => tileOf(g, p));   // piece to piece
   if (job.kind === "repair") return neighbours(g, job.tile).filter(j => walkable(g, j, "staff"));
   if (job.kind === "haul") {
     const a = state.animals.find(a => a.id === job.animal);
@@ -283,6 +285,9 @@ function idle(state, derived, s) {
   } else if (s.role === "guard" && state.guests.length) {
     const i = tileOf(g, pick(hr, state.guests)); spots = ok([i, ...neighbours(g, i)]); mind = { do: "guests" };
   }
+  if (s.role === "janitor") {   // near whoever's eating
+    const at = state.buildings.filter(b => holds(b) || BUILDINGS[b.type].hand); if (at.length) { spots = ok(besideBuilding(state, pick(hr, at)).flatMap(i => neighbours(g, i)).filter(i => walkable(g, i, "staff") && !derived.exOf[i])); mind = { do: "tidy" }; }
+  }
   if (!spots.length) { mind = { do: "stroll" }; for (let i = 0; i < dist.length; i++) if (dist[i] > 1 && dist[i] < 14 && (g.struct[i] === S_PATH || g.struct[i] === S_STAFF) && !taken.has(i)) spots.push(i); }
   s.t = mind.do === "study" ? range(hr, ...STAFF.studyMin) * workTime(s) * (1 - effect(state, "studyCut")) : range(hr, ...STAFF.idleMin); s.mind = mind;
   const p = spots.length ? route(g, tileOf(g, s), [pick(hr, spots)], gait(s), staffAllow(state, derived, s)) : null;
@@ -372,6 +377,23 @@ function arrive(state, derived, bus, s, job) {
     }
     finish(state, bus, s, job); return;
   }
+  if (job.kind === "sweep") {
+    const near = patch(state, derived, job.cell).filter(p => Math.hypot(p.x - s.x, p.y - s.y) <= LITTER.broom).length, left = LITTER.pan - (job.got || 0);
+    if (s.stage === "go" && near) { s.stage = "work"; s.t = takes(state, s, job, LITTER.mins * Math.min(left, near)); return; }
+    if (s.stage === "work") job.got = (job.got || 0) + sweep(state, s.x, s.y, left);
+    const p = (job.got || 0) < LITTER.pan && route(g, tileOf(g, s), goals(state, derived, "go", job), gait(s), staffAllow(state, derived, s));
+    if (p && (p.length || s.stage === "work")) { s.stage = "go"; s.path = p; return; }
+    finish(state, bus, s, job); return;
+  }
+  if (job.kind === "empty" || job.kind === "wash") {
+    const b = state.buildings.find(b => b.id === job.bld);
+    if (!b) { s.job = 0; dropJob(state, job); return; }
+    if (job.kind === "wash" && s.stage === "go") { s.stage = "wait"; s.t = 0; return; }   // nobody else goes in from now (shutTick, litter.js)
+    if (s.stage === "wait" && b.desks.some(Boolean)) { s.t = 0; return; }
+    if (s.stage !== "work") { s.stage = "work"; s.t = takes(state, s, job, job.kind === "wash" ? LITTER.grime.mins : LITTER.bin.mins); return; }
+    if (job.kind === "wash") b.grime = 0; else { b.full = 0; sweep(state, b.x + 0.5, b.y + 0.5, LITTER.pan); }   // and what's piled up round it
+    finish(state, bus, s, job); return;
+  }
   if (job.kind === "service") {
     const b = state.buildings.find(b => b.id === job.bld);
     if (!b) { s.job = 0; dropJob(state, job); return; }
@@ -443,7 +465,7 @@ export function reroute(state, derived, s) {
 // Anyone but a guard runs from an animal that's charging at them, and picks their work up again after.
 function running(state, derived, s, dt) {
   const a = s.role !== "guard" && state.animals.find(a => charging(a) && a.hunt.who === s.id);
-  if (!a) { if (s.fled) { delete s.fled; if (s.stage === "pour") s.stage = "deliver"; if (s.stage === "fill") s.stage = "fetch"; if (s.stage === "work" && (s.role === "aquarist" || s.role === "keeper")) s.stage = "go"; reroute(state, derived, s); } return false; }
+  if (!a) { if (s.fled) { delete s.fled; if (s.stage === "pour") s.stage = "deliver"; if (s.stage === "fill") s.stage = "fetch"; if (s.stage === "work" && ["aquarist", "keeper", "janitor"].includes(s.role) || s.stage === "wait" && s.role === "janitor") s.stage = "go"; reroute(state, derived, s); } return false; }
   if (!s.fled) {
     s.fled = true; s.path = [];
     const job = state.jobs.find(j => j.id === s.job); if (job && job.kind === "scoop") { s.job = 0; s.stage = ""; dropJob(state, job); }   // not worth going back in for

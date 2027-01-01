@@ -52,6 +52,7 @@ src/sim/              the game. Plain data + functions, NO DOM, runs in node
   quirks.js           who an animal is: its name and traits
   social.js           herds, friends, rivals and missing someone
   people.js           who staff are: names, looks, traits, stars, applicants, wages
+  litter.js           litter, bins filling up, restrooms getting dirty, janitors' jobs
   guests.js           arrivals, needs, stands, viewing, rating, litter, panic
   paths.js / movers.js  routing (4-way for people, 8-way for animals) and step movement/facing
   science.js          research points and technologies, drones and expeditions, genomes, cloning, reports
@@ -117,7 +118,7 @@ How systems talk: the `World` owns `state` and a `Bus`. Systems post work to the
 - **Guests & economy:** arrivals by stars, ticket and draw; snack, restroom, bench, bin, gift stand; litter; panic near loose dangerous animals; guest satisfaction, and the park's stars, which add animal appeal to it. Money via ticket and stands, costs via building, wages, nightly food delivery, lab upkeep. Sandbox mode bypasses money.
 - **Science / genome collection:** research points from guests (and scientists), spent on technology trees and on opening periods; Time Travel Lab (drones to a period, epoch or age, random DNA samples, Signature Lock), Genetics Lab (clone at 100% genome into a crate). Only `starter` species can be bought outright. Numbers for review: `docs/balance.md`.
 - **Save:** versioned JSON in localStorage, `migrate()` upgrades old saves.
-- **Not built yet:** see the "Not built yet" section of `docs/architecture.md` (plant tags and browsing, power plants, custodians, morale, attractions, weather, ground art...).
+- **Not built yet:** see the "Not built yet" section of `docs/architecture.md` (plant tags and browsing, power plants, morale, attractions, weather, ground art...).
 
 ## 5. Art and animation
 

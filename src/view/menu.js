@@ -71,7 +71,7 @@ const periodTabs = group => PERIODS.map(p => [p.id, cards(buildingTools(group).f
 const biomeTabs = group => Object.entries(BIOMES).map(([id, b]) => [b.name, cards([...buildingTools(group, id), ...decorTools(group, id)])]).filter(([, html]) => html);
 // The animals of each period, oldest period first, the ones for sale ahead of the rest. The shelf starts on the first period (first) that sells one from the start.
 const HERDS = PERIODS.map(p => [p.id, Object.entries(SPECIES).filter(([, s]) => s.period === p.id).sort(([, a], [, b]) => sold(b) - sold(a))]).filter(([, list]) => list.length);
-const HIRES = Object.keys(STAFF.hire);
+const HIRES = Object.keys(STAFF.hire).sort((a, b) => !!STAFF.needs[a] - !!STAFF.needs[b]);   // those who have to be researched last
 const shelves = () => [
   { id: "exhibits", label: "Fences", icon: "fence", tabs: [["Fences", cards(fenceTools())], ["Gates & Feeding", cards([
     { tool: "gate", label: "Gate", cost: PRICE.gate, icon: ICON.gate, tip: "Keepers walk in through it. Goes on a fence." },

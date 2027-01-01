@@ -1,6 +1,7 @@
 // The world: the saved state, the derived data rebuilt from it, the event bus, the commands that change it,
 // and the fixed-step tick. The UI and the tests only ever go through these commands.
 import { newRide, broken } from "./rides.js";
+import { litterTick, litterNight, shutTick, remains } from "./litter.js";
 import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S_STAFF, S_BUILDING, S_FENCE, W_NONE, W_SHALLOW, W_DEEP,
          F_GATE, F_CHUTE, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.js";
@@ -385,6 +386,8 @@ export class World {
     const def = BUILDINGS[type], g = this.state.grid;
     const b = { id: this.state.nextId++, type, x, y, rot: this.facing(type, x, y, rot) };
     if (def.serves) b.uses = { today: 0, last: 0 };   // guests served
+    if (def.holds) b.full = 0;
+    if (def.soils) { b.grime = 0; b.shut = 0; }
     if (def.ride) b.ride = newRide();
     if (def.lanes) Object.assign(b, { line: [], desks: Array(def.lanes).fill(0), till: { today: 0, last: 0 }, lost: { price: 0, line: 0 } });
     if (sells(def)) b.price = kindPrice(this.state, type).price;
@@ -526,7 +529,8 @@ export class World {
 
   // A loose animal (by) killed a guest or one of the staff: they're gone, and so is a fine.
   personDied(id, by) {
-    const s = this.state, st = s.staff.find(m => m.id === id), killer = s.animals.find(a => a.id === by);
+    const s = this.state, st = s.staff.find(m => m.id === id), killer = s.animals.find(a => a.id === by), who = st || s.guests.find(m => m.id === id);
+    if (who) remains(s, this.derived, who);
     if (st) this.fire(id); else s.guests = s.guests.filter(m => m.id !== id);
     s.books.today.killed = (s.books.today.killed || 0) + 1;
     this.note(`${called(killer)} killed ${st ? st.name : "a guest"}. Fined $${finePerson(s).toLocaleString("en-US")}.`, true);
@@ -648,12 +652,12 @@ export class World {
       animalTick(s, this.derived, this.bus, dt);
       scrapsTick(s, this.bus, dt); pilesTick(s);
       staffTick(s, this.derived, this.bus, dt); droneTick(s, this.derived, dt);
-      showsTick(s, this.derived, this.bus);
+      showsTick(s, this.derived, this.bus); shutTick(s);
       meltTick(s, dt);
       guestTick(s, this.derived, this.bus, dt);
       scienceTick(s, this.bus);
       if (Math.floor(s.clock / 60) !== hourBefore) this.hourly();
-      if (Math.floor(s.clock / 15) !== quarter) { climateTick(s, this.derived, 15); waterTick(s, this.derived, this.bus, 15); dungTick(s, this.derived, 15); planJobs(s, this.derived, this.bus); }
+      if (Math.floor(s.clock / 15) !== quarter) { climateTick(s, this.derived, 15); waterTick(s, this.derived, this.bus, 15); dungTick(s, this.derived, 15); litterTick(s, this.derived, this.bus); planJobs(s, this.derived, this.bus); }
       if (s.clock >= DAY_MIN) { s.clock -= DAY_MIN; this.night(); if (isClosed(s)) return; }
     }
   }
@@ -698,7 +702,7 @@ export class World {
     for (const x of s.buildings) { if (x.uses) x.uses = { today: 0, last: x.uses.today }; if (x.till) { x.till = { today: 0, last: x.till.today }; x.lost = { price: 0, line: 0 }; } }
     prestigeNight(s, this.derived, this.bus);
     this.checkDebt();
-    s.litter = 0; s.trash = [];   // swept up overnight until custodians exist
+    litterNight(s);
     s.books.last = b; s.books.today = emptyBooks(); opinionNight(s); scienceNight(s); s.day++;
     freshFaces(s);
     this.changed();

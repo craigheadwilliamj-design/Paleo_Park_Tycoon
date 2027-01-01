@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newPark as fullPark, World, sellPrice } from "../src/sim/world.js";
 import { wayTo, updateWellbeing } from "../src/sim/animals.js";
+import { slob, binsNear, dropLitter, binIt, overflowing, grimeOf, braves, isShut, minding, grotStars, litterNight, litterJobs, remains } from "../src/sim/litter.js";
 import { mess, filthy, dockPen } from "../src/sim/dung.js";
 import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
@@ -14,7 +15,7 @@ import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight }
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
 import { fenceId, bldSize, nextRot, posed, idx, walkable, frontTiles, bldTiles, turns } from "../src/sim/grid.js";
 import { tileTier } from "../src/sim/exhibits.js";
-import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
+import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, LITTER, PRESTIGE, S_PATH, S_STAFF, S_FENCE, S_BUILDING, DAY_MIN, W_DEEP, W_SHALLOW, SAVE_VERSION, MAP_W, MAP_H, PRICE, REFUND, SCIENCE, SIGNS } from "../src/sim/config.js";
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
@@ -165,18 +166,18 @@ test("guests sit on benches and bin their rubbish", () => {
   w.setBiome(e.id, "desert");
   for (let k = 0; k < 4; k++) assert.equal(w.buyAnimal("lyst", e.id), "");
   assert.equal(w.place("bench", ex + 1, 46, 1), "");   // two tiles long: turned west to face the path
-  assert.equal(w.place("bin", ex - 1, 46), "");
+  assert.equal(w.place("bin", ex - 4, 41, 2), "");
   w.advance(200);
-  const s = w.state, gst = s.guests.find(x => !x.gate && (x.plan === "watch" || x.plan === "leave" || x.plan === "use")) || s.guests[0];
+  const s = w.state, gst = s.guests.find(x => !x.gate && (x.plan === "watch" || x.plan === "leave" || x.plan === "use")) || s.guests[0]; while (slob(gst)) gst.id += 1000;
   assert.ok(gst, "a guest is in the park");
   gst.tired = 100; gst.litter = 71; gst.fun = 50; gst.hunger = 0; gst.bladder = 0;
   gst.path = []; gst.plan = ""; gst.t = 0; gst.until = s.clock + 300;   // decide afresh
   const seen = new Set(gst.plan === "use" ? [gst.use] : []);   // it may already be on its way to a stand
   for (let k = 0; k < 120 && s.guests.includes(gst); k++) { w.advance(1); if (gst.plan === "use") seen.add(gst.use); }
   assert.ok(seen.has("tired") && seen.has("litter"), "the guest used the bench and the bin");
-  assert.equal(s.litter, 0, "nothing hit the path");
+  assert.ok(s.buildings.find(b => b.type === "bin").full > 0);
   // With no bin the rubbish ends up on the path.
-  assert.equal(w.bulldoze([[ex - 1, 46]]), "");
+  assert.equal(w.bulldoze([[ex - 4, 41]]), "");
   w.advance(30);
   const g2 = s.guests.find(x => x !== gst);
   assert.ok(g2, "another guest is in the park");
@@ -864,7 +865,7 @@ test("an animal close to starving squeezes in at a full feeder instead of waitin
     for (let k = 0; k < 6; k++) at.push(w.spawn("lyst", e.id));
     const late = at.pop();
     [[22, 21], [21, 22], [24, 21], [24, 22], [22, 23]].forEach(([x, y], k) => Object.assign(at[k], { x: x + 0.5, y: y + 0.5, path: [], act: "eat", t: 500 }));
-    Object.assign(late, { x: 27.5, y: 25.5, path: [], t: 0 }); Object.assign(late.need, { hunger, thirst: 0, enrich: 0 });
+    Object.assign(late, { x: 27.5, y: 25.5, path: [], t: 0, traits: [] }); Object.assign(late.need, { hunger, thirst: 0, enrich: 0 });
     e.food.greens = 100; w.advance(1);
     return late.act;
   };
@@ -1930,12 +1931,12 @@ test("staff find something to do, and never get stuck in a pen that turns danger
 
 test("applicants are different people; hiring takes that one, and mornings bring new ones", () => {
   const w = newPark(11), s = w.state, all = s.hr.applicants;
-  assert.equal(all.length, 9); assert.equal(new Set(all.map(a => a.name)).size, 9);
+  assert.equal(all.length, 12); assert.equal(new Set(all.map(a => a.name)).size, 12);
   assert.ok(all.every(a => a.traits.length && a.cost > 0 && (a.role !== "keeper" || SPECIES[a.loves])));
   const a = all[1], money = s.money;
   assert.equal(w.hire(a.id), ""); assert.equal(s.money, money - a.cost);
   assert.equal(s.staff[0].name, a.name); assert.deepEqual(s.staff[0].traits, a.traits);
-  assert.equal(s.hr.applicants.length, 9, "someone else applies"); assert.equal(w.hire(a.id), "They've gone.");
+  assert.equal(s.hr.applicants.length, 12, "someone else applies"); assert.equal(w.hire(a.id), "They've gone.");
   const before = s.hr.applicants.map(x => x.id); w.advance(DAY_MIN);
   assert.ok(!s.hr.applicants.some(x => before.includes(x.id)), "new faces every morning");
 });
@@ -1956,7 +1957,7 @@ test("staff from an older save become people and keep their jobs", () => {
   raw.staff = raw.staff.map((m, i) => ({ id: m.id, role: m.role, name: `Keeper ${i + 1}`, x: m.x, y: m.y, face: 1, fx: 0, fy: 0, path: [], job: 0, stage: "", carry: null, t: 0 }));
   const w2 = new World(deserialize(JSON.stringify(raw)));
   assert.deepEqual(w2.state.staff.map(m => m.role), ["keeper", "guard"]);
-  assert.ok(w2.state.staff.every(m => !/\d/.test(m.name) && m.traits.length && m.look >= 0)); assert.equal(w2.state.hr.applicants.length, 12);
+  assert.ok(w2.state.staff.every(m => !/\d/.test(m.name) && m.traits.length && m.look >= 0)); assert.equal(w2.state.hr.applicants.length, 15);
   w2.advance(300);
 });
 
@@ -2353,7 +2354,8 @@ test("a T. rex fits a large shelter only, and animals sleep under a roof in fine
 // ---- hunts, fights and piles ----
 const mended = w => { w.state.grid.cond.fill(100); w.state.testing = {}; };
 const huntPark = (hunter, prey, n, each = () => {}) => {
-  const { w, e } = pen(hunter, 28, 16, { biome: SPECIES[prey].biomes[0] }), a = w.spawn(hunter, e.id), all = Array.from({ length: n }, () => w.spawn(prey, e.id));
+  const { w, e } = pen(hunter, 28, 16, { biome: SPECIES[prey].biomes[0] }); w.state.nextId = 14;   // who they are goes by their ids
+  const a = w.spawn(hunter, e.id), all = Array.from({ length: n }, () => w.spawn(prey, e.id));
   return { w, e, a, all, run: (days, stop = () => false) => { for (let k = 0; k < days * 1440 && !stop(); k++) { w.advance(0.5); mended(w); for (const b of all) Object.assign(b.need, { hunger: 10, thirst: 10, enrich: 10 }); a.need.thirst = 10; each(a, e); } } };
 };
 
@@ -4173,8 +4175,9 @@ test("a stressed dangerous sea animal goes for an aquarist in its water, never a
 });
 
 // A tank with a dive about to start and guests round it: one party at the glass, one walking by, one that's had a show here, one far off.
-function divePark(stress) {
-  const { w, e, ex } = tank(), s = w.state, g = s.grid, a = w.spawn("dunk", e.id); e.water.murk = 0; s.clock = 400;
+// skip: ids to pass over first, for a Dunkleosteus with another character.
+function divePark(stress, skip = 0) {
+  const { w, e, ex } = tank(), s = w.state, g = s.grid; s.nextId += skip; const a = w.spawn("dunk", e.id); e.water.murk = 0; s.clock = 400;
   const guest = (id, x, y, more = {}) => ({ id, seed: id, x: x + 0.5, y: y + 0.5, face: 1, fx: 0, fy: 0, path: [], plan: "watch", at: e.id, t: 2, fun: 30, hunger: 0, thirst: 0, bladder: 0, tired: 0, litter: 0, gift: false, seen: [], saw: [], miss: [], until: 700, ...more });
   const walk = { plan: "stroll", at: 0, seen: [e.id], path: [40 * g.w + ex, 40 * g.w + ex + 1] };
   s.guests = [guest(9001, ex - 9, 40, { look: [0, -1] }), guest(9002, ex - 1, 40, walk), guest(9003, ex - 1, 40, { ...walk, path: [...walk.path], shows: [e.id] }), guest(9004, ex, g.h - 5, { ...walk, path: [(g.h - 6) * g.w + ex] })];
@@ -4261,7 +4264,7 @@ test("fresh from a show, guests want a souvenir from a stand close by, and nobod
 test("a stressed animal draws the same crowd, circles the diver first, and nobody enjoys what comes next", () => {
   let out = 0, died = 0;
   for (let k = 0; k < 40 && !(out && died); k++) {
-    const { w, s, a, dive, diver, glass } = divePark(90), here = s.guests[0]; s.seed += k * 977; let circled = 0, ran = 0;
+    const { w, s, a, dive, diver, glass } = divePark(90, k), here = s.guests[0]; s.seed += k * 977; Object.assign(diver, { traits: ["clumsy"], xp: 0 }); let circled = 0, ran = 0;
     dive(() => { if (!diver.show) here.t = 2; if (a.act === "hunt") { if (a.hunt.run) ran++; else if (a.hunt.circle > 0 && !ran) circled++; } return !s.staff.length || here.miss.includes("attack") || here.shows; });
     if (!s.staff.length) { died++; assert.ok(circled > 0); assert.ok(here.fright === "crunch" && review(s, here).about === "crunch", "its own scene, in their own words"); w.advance(0.25); assert.ok(here.panic, "everyone at the glass runs"); }
     else if (here.miss.includes("attack")) { out++; assert.ok(circled > 0 && here.fun < 30 && !here.panic && !here.fright); assert.ok(s.guests.includes(here)); assert.equal(grumbleInfo("attack").text, "Saw a diver attacked."); }
@@ -4388,7 +4391,7 @@ test("guests who pass a Park Map tire slower for a while", () => {
 
 test("version 29 saves: boards and maps already researched are there to build, and the park is told", () => {
   const s = newPark(1).state; s.version = 29; s.science.done = ["signs", "maps"]; const old = new World(deserialize(serialize(s)));
-  assert.equal(old.state.version, SAVE_VERSION); assert.notEqual(old.placeProblem("parkmap", 20, 20), "Not researched yet."); assert.match(old.state.bell[0].text, /^Information Boards and Park Maps can be built/);
+  assert.equal(old.state.version, SAVE_VERSION); assert.notEqual(old.placeProblem("parkmap", 20, 20), "Not researched yet."); assert.ok(old.state.bell.some(n => /^Information Boards and Park Maps can be built/.test(n.text)));
 });
 
 test("some parties stop together to read a sign they walk past, once each, and then carry on", () => {
@@ -4401,4 +4404,59 @@ test("some parties stop together to read a sign they walk past, once each, and t
     assert.ok(times <= 1, "once"); if (times) { stopped++; assert.ok(reading > 0, "both of them face it"); assert.notEqual(pair[0].plan, "read", "and move on"); }
   }
   assert.ok(stopped > 5 && stopped < 35, `${stopped} of 40`);
+});
+
+// A park with a bin, a restroom and n janitors, and a made-up guest who stands on the path.
+function messPark(n = 1) {
+  const { w, ex } = buildPark(), s = w.state, g = s.grid;
+  assert.equal(w.place("bin", ex - 1, 46, 3), ""); assert.equal(w.place("restroom", ex + 1, 47, 1), "");
+  for (let k = 0; k < n; k++) assert.equal(w.hire("janitor"), "");
+  const bin = s.buildings.find(b => b.type === "bin"), wc = s.buildings.find(b => b.type === "restroom"), at = (x, y) => y * g.w + x;
+  return { w, s, ex, bin, wc, at, janitors: s.staff.filter(m => m.role === "janitor"), guest: (id = 9001, more = {}) => ({ id, x: ex + 0.5, y: 45.5, face: 1, litter: 90, rub: "hunger", miss: [], ...more }) };
+}
+
+test("guests look for a bin close by; a full one sends them to another, or gets a pile beside it", () => {
+  const { w, s, ex, bin, at, guest } = messPark(0), d = w.derived;
+  assert.deepEqual(binsNear(s, at(ex, 44)), [bin]); assert.deepEqual(binsNear(s, at(ex - 18, 40)), [], "too far to carry it");
+  const m = guest(); binIt(s, d, m, bin); assert.ok(bin.full === 1 && m.litter === 0 && !s.trash.length);
+  bin.full = BUILDINGS.bin.holds; assert.ok(overflowing(bin)); const n = guest(); binIt(s, d, n, bin);
+  assert.ok(bin.full === BUILDINGS.bin.holds && s.trash.length === 1 && n.litter === 0, "beside it");
+  assert.equal(w.place("bin", ex - 1, 49, 3), ""); assert.deepEqual(binsNear(s, at(ex, 46)).map(b => b.y), [49], "the one with room");
+  const few = Array.from({ length: 2000 }, (_, k) => slob({ id: k })).filter(Boolean).length / 2000; assert.ok(Math.abs(few - LITTER.slob) < 0.03);
+  const cup = guest(9002, { rub: "thirst" }); dropLitter(s, d, cup); assert.equal(s.trash.at(-1).k, 1);
+});
+
+test("guests mind the litter they walk past, not the litter somewhere else, and about half blows away overnight", () => {
+  const { s, ex, guest } = messPark(0), near = guest(), far = guest(9002, { x: ex - 15.5, y: 40.5 });
+  s.trash = Array.from({ length: 200 }, (_, k) => ({ x: ex + 0.3, y: 44.1 + k % 20 / 10, k: 0 }));
+  for (let k = 0; k < 120; k++) { minding(s, near, 1); minding(s, far, 1); }
+  assert.ok(near.miss.includes("mess") && grotStars(near) === LITTER.mind.stars); assert.ok(!far.miss.length && grotStars(far) === 0);
+  litterNight(s); assert.ok(s.trash.length > 70 && s.trash.length < 130, String(s.trash.length));
+});
+
+test("a janitor sweeps, empties and mops, the worst first, and each job leaves it clean", () => {
+  const { w, s, ex, bin, wc, janitors: [j] } = messPark(1), seen = [];
+  const mess = () => { bin.full = BUILDINGS.bin.holds; wc.grime = 120; s.trash = Array.from({ length: 12 }, (_, k) => ({ x: ex + 0.5, y: 48.3 + k / 4, k: k % 4 })); };
+  s.guests = []; s.clock = minuteAt(8) + 5; mess(); const pri = Object.fromEntries(litterJobs(s, w.derived).map(k => [k.kind, k.pri])); assert.ok(pri.wash > pri.empty && pri.empty > pri.sweep);
+  w.advance(15); mess();
+  for (let k = 0; k < 400 && (s.trash.length || bin.full > 30 || grimeOf(wc)); k++) { w.advance(0.5); const job = s.jobs.find(q => q.id === j.job); if (job && !seen.includes(job.kind)) seen.push(job.kind); }
+  assert.ok(!s.trash.length && bin.full < 31 && !grimeOf(wc), `${s.trash.length} ${bin.full} ${wc.grime}`); assert.equal(seen[0], "wash"); assert.ok(seen.includes("empty") && seen.includes("sweep"));
+  assert.ok(j.xp > 0 && j.done.wash === 1);
+});
+
+test("a restroom gets dirtier with every visit, is shut while it's mopped, and only the desperate brave a filthy one", () => {
+  const { w, s, wc, janitors: [j] } = messPark(1);
+  assert.deepEqual([0, 30, 60, 100].map(n => { wc.grime = n; return grimeOf(wc); }), [0, 1, 2, 3]);
+  assert.ok(!braves({ bladder: 75 }, wc) && braves({ bladder: 95 }, wc)); wc.grime = 60; assert.ok(braves({ bladder: 75 }, wc));
+  wc.grime = 100; wc.desks[0] = 77777; let shut = 0, inside = 0;
+  for (let k = 0; k < 800 && wc.grime >= 100; k++) { w.advance(0.25); if (isShut(wc)) { shut += 0.25; if (wc.desks.some(Boolean) && j.stage === "work") inside++; } }
+  assert.ok(shut > 5 && shut < 60, `shut ${shut}`); assert.equal(inside, 0, "whoever's in there gets to finish"); w.advance(1); assert.ok(!isShut(wc));
+  const old = deserialize(serialize({ ...s, version: 33, trash: [{ x: 1, y: 1, k: 0 }] })); assert.equal(old.trash.length, 0); assert.ok(old.hr.applicants.some(a => a.role === "janitor"));
+});
+
+test("a park with no janitor hears about it once a day, and someone eaten leaves their shoes and hat", () => {
+  const { w, s, wc, bin, ex, guest } = messPark(0), told = () => s.bell.filter(n => /no janitor\.$/.test(n.text)).length;
+  wc.grime = 100; w.advance(40); assert.equal(told(), 1); bin.full = BUILDINGS.bin.holds; wc.grime = 100; w.advance(40); assert.equal(told(), 1);
+  s.trash = []; remains(s, w.derived, guest()); assert.deepEqual(s.trash.map(p => p.k), [4, 4, 5]);
+  s.trash = []; remains(s, w.derived, guest(9003, { x: ex - 11.5, y: 33.5 })); assert.equal(s.trash.length, 0, "nobody sweeps in a pen");
 });

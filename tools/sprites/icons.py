@@ -480,6 +480,17 @@ bbbwbwbbB.
 ...wwww..B
 ....BB....
 ..........""",
+    "broom": """
+.......nn.
+.......nn.
+......nn..
+......nn..
+.....nn...
+...rrrr...
+..yyyyyy..
+..yYyYyy..
+.yYyYyYy..
+.yYyYyYy..""",
 }
 
 

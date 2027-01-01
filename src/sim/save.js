@@ -8,7 +8,7 @@ import { newGrid, autoRot, clearTile, bldTiles, bldSize, frontTiles, walkable, n
 import { newScience } from "./science.js";
 import { newPrestige } from "./prestige.js";
 import { newOpinion } from "./opinions.js";
-import { newHr, newPerson } from "./people.js";
+import { newHr, newPerson, newFaces } from "./people.js";
 import { newSelf } from "./quirks.js";
 import { crateBeside } from "./animals.js";
 import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES, FENCES, BIOMES } from "./data.js";
@@ -206,6 +206,9 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   // v30 -> v31: the Forage Box and Carcass Hang can be turned. One that was turned before that never looked it, and stays on the ground it had
   if (s.version < 31) for (const b of s.buildings || []) if (["forage", "carcass"].includes(b.type)) b.rot = 0;
   if (s.version < 32) for (const b of s.buildings || []) if (["filter", "sandfilter", "pumphouse"].includes(b.type)) b.rot = 0;   // they turn now
+  // v33 -> v34: litter stays on the paths, bins fill up and restrooms get dirty, and janitors look after all three
+  for (const b of s.buildings || []) { const def = BUILDINGS[b.type]; if (def.holds) b.full = b.full || 0; if (def.soils) { b.grime = b.grime || 0; b.shut = b.shut || 0; } }
+  if (s.version < 34) { s.trash = []; newFaces(s); s.bell.unshift({ text: "Litter stays where it falls now, bins fill up and restrooms get dirty. Janitors can be hired.", day: s.day, clock: s.clock }); }
   s.version = SAVE_VERSION;
   return s;
 }
