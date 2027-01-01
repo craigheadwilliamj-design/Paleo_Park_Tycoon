@@ -1,5 +1,5 @@
 // Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.
-export const MADE_FROM = "298777decdc38fd71a240ec0f50838bb2cb4f1ff7f7c01119143a97cd9cf642c";
+export const MADE_FROM = "f1af5da3ab1acbde8e34a0cf6bc54ed9247a89fc6db5a2a81622a21eebdedd3f";
 // A picture: [its sheet, x, y, width, height].
 export const CUTS = {
   "art/animals/allosaurus-stand-east.png": ["stands", 240, 432, 320, 112],
@@ -278,7 +278,7 @@ export const CUTS = {
   "art/buildings/water-trough.png": ["buildings", 368, 2667, 48, 19],
   "art/plants/acacia.png": ["nature", 248, 372, 154, 74],
   "art/plants/archaeopteris.png": ["nature", 496, 0, 72, 122],
-  "art/plants/arcticpoppy.png": ["nature", 926, 510, 38, 19],
+  "art/plants/arcticpoppy.png": ["nature", 948, 510, 38, 19],
   "art/plants/baldcypress.png": ["nature", 568, 0, 104, 121],
   "art/plants/bamboo.png": ["nature", 492, 280, 70, 86],
   "art/plants/banana.png": ["nature", 402, 372, 66, 72],
@@ -314,8 +314,8 @@ export const CUTS = {
   "art/plants/kapok.png": ["nature", 0, 0, 112, 164],
   "art/plants/kelp-young.png": ["nature", 390, 510, 30, 31],
   "art/plants/kelp.png": ["nature", 134, 450, 30, 51],
-  "art/plants/lilypads-1.png": ["nature", 852, 510, 32, 22],
-  "art/plants/lilypads-2.png": ["nature", 964, 510, 30, 19],
+  "art/plants/lilypads-1.png": ["nature", 874, 510, 32, 22],
+  "art/plants/lilypads-2.png": ["nature", 986, 510, 30, 19],
   "art/plants/magnolia.png": ["nature", 0, 372, 82, 78],
   "art/plants/mangrove.png": ["nature", 394, 280, 98, 88],
   "art/plants/monstera.png": ["nature", 646, 450, 50, 46],
@@ -335,6 +335,7 @@ export const CUTS = {
   "art/plants/sea-lilies-young.png": ["nature", 484, 510, 30, 30],
   "art/plants/sea-lilies.png": ["nature", 696, 450, 48, 44],
   "art/plants/seaholly.png": ["nature", 362, 510, 28, 32],
+  "art/plants/seathrift.png": ["nature", 826, 510, 22, 23],
   "art/plants/sequoia.png": ["nature", 376, 0, 56, 144],
   "art/plants/sunflower.png": ["nature", 744, 450, 40, 44],
   "art/plants/tempskya.png": ["nature", 794, 164, 40, 96],
@@ -342,8 +343,8 @@ export const CUTS = {
   "art/plants/walchia.png": ["nature", 562, 164, 62, 103],
   "art/plants/wattieza.png": ["nature", 864, 0, 63, 117],
   "art/plants/weichselia.png": ["nature", 0, 450, 68, 60],
-  "art/plants/welwitschia.png": ["nature", 884, 510, 42, 21],
-  "art/plants/wildtulip.png": ["nature", 826, 510, 26, 23],
+  "art/plants/welwitschia.png": ["nature", 906, 510, 42, 21],
+  "art/plants/wildtulip.png": ["nature", 848, 510, 26, 23],
   "art/plants/williamsonia.png": ["nature", 68, 450, 66, 60],
   "art/rocks/arch.png": ["nature", 442, 164, 120, 108],
   "art/rocks/basalt.png": ["nature", 880, 372, 78, 63],
