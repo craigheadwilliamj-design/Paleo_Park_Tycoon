@@ -452,7 +452,7 @@ export const BUILDINGS = {
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
   sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of an aquatic exhibit. Small and medium animals can swim through.", color: "#a07a60" },
-  sunkentree:    { name: "Sunken Tree", sprite: "art/rocks/sunken-tree.png", plant: true, river: true, w: 7, h: 1, gap: [3, 4], price: 450, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a freshwater exhibit. Small and medium animals can swim through.", color: "#5f3f2e" },
+  sunkentree:    { name: "Sunken Tree", sprite: "art/rocks/sunken-tree.png", plant: true, use: "thread", river: true, w: 7, h: 1, gap: [3, 4], price: 450, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a freshwater exhibit. Small and medium animals can swim through.", color: "#5f3f2e" },
 };
 // Land animals this size and up walk through shallow water (`wades: false` in an entry: not this one). gaitOf: how a species gets about, for walkable (grid.js).
 const WADES = 3;

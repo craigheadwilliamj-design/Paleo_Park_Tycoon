@@ -39,7 +39,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Litter, janitors and dirty restrooms: bins fill, restrooms get dirty and are shut to be mopped | ✅ on `main` and in the preview, approved from the GIFs; the user hasn't played it. The user asked for it, dirty restrooms included, and said yes to the design. Claude's choices: the look (made in code), $400 and $50 a day, and every `LITTER` number (`docs/balance.md`). Left out for now: vandals, painted work zones |
 
 ## Next up
-- **Freshwater tank plants, all four done: Tape Grass, Stonewort, Amazon Sword and Red Tiger Lotus.** Tape Grass is built, its picture, size, wording and numbers approved (2027-01-01); on `main`, not in the preview. 52 px and 32 px for shallow tanks, $80, `cleans` 0.5, `sways` 3. `fresh` in `DECOR` is `salt` the other way round: refused in a salt tank, and its tank can't be filled with salt water. `use: "hide"` does nothing yet: neither river animal has a `scenery` field. From the user's picture (1024x1536, transparent):
+- **Freshwater tank plants, all four done: Tape Grass, Stonewort, Amazon Sword and Red Tiger Lotus.** Tape Grass is built, its picture, size, wording and numbers approved (2027-01-01); on `main`, not in the preview. 52 px and 32 px for shallow tanks, $80, `cleans` 0.5, `sways` 3. `fresh` in `DECOR` is `salt` the other way round: refused in a salt tank, and its tank can't be filled with salt water. `use: "hide"` does nothing yet: neither river animal has `hide` in its `scenery`. From the user's picture (1024x1536, transparent):
   ```bash
   python3 tools/sprites/shrink_art.py pic.webp art/plants/tapegrass.png 52 --colours 8 --line
   # the short one is the same picture squashed to 60% of its height first
@@ -58,7 +58,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
   ```bash
   python3 tools/sprites/shrink_outline.py pic.webp art/plants/tigerlotus.png 28 .25 --line 2b1814 --flat
   ```
-- **Sunken Tree (`sunkentree`): built on `claude/exciting-carson-d46msr`, not merged.** The user picked the size (112x53 px, 7x1 tiles, the 2 under the trunk open) and, from the GIF, animals going under it drawn behind the trunk (`goUnder`, sea.js; the Sea Arch gets it too). **Still to ask:** the $450, the wording (the tip, "Needs fresh water.", "A sunken tree is in there."), whether its roots may show above the rail of a shallow tank, and whether Jaekelopterus should swim under it on purpose (now only by chance; yes means `use: "thread"` on the tree and `scenery: ["thread"]` on `jaek`, tried in a copy and it works). Rhizodus is too big and goes around. `shrink_outline.py` lost the dark underside of the trunk. From the user's picture (1774x887, transparent):
+- **Sunken Tree (`sunkentree`): built on `claude/exciting-carson-d46msr`, not merged; its picture, size, wording, $450 and animations approved (2027-01-01).** 112x53 px, 7x1 tiles, the 2 under the trunk open. Jaekelopterus swims under it on purpose (`use: "thread"`). Whoever goes under is drawn behind the trunk (`goUnder`, sea.js; the Sea Arch gets it too). Its roots may show above the rail of a shallow tank. Rhizodus is too big and goes around. `shrink_outline.py` lost the dark underside of the trunk. From the user's picture (1774x887, transparent):
   ```bash
   python3 tools/sprites/shrink_art.py pic.webp art/rocks/sunken-tree.png 53 --colours 12 --rare 2 --line
   ```
