@@ -155,6 +155,14 @@ export function draw(ctx, world, cam, ui) {
     if (g.flags[i] & F_CHUTE) { ctx.fillStyle = "#3b2a1a"; ctx.fillRect(px + T * 0.3, py - front + T * 0.35, T * 0.4, T * 0.3); }
   }
 
+  // The tile grid, on the ground while a build tool is out.
+  if (ui.grid) {
+    const l = sx(Math.max(0, x0)), r = sx(Math.min(g.w, x1 + 1)), t = sy(Math.max(0, y0)), b = sy(Math.min(g.h, y1 + 1)), line = Math.max(1, Math.round(z / 4));
+    ctx.fillStyle = "#ffffff2e";
+    for (let x = Math.max(0, x0); x <= Math.min(g.w, x1 + 1); x++) ctx.fillRect(sx(x), t, line, b - t);
+    for (let y = Math.max(0, y0); y <= Math.min(g.h, y1 + 1); y++) ctx.fillRect(l, sy(y), r - l, line);
+  }
+
   // Where each ordered move is headed: a faint crate outline.
   for (const j of state.jobs) if (j.kind === "haul") {
     const px = sx(j.tile % g.w), py = sy((j.tile / g.w) | 0);
@@ -1105,7 +1113,7 @@ function drawWindows(ctx, def, px, py, z) {
   for (const k of [-0.5, 0.5]) ctx.fillRect(px + (def.w * TILE / 2 + k * apart - w / 2) * z, py + (def.h * TILE - hi) * z, w * z, (hi - lo) * z);
 }
 // Where a building's picture is on the map, in map px (what drawBuilding does), or null without one.
-function pictureOf(b) {
+export function pictureOf(b) {
   const def = BUILDINGS[b.type], rot = def.still ? 0 : b.rot || 0, path = rot === 0 ? def.sprite : rot === 2 ? def.spriteBack : def.spriteSide, im = path && !def.plant && !def.frames && rawImg(path); if (!im) return null;
   const [bw, bh] = bldSize(def, rot), k = def.natural ? 1 : bw * TILE / im.naturalWidth, w = im.naturalWidth * k, h = im.naturalHeight * k;
   return { path, im, k, flip: rot === 3 || !!flips.get(b), x: b.x * TILE + (def.natural ? Math.floor((bw * TILE - w) / 2) : 0), y: (b.y + bh) * TILE - h, w, h };

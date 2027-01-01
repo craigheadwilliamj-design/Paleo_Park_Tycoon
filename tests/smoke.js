@@ -520,6 +520,22 @@ const tanks = await page.evaluate(() => {
 });
 if (tanks.why.length || tanks.before !== "true,false" || tanks.after !== "false,true" || !tanks.hooked) fails.push("filter between two tanks: " + JSON.stringify(tanks));
 
+// A finger placing: a tap sets the ghost down and builds nothing, dragging it moves it, Cancel drops it, Place or a tap on it builds it. The grid shows with a build tool only.
+const finger = await page.evaluate(async () => {
+  const { ui, world: w, cam } = window.__ppt, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, { placedDecor } = await import("./src/sim/decor.js");
+  ui.closePanel(); ui.setTool("select"); cam.zoom = 2; cam.x = 4 * 16; cam.y = 66 * 16; w.state.money += 5000;
+  const send = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { clientX: r.left + ((x + 0.5) * 16 - cam.x) * cam.zoom / dpr, clientY: r.top + ((y + 0.5) * 16 - cam.y) * cam.zoom / dpr, pointerId: 1, pointerType: "touch", button: 0, bubbles: true }));
+  const tap = (x, y) => { send("pointerdown", x, y); send("pointerup", x, y); send("pointerleave", x, y); }, n = () => w.state.buildings.length, at = () => ui.ghost && [ui.ghost.x, ui.ghost.y].join(), had = n(), out = { off: ui.view.grid };
+  ui.setTool("place:burger"); out.grid = ui.view.grid; tap(12, 76); out.held = at() === "11,75" && n() === had && !!document.querySelector("#held [data-put]");
+  send("pointerdown", 12, 76); send("pointermove", 15, 78); send("pointerup", 15, 78); send("pointerleave", 15, 78); out.carried = at() === "14,77" && n() === had; await new Promise(r => setTimeout(r, 300)); out.stays = at() === "14,77";
+  document.querySelector("#held [data-drop]").click(); out.dropped = !ui.ghost && !document.querySelector("#held button") && n() === had;
+  tap(12, 76); document.querySelector("#held [data-put]").click(); const b = w.state.buildings.at(-1); out.placed = n() === had + 1 && b.x === 11 && b.y === 75 && !ui.ghost;
+  tap(12, 76); out.red = !ui.ghost.ok && document.querySelector("#held [data-put]").disabled; tap(12, 76); out.refused = n() === had + 1 && !!ui.ghost;
+  ui.setTool("decor:fern"); out.cleared = !ui.ghost; const g = w.state.grid, i = 80 * g.w + 20; tap(20, 80); const first = !placedDecor(g, i); tap(20, 80); out.fern = first && !!placedDecor(g, i);
+  ui.setTool("select"); return out;
+});
+if (finger.off || Object.entries(finger).some(([k, v]) => k !== "off" && !v)) fails.push("placing with a finger: " + JSON.stringify(finger));
+
 // The ghost of a path and a fence: it follows the cursor and the drag, skips a fence in the way, draws, and lays nothing until let go.
 const sketch = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, frame = () => new Promise(r => setTimeout(r, 300));
