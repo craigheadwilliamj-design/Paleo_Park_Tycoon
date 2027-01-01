@@ -14,7 +14,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Piece | State |
 |---|---|
 | 60 animals, all animations | ✅ done, all in the look that matches the plants. |
-| Eryops recolored as an American bullfrog | ✅ on `claude/tender-volta-ytd9c6`, not merged or in the preview; approved from the GIFs |
+| Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
 | The other 40 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
