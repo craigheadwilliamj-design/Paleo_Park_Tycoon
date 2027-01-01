@@ -187,13 +187,13 @@ const WALLS = [
   ["stone", "Stone Wall", 150, "glass", "Holds dangerous animals."],
   ["electric", "Electric", 400, "stone", "The strongest there is, while the power is on."],
   ["concrete", "Concrete", 500, "stone", "Holds almost anything, and lasts."],
-  ["aquarium", "Aquarium Wall", 80, "glass", "Holds sea animals and fills itself. Opens the Ladder too."],
-  ["lagoon", "Lagoon Wall", 50, "aquarium", "Holds the biggest sea animals."],
+  ["aquarium", "Aquarium Wall", 80, "glass", "Holds aquatic animals and fills itself. Opens the Ladder too."],
+  ["lagoon", "Lagoon Wall", 50, "aquarium", "Holds the biggest aquatic animals."],
 ];
 export const FENCE_TECH = {};   // fence -> the technology that opens it
 for (const [id, name, cost, after, about] of WALLS) TECHS[FENCE_TECH[id] = `fence:${id}`] = { name, line: "Fences", cat: "habitats", cost, needs: after ? [`fence:${after}`] : [], fence: id, about };
 // Aquarists apply once they're researched (STAFF.needs).
-TECHS.aquarists = { name: "Aquarists", line: "Staff", cat: "habitats", cost: 40, needs: ["fence:aquarium"], role: "aquarist", effect: { aquarists: 1 }, about: "Scuba divers who feed, clean and look after sea animals." };
+TECHS.aquarists = { name: "Aquarists", line: "Staff", cat: "habitats", cost: 40, needs: ["fence:aquarium"], role: "aquarist", effect: { aquarists: 1 }, about: "Scuba divers who feed, clean and look after aquatic animals." };
 // Water filters, after the tank they're for. What a tank takes (wall, Lagoon Wall, aquarists, filter) used to be one technology for 200 points: apart they cost the same.
 for (const [id, name, cost, after, about] of [["filter", "Water Filter", 30, "fence:aquarium", "Cleans a tank, so an aquarist doesn't have to."], ["sandfilter", "Sand Filter", 80, "water:filter", "Cleans what a medium tank needs."], ["pumphouse", "Pump House", 200, "water:sandfilter", "Cleans a giant tank, and clogs slower."]])
   TECHS[BUILD_TECH[id] = `water:${id}`] = { name, line: "Water Filters", cat: "habitats", cost, needs: [after], builds: id, about };

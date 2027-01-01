@@ -6,6 +6,7 @@ import { neighbours, isFence, fenceId, bldTiles, walkable, xy } from "./grid.js"
 import { placedDecor } from "./decor.js";
 import { range } from "./rng.js";
 import { animalsIn } from "./animals.js";
+import { fitProblem, riverSwimmer } from "./habitat.js";
 import { pilesIn } from "./hunts.js";
 
 // sea, was: what it's filled with and what it was before; turn: minutes until the change is done. murk, slime: 0 to 100, on the water and on
@@ -37,15 +38,16 @@ export function fillTanks(state, derived, before, seas) {
       for (const [i, w] of Object.entries(dry)) if (derived.exOf[i] === e.id && g.struct[i] !== S_PATH) g.water[i] = w;
       continue;
     }
-    if (e.biome === "none" && isAquarium(state, derived, t)) { e.biome = "sea"; e.water = newWater(); any = true; }
+    if (e.biome === "none" && isAquarium(state, derived, t)) { const sea = animalsIn(state, e.id).some(a => riverSwimmer(a.sp)) ? "fresh" : "modern"; e.biome = "sea"; e.water = newWater({ sea, was: sea }); any = true; }
     if (isTank(e)) any = soak(state, t.tiles.filter(i => !seas.has(before[i]))) || any;
   }
   return any;
 }
-// Behind nothing but tank walls, with no land animal in it and no building that belongs out in the park.
+export const tankWalls = (state, t) => t.fences.length > 0 && t.fences.every(f => FENCES[fenceId(state.grid, f)].holds);
+// Behind nothing but tank walls, with nothing in it that doesn't live in water and no building that belongs out in the park.
 function isAquarium(state, derived, t) {
   const g = state.grid, inIt = m => derived.exOf[Math.floor(m.y) * g.w + Math.floor(m.x)] === t.id;
-  return t.fences.length > 0 && t.fences.every(f => FENCES[fenceId(g, f)].holds) && !state.animals.some(a => !a.crated && !SPECIES[a.sp].sea && inIt(a))
+  return tankWalls(state, t) && !state.animals.some(a => !a.crated && SPECIES[a.sp].moves !== "swim" && inIt(a))
     && !state.buildings.some(b => !BUILDINGS[b.type].inside && !BUILDINGS[b.type].anywhere && inIt(b));
 }
 // Deep water on these tiles, under what's built there too; paths stay dry. Staff caught in it get out at the nearest dry spot.
@@ -135,6 +137,9 @@ export function fillWith(state, derived, e, sea, spend) {
   if (e.water.sea === sea) return "";
   if (!seaKnown(state, sea)) return "No sample yet.";
   if (e.water.turn > 0) return "Still changing.";
+  const fresh = !!SEAS[sea].fresh;
+  if (animalsIn(state, e.id).some(a => fitProblem(a.sp, e.biome, sea))) return fresh ? "Saltwater animals live here." : "Freshwater animals live here.";
+  if (fresh && derived.ex.get(e.id).tiles.some(i => DECOR[placedDecor(state.grid, i)?.type]?.salt)) return "Saltwater plants grow here.";
   if (!spend(seaPrice(derived.ex.get(e.id)))) return "Not enough money.";
   Object.assign(e.water, { was: e.water.sea, sea, turn: WATER.turnDays * DAY_MIN, spell: 0, next: 0 });
   return "";

@@ -41,14 +41,14 @@ const ICON = {
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: fencePic,
   building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(artUrl(b.sprite), 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 2 ? 20 - 16 * b.high / (16 * b.w) : b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
-  decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 320, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
+  decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 352, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
   staffpath: patch(1),
 };
 const svg = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
 
 // Cards. A tool: {tool, label, cost, unit, icon or img, tip, tag (a biome, named on the card)}. The Animals and Staff shelves have their own.
 const fenceTools = () => Object.entries(FENCES).map(([id, f]) => ({ tool: `fence:${id}`, label: f.name, cost: f.price, unit: " a tile", icon: ICON.fence(f),
-  tip: `Security tier ${f.tier}${f.power ? ", needs power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}.` }));
+  tip: `Security tier ${f.tier}${f.power ? ", needs power" : ""}${f.holds ? `, for ${f.holds === "deep" ? "the biggest aquatic" : "aquatic"} animals` : ""}.` }));
 const buildingTools = (group, biome) => Object.entries(BUILDINGS).filter(([, b]) => b.menu === group && !b.fixed && (!biome || b.biome === biome))
   .map(([id, b]) => ({ tool: `place:${id}`, label: b.short || b.name, cost: b.price, icon: ICON.building(b), img: b.card || b.sprite, tip: b.tip, period: b.period, biome: b.biome }));
 const decorTools = (group, biome) => Object.entries(DECOR).filter(([, d]) => d.menu === group && (!biome || d.biome === biome))

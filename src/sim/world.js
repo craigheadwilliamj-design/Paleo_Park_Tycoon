@@ -6,7 +6,7 @@ import { NAME_MAX, MAP_W, MAP_H, DAY_MIN, STEP_MIN, START_MONEY, DEBT, S_PATH, S
          F_GATE, F_CHUTE, WEAR, GUESTS, PRICE, REFUND, SCIENCE, SAVE_VERSION, ANIMAL, PLAY } from "./config.js";
 import { FENCES, BIOMES, BUILDINGS, DECOR, SPECIES, SEAS, gaitOf } from "./data.js";
 import { deliver, newStock } from "./stores.js";
-import { fitProblem } from "./habitat.js";
+import { fitProblem, riverSwimmer } from "./habitat.js";
 import { CLEARED, decorCode, decorPrice, decorSpot, placedDecor, wildDecor } from "./decor.js";
 import { newScience, scienceTick, scienceBill, scienceNight, effect, hasStars, needsStars, fenceProblem, buildProblem, researchProblem, buyTech, INTERVALS, tripProblem, sendTrip, clonePrice, canRepeat,
          cloneProblem, cloneMinutes, nextDronePrice, nowMin, crewOf, freeSlot, toolProblem } from "./science.js";
@@ -232,8 +232,9 @@ export class World {
     if (!inside(g, x, y)) return "Off the map.";
     const i = idx(g, x, y);
     if (this.derived.slabs.has(i)) return "Something is built there.";
-    const why = decorSpot(g, type, i, this.state.exhibits.some(e => e.id === this.derived.exOf[i] && BIOMES[e.biome].sea));
+    const tank = this.state.exhibits.find(e => e.id === this.derived.exOf[i] && isTank(e)), why = decorSpot(g, type, i, !!tank);
     if (why) return why;
+    if (DECOR[type].salt && SEAS[tank.water.sea].fresh) return "Needs salt water.";
     if (g.decor[i] === decorCode(type, look)) return "Already there.";
     return afford(this.state, decorPrice(type)) ? "" : "Not enough money.";
   }
@@ -328,7 +329,7 @@ export class World {
     }
     if (def.inside && !ex) return `${def.name}${/(x|ch|sh)$/.test(def.name) ? "es" : "s"} go inside an exhibit.`;
     if (def.fresh && BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Not in a tank.";
-    if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in a sea exhibit.";
+    if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in an aquatic exhibit.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
     if (def.against === "tank" && !filterPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against a tank.";
     if (def.against === "pen" && !dockPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against an exhibit.";
@@ -402,15 +403,17 @@ export class World {
     const e = this.state.exhibits.find(e => e.id === exId);
     if (!e || !BIOMES[biome]) return "No such exhibit.";
     if (e.biome === biome) return "";
-    if (animalsIn(this.state, exId).some(a => fitProblem(a.sp, biome))) return BIOMES[biome].sea ? "Land animals live here." : "Sea animals live here.";
+    const here = animalsIn(this.state, exId), sea = here.length && here.every(a => riverSwimmer(a.sp)) ? "fresh" : "modern";
+    if (isTank(e) && here.length) return "Aquatic animals live here.";   // it would drain
+    if (here.some(a => fitProblem(a.sp, biome, sea))) return "Land animals live here.";
     const cost = e.biome === "none" ? 0 : 5 * (this.derived.ex.get(exId)?.tiles.length || 0);
     if (!this.spend(cost, "build")) return "Not enough money.";
     const { tiles } = this.derived.ex.get(exId), was = isTank(e);
-    e.biome = biome; e.water = newWater();
+    e.biome = biome; e.water = newWater({ sea, was: sea });
     if (isTank(e)) soak(this.state, tiles); else if (was) drain(this.state, tiles);
     this.changed(); this.replan(tiles); return "";
   }
-  // Fill a sea exhibit with another sea (SEAS).
+  // Fill a tank with other water (SEAS).
   setSea(exId, sea) {
     const e = this.state.exhibits.find(e => e.id === exId), why = fillWith(this.state, this.derived, e, sea, cost => this.spend(cost, "build"));
     if (!why) this.bus.emit("seaChanged", { ex: exId });

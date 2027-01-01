@@ -1,5 +1,5 @@
 // How well an exhibit suits a species: one meter per need (0 to 1) and an overall score.
-import { SPECIES, FENCES, BIOMES } from "./data.js";
+import { SPECIES, FENCES, BIOMES, SEAS } from "./data.js";
 import { fenceId } from "./grid.js";
 import { ANIMAL, SHORE } from "./config.js";
 
@@ -25,7 +25,7 @@ export function roomShare(state, sp, t, count) {
 
 export function habitatScore(state, sp, t, count) {
   const s = SPECIES[sp], out = {};
-  const pref = s.biomes.indexOf(t.biome);
+  const pref = t.biome === "sea" && riverSwimmer(sp) ? 0 : s.biomes.indexOf(t.biome);   // a freshwater tank is as good as its favorite
   out.biome = pref === 0 ? 1 : pref > 0 ? 0.7 : 0.2;
   const room = t.land + t.shallow + t.deep;
   out.space = Math.min(1, roomShare(state, sp, t, count) * ANIMAL.room.min / ANIMAL.room.full);
@@ -47,9 +47,13 @@ export function habitatScore(state, sp, t, count) {
   return out;
 }
 
-// Sea species live only in sea exhibits, and nothing else goes in one. "" when the species fits that biome.
-export function fitProblem(sp, biome) {
-  const sea = !!SPECIES[sp].sea;
-  if (sea === !!BIOMES[biome]?.sea) return "";
-  return sea ? "Needs a sea exhibit." : "Not a sea animal.";
+// Lives in fresh water and never leaves it: a pond or a freshwater tank.
+export const riverSwimmer = sp => SPECIES[sp].moves === "swim" && !SPECIES[sp].sea;
+// Why a species can't live in that biome, or "". sea: what fills it, if it's a tank. Sea animals need a salt one, river swimmers a fresh one, and
+// nothing else goes in one.
+export function fitProblem(sp, biome, sea = "modern") {
+  const s = SPECIES[sp];
+  if (!BIOMES[biome]?.sea) return s.sea ? "Needs an aquatic exhibit." : "";
+  if (s.moves !== "swim") return "Not an aquatic animal.";
+  return !s.sea === !!SEAS[sea]?.fresh ? "" : s.sea ? "Needs salt water." : "Needs fresh water.";
 }
