@@ -13,9 +13,10 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 60 animals, all animations | ✅ done, all in the look that matches the plants. |
+| 61 animals, all animations | ✅ done, all in the look that matches the plants. |
+| Estemmenosuchus, the 61st | ✅ on `claude/nifty-wozniak-yni2t0`, not merged or in the preview; clips approved |
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
-| The other 40 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| The other 39 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Paths no longer take fences down (the user hit it), and fences and paths have a see-through ghost like buildings, with the price on it during a drag | ✅ on `main` and in the preview |
@@ -87,7 +88,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **The Sacabambaspis's new art is approved, on `main` and in the preview** (from the user's updated picture, 32 px).
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
-- **PixelLab: 1,134 of 6,426 (18%) left on 2027-01-01, after one 10-generation run for Coastal ground clumps (the user's ask; 12 picked, approved and on `main`, not in the preview; for sale in the build menu: offered, not asked for). Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
+- **PixelLab: 1,122 of 6,426 (17%) left on 2027-01-01, after the Estemmenosuchus (12) and one 10-generation run for Coastal ground clumps (the user's ask; 12 picked, approved and on `main`, not in the preview; for sale in the build menu: offered, not asked for). Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: "dynamic idles"** (the user's idea): something more interesting an animal does now and then, on top of the plain idle. The plain idle is only standing and breathing, made by code (`docs/animal-art.md`). Most finished animals still have busier idles; the user hasn't said whether to redo those.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
@@ -140,7 +141,7 @@ Don't settle these without them.
 - PixelLab works only inside Claude Code's cloud proxy; `create-tiles-pro` keeps its images on a blocked host (`create-tileset` and `generate-with-style-v2` return them). `tests/smoke.js` needs Playwright and Chromium, which aren't in `package.json`.
 
 ## Not checked, or still a guess
-- ❓ Nearly every price, strength and timing is Claude's guess until the user says otherwise: the 60 blocks' numbers (`provisional`), shops, rides, items, wallows, `SHORE`, `PLAY`, `WEATHER`, `GUESTS`, traits, herds, hunts, `RIDES` (carousel wear and breakdowns). None of the balance has been played by hand by an assistant.
+- ❓ Nearly every price, strength and timing is Claude's guess until the user says otherwise: the 39 blocks' numbers (`provisional`), shops, rides, items, wallows, `SHORE`, `PLAY`, `WEATHER`, `GUESTS`, traits, herds, hunts, `RIDES` (carousel wear and breakdowns). None of the balance has been played by hand by an assistant.
 - ❓ On a real phone the user has tried only the tanks (smooth). Not tried: touch in general, swimming, shops, weather, shadows, a five star park (about 815 guests).
 - ❓ Whether staff should prefer or move faster on paths isn't decided.
 - The Move tool doesn't pick up clutter or water plants. The front windows still show painted seaweed over the animals.

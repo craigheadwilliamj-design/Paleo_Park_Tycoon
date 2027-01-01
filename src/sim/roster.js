@@ -56,8 +56,10 @@ export const ROSTER = {
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 }, attack: { frames: 16, s: 1.7 },
                     box: { east: [48, 18, 84, 70], west: [44, 18, 80, 70] } }, provisional: DRAWN },
   este: { name: "Estemmenosuchus", plush: "horns", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4, danger: 3, biomes: ["temperate", "wetland"], water: 0.1,
-          body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 20, appeal: 7, price: 7650, moves: "land", color: "#6d4f5a",
-          tall: 0.5, provisional: BUT_V1 },
+          body: [6, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 20, appeal: 7, price: 7650, moves: "land", color: "#be7858",
+          sprite: { name: "estemmenosuchus", frame: [320, 128], frames: 16, anchor: [160, 117], scale: 0.5, cycle: 2,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 12, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 13, s: 1.9 },
+                    box: { east: [72, 24, 248, 118], west: [72, 24, 248, 118] } }, provisional: DRAWN },
   rhiz: { name: "Rhizodus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Carboniferous", stars: 2.5, len: 6, danger: 4, biomes: ["wetland", "tropical"], seas: ["fresh"], water: 0.9,
           body: [8, 2], room: 14, group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 9, price: 15300, moves: "swim", cruise: true, color: "#4f6a5a", snatch: { scene: "roll", mins: 15.6, down: 13.9, reach: 6.5625, surge: 3.5, leaps: [4, 3, 2], under: -0.25, open: 5, steps: [[2, 2.44, 0.7], [2.44, 3.5, 0.3, true]] },
           provisional: DRAWN,
