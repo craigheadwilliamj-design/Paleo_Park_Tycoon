@@ -317,8 +317,8 @@ export function moneyPanel(ui) {
   const lines = [["ticket", "Tickets", b.tickets, 1], ["bag", "Shops", b.shops, 1], ["crate", "Sold", b.sold],
     ["hammer", "Building", b.build, 1], ["paw", "Animals", b.animals], ["flask", "Science", b.science], ["guest", "Wages", b.wages, 1], ["fence", "Upkeep", last ? b.upkeep : upkeepOf(s) + climateBill(s), 1], ["alert", "Fines", b.fines], ["leaf", "Food", b.food, 1]];
   const side = (name, list, cls) => {
-    const sum = list.reduce((n, l) => n + (l[2] || 0), 0);
-    return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${sum ? Math.round(100 * (v || 0) / sum) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
+    const sum = list.reduce((n, l) => n + (l[2] || 0), 0), full = list.reduce((n, l) => n + Math.max(0, l[2] || 0), 0);   // shops can lose money
+    return [sum, `<div class="row total"><span>${name}</span><b class="${cls}">${fmtMoney(sum)}</b></div>` + list.filter(l => l[3] || l[2]).map(([i, n, v]) => `<div class="bar">${ico(i)}<span>${n}</span><i class="fill ${cls}"><i style="width:${full ? Math.round(100 * Math.max(0, v || 0) / full) : 0}%"></i></i><b>${fmtMoney(v || 0)}</b></div>`).join("")];
   };
   const pull = ticketPull(s), left = DEBT.days + 1 - s.debt, flags = (s.debt && s.money < 0 ? flag(`In debt. Closes in ${left} ${left === 1 ? "day" : "days"}.`) : "") + (parkDraw(s, ui.world.derived) ? "" : flag("Nothing to see.")) + (pull <= 0 ? flag("Nobody will pay that.") : pull < 0.7 ? flag("Pricey tickets.") : "");
   const [got, a] = side("In", lines.slice(0, 3), "up"), [spent, c] = side("Out", lines.slice(3), "down");

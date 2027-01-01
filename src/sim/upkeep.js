@@ -7,5 +7,5 @@ import { animalsIn } from "./animals.js";
 export function upkeepOf(state, day = state.books.today) {
   const U = UPKEEP, pens = state.exhibits.filter(e => animalsIn(state, e.id).length).length, cap = U.most.find(m => state.prestige.stars < m.under);
   const full = Math.max(0, pens - U.freeExhibits) * U.exhibit + Math.max(0, day.visitors - U.freeVisitors) * U.visitor;
-  return Math.round(Math.min(full, cap.share * (day.tickets + day.shops)));
+  return Math.round(Math.min(full, cap.share * Math.max(0, day.tickets + day.shops)));
 }
