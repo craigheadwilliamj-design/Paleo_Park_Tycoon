@@ -279,3 +279,20 @@ Lived: years ago. Rarity: 1 common DNA to 5 rare. Research: 1 to 10. Lagoon and 
 | Thylacine | Quaternary | 2M to 90 | 3 | 8 | 1.5 |
 | American Mastodon | Quaternary | 2.5M to 11,000 | 2 | 3 | 3 |
 | Steller's Sea Cow (sea) | Quaternary | 126,000 to 258 | 3 | 7 | 3 |
+
+## Litter and janitors
+First guesses, tuned with `LITTER` (config.js) in test parks over three days. Single runs, day 3, bins in place:
+
+| Park | Janitors | Satisfaction | Most litter at once | Bins overflowing | A restroom filthy |
+|---|---|---|---|---|---|
+| 3 species, 1 restroom | 0 | 3.12 | 188 | 100% of the day | 100% |
+| | 1 | 3.97 | 9 | 3% | 0% |
+| 14 species, 1 restroom | 0 | 2.57 | 500 (the cap) | 100% | 100% |
+| | 1 | 3.42 | 82 | 20% | 8% |
+| | 2 | 3.51 | 26 | 11% | 3% |
+| 14 species, 2 restrooms | 2 | 3.88 | 30 | 1% | 0% |
+| 24 species, 2 restrooms | 1 | 3.14 | 85 | 23% | 8% |
+| | 2 | 2.76 | 40 | 10% | 9% |
+| | 4 | 2.74 | 53 | 8% | 6% |
+
+The 24-species rows with 2 and 4 janitors had about 120 more visitors than the row with 1 and far longer lines, so their satisfaction isn't comparable. One janitor is busy about a third of the day in a small park and over half in a big one.

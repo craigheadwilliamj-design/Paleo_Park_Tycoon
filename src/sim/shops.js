@@ -4,7 +4,7 @@
 // and b.lost (who walked off today over the price or the line).
 import { effect } from "./science.js";
 import { hourOf } from "./day.js";
-import { SHOPS, S_PATH, DAY_MIN, GUESTS, RIDES } from "./config.js";
+import { SHOPS, S_PATH, DAY_MIN, GUESTS, RIDES, LITTER } from "./config.js";
 import { BUILDINGS, SPECIES, GRUMBLES } from "./data.js";
 import { frontTiles } from "./grid.js";
 import { flood } from "./paths.js";
@@ -13,6 +13,7 @@ import { rand } from "./rng.js";
 import { amble, goTo, wayTo } from "./crowd.js";
 import { warmth, pouring } from "./weather.js";
 import { boarding, broken, rideWait } from "./rides.js";
+import { braves, grimeOf, isShut, soil } from "./litter.js";
 import { animalsIn } from "./animals.js";
 import { buzzing, grumble, settled, mix, favorite, funOf } from "./opinions.js";
 
@@ -129,7 +130,7 @@ export function passing(state, derived) {
 
 // ---- going there ----
 // How long someone joining now would wait, in minutes.
-export const waitAt = b => { const d = BUILDINGS[b.type]; return d.ride ? rideWait(b) : Math.floor(((b.line || []).length + (b.desks || []).filter(Boolean).length) / d.lanes) * d.stay; };
+export const waitAt = b => { const d = BUILDINGS[b.type]; return d.ride ? rideWait(b) : Math.floor(((b.line || []).length + (b.desks || []).filter(Boolean).length) / d.lanes) * d.stay + (b.shut || 0); };
 const patience = m => (SHOPS.patience[0] + (mix(m.id, 11) % 1000) / 1000 * (SHOPS.patience[1] - SHOPS.patience[0])) * (m.kid ? 0.8 : 1) * (m.use === "bladder" && m.bladder > 85 ? 1.6 : 1) * (m.use === "ride" ? SHOPS.rideWait : 1);
 const shuns = (state, m, b) => !!m.shun && m.shun[b.id] > nowMin(state);
 const shun = (state, m, b) => { m.shun = { ...m.shun, [b.id]: nowMin(state) + SHOPS.shun }; };
@@ -144,20 +145,21 @@ function huff(state, m, b, why) {
 // "far" (no way there), "later" (there is, but not now).
 export function pickShop(state, party, buyers, serves, within = Infinity) {
   const g = state.grid, shops = state.buildings.filter(b => BUILDINGS[b.type].serves === serves), dist = shops.length && flood(g, tileOf(g, party[0]), "guest");
-  let best = null, least = Infinity, reach = false; const swamped = [];
+  let best = null, least = Infinity, reach = false; const swamped = [], foul = [];
   for (const b of shops) {
     const far = Math.min(...pathsBeside(state, b).map(i => dist[i] < 0 ? Infinity : dist[i])), def = BUILDINGS[b.type];
     if (far === Infinity) continue;
     reach = true;
     if (far > within || broken(b)) continue;
-    const able = buyers.filter(m => !shuns(state, m, b) && !hasOne(m, def) && wouldHave(state, m, def)); if (!able.length) continue;
+    const keen = buyers.filter(m => !shuns(state, m, b) && !hasOne(m, def) && wouldHave(state, m, def)), able = keen.filter(m => braves(m, b)); if (!able.length) { foul.push(...keen); continue; }
     const coming = state.guests.filter(m => m.plan === "use" && m.shop === b.id && m.buys && m.stage === "go").length, wait = waitAt(b) + coming / def.lanes * def.stay;
     if (able.every(m => wait > patience({ ...m, use: serves }))) { swamped.push([b, able]); continue; }   // one look at that line
-    const c = far + wait * SHOPS.waitWorth + (def.sale ? (priceOf(state, b) / def.sale - 1) * SHOPS.priceWorth : 0) + (100 - (def.fills ?? 100) - (party.length > 1 ? def.share || 0 : 0)) * SHOPS.fillWorth
+    const c = far + LITTER.grime.shy[grimeOf(b)] + wait * SHOPS.waitWorth + (def.sale ? (priceOf(state, b) / def.sale - 1) * SHOPS.priceWorth : 0) + (100 - (def.fills ?? 100) - (party.length > 1 ? def.share || 0 : 0)) * SHOPS.fillWorth
       + able.reduce((n, m) => n - Math.min(2, drawn(state, m, b)) * SHOPS.fancyWorth + (m.had && m.had.type === b.type && m.had.until > nowMin(state) ? SHOPS.again : 0), 0) / able.length;
     if (c < least) { least = c; best = b; }
   }
   if (!best) for (const [b, able] of swamped) for (const m of able) huff(state, m, b, "line");
+  if (!best) for (const m of foul) grumble(state, m, "grime");   // they took one look
   return best ? { b: best } : { why: !shops.length ? "none" : !reach ? "far" : "later" };
 }
 // Off to it: the buyers to the end of the line, the rest to hang about nearby.
@@ -201,7 +203,7 @@ export function buying(state, derived, crowd, m, speed, dt) {
     b.line.push(m.id); m.stage = "line"; m.waited = 0;
   }
   if (m.stage === "line") {
-    const k = b.line.indexOf(m.id), free = boarding(b) ? b.desks.indexOf(0) : -1;
+    const k = b.line.indexOf(m.id), free = boarding(b) && !isShut(b) ? b.desks.indexOf(0) : -1;
     if (k < 0) { m.stage = "go"; return false; }
     if (k === 0 && free >= 0) { b.line.shift(); b.desks[free] = m.id; m.stage = "desk"; m.path = []; m.spot = L.desks[free]; m.look = L.face; m.rode = false; m.t = def.ride ? 2 * def.ride.climb : def.stay * (1 - effect(state, "serveCut")); return false; }
     const n = Math.min(k, L.slots.length - 1);
@@ -245,7 +247,9 @@ function sell(state, derived, m, b, def) {
   if (sells(def) && !def.fun) m.had = { type: b.type, until: nowMin(state) + SHOPS.had };
   for (const k of [m.use, "line", "costly"]) settled(m, k);
   state.money += net; state.books.today.shops += net; b.uses.today++; b.till = b.till || { today: 0, last: 0 }; b.till.today += net;
-  if (m.use === "hunger") m.litter = 71;   // a wrapper to get rid of
+  if (def.soils) soil(state, m, b);
+  if (def.hand && m.use === "hunger") { m.litter = 71; m.rub = "hunger"; }   // a wrapper to get rid of
+  else if (def.hand) m.cup = nowMin(state) + GUESTS.eats;   // a cup, once they've finished what's in it
 }
 
 // Walking by a shop: who fancies what it sells, though it isn't what they came for.

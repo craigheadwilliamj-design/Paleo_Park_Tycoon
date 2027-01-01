@@ -1,6 +1,6 @@
 // Tuning that applies everywhere. Content (species, fences, buildings) lives in data.js.
 
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 
 export const NAME_MAX = 24;                // letters in an exhibit's or an animal's name
 export const MAP_W = 192, MAP_H = 128;   // tiles
@@ -230,7 +230,7 @@ export const GUESTS = {
   fame: [0.45, 0.22],    // times that for a park with no stars, and more for each star
   pull: { least: 0.15, most: 3.4, half: 68 },   // times that for what there is to see: it climbs to least + most, half of it at this much draw
   comfort: { watch: 1.25, path: 0.25, lane: 3 },   // guests who fit in comfort at each place to watch from, on a path tile and at each counter
-  off: { need: 0.75, protest: 0.75, line: 0.5, crowd: 0.5, crush: 1.5 },   // stars lost for each thing they went without, a line they gave up on, a full park, and the most a packed one costs
+  off: { need: 0.75, protest: 0.75, line: 0.5, crowd: 0.5, crush: 1.5, bin: 0.25, grime: 0.5 },   // stars lost for each thing they went without, a line they gave up on, a full park, the most a packed one costs, no bin close by, and a dirty restroom
   ticket: 20,            // default ticket price
   fair: [10, 8],         // what guests think a ticket is worth in a park with no stars, and more for each star
   dear: 2, bargain: 1.2, // times that price at which nobody comes any more, and the most a cheap ticket adds to the crowd (1: at the fair price)
@@ -254,7 +254,22 @@ export const GUESTS = {
   kill: { love: 20, gasp: 6, hate: -20, stars: 1, mins: 10, stay: 8 },   // seeing one animal kill another: fun for those who love it, for most, and for those who can't bear it, stars it costs them, how long it shows on them, and minutes longer the others stay to watch
   poorValue: 0.6,        // fun against the ticket's cost under which the visit wasn't worth it
   reviewEvery: 15,       // park minutes between the reviews the park keeps
-  litterMax: 40,         // litter on the paths in a day that costs every leaving guest half a star
+};
+
+// Litter, bins and dirty restrooms (litter.js). All provisional.
+export const LITTER = {
+  reach: 12, slob: 0.12,   // how many tiles a guest will carry their rubbish to a bin, and the share who never look for one
+  most: 500, blows: 0.5,   // pieces the park keeps, and the share that blows away overnight
+  patch: 8, from: 3,       // tiles across the patch a janitor sweeps in one go, and the pieces in it before they come (one will do after closing)
+  broom: 1.3, mins: 1.8, pan: 30,   // tiles they reach from where they stand, minutes for each piece, and pieces a trip
+  news: 60,                // pieces lying about that make the news when there's no janitor
+  bin: { from: 0.6, late: 0.25, mins: 8 },   // how full before one gets emptied, the same after closing, and minutes it takes
+  // Restrooms: visits since the last cleaning that make one grubby, dirty and filthy, the same for a clean after closing, minutes it's shut for, the need over
+  // which someone goes into a filthy one anyway, how many tiles further they'd walk than to a dirty or filthy one, and minutes it shows on them
+  grime: { at: [30, 60, 100], late: 15, mins: 15, desperate: 88, shy: [0, 0, 12, 40], haunts: 20 },
+  // Piece-minutes among it (at most so many pieces at once) before a guest grumbles, and for the most stars it costs
+  mind: { most: 5, from: 150, full: 450, stars: 0.75 },
+  pri: { filthy: 5, overflow: 4, dirty: 3, sweep: 2, early: 1 },
 };
 
 // Information Boards and Park Maps (signs.js): how many tiles from its front one works, how much more guests learn at an exhibit with a board (Recorded Talks add
@@ -394,13 +409,13 @@ export const SCIENCE = {
 };
 
 export const STAFF = {
-  wage: { keeper: 60, mechanic: 70, guard: 80, scientist: 120, aquarist: 90 },   // a day
-  hire: { keeper: 500, mechanic: 600, guard: 700, scientist: 900, aquarist: 800 },   // scientist and aquarist: provisional
+  wage: { keeper: 60, mechanic: 70, guard: 80, scientist: 120, aquarist: 90, janitor: 50 },   // a day
+  hire: { keeper: 500, mechanic: 600, guard: 700, scientist: 900, aquarist: 800, janitor: 400 },   // scientist and aquarist: provisional
   needs: { scientist: "scientists", aquarist: "aquarists" },   // research before anyone applies
   applicants: 3,         // people to choose from for each job
   looks: 10,             // faces drawn for each job (tools/sprites/people.py)
   stars: [0, 12, 40, 100, 220],   // experience for one star, two, and so on; a job is worth xp below
-  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, clean: 2, scoop: 1, service: 2, haul: 2, catch: 6, study: 1 },
+  xp: { feed: 1, hang: 1, repair: 1, unclog: 1, scrub: 1, clean: 2, scoop: 1, service: 2, haul: 2, catch: 6, study: 1, sweep: 0.5, empty: 0.5, wash: 2 },
   startStars: [1, 1, 1, 2, 2, 3],   // an applicant's stars are one of these
   starWalk: 0.05, starWork: 0.1, starCarry: 0.1,   // each star past the first: faster on foot, quicker at the job, more food a trip
   starWage: 0.08, starHire: 0.25,   // and dearer
