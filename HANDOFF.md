@@ -13,8 +13,8 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 59 animals, all animations | ✅ done, all in the look that matches the plants. |
-| The other 42 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| 60 animals, all animations | ✅ done, all in the look that matches the plants. |
+| The other 40 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Paths no longer take fences down (the user hit it), and fences and paths have a see-through ghost like buildings, with the price on it during a drag | ✅ on `main` and in the preview |
@@ -54,6 +54,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Ichthyostega's art and seven animations are approved, on `main` and in the preview.** No wallowing; he climbs onto the Floating Log (both the user's call).
 - **The Carcinosoma (second drawing) and his dart, float and settle movement are approved and on `main`**, not in the preview.
 - **The Jaekelopterus is approved and on `main`**, not in the preview. He strokes and glides (`darts` with `glide`).
+- **The Rhizodus's art and four clips are approved and in the game, on branch `claude/friendly-rubin-u3ur90`**, not merged (ask first) and not in the preview. Near a bank part of him lies over the land, like every long pond swimmer, only he's the longest; the user was told.
 - **Idea waiting for a yes:** a physics swim for the Stethacanthus, as a test of whether this works for vertebrates.
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **The Sacabambaspis's new art is approved, on `main` and in the preview** (from the user's updated picture, 32 px).

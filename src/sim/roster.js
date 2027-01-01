@@ -59,8 +59,11 @@ export const ROSTER = {
           body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 20, appeal: 7, price: 7650, moves: "land", color: "#6d4f5a",
           tall: 0.5, provisional: BUT_V1 },
   rhiz: { name: "Rhizodus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Carboniferous", stars: 2.5, len: 6, danger: 4, biomes: ["wetland", "tropical"], water: 0.9,
-          body: [7, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 9, price: 15300, moves: "swim", cruise: true, color: "#4a5548",
-          tall: 0.28, provisional: BUT_V1 },
+          body: [8, 2], room: 14, group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 9, price: 15300, moves: "swim", cruise: true, color: "#4f6a5a",
+          provisional: DRAWN,
+          sprite: { name: "rhizodus", frame: [352, 128], frames: 16, anchor: [176, 91], scale: 0.5, cycle: 1.2,   // box: without the lunge
+                    idle: { frames: 16, s: 4.2 }, eat: { frames: 22, s: 2.5 }, attack: { frames: 22, s: 1.9 },
+                    box: { east: [47, 38, 306, 98], west: [46, 38, 305, 98] } } },
   opab: { name: "Opabinia", plush: "bug", legs: "many", size: 1, active: "day", rests: false, period: "Cambrian", stars: 0.5, len: 0.07, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], room: 1, group: [3, 8], foodType: "fish", toys: ["jet"], food: 1, appeal: 5, price: 3000, moves: "swim", sea: true, seas: ["slime", "lime"], scenery: ["nose", "thread"], cruise: true, color: "#294b97",
           provisional: DRAWN,
