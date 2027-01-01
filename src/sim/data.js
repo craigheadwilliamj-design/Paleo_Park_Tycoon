@@ -634,6 +634,7 @@ export const DECOR = {
   tapegrass: { name: "Tape Grass", sprites: ["art/plants/tapegrass.png"], shallow: "art/plants/tapegrass-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", fresh: true, sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a freshwater exhibit. Animals swim through it.", color: "#6fa62c" },
   stonewort: { name: "Stonewort", sprites: ["art/plants/stonewort.png"], cleans: 0.5, looks: [0, 1], water: "sea", fresh: true, sways: 1, price: 80, menu: "water", tip: "Grows on the bottom of a freshwater exhibit. Animals swim over it.", color: "#7fa53a" },
   swordplant: { name: "Amazon Sword", sprites: ["art/plants/swordplant.png"], cleans: 0.5, looks: [0, 1], water: "sea", fresh: true, sways: 1, price: 80, menu: "water", tip: "Grows on the bottom of a freshwater exhibit. Animals swim over it.", color: "#6ca02c" },
+  tigerlotus: { name: "Red Tiger Lotus", sprites: ["art/plants/tigerlotus.png"], cleans: 0.5, looks: [0, 1], water: "sea", fresh: true, sways: 1, price: 80, menu: "water", tip: "Grows on the bottom of a freshwater exhibit. Animals swim over it.", color: "#9a2b3f" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
 
