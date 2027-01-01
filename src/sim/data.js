@@ -52,7 +52,7 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // space: tiles per animal. group: [min, max]. food: units a day of foodType. appeal: guest draw.
 // moves: "land", "swim" or "both". sea: lives in sea water (needs a sea exhibit). cruise: keeps swimming while it wanders instead of stopping at each spot.
 // life (moves "both"): how it splits its time between land, shallow and deep water, adding up to 1; the pen's water has to match (shore.js, habitat.js).
-// basks (optional): a land animal that lies in the sun on a basking rock, and how keen it is, 0 to 1 (those with a life bask by its land).
+// basks (optional): a land animal that lies in the sun on a basking rock, and how keen it is, 0 to 1. One with a life basks by its land, unless this says otherwise.
 // lurks (optional, with life): it lies in the water with only its eyes and back showing, and hunts from there.
 // seabed (optional): it crawls on the bottom of its tank instead of swimming up in the water (view/sea.js).
 // darts (optional): it moves by kicks instead of at one speed: dart, float, settle (movers.js). tiles: the longest kick; mins: park minutes one takes; share: how much of

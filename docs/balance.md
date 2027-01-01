@@ -210,7 +210,7 @@ Lived: years ago. Rarity: 1 common DNA to 5 rare. Research: 1 to 10. Lagoon and 
 | Desmatosuchus | Triassic | 232M to 208M | 2 | 5 | 1.5 |
 | Erythrosuchus | Triassic | 248M to 243M | 4 | 5 | 2.5 |
 | Postosuchus | Triassic | 228M to 202M | 4 | 6 | 2.5 |
-| Nothosaurus (sea) | Triassic | 246M to 232M | 2 | 6 | 2 |
+| Nothosaurus | Triassic | 246M to 232M | 2 | 6 | 2 |
 | Tanystropheus | Triassic | 245M to 230M | 3 | 8 | 2 |
 | Shonisaurus (sea) | Triassic | 237M to 215M | 4 | 6 | 4 |
 | Diplodocus | Jurassic | 155M to 149.5M | 2 | 3 | 4 |

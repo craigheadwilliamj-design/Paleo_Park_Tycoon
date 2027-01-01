@@ -150,8 +150,8 @@ export const ROSTER = {
           sprite: { name: "jaekelopterus", frame: [240, 128], frames: 34, anchor: [120, 96], scale: 0.5, cycle: 2.7, kick: [[16, 2.2], [18, 4.2]],   // box: swimming and hanging still
                     idle: { frames: 20, s: 4.0, into: [14, 19, 0, 0, 1, 1, 1, 3, 3, 3, 3, 1, 13, 13, 13, 13, 13, 14, 13, 13, 11, 11, 11, 3, 3, 3, 3, 3, 3, 1, 0, 14, 15, 15] }, eat: { frames: 26, s: 3.6 }, attack: { frames: 30, s: 2.6 },
                     box: { east: [34, 36, 202, 104], west: [38, 36, 206, 104] } } },
-  noth: { name: "Nothosaurus", size: 3, active: "day", period: "Triassic", stars: 2, len: 4, danger: 3, biomes: ["sea"], water: 0.9, waterKind: "shallow",
-          body: [5, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 12, appeal: 7, price: 7650, moves: "swim", sea: true, seas: ["lime", "chalk"], breathes: true, scenery: ["nose"], cruise: true, color: "#5b7f78",
+  noth: { name: "Nothosaurus", basks: 0.9, size: 3, active: "day", period: "Triassic", stars: 2, len: 4, danger: 3, biomes: ["coastal", "tropical"], water: 0.75, life: { land: 0.2, shallow: 0.35, deep: 0.45 }, lurks: true, weather: { rain: -1 },
+          body: [5, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 12, appeal: 7, price: 7650, moves: "both", color: "#5b7f78",
           tall: 0.25, provisional: BUT_V1 },
   ichy: { name: "Ichthyosaurus", herd: true, size: 2, active: "day", period: "Jurassic", stars: 1.5, len: 2, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [5, 1], room: 3, group: [3, 8], foodType: "fish", toys: ["jet", "ball"], food: 7, appeal: 8, price: 8500, moves: "swim", sea: true, seas: ["dark", "lime"], breathes: true, scenery: ["thread", "nose"], cruise: true, color: "#2c4337",
