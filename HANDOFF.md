@@ -14,7 +14,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Piece | State |
 |---|---|
 | 61 animals, all animations | ✅ done, all in the look that matches the plants. |
-| Estemmenosuchus, the 61st | ✅ on `claude/nifty-wozniak-yni2t0`, not merged or in the preview; clips approved |
+| Estemmenosuchus, the 61st | ✅ on `main`, not in the preview yet; clips approved from the GIFs |
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
 | The other 39 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
