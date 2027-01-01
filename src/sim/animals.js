@@ -6,7 +6,7 @@ import { SPEED, WEAR, W_NONE, ANIMAL, DUNG, PLAY, SCENERY, SHORE, SOCIAL, WEATHE
 import { SPECIES, BUILDINGS, BIOMES, DANGEROUS, gaitOf } from "./data.js";
 import { neighbours, walkable, idx, bldTiles, frontTiles, S_FENCE } from "./grid.js";
 import { route } from "./paths.js";
-import { walk, dart, tileOf, placeAt } from "./movers.js";
+import { walk, dart, glide, tileOf, placeAt } from "./movers.js";
 import { habitatScore, fitProblem, roomShare, lowWalls } from "./habitat.js";
 import { bodyTiles, headSpots, longEnough, overlap } from "./body.js";
 import { rand, range, pick, chance } from "./rng.js";
@@ -662,7 +662,7 @@ export function animalTick(state, derived, bus, dt) {
     if (hidden(a) && a.act === "rest" && a.t > 12 && isOpen(state) && !minds(a, sky) && !airFor(state, a)) a.t = 2 + a.id % 10;   // up for the visitors
     if ((a.act === "rest" || a.act === "bask") && a.t > 12 && exposure(state, derived, a, sky) >= WEATHER.felt) a.t = 2 + a.id % 10;   // it gets up, each in its own time
     const pace = (s.speed || 1) * quirk(a, "walk");
-    if (!(s.darts ? dart(g, a, s.darts, dt * pace, wayOn(s), () => chance(state, s.darts.rests)) : walk(g, a, SPEED.animal * pace, dt, wayOn(s)))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
+    if (!(s.darts && s.darts.glide ? glide(g, a, s.darts, dt * pace, wayOn(s), !(s.cruise && a.act === "wander" && !a.escaped)) : s.darts ? dart(g, a, s.darts, dt * pace, wayOn(s), () => chance(state, s.darts.rests)) : walk(g, a, SPEED.animal * pace, dt, wayOn(s)))) { if (ACTIONS[a.act] && ACTIONS[a.act].clockMoving && ACTIONS[a.act].clockMoving(s)) a.t -= dt; continue; }
     if (a.look !== undefined) { const d = a.look % g.w - Math.floor(a.x); if (d) a.face = d > 0 ? 1 : -1; }   // turned to what it came for
     if (a.act === "test") testFence(state, derived, bus, a, dt);
     if (a.act === "maul" && a.fence !== undefined) g.cond[a.fence] = Math.max(0, g.cond[a.fence] - (WEAR.mauledPerHour * dt) / 60);

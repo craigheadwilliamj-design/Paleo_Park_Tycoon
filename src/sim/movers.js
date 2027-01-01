@@ -36,6 +36,21 @@ export function dart(g, m, D, dt, turn, rests) {
   return false;
 }
 
+// For a swimmer that strokes and glides (darts with glide): its speed goes up and down with the stroke but never to nothing, and the stroke runs on from one way to
+// the next. stops: it means to stay where this way ends, so it slows down toward it. m.kick: t, park minutes into the stroke, and up, how far it has got going (0 to 1).
+export function glide(g, m, D, dt, turn, stops) {
+  for (let left = dt; left > 1e-9;) {
+    if (!m.path || !m.path.length) { if (stops) delete m.kick; return true; }
+    const k = m.kick || (m.kick = { t: D.from, up: 0 }), n = Math.min(left, 0.2, D.mins - k.t); k.up = Math.min(1, k.up + n / 1.5);
+    let go = D.tiles * (kickShare(D, k.t + n) - kickShare(D, k.t)) * k.up;
+    if (stops) go = Math.min(go, n * (0.05 + 0.35 * wayLeft(g, m)));
+    k.t += n; left -= n; if (k.t >= D.mins - 1e-9) k.t = 0;
+    walk(g, m, go, 1, turn);
+  }
+  if (m.path.length) return false;
+  if (stops) delete m.kick; return true;
+}
+
 export function walk(g, m, speed, dt, turn = 1) {
   let left = speed * dt;
   while (left > 0 && m.path && m.path.length) {

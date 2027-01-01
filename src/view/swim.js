@@ -78,10 +78,12 @@ export function drawSwimmer(ctx, world, a, fx, fy, cam, t, moving, body) {
   }
   // What's under: more of the water's color the further down it is, its rows sliding a pixel either way.
   const low = Math.max(line, ay + Math.round(down) * z), tint = mix(water, INK, 0.12), grad = o.createLinearGradient(0, line, 0, low);
-  grad.addColorStop(0, css(tint, (deep ? 0.5 : 0.38) + 0.14 * u)); grad.addColorStop(1, css(tint, (deep ? 0.88 : 0.62) - 0.12 * u));
+  // A fish is down there all the time, so its colors show about as well as in a tank (sea.js), and its rows bend in longer waves.
+  const [top0, low0] = fish(a) ? (deep ? [0.36, 0.56] : [0.22, 0.42]) : [(deep ? 0.5 : 0.38) + 0.14 * u, (deep ? 0.88 : 0.62) - 0.12 * u], wave = fish(a) ? 0.33 : 0.7;
+  grad.addColorStop(0, css(tint, top0)); grad.addColorStop(1, css(tint, low0));
   o.globalCompositeOperation = "source-atop"; o.fillStyle = grad; o.fillRect(0, line, w, h - line); o.globalCompositeOperation = "source-over";
   for (let v = line; v < h; v += 2 * z) {
-    const n = Math.min(2 * z, h - v), bend = Math.round(Math.sin(v / z * 0.7 + t * 2.2 + a.id) * 0.8) * z;
+    const n = Math.min(2 * z, h - v), bend = Math.round(Math.sin(v / z * wave + t * 2.2 + a.id) * 0.8) * z;
     ctx.drawImage(one, 0, v, w, n, left + bend, top + v, w, n);
   }
   if (line && u < 1) {

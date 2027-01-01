@@ -19,7 +19,7 @@ import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, LITTER, PRESTIGE,
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
-import { dart, kickShare, kickTime } from "../src/sim/movers.js";
+import { dart, glide, kickShare, kickTime } from "../src/sim/movers.js";
 import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
 import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
@@ -1316,6 +1316,39 @@ test("a Carcinosoma goes by kicks: fast, then floating, and it ends each way set
   m.path = [20 * g.w + 28, 20 * g.w + 29]; dart(g, m, D, 1, 1, () => false); m.path = [];
   assert.ok(!dart(g, m, D, 1, 1, () => false), "called off in mid kick it still has to settle"); assert.ok(dart(g, m, D, 9, 1, () => false));
   const far = { x: 20.5, y: 20.5, path: line(21, 20, 27, 20).map(([x, y]) => y * g.w + x) }; assert.ok(dart(g, far, D, 30, 1, () => false)); assert.equal(far.x, 27.5, "one long step gets there too");
+});
+
+test("a Jaekelopterus strokes and glides: it never stops on the way, runs on from one way to the next, and slows down where it stays", () => {
+  const w = newPark(3), g = w.state.grid, D = SPECIES.jaek.darts, way = (a, b) => line(a, 20, b, 20).map(([x, y]) => y * g.w + x), m = { x: 20.5, y: 20.5, path: way(21, 36) };
+  const steps = []; let t = 0;
+  for (; t < 90; t += 0.1) { const x = m.x; if (glide(g, m, D, 0.1, 1, false)) break; steps.push(m.x - x); }
+  const cruise = steps.slice(20); assert.ok(Math.min(...cruise) > 0.01, "always moving"); assert.ok(Math.max(...cruise) > 1.8 * Math.min(...cruise), "but in surges");
+  const at = m.kick.t; m.path = way(37, 44); glide(g, m, D, 0.1, 1, true); assert.ok(Math.abs(m.kick.t - at) < 0.2 || m.kick.t < 0.2, "the stroke runs on");
+  let last = 1, x = m.x; for (t = 0; t < 90 && !glide(g, m, D, 0.1, 1, true); t += 0.1) { last = m.x - x; x = m.x; }
+  assert.equal(m.x, 44.5); assert.ok(!m.kick); assert.ok(last < 0.015, "slow by the time it gets there: " + last);
+});
+test("a group of Jaekelopterus lives in a glass wetland pen that is mostly pond: eats at the edge, stays healthy and in the water", () => {
+  const w = newPark(3), g = w.state.grid, ex = Math.floor(g.w / 2);
+  researchAll(w);
+  w.state.money = 1e6;
+  assert.equal(w.paint("path", line(ex - 22, 40, ex + 2, 40)), "");
+  assert.equal(w.paint("path", line(ex, 40, ex, g.h - 3)), "");
+  assert.equal(w.paint("fence:glass", ring(ex - 20, 28, ex - 2, 39)), "");
+  assert.equal(w.paint("gate", [[ex - 4, 39]]), "");
+  const e = w.state.exhibits[0];
+  assert.equal(w.setBiome(e.id, "wetland"), "");
+  assert.equal(w.paint("water:shallow", line(ex - 19, 29, ex - 3, 37)), "");
+  assert.equal(w.place("feeder", ex - 8, 38), "");
+  assert.equal(w.place("jet", ex - 8, 33), "");
+  assert.equal(w.place("shed", ex + 2, 42), "");
+  assert.equal(w.paint("path", line(ex + 1, 41, ex + 1, 44)), "");
+  newFaces(w.state); assert.equal(w.hire("keeper"), ""); newFaces(w.state); assert.equal(w.hire("keeper"), "");
+  for (let i = 0; i < 3; i++) w.spawn("jaek", e.id);
+  const acts = new Set(); let dry = 0;
+  for (let t = 0; t < 720 * 4; t += 3) { w.advance(3); for (const a of w.state.animals) { acts.add(a.act); if (!g.water[Math.floor(a.y) * g.w + Math.floor(a.x)]) dry++; } }
+  const f = w.state.animals.filter(a => a.sp === "jaek");
+  assert.equal(f.length, 3); assert.ok(f.every(a => a.health > 90 && !a.escaped), JSON.stringify(f.map(a => a.health)));
+  assert.ok(acts.has("eat") && acts.has("wander")); assert.equal(dry, 0, "never out of the water");
 });
 
 test("a herd of Hallucigenia lives in a shallow Slime Sea aquarium: eats, plays and lies down to sleep, healthy and in the water", () => {

@@ -921,10 +921,10 @@ function simBox(a) {
 // What an animal shows now: { im, src, off } as in art.js (its standing picture while its own sheet loads), a key for that very frame, the way it faces, and how far down it's lying (0 to 1). im is null until there's something to show.
 function poseOf(a, sp, wet) {
   const moving = a.path && a.path.length > 0, w = walkState(a, sp), facing = facingOf(a, sp, w), f = walkFrame(a, sp, w);
-  const D = SPECIES[a.sp].darts, kick = D && sp.kick && !a.hunt && a.kick, going = D && sp.kick && (kick ? kick.t >= 0 : moving);
-  if (going) w.calm = animT;   // standing starts where the kick leaves it, its tail level
-  const calm = () => Math.floor(((animT - (w.calm || 0)) / sp.idle.s * sp.idle.frames + sp.idle.from) % sp.idle.frames);
-  const [strip, frame] = going ? ["walk", kickFrame(sp, kick ? kick.t : kickTime(D, (w.d / sp.cycle) % 1))] : kick ? ["idle", calm()] : !moving ? stillFrame(a, sp, w) : wet && sp.swim ? ["swim", swimFrame(sp, w)] : ["walk", f];
+  const D = SPECIES[a.sp].darts, run = a.hunt || a.from, kick = D && sp.kick && !run && a.kick, going = D && sp.kick && (kick ? kick.t >= 0 && (moving || !D.glide) : moving), stroke = going && kickFrame(sp, kick ? kick.t : run ? kickTime(D, (w.d / sp.cycle) % 1) : D.from || 0);
+  if (going) { w.calm = animT; w.stroke = stroke; }   // hanging still starts from the pose the kick leaves it in
+  const calm = () => Math.floor(((animT - (w.calm || 0)) / sp.idle.s * sp.idle.frames + (sp.idle.into ? sp.idle.into[w.stroke || 0] : sp.idle.from)) % sp.idle.frames), still = () => { const s = stillFrame(a, sp, w); return s[0] === "idle" && D && w.calm !== undefined ? ["idle", calm()] : s; };
+  const [strip, frame] = going ? ["walk", stroke] : kick && !D.glide ? ["idle", calm()] : !moving ? still() : wet && sp.swim ? ["swim", swimFrame(sp, w)] : ["walk", f];
   w.fresh = false;
   const [W, H] = frameSize(sp), clip = strip !== "stand" && clipFrame(sp.name, strip, frame, facing === "west", W), path = `art/animals/${sp.name}-${clip ? strip : "stand"}-${facing}.png`;
   return { ...clip || { im: rawImg(path), src: [0, 0, W, H], off: [0, 0] }, key: path + (clip ? frame : 0), facing, down: !clip ? 0 : strip === "rest" ? 1 : strip === "lie" ? frame / (sp.lie.frames - 1) : 0 };
