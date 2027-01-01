@@ -331,6 +331,7 @@ export class World {
     if (def.inside && !ex) return `${def.name}${/(x|ch|sh)$/.test(def.name) ? "es" : "s"} go inside an exhibit.`;
     if (def.fresh && BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Not in a tank.";
     if (def.water === "sea" && !BIOMES[this.state.exhibits.find(e => e.id === ex)?.biome]?.sea) return "Goes in an aquatic exhibit.";
+    if (def.river && !SEAS[this.state.exhibits.find(e => e.id === ex)?.water?.sea]?.fresh) return "Needs fresh water.";
     if (!def.inside && !def.anywhere && ex) return "Not inside an exhibit.";
     if (def.against === "tank" && !filterPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against a tank.";
     if (def.against === "pen" && !dockPen(this.state, d, { type, x, y, rot: this.facing(type, x, y, rot) })) return "Not against an exhibit.";

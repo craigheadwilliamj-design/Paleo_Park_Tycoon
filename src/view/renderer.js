@@ -8,7 +8,7 @@ import { hash, placedDecor } from "../sim/decor.js";
 import { S_PATH, S_STAFF, S_FENCE, S_BUILDING, W_NONE, W_DEEP, F_GATE, F_CHUTE, DAY_MIN, GUESTS, SHORE } from "../sim/config.js";
 import { FENCES, BUILDINGS, DECOR, SPECIES, FOOD_TYPES, BIOMES } from "../sim/data.js";
 import { drawGear } from "./playground.js";
-import { posed, fenceId, setFence, bldSize, frontTiles } from "../sim/grid.js";
+import { bldTiles, posed, fenceId, setFence, bldSize, frontTiles } from "../sim/grid.js";
 import { condition } from "../sim/exhibits.js";
 import { tileOf, kickTime } from "../sim/movers.js";
 import { filterWall, mirrored } from "../sim/water.js";
@@ -182,7 +182,7 @@ export function draw(ctx, world, cam, ui) {
   }
   for (const b of state.buildings) {   // rocks on the bottom of a tank go in the same way
     const def = BUILDINGS[b.type], im = def.plant && b.id !== movingId && sunk(b) && rawImg(def.sprite); if (!im) continue;
-    const [u, v] = offShore(b, def); weeds.push({ x: b.x + u, y: b.y + def.h - 1 + v, w: def.w, ex: derived.exOf[b.y * g.w + b.x], im, flip: !!(b.rot & 1), sways: 0 });
+    const [u, v] = offShore(b, def); weeds.push({ x: b.x + u, y: b.y + def.h - 1 + v, w: def.w, ex: derived.exOf[b.y * g.w + b.x], im, flip: !!(b.rot & 1), sways: 0, gaps: def.gap && bldTiles(g, b.x, b.y, def, b.rot, true) });
   }
   for (const c of state.scraps) if (c.leap && c.stage === "strike") { const a = state.animals.find(a => a.id === c.a), m = state.staff.find(m => m.id === c.who); if (a && m) { const [u, v] = driftOf(m), [x, y] = driftOf(a); apart.set(c, [m.x * TILE + u - a.x * TILE - x, m.y * TILE + v - a.y * TILE - y]); } }
   const water = fillTanks(ctx, world, cam, animT, {

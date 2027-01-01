@@ -276,7 +276,7 @@ export const DANGEROUS = 3;   // a pen holding an animal of this danger or more 
 // back: rows at the back that its gaps don't go through. front: the part of its picture that stands in front of whoever is on it.
 // open: its rows from the back, a dot for every tile an animal can stand on (gap is the same for whole columns). top: a rock to bask on, from this many tiles
 // along it to that: a whole body has to fit between. row: the row it lies on, from the back (1 if left out). eases: the share of its boredom a lie there takes off, while it's new to it.
-// floats: it lies in the water up to this row of its picture, and bobs. low: px its picture hangs below its footprint. fresh: not in a sea exhibit.
+// floats: it lies in the water up to this row of its picture, and bobs. low: px its picture hangs below its footprint. fresh: not in a sea exhibit. river: only in a freshwater tank, which can't be filled with salt water while it's there.
 // flat: it lies on the ground, so any size walks over it and it throws no shade. mud: a wallow, and from where to where along its picture's footprint it's wet, px. sinks: a shallow one, and the furthest down anyone goes in it, px (left out, as far as it wades). fits: as for enrich, below. lies: tiles of its middle that have to be in the mud; the rest can lie out over the rim (left out, all of it has to be in).
 // enrich: an enrichment prop, played with by bored animals (inside an exhibit). fits: the species it's for (their fields: a range of numbers, or a list; left out, any).
 // clip: what an animal playing with it looks like it's doing (its idle loop, left out). crumbs: colors of the bits it sends flying.
@@ -452,6 +452,7 @@ export const BUILDINGS = {
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
   sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of an aquatic exhibit. Small and medium animals can swim through.", color: "#a07a60" },
+  sunkentree:    { name: "Sunken Tree", sprite: "art/rocks/sunken-tree.png", plant: true, river: true, w: 7, h: 1, gap: [3, 4], price: 450, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a freshwater exhibit. Small and medium animals can swim through.", color: "#5f3f2e" },
 };
 // Land animals this size and up walk through shallow water (`wades: false` in an entry: not this one). gaitOf: how a species gets about, for walkable (grid.js).
 const WADES = 3;
