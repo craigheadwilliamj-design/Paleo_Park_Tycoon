@@ -178,10 +178,12 @@ export class UI {
     $("stat").textContent = why || this.world.frontProblem(type, x, y, rot);
   }
   // Fences and paths: what the tiles under the cursor or the drag would become, and the ones it can't go on. The renderer
-  // draws ui.sketch only while its tiles are the preview.
+  // draws ui.sketch only while its tiles are the preview. Back on the tile the drag began on (drag.back) it's all red: letting go there
+  // builds nothing.
   sketchTiles(tiles) {
-    const w = this.world, plan = w.paintPlan(this.tool, tiles), broke = plan.ops.size && !afford(w.state, plan.cost);
+    const w = this.world, plan = w.paintPlan(this.tool, tiles), broke = plan.ops.size && !afford(w.state, plan.cost), back = !!this.drag && !!this.drag.back;
     this.preview = tiles; this.previewOk = true;
+    if (back) { this.sketch = { tiles, tool: this.tool, back, ok: false, on: new Set(plan.ops.keys()), blocked: new Set(tiles.map(([x, y]) => y * w.state.grid.w + x)), price: "" }; $("stat").textContent = "Let go to cancel."; return; }
     this.sketch = { tiles, tool: this.tool, ok: !broke, on: new Set(plan.ops.keys()), blocked: plan.blocked, price: this.drag && plan.cost ? fmtMoney(plan.cost) : "" };
     $("stat").textContent = broke ? "Not enough money." : plan.ops.size ? "" : plan.why;
   }
@@ -309,7 +311,8 @@ export class UI {
       else if (TOOL_KIND[this.tool] === "buy") this.buyHover(this.hover);
       else if (this.tool === "move") this.moveHover(this.hover, this.mapAt(e));
       else if (this.drag) {
-        const tiles = this.dragTiles(this.drag.from, this.hover, this.drag.kind);
+        const d = this.drag, tiles = this.dragTiles(d.from, this.hover, d.kind), home = this.hover[0] === d.from[0] && this.hover[1] === d.from[1];
+        d.left = d.left || !home; d.back = d.left && home && SKETCHED(this.tool);
         if (this.tool === "bulldoze") this.doomed(tiles); else if (SKETCHED(this.tool)) this.sketchTiles(tiles); else this.preview = tiles;
       } else if (this.tool === "bulldoze" && !this.asking) this.doomed([this.hover]);
       else if (SKETCHED(this.tool) && !this.asking) this.sketchTiles([this.hover]);
@@ -323,7 +326,7 @@ export class UI {
       if (this.moving) this.putDown();
       if (this.drag) {
         const tiles = this.dragTiles(this.drag.from, this.hover || this.drag.from, this.drag.kind);
-        if (this.tool === "bulldoze") this.bulldoze(tiles); else this.say(this.world.paint(this.tool, this.preview));
+        if (this.tool === "bulldoze") this.bulldoze(tiles); else if (!this.drag.back) this.say(this.world.paint(this.tool, this.preview));
         this.drag = null; if (!this.asking) { this.preview = null; $("stat").textContent = ""; }
       }
       this.pan = null;

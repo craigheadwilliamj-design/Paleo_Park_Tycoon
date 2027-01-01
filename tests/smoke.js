@@ -530,9 +530,18 @@ const sketch = await page.evaluate(async () => {
   send("pointerdown", 25, 71); send("pointermove", 25, 67); out.path = [ui.sketch.on.size, ui.sketch.blocked.size]; out.price = ui.sketch.price; const booked = w.state.books.today.build || 0; await frame(); out.kept = g.struct.join() === had;
   send("pointerup", 25, 67); out.paid = "$" + (w.state.books.today.build - booked); out.wall = g.struct[69 * g.w + 25];
   for (const f of ["hedge", "lagoon"]) { ui.setTool("fence:" + f); send("pointerdown", 20, 72); send("pointermove", 24, 76); out[f] = ui.sketch.on.size; await frame(); send("pointercancel", 24, 76); }
+  // Dragged back to where it began, it turns red and letting go builds nothing; out again and it builds; a plain tap lays one tile.
+  const now = () => g.struct.join(), spent = () => w.state.books.today.build || 0;
+  out.cancel = [];
+  for (const tool of ["path", "staffpath", "fence:hedge"]) {
+    ui.setTool(tool); const was = now(), paid = spent(); send("pointerdown", 20, 73); const tap = !!ui.sketch.back; send("pointermove", 23, 75); send("pointermove", 20, 73);
+    const red = ui.sketch.back && !ui.sketch.ok; await frame(); send("pointerup", 20, 73); out.cancel.push(!tap && red && now() === was && spent() === paid && !ui.preview && !ui.drag);
+  }
+  ui.setTool("path"); send("pointerdown", 20, 73); send("pointermove", 22, 73); send("pointermove", 20, 73); send("pointermove", 21, 73); send("pointerup", 21, 73); out.again = [20, 21, 22].map(x => g.struct[73 * g.w + x]).join();
+  send("pointerdown", 20, 75); send("pointerup", 20, 75); out.tap = g.struct[75 * g.w + 20];
   ui.setTool("select"); out.gone = ui.preview === null; return out;
 });
-if (sketch.hover !== 1 || sketch.quiet || !sketch.price || sketch.price !== sketch.paid || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
+if (sketch.hover !== 1 || sketch.quiet || !sketch.price || sketch.price !== sketch.paid || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || sketch.cancel.some(ok => !ok) || sketch.again !== "1,1,0" || sketch.tap !== 1 || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
 
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }
