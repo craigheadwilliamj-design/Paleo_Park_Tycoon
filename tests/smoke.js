@@ -564,6 +564,23 @@ const shift = await page.evaluate(async () => {
 });
 if (Object.values(shift).some(ok => !ok)) fails.push("grid pad with Move: " + JSON.stringify(shift));
 
+// An open board has nothing of the build tools on top of it, on a phone or a desktop, and they're back when it closes.
+for (const [width, height] of [[390, 664], [768, 1024], [800, 700], [1280, 800]]) {
+  await page.setViewportSize({ width, height });
+  const over = await page.evaluate(async () => {
+    const { ui } = window.__ppt, out = [], bits = () => ["stat", "turn", "held"].map(id => document.getElementById(id)).filter(e => e.offsetParent && e.textContent);
+    if (!ui.gridOn) ui.toggleGrid();
+    for (const tool of ["move", "place:burger"]) for (const board of ["park", "money", "messages", "labs", "prestige", "guests", "staff", "research"]) {
+      ui.closePanel(); if (ui.tool !== tool) ui.setTool(tool); const before = bits().length; ui.openBoard(board); await new Promise(r => setTimeout(r, 20));
+      const s = document.getElementById("side").getBoundingClientRect(), hit = ui.tool !== "select" && bits().some(e => { const q = e.getBoundingClientRect(); return s.height && q.left < s.right && q.right > s.left && q.top < s.bottom && q.bottom > s.top; });
+      ui.closePanel(); if (hit || !before || ui.tool === tool && !bits().length) out.push([tool, board, hit, before].join(" "));
+    }
+    ui.setTool("select"); ui.toggleGrid(); return out;
+  });
+  if (over.length) fails.push(`build tools over a board at ${width} px: ` + over.join("; "));
+}
+await page.setViewportSize({ width: 1280, height: 800 });
+
 // The ghost of a path and a fence: it follows the cursor and the drag, skips a fence in the way, draws, and lays nothing until let go.
 const sketch = await page.evaluate(async () => {
   const { ui, world: w, cam } = window.__ppt, g = w.state.grid, c = document.getElementById("view"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, frame = () => new Promise(r => setTimeout(r, 300));
