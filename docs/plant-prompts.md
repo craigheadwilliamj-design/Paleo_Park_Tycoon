@@ -93,3 +93,55 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 
 A single beach morning glory vine lying flat on the ground, seen from above at a slight tilt. Two long, thin, reddish-purple stems spread out to the left and to the right. Along them are about eight thick, glossy, round green leaves, each with a notch in the end. Between the leaves are three large, open, pink-purple flowers shaped like trumpets, with darker centres. Very low and very wide. Nothing stands upright. No lily pads, no water, no sand, no pot.
 ```
+
+## Freshwater tanks (to do)
+
+Plants for the bottom of a Freshwater tank, where kelp, coral and sea lilies can't grow; under Nature > Water. Picked by Claude: sizes, prices and numbers are guesses, and the user hasn't seen them. Each is a `DECOR` entry, **added at the end of the list**, with `water: "sea"` (the bottom of a tank) and a new `fresh: true`, which still has to be built: refused in a salt tank, and a tank they grow in can't be filled with salt water. Over about 31 px one needs a `shallow` picture. One plant at a time: they all touch the same lines of `data.js`.
+
+### Tape Grass
+
+Tape Grass: Vallisneria: the tall one, the freshwater answer to Giant Kelp. About 48 px, with a short picture of about 30 px for shallow tanks, $80, sways 3, cleans 0.5.
+
+```
+Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
+
+Pixel art game sprite drawn as a very small sprite, about 48 pixels tall, with very large square pixels, an even one-pixel dark outline, large simple shapes, and only three shades per colour with hard edges between them. Muted natural colours, light from the top left. No smooth gradients, no tiny details, no ground, no shadow on the ground, no water, no bubbles, transparent background. The whole plant is visible, with clear empty space on all sides.
+
+A single clump of tape grass, an underwater river plant. Seven long, flat, ribbon-shaped bright green leaves grow straight up from one point at the bottom, each the same width all the way up with a rounded tip, gently curving to both sides like ribbons in a current. The leaves are different heights. Tall and narrow. No flowers, no seed heads, no stalks, no roots.
+```
+
+### Stonewort
+
+Stonewort: Chara: the old one. Stoneworts go back to the Devonian, so they fit Jaekelopterus and Rhizodus. Low filler, about 22 px, $80, sways 1, cleans 0.5.
+
+```
+Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
+
+Pixel art game sprite drawn as a very small sprite, about 22 pixels tall, with very large square pixels, an even one-pixel dark outline, large simple shapes, and only three shades per colour with hard edges between them. Muted natural colours, light from the top left. No smooth gradients, no tiny details, no ground, no shadow on the ground, no water, no bubbles, transparent background. The whole plant is visible, with clear empty space on all sides.
+
+A single low clump of stonewort, an underwater plant. Five short, thick, upright grey-green stems, each with three rings of short, stubby, upward-curving branches, like a tiny bottle brush with gaps between the rings. Low, wide and bushy. No leaves, no flowers, no cones, no roots.
+```
+
+### Amazon Sword
+
+Amazon Sword: The broad-leaved one. About 30 px, $80, sways 1.
+
+```
+Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
+
+Pixel art game sprite drawn as a very small sprite, about 30 pixels tall, with very large square pixels, an even one-pixel dark outline, large simple shapes, and only three shades per colour with hard edges between them. Muted natural colours, light from the top left. No smooth gradients, no tiny details, no ground, no shadow on the ground, no water, no bubbles, transparent background. The whole plant is visible, with clear empty space on all sides.
+
+A single Amazon sword plant, an underwater plant. Eight broad, pointed, sword-shaped fresh green leaves on short stems spread out from one point at the bottom like a fan, the middle ones upright and the outer ones bending over. Each leaf has one pale line down its middle. As wide as it is tall. No flowers, no thin grass blades, no roots.
+```
+
+### Red Tiger Lotus
+
+Red Tiger Lotus: The colour: nothing else on a tank floor is dark red. About 24 px, $80, sways 1.
+
+```
+Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
+
+Pixel art game sprite drawn as a very small sprite, about 24 pixels tall, with very large square pixels, an even one-pixel dark outline, large simple shapes, and only three shades per colour with hard edges between them. Muted natural colours, light from the top left. No smooth gradients, no tiny details, no ground, no shadow on the ground, no water, no bubbles, transparent background. The whole plant is visible, with clear empty space on all sides.
+
+A single red tiger lotus growing underwater. Six big, round, wavy-edged leaves, deep wine red with a few darker spots, each on its own short, thin stem, all growing from one point at the bottom. The leaves are at different heights and tilt in different directions. Low and wide. No flower, no floating leaves, no lily pads, no green leaves, no roots.
+```
