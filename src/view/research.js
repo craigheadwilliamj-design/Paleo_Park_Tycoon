@@ -50,7 +50,7 @@ const picture = t => t.builds ? shot(BUILDINGS[t.builds]) : t.fence ? `<span cla
 const before = (t, key) => t.needs.reduce((n, id) => n + (TECHS[id].effect?.[key] || 0) + before(TECHS[id], key), 0);
 function does(state, t) {
   if (t.builds) { const b = BUILDINGS[t.builds]; return `$${b.price.toLocaleString("en-US")} each, under ${SHELF[b.menu]}.`; }
-  if (t.fence) { const f = FENCES[t.fence]; return `Security tier ${f.tier}${f.power ? " with power" : ""}${f.holds ? `, holds ${f.holds === "deep" ? "deep sea" : "sea"} water` : ""}. $${f.price} a tile.`; }
+  if (t.fence) { const f = FENCES[t.fence]; return `Security tier ${f.tier}${f.power ? " with power" : ""}${f.holds ? `, for ${f.holds === "deep" ? "the biggest aquatic" : "aquatic"} animals` : ""}. $${f.price} a tile.`; }
   if (t.tool) return `$${PRICE[t.tool]} each, under Fences, Gates & Feeding. A dangerous pen without one is fed on foot.`;
   if (!t.opens) return own(t).map(([k, v]) => EFFECT[k][1](v, before(t, k))).join(" ");
   const iv = INTERVALS[t.opens], n = speciesIn(iv).length;

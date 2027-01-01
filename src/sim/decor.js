@@ -26,7 +26,7 @@ export function decorSpot(g, type, i, sea = true) {
     return "";
   }
   if (want === "sea") {   // the water stops short of a beach beside it
-    if (!sea) return "Goes in a sea exhibit.";
+    if (!sea) return "Goes in an aquatic exhibit.";
     if (g.water[i] === W_NONE) return "Goes on water.";
     return [i - 1, i + 1, i + g.w].some(j => g.water[j] === W_NONE && g.struct[j] !== S_FENCE) ? "Too close to the bank." : "";
   }

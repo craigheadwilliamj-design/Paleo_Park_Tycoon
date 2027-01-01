@@ -50,7 +50,7 @@ export const ROSTER = {
   steg: { name: "Stegosaurus", plush: "sail", herd: true, size: 4, active: "day", period: "Jurassic", stars: 3.5, len: 7, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 28, appeal: 12, price: 18700, moves: "land", color: "#7f7a3a",
           tall: 0.55, provisional: BUT_V1 },
-  gauk: { name: "Great Auk", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 0.8, danger: 1, biomes: ["tundra", "boreal"], water: 0.4, life: { land: 0.4, shallow: 0.15, deep: 0.45 }, weather: { snow: -1 },
+  gauk: { name: "Great Auk", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 0.8, danger: 1, biomes: ["coastal", "tundra", "boreal"], comfort: [-20, 60], water: 0.4, life: { land: 0.4, shallow: 0.15, deep: 0.45 }, weather: { snow: -1 },
           body: [2, 1], group: [4, 12], foodType: "fish", toys: ["jet", "fishice"], food: 3, appeal: 5, price: 5100, moves: "both", color: "#3a2729",
           sprite: { name: "greatauk", frame: [128, 80], frames: 9, anchor: [64, 69], scale: 0.5, cycle: 0.85, swim: { frames: 16, cycle: 1.6 }, float: { swim: 54, still: 48, rest: 63 },   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 }, attack: { frames: 16, s: 1.7 },
@@ -58,7 +58,7 @@ export const ROSTER = {
   este: { name: "Estemmenosuchus", plush: "horns", herd: true, size: 4, active: "day", period: "Permian", stars: 1.5, len: 4, danger: 3, biomes: ["temperate", "wetland"], water: 0.1,
           body: [5, 2], group: [2, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 20, appeal: 7, price: 7650, moves: "land", color: "#6d4f5a",
           tall: 0.5, provisional: BUT_V1 },
-  rhiz: { name: "Rhizodus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Carboniferous", stars: 2.5, len: 6, danger: 4, biomes: ["wetland", "tropical"], water: 0.9,
+  rhiz: { name: "Rhizodus", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Carboniferous", stars: 2.5, len: 6, danger: 4, biomes: ["wetland", "tropical"], seas: ["fresh"], water: 0.9,
           body: [8, 2], room: 14, group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 20, appeal: 9, price: 15300, moves: "swim", cruise: true, color: "#4f6a5a",
           provisional: DRAWN,
           sprite: { name: "rhizodus", frame: [352, 128], frames: 16, anchor: [176, 91], scale: 0.5, cycle: 1.2,   // box: without the lunge
@@ -143,7 +143,7 @@ export const ROSTER = {
   ther: { name: "Therizinosaurus", plush: "bird", size: 5, active: "day", period: "Cretaceous", stars: 3.5, len: 9.5, danger: 4, biomes: ["wetland", "temperate"], water: 0.1,
           body: [8, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 44, appeal: 17, price: 25500, moves: "land", color: "#6d5a7c",
           tall: 0.6, provisional: BUT_V1 },
-  jaek: { name: "Jaekelopterus", plush: "bug", legs: "many", size: 3, active: "day", rests: false, period: "Devonian", stars: 2, len: 2.5, danger: 3, biomes: ["wetland", "tropical"], water: 0.9,
+  jaek: { name: "Jaekelopterus", plush: "bug", legs: "many", size: 3, active: "day", rests: false, period: "Devonian", stars: 2, len: 2.5, danger: 3, biomes: ["wetland", "tropical"], seas: ["fresh"], water: 0.9,
           body: [5, 1], room: 4, group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 10, appeal: 9, price: 11900, moves: "swim", cruise: true, color: "#3a6668",
           provisional: ALL.filter(k => k !== "tall"),
           darts: { glide: true, tiles: 2.7, mins: 6.4, from: 4.6, share: [0, 0.02, 0.038, 0.058, 0.083, 0.118, 0.164, 0.216, 0.269, 0.32, 0.368, 0.413, 0.455, 0.495, 0.532, 0.566, 0.599, 0.63, 0.66, 0.689, 0.717, 0.744, 0.771, 0.797, 0.823, 0.848, 0.872, 0.896, 0.918, 0.94, 0.961, 0.981, 1] },
@@ -183,7 +183,7 @@ export const ROSTER = {
   tric: { name: "Triceratops", plush: "horns", herd: true, size: 5, active: "day", period: "Cretaceous", stars: 4, len: 8.5, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [8, 2], group: [1, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 48, appeal: 16, price: 29750, moves: "land", color: "#7c5e4c",
           tall: 0.4, provisional: BUT_V1 },
-  ambu: { name: "Ambulocetus", plush: "furry", size: 3, active: "day", period: "Paleogene", stars: 2, len: 3, danger: 3, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.35, shallow: 0.35, deep: 0.3 }, lurks: true, weather: { rain: -1 },
+  ambu: { name: "Ambulocetus", plush: "furry", size: 3, active: "day", period: "Paleogene", stars: 2, len: 3, danger: 3, biomes: ["wetland", "tropical", "coastal"], water: 0.5, life: { land: 0.35, shallow: 0.35, deep: 0.3 }, lurks: true, weather: { rain: -1 },
           body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 8, price: 10200, moves: "both", color: "#7a5639",
           provisional: DRAWN,
           sprite: { name: "ambulocetus", frame: [224, 96], frames: 16, anchor: [112, 85], scale: 0.5, cycle: 1.5, swim: { frames: 16, cycle: 1.6 }, float: { swim: 59, still: 64, rest: 77, lurk: 57 },   // box: standing
@@ -212,7 +212,7 @@ export const ROSTER = {
           sprite: { name: "diplocaulus", frame: [160, 80], frames: 16, anchor: [80, 70], scale: 0.5, cycle: 0.8, swim: { frames: 16, cycle: 1.2 }, float: { swim: 63, still: 63, rest: 67 },   // box: standing
                     idle: { frames: 16, s: 3.6 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 17, s: 2.6 }, attack: { frames: 16, s: 1.4 },
                     box: { east: [32, 46, 128, 71], west: [32, 46, 128, 71] } } },
-  tany: { name: "Tanystropheus", plush: "neck", size: 3, active: "day", period: "Triassic", stars: 2, len: 5.5, danger: 2, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.55, shallow: 0.4, deep: 0.05 }, weather: { rain: -1 },
+  tany: { name: "Tanystropheus", plush: "neck", size: 3, active: "day", period: "Triassic", stars: 2, len: 5.5, danger: 2, biomes: ["wetland", "tropical", "coastal"], water: 0.5, life: { land: 0.55, shallow: 0.4, deep: 0.05 }, weather: { rain: -1 },
           body: [7, 1], group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 10, price: 12750, moves: "both", color: "#dfa935",
           provisional: DRAWN,
           sprite: { name: "tanystropheus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.55, swim: { frames: 16, cycle: 1.8 }, float: { swim: 74, still: 84, rest: 95 },   // box: standing

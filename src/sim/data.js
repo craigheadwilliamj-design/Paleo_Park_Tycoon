@@ -30,12 +30,14 @@ export const BIOMES = {
   tropical:  { name: "Tropical", comfort: [50, 100],   ground: "#3f7a3a", water: ["#3fb3b0", "#21848c"] },
   boreal:    { name: "Boreal", comfort: [-10, 70],     ground: "#4f5e44", water: ["#4b6470", "#2f4652"] },
   tundra:    { name: "Tundra", comfort: [-20, 60],     ground: "#c9cfc8", water: ["#7b97a8", "#56748a"] },
-  sea:       { name: "Sea", comfort: [-20, 120],        ground: "#d6c89a", water: ["#3aa6c4", "#1f6f9c"], sea: true },
+  sea:       { name: "Aquatic", comfort: [-20, 120],    ground: "#d6c89a", water: ["#3aa6c4", "#1f6f9c"], sea: true },   // what tank walls make: not a land pen's to pick
+  coastal:   { name: "Coastal", comfort: [20, 90],     ground: "#dccb9c", water: ["#58a9b4", "#2f768c"] },
 };
-// What a sea exhibit can be filled with. water: shallow and deep. trouble: what goes wrong in it (WATER.spells, or "slime" on the glass); clogs: how
+// What a tank can be filled with. fresh: river water, for the swimmers without `sea`; the rest are salt. water: shallow and deep. trouble: what goes wrong in it (WATER.spells, or "slime" on the glass); clogs: how
 // much faster filters clog. says: the trouble in a word or two. Named by what the water was like, not by period: the same seas came back.
 export const SEAS = {
   modern: { name: "Modern Sea", says: "No trouble", water: BIOMES.sea.water },
+  fresh:  { name: "Freshwater", says: "No trouble", water: ["#8a9a6a", "#55653f"], fresh: true },
   slime:  { name: "Slime Sea", says: "Slimy glass", water: ["#6fa86a", "#3b7352"], trouble: "slime" },
   lime:   { name: "Lime Sea", says: "Crusty filters", water: ["#6fd6cf", "#3fa5b4"], clogs: 2.5 },
   dark:   { name: "Dark Sea", says: "Oxygen crashes", water: ["#3b6488", "#1b3458"], trouble: "crash" },
@@ -158,7 +160,7 @@ export const SPECIES = survey({
                     idle: { frames: 16, s: 3.4 }, lie: { frames: 11, min: 5 }, rest: { frames: 16, s: 3.8 }, eat: { frames: 16, s: 2.8 },
                     attack: { frames: 16, s: 1.4 },
                     box: { east: [26, 24, 132, 80], west: [28, 24, 134, 80] } } },
-  spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.4, shallow: 0.4, deep: 0.2 },
+  spin: { name: "Spinosaurus", plush: "sail", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Cretaceous", stars: 4.5, len: 14, danger: 5, biomes: ["wetland", "tropical", "coastal"], water: 0.5, life: { land: 0.4, shallow: 0.4, deep: 0.2 },
           body: [11, 2], group: [1, 2], foodType: "fish", toys: ["jet", "scratcher"], food: 45, appeal: 24, price: 63750, moves: "both", color: "#5f5e33",
           sprite: { name: "spinosaurus", frame: [256, 112], frames: 16, anchor: [128, 100], cycle: 4.6, swim: { frames: 16, cycle: 5 }, float: { swim: 76, still: 72, rest: 94 },   // box: standing
                     idle: { frames: 16, s: 4 }, lie: { frames: 10, min: 7 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.0 },
@@ -304,7 +306,7 @@ export const BUILDINGS = {
   fooddish: { name: "Food Dish", sprite: "art/buildings/feeder-dish.png", frames: 7, high: 15, still: true, w: 1, h: 1, price: 150, inside: true, anySide: true, feeds: 60, menu: "exhibits", tip: "Goes inside an exhibit. Holds 60 food, for small animals. Keepers fill it.", color: "#9c9587" },
   foodtrough: { name: "Long Trough", sprite: "art/buildings/feeder-trough.png", spriteBack: "art/buildings/feeder-trough.png", spriteSide: "art/buildings/feeder-trough-side.png", frames: 7, high: 19, w: 3, h: 1, price: 700, inside: true, anySide: true, feeds: 300, menu: "exhibits", tip: "Goes inside an exhibit. Holds 300 food, with room for a herd to eat side by side. Keepers fill it.", color: "#9c5a30" },
   foodrock: { name: "Boulder Feeder", sprite: "art/buildings/feeder-slab.png", frames: 7, high: 32, still: true, w: 2, h: 2, price: 1100, inside: true, anySide: true, feeds: 500, menu: "exhibits", tip: "Goes inside an exhibit. Holds 500 food, for the biggest eaters. Keepers fill it.", color: "#9c9587" },
-  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 7, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: 120, water: "on", menu: "exhibits", tip: "Stands on the bottom, in fresh water or a sea exhibit. Keepers fill it, or aquarists in a tank.", color: "#f2bb8f" },
+  clam:     { name: "Clam Feeder", sprite: "art/buildings/feeder-clam.png", frames: 7, high: 26, still: true, w: 2, h: 1, price: 500, inside: true, anySide: true, feeds: 120, water: "on", menu: "exhibits", tip: "Stands on the bottom, in a pond or an aquatic exhibit. Keepers fill it, or aquarists in a tank.", color: "#f2bb8f" },
   waterdish: { name: "Water Dish", sprite: "art/buildings/water-dish.png", still: true, w: 1, h: 1, price: 150, inside: true, anySide: true, fresh: true, drinks: true, menu: "exhibits", tip: "Goes inside an exhibit. Animals drink from it, and it's always full.", color: "#4a98bc" },
   watertrough: { name: "Water Trough", sprite: "art/buildings/water-trough.png", spriteBack: "art/buildings/water-trough.png", spriteSide: "art/buildings/water-trough-side.png", w: 3, h: 1, price: 400, inside: true, anySide: true, fresh: true, drinks: true, menu: "exhibits", tip: "Goes inside an exhibit. Room for a herd to drink side by side, and it's always full.", color: "#4a98bc" },
   filter:   { name: "Water Filter", sprite: "art/buildings/filter.png", spriteBack: "art/buildings/filter-back.png", spriteSide: "art/buildings/filter-side.png", views: { side: { sprite: "art/buildings/filter-side.png", pane: [5, 12, 8, 23], pipe: { up: 14, deep: 9 } }, back: { sprite: "art/buildings/filter-back.png", pane: null } }, w: 2, h: 2, price: 800, upkeep: 20, anySide: true, cleans: 30, against: "tank", pane: [12, 13, 22, 23], pipe: { x: 29, hi: 8, lo: 19, up: 26, deep: 9 }, menu: "exhibits", tip: "Cleans a tank. Goes outside, against its wall. Mechanics unclog it.", color: "#8fa3ad" },
@@ -443,7 +445,7 @@ export const BUILDINGS = {
   driftlog:      { name: "Floating Log", sprite: "art/rocks/driftlog.png", plant: true, floats: 25, low: 12, w: 8, h: 2, back: 1, open: ["########", "#......#"], top: [1, 7], price: 350, inside: true, water: "on", fresh: true, anySide: true, menu: "enrich", eases: 0.7, tip: "Floats in a pond. Small animals that live by the water climb out onto it to lie in the sun. Eases stress and boredom.", color: "#9a7a5e" },
   ledge:         { name: "Sandstone Ledge", sprite: "art/rocks/ledge.png", plant: true, w: 7, h: 2, price: 300, anywhere: true, anySide: true, menu: "rock", tip: "Layered desert rock.", color: "#c05a30" },
   arch:          { name: "Sandstone Arch", sprite: "art/rocks/arch.png", plant: true, w: 7, h: 1, gap: [3], price: 400, anywhere: true, anySide: true, menu: "rock", tip: "Small and medium animals can walk through.", color: "#c05a30" },
-  sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of a sea exhibit. Small and medium animals can swim through.", color: "#a07a60" },
+  sea_arch:      { name: "Sea Arch", sprite: "art/rocks/sea-arch.png", plant: true, use: "thread", w: 4, h: 1, gap: [1, 2], price: 400, inside: true, water: "sea", anySide: true, menu: "sea", tip: "Stands on the bottom of an aquatic exhibit. Small and medium animals can swim through.", color: "#a07a60" },
 };
 // Land animals this size and up walk through shallow water (`wades: false` in an entry: not this one). gaitOf: how a species gets about, for walkable (grid.js).
 const WADES = 3;
@@ -586,7 +588,7 @@ export const SITES = [
 
 // Ground clutter the player can place (decor.js). from: whose pictures it uses in art/ground/details.png (a biome, or park);
 // looks: which of them. One with sprites stands on its own instead, at its own size: its looks go through the sprites, then
-// through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it, "sea" on the bottom of a sea exhibit; left out,
+// through them again flipped. water: "edge" goes on land or shallow water, "open" only with water all around it, "sea" on the bottom of a tank (salt: not a freshwater one); left out,
 // land only. sways: how far its top swings in the water, px. shallow: its picture
 // in a tank that's only shallow, where the usual one would stick out of the water. flat: lies under everything that walks. price: PRICE.decor if left out. menu: its list in the build menu, and biome its tab there if that list has one for each biome. Saves hold a piece by its place in this list and its look: only add at the end.
 export const DECOR = {
@@ -620,9 +622,9 @@ export const DECOR = {
   reeds:     { name: "Common Reeds", sprites: ["art/plants/reeds.png"], looks: [0, 1], water: "edge", price: 40, menu: "modern", biome: "wetland", tip: "Shallow water or land.", color: "#6f8f4a" },
   bulrush:   { name: "Cattails", sprites: ["art/plants/cattails.png"], looks: [0, 1], water: "edge", price: 40, menu: "modern", biome: "wetland", tip: "Shallow water or land.", color: "#5f7f3a" },
   lilypad:   { name: "Lily Pads", sprites: ["art/plants/lilypads-1.png", "art/plants/lilypads-2.png"], looks: [0, 1, 2, 3], water: "open", price: 50, flat: true, menu: "modern", biome: "wetland", tip: "Open water, shallow or deep.", color: "#677642" },
-  kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim through it.", color: "#c9ae1a" },
-  coral:    { name: "Coral", sprites: ["art/plants/coral.png", "art/plants/coral-pink.png", "art/plants/coral-yellow.png"], use: "nose", looks: [0, 1, 2, 3, 4, 5], water: "sea", price: 80, menu: "water", tip: "Grows on the bottom of a sea exhibit. Animals swim over it.", color: "#f07a10" },
-  sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", cleans: 0.5, use: "nose", looks: [0, 1], water: "sea", sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a sea exhibit. Animals swim through them.", color: "#d8452a" },
+  kelp:     { name: "Giant Kelp", sprites: ["art/plants/kelp.png"], shallow: "art/plants/kelp-young.png", cleans: 0.5, use: "hide", looks: [0, 1], water: "sea", salt: true, sways: 3, price: 80, menu: "water", tip: "Grows on the bottom of a saltwater exhibit. Animals swim through it.", color: "#c9ae1a" },
+  coral:    { name: "Coral", sprites: ["art/plants/coral.png", "art/plants/coral-pink.png", "art/plants/coral-yellow.png"], use: "nose", looks: [0, 1, 2, 3, 4, 5], water: "sea", salt: true, price: 80, menu: "water", tip: "Grows on the bottom of a saltwater exhibit. Animals swim over it.", color: "#f07a10" },
+  sealily:  { name: "Sea Lilies", sprites: ["art/plants/sea-lilies.png"], shallow: "art/plants/sea-lilies-young.png", cleans: 0.5, use: "nose", looks: [0, 1], water: "sea", salt: true, sways: 2, price: 80, menu: "water", tip: "Grow on the bottom of a saltwater exhibit. Animals swim through them.", color: "#d8452a" },
 };
 export const DECOR_IDS = Object.keys(DECOR);
 

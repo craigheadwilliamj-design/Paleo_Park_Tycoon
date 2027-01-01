@@ -16,8 +16,9 @@ import base64, glob, io, json, random, subprocess, sys, time
 from PIL import Image, ImageFilter
 
 SRC, OUT, DETAILS, CELL = "art/ground/source", "art/ground", 12, 32
-SAND = {"desert", "sea", "none", "tundra"}      # grounds with the sandy bank; the rest have the grassy one
+SAND = {"desert", "sea", "coastal", "none", "tundra"}      # grounds with the sandy bank; the rest have the grassy one
 PLAIN_BANK = {"none", "tundra"}                 # ... whose bank takes the ground's own color instead of the sand's
+LIKE = {"coastal": "sea"}                       # a ground with no details of its own: whose it shares
 hx = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 mean = lambda c: sum(c) / 3
 gap = lambda a, b: sum(abs(u - v) for u, v in zip(a, b))
@@ -75,7 +76,7 @@ def shore():    # light on the water's edge: a dash by the bank, growing, slidin
 def details():
     names = list(grounds()); out = Image.new("RGBA", (DETAILS * CELL, len(names) * CELL))
     for r, n in enumerate(names):
-        ims = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(f"{SRC}/{n}-*.png"))]
+        ims = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(f"{SRC}/{LIKE.get(n, n)}-*.png"))]
         for i in range(DETAILS if ims else 0):
             a = ims[i % len(ims)]; assert a.width <= CELL and a.height <= CELL, (n, a.size)
             out.paste(a, (i * CELL + (CELL - a.width) // 2, r * CELL + CELL - a.height))

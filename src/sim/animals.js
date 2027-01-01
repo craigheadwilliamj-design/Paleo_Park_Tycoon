@@ -16,7 +16,7 @@ import { effect } from "./science.js";
 import { skyNow, minds, exposure, airFor, feels } from "./weather.js";
 import { indoors, hidden, densFor, denTick, leaveDen, checkDens } from "./dens.js";
 import { seeks, isNew, leaderOf, together, friendsOf, rivalsOf, feeling, pickFight, coolOff } from "./social.js";
-import { waterFelt } from "./water.js";
+import { waterFelt, isTank } from "./water.js";
 import { mess } from "./dung.js";
 import { sights, seenIt, schoolOf, lapsOf, gapsOf } from "./scenery.js";
 import { haunt, deepOf, bankOf, perchOf, did, wantsBask, wantsDive, wantsLurk, wantsWade, wantsRefuge, refugeOf, isHiding, dryOf, fordOf, wantsWallow, mudSuits, lengthOn, mudTick } from "./shore.js";
@@ -100,7 +100,8 @@ export function crateUp(state, derived, a) {
 // Why a crate can't open where it sits, or "".
 // Why this species can't live in an exhibit, or "".
 export function penProblem(state, derived, sp, exId) {
-  return fitProblem(sp, state.exhibits.find(e => e.id === exId).biome) || (longEnough(derived.ex.get(exId), sp) ? "" : "Too long for this pen.");
+  const e = state.exhibits.find(e => e.id === exId);
+  return fitProblem(sp, e.biome, e.water?.sea) || (longEnough(derived.ex.get(exId), sp) ? "" : "Too long for this pen.");
 }
 export function uncrateProblem(state, derived, a) {
   if (!a || !a.crated) return "Not in a crate.";
@@ -754,7 +755,9 @@ export function settleAnimals(state, derived, bus) {
     if (a.crated) { if (!a.carried) a.ex = derived.exOf[tileOf(g, a)] || 0; continue; }
     const here = derived.exOf[tileOf(g, a)];
     if (!a.escaped && here !== a.ex) {
-      if (SPECIES[a.sp].sea && !BIOMES[state.exhibits.find(e => e.id === here)?.biome]?.sea) { boxed.set(a.ex, [...(boxed.get(a.ex) || []), a]); continue; }
+      const at = state.exhibits.find(e => e.id === here), was = (state.openPens || []).find(e => e.id === a.ex);
+      if (swims(a.sp) && (isTank(was) || fitProblem(a.sp, at?.biome, at?.water?.sea))) {   // its tank is empty, or runs into one of other water
+        boxed.set(a.ex, [...(boxed.get(a.ex) || []), a]); continue; }
       if (here && state.exhibits.some(e => e.id === here)) { a.ex = here; continue; }
       if (SPECIES[a.sp].moves === "swim") {
         a.path = []; a.act = "idle"; a.t = 0;

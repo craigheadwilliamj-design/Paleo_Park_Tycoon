@@ -2,7 +2,7 @@
 // switches. Each is HTML from the state; ui.js puts it up, and turns the buttons' data- attributes into world commands.
 import { artUrl } from "./art.js";
 import { broken } from "../sim/rides.js";
-import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterWalls, filterRate, waterLoad, waterFlags } from "../sim/water.js";
+import { MURK, murkStage, isTank, seaKnown, seaPrice, seaRank, filterPen, filterWalls, filterRate, waterLoad, waterFlags, tankWalls } from "../sim/water.js";
 import { filthy, dockPen } from "../sim/dung.js";
 import { BIOMES, BUILDINGS, SPECIES, TASTES, SEAS } from "../sim/data.js";
 import { grimeOf, overflowing, isShut } from "../sim/litter.js";
@@ -70,7 +70,7 @@ const needRow = (a, k) => need(NEED[k][0], k === "hunger" ? foodIcon(a.sp) : NEE
 
 // A little view of a biome: its ground, and clutter from its row of the ground sheet.
 const BIOME_IDS = Object.keys(BIOMES);
-const tuft = (biome, look, x, y) => `<svg class="tuft" style="left:${x}%;top:${y}%" width="64" height="64" viewBox="${look * 32} ${(BIOME_IDS.indexOf(biome) + 1) * 32} 32 32" aria-hidden="true"><image href="art/ground/details.png" width="384" height="320"/></svg>`;
+const tuft = (biome, look, x, y) => `<svg class="tuft" style="left:${x}%;top:${y}%" width="64" height="64" viewBox="${look * 32} ${(BIOME_IDS.indexOf(biome) + 1) * 32} 32 32" aria-hidden="true"><image href="art/ground/details.png" width="384" height="352"/></svg>`;
 const scene = (biome, inner) => `<div class="scene" style="background-color:${BIOMES[biome].ground}">${tuft(biome, 0, 4, 8)}${tuft(biome, 2, 76, 52)}${tuft(biome, 4, 30, 0)}${tuft(biome, 1, 2, 60)}${inner}</div>`;
 
 const tankRows = (s, derived, e) => { if (!isTank(e)) return ""; const l = waterLoad(s, derived, e); return row("Dirt", `${Math.round(l.dirt)} a day`) + row("Filters clean", `${Math.round(l.cleans)} a day`); };
@@ -108,7 +108,7 @@ export function exhibitPanel(ui, e) {
   const weak = t.weakest >= 0 ? condition(s.grid.cond[t.weakest]) : "";
   let body;
   if (ui.exView === "biome") {
-    body = `<div class="biomes">${BIOME_IDS.filter(id => id !== "none").map(id => `<button class="card" data-biome="${id}" data-ex="${e.id}" aria-pressed="${id === e.biome}"><span class="swatch" style="background-color:${BIOMES[id].ground}">${tuft(id, 0, 8, 0)}${tuft(id, 2, 50, 0)}</span>${esc(BIOMES[id].name)}</button>`).join("")}</div>`;
+    body = `<div class="biomes">${BIOME_IDS.filter(id => id !== "none" && (!BIOMES[id].sea || isTank(e) || tankWalls(s, t))).map(id => `<button class="card" data-biome="${id}" data-ex="${e.id}" aria-pressed="${id === e.biome}"><span class="swatch" style="background-color:${BIOMES[id].ground}">${tuft(id, 0, 8, 0)}${tuft(id, 2, 50, 0)}</span>${esc(BIOMES[id].name)}</button>`).join("")}</div>`;
   } else if (ui.exView === "sea" && isTank(e)) {
     body = seaCards(ui, e, t, kinds);
   } else if (ui.exView !== "animals") {
@@ -124,7 +124,7 @@ export function exhibitPanel(ui, e) {
       + (a ? `<div class="in"><h3>${esc(a.name)}</h3>${needsOf(SPECIES[a.sp]).map(k => needRow(a, k)).join("")}${need("Home", "heart", habitatScore(s, a.sp, t, here.filter(x => x.sp === a.sp).length).overall)}</div>` : "");
   }
   const at = ui.exView === "sea" && !isTank(e) ? "" : ui.exView;
-  const tabs = [["", "Exhibit"], ["animals", "Animals"], ["biome", "Biome"], ...(isTank(e) ? [["sea", "Sea"]] : [])];
+  const tabs = [["", "Exhibit"], ["animals", "Animals"], ["biome", "Biome"], ...(isTank(e) ? [["sea", "Water"]] : [])];
   return (naming(ui, e, "Exhibit name") || title(e.name, pencil(e)))
     + scene(e.biome, a ? `${animalPic(a.sp, 260, 100)}${ui.exView === "animals" ? `<span class="tag">${ico(moodIcon(a), 24)}${mood(a)}</span>` : ""}` : `<span class="none">Empty</span>`)
     + (flags ? `<div class="flags">${flags}</div>` : "")
@@ -143,7 +143,7 @@ const toyNames = list => list.map(k => BUILDINGS[k].name).join(", ");
 export function animalPage(ui, a) {
   const sp = SPECIES[a.sp], s = ui.world.state, e = s.exhibits.find(e => e.id === a.ex);
   const job = s.jobs.find(j => j.kind === "haul" && j.animal === a.id);
-  const tender = SPECIES[a.sp].sea ? "aquarist" : "keeper", why = job && (job.why || (!job.by && !s.staff.some(x => x.role === job.role) ? `No ${job.role}.` : ""));
+  const tender = SPECIES[a.sp].sea || isTank(e) ? "aquarist" : "keeper", why = job && (job.why || (!job.by && !s.staff.some(x => x.role === job.role) ? `No ${job.role}.` : ""));
   const where = a.carried ? "Being carried" : a.crated ? `In a crate${e ? ", " + e.name : ""}` : a.escaped ? "Escaped" : hidden(a) ? "In a shelter" : e ? e.name : "Nowhere";
   // One scale for both, so the keeper really is as big beside it as on the map: 34 px of person.
   const look = spriteOf(a.sp), box = look.box.east, k = look.scale || 1, wide = (box[2] - box[0]) * k, z = Math.min(3, Math.max(1, Math.floor(300 / (wide + 34))));
