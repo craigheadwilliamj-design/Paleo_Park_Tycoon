@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newPark as fullPark, World, sellPrice } from "../src/sim/world.js";
-import { wayTo, updateWellbeing } from "../src/sim/animals.js";
+import { wayTo, updateWellbeing, penProblem } from "../src/sim/animals.js";
 import { slob, binsNear, dropLitter, binIt, overflowing, grimeOf, braves, isShut, minding, grotStars, litterNight, litterJobs, remains } from "../src/sim/litter.js";
 import { mess, filthy, dockPen } from "../src/sim/dung.js";
 import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
@@ -1410,20 +1410,20 @@ test("sea animals go only in sea exhibits, and land animals never do", () => {
   assert.equal(w.buyAnimal("lyst", e.id), "", "a land animal in a land pen");
   const crate = w.spawn("anom", 0); crate.crated = true;
   const land = w.derived.ex.get(e.id).tiles.find(i => !w.state.grid.struct[i]);
-  assert.equal(w.dropProblem(crate.id, land % w.state.grid.w, (land / w.state.grid.w) | 0), "Needs a sea exhibit.");
+  assert.equal(w.dropProblem(crate.id, land % w.state.grid.w, (land / w.state.grid.w) | 0), "Needs an aquatic exhibit.");
   assert.equal(w.setBiome(e.id, "sea"), "Land animals live here.", "can't turn a pen with land animals into sea");
   assert.equal(w.paint("fence:aquarium", ring(ex + 4, 24, ex + 14, 34)), "");
   const sea = w.state.exhibits.find(x => x.id !== e.id);
   assert.equal(w.setBiome(sea.id, "sea"), "");
   assert.equal(w.paint("water:shallow", line(ex + 5, 25, ex + 13, 33)), "");
-  assert.equal(w.buyAnimal("lyst", sea.id), "Not a sea animal.");
+  assert.equal(w.buyAnimal("lyst", sea.id), "Not an aquatic animal.");
   const wet = w.derived.ex.get(sea.id).tiles.find(i => w.state.grid.water[i]);
   assert.equal(w.dropProblem(crate.id, wet % w.state.grid.w, (wet / w.state.grid.w) | 0), "No ladder.");
   assert.equal(w.paint("ladder", [[ex + 9, 34]]), "");
   assert.equal(w.dropProblem(crate.id, wet % w.state.grid.w, (wet / w.state.grid.w) | 0), "");
   crate.x = wet % w.state.grid.w + 0.5; crate.y = ((wet / w.state.grid.w) | 0) + 0.5; w.changed();   // as if a keeper had carried it in
   assert.equal(w.uncrate(crate.id), "");
-  assert.equal(w.setBiome(sea.id, "tropical"), "Sea animals live here.", "can't drain the sea out from under them");
+  assert.equal(w.setBiome(sea.id, "tropical"), "Aquatic animals live here.", "can't drain the sea out from under them");
 });
 
 test("an animal can be crated where it stands, uncrated again, and sold", () => {
@@ -1614,7 +1614,7 @@ test("a destination changed during a haul leaves the animal crated and reports w
     w.advance(12);
     assert.ok(a.crated && !a.carried && a.ex === 0, "invalid delivery stays boxed outside");
     assert.ok(!w.state.jobs.some(j => j.animal === a.id));
-    assert.ok(w.state.bell.some(n => /in a crate\./.test(n.text) && /Not a sea animal|Can't stand there/.test(n.text)), "reports the destination problem");
+    assert.ok(w.state.bell.some(n => /in a crate\./.test(n.text) && /Not an aquatic animal|Can't stand there/.test(n.text)), "reports the destination problem");
   }
 });
 
@@ -2839,7 +2839,7 @@ test("kelp grows on the bottom of a sea exhibit, off the beach, and animals swim
   assert.equal(w.decorate("kelp", 25, 25), ""); assert.equal(w.decorate("kelp", 21, 29), "", "right by the glass"); assert.equal(w.decorate("coral", 23, 27), ""); assert.equal(w.decorate("sealily", 27, 27), "");
   assert.ok(walkable(g, at(25, 25), "swim"));
   assert.equal(w.decorate("kelp", 34, 25), "Goes on water."); assert.equal(w.decorate("kelp", 32, 25), "Too close to the bank.");
-  w.paint("water:shallow", line(50, 21, 55, 26)); assert.equal(w.decorate("kelp", 52, 23), "Goes in a sea exhibit.");
+  w.paint("water:shallow", line(50, 21, 55, 26)); assert.equal(w.decorate("kelp", 52, 23), "Goes in an aquatic exhibit.");
   assert.equal(w.bulldoze([[25, 25]]), ""); assert.ok(g.water[at(25, 25)] && !placedDecor(g, at(25, 25)), "one tap takes the kelp and leaves the water");
   w.spawn("anom", e.id); w.advance(200); assert.equal(placedDecor(g, at(21, 29)).type, "kelp");
 });
@@ -4533,4 +4533,49 @@ test("a park with no janitor hears about it once a day, and someone eaten leaves
   wc.grime = 100; w.advance(40); assert.equal(told(), 1); bin.full = BUILDINGS.bin.holds; wc.grime = 100; w.advance(40); assert.equal(told(), 1);
   s.trash = []; remains(s, w.derived, guest()); assert.deepEqual(s.trash.map(p => p.k), [4, 4, 5]);
   s.trash = []; remains(s, w.derived, guest(9003, { x: ex - 11.5, y: 33.5 })); assert.equal(s.trash.length, 0, "nobody sweeps in a pen");
+});
+
+test("a freshwater tank takes the river swimmers and nothing from the sea, and the other way round", () => {
+  const { w, e, ex } = tank(), other = tank(), at = (v, t) => v.derived.ex.get(t.id).tiles.find(i => v.state.grid.water[i] === W_DEEP && !v.state.grid.struct[i]);
+  assert.equal(penProblem(w.state, w.derived, "rhiz", e.id), "Needs fresh water."); assert.equal(penProblem(w.state, w.derived, "prio", e.id), "Not an aquatic animal.");
+  const i = at(w, e), x = i % w.state.grid.w, y = (i / w.state.grid.w) | 0; assert.equal(w.decorate("kelp", x, y), "");
+  assert.equal(w.setSea(e.id, "fresh"), "Saltwater plants grow here."); w.bulldoze([[x, y]]); w.paint("water:deep", [[x, y]]);
+  assert.equal(w.setSea(e.id, "fresh"), "", "there from the start, no sample needed"); w.advance(DAY_MIN + 15);
+  assert.equal(w.decorProblem("kelp", x, y), "Needs salt water."); assert.equal(penProblem(w.state, w.derived, "dunk", e.id), "Needs salt water.");
+  for (const sp of ["rhiz", "jaek"]) { const a = w.spawn(sp, e.id); assert.equal(habitatScore(w.state, sp, w.derived.ex.get(e.id), 1).biome, 1); assert.ok(a.ex === e.id); }
+  assert.equal(w.setSea(e.id, "modern"), "Freshwater animals live here."); assert.equal(w.setBiome(e.id, "wetland"), "Aquatic animals live here.");
+  w.advance(DAY_MIN * 2); assert.ok(w.state.animals.length === 2 && w.state.animals.every(a => !a.crated && !a.escaped && a.health > 90 && a.need.hunger < 80), "fed by the aquarist, and well");
+  other.w.spawn("dunk", other.e.id); assert.equal(other.w.setSea(other.e.id, "fresh"), "Saltwater animals live here.");
+  w.bulldoze([[ex - 18, 32]]); assert.ok(w.state.animals.every(a => a.crated), "a hole in the wall: they're in crates, not loose");
+});
+
+test("a river swimmer's pond closed with tank walls becomes a freshwater tank", () => {
+  const w = rich(), walls = ring(20, 20, 35, 32); assert.equal(w.paint("fence:stone", walls), ""); const [e] = w.state.exhibits;
+  assert.equal(w.paint("water:deep", line(21, 21, 34, 31)), ""); w.spawn("rhiz", e.id); assert.equal(w.paint("fence:lagoon", walls), "");
+  assert.deepEqual([e.biome, e.water.sea, w.state.animals[0].crated || false], ["sea", "fresh", false]);
+});
+
+test("Coastal is a land biome: it makes no tank, holds land animals and no sea ones", () => {
+  const w = rich(); assert.equal(w.paint("fence:stone", ring(20, 20, 35, 32)), ""); const [e] = w.state.exhibits;
+  assert.equal(w.setBiome(e.id, "coastal"), ""); assert.ok(!w.state.grid.water.some(Boolean)); w.spawn("gauk", e.id);
+  assert.equal(habitatScore(w.state, "gauk", w.derived.ex.get(e.id), 1).biome, 1); assert.equal(penProblem(w.state, w.derived, "dunk", e.id), "Needs an aquatic exhibit.");
+});
+
+test("the Nothosaurus is a coast animal that needs a lot of water, and one in an older park's tank waits in a crate", () => {
+  const { w, e } = tank(), n = w.spawn("noth", e.id), t = w.derived.ex.get(e.id); w.spawn("anom", e.id);
+  assert.equal(penProblem(w.state, w.derived, "noth", e.id), "Not an aquatic animal.");
+  assert.ok(habitatScore(w.state, "noth", { ...t, biome: "coastal", land: 50, shallow: 25, deep: 25 }, 2).water < 0.7, "half water isn't enough");
+  const s = JSON.parse(serialize(w.state)); s.version = 34; const back = new World(deserialize(JSON.stringify(s))), a = back.state.animals.find(a => a.id === n.id);
+  assert.ok(a.crated && !a.escaped && a.ex === e.id); assert.ok(!back.state.animals.find(a => a.sp === "anom").crated, "the others stay as they were");
+  assert.match(back.state.bell[0].text, /Nothosaurus lives in Coastal exhibits now/);
+  const p = back, c = back.state.grid.w >> 1; assert.equal(p.paint("fence:stone", ring(c + 6, 26, c + 24, 39)), ""); assert.equal(p.paint("gate", [[c + 10, 39]]), "");
+  const pen = p.state.exhibits.find(x => x.id !== e.id); assert.equal(p.setBiome(pen.id, "coastal"), ""); assert.equal(p.paint("path", line(c + 1, 40, c + 24, 40)), "");
+  assert.equal(p.moveAnimal(a.id, c + 14, 32), ""); for (let k = 0; k < 60 && (a.crated || a.ex !== pen.id); k++) p.advance(15);
+  assert.ok(!a.crated && a.ex === pen.id, "the aquarist brings it over to the beach");
+});
+
+test("an animal has a favorite biome and at most one more it likes", () => {
+  for (const [id, s] of Object.entries(SPECIES)) assert.ok(s.biomes.length >= 1 && s.biomes.length <= 2 && new Set(s.biomes).size === s.biomes.length && s.biomes.every(b => BIOMES[b]), id);
+  const at = k => Object.keys(SPECIES).filter(id => SPECIES[id].biomes[k] === "coastal").sort();
+  assert.deepEqual([at(0), at(1)], [["comp", "gauk", "kent", "noth", "tany"], ["ambu", "cnot", "dodo", "scel", "spin"]]);
 });
