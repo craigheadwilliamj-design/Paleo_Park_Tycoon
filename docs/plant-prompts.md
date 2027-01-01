@@ -18,13 +18,13 @@ Use the attached picture only for the art style: pixel size, outline, shading an
 A single prehistoric Weichselia fern, short and bushy, with a short, thick, dark brown stem held up by five thick roots that spread out at the bottom like stilts. From the top of the stem grow five long, bare, reddish-brown stalks that spread out like a fan. At the end of each stalk is one large leaf shaped like an open hand, with five thick, pointed, feathery fingers. The leaves are dusty olive-green with paler edges. There are clear gaps between the leaves. No single trunk, no palm shape, no flowers, no fruit, no grass.
 ```
 
-## Coastal (to do)
+## Coastal (three of six done)
 
-Picked by Claude to cover warm and cold shores, with shapes and colours the other plants don't have; the user hasn't seen them in a picture yet. Sizes and prices are Claude's guesses. They go under Nature > Modern > Coastal.
+Monterey Cypress, Screw Pine and Beach Grass are in the game; Sea Holly, Sea Thrift and Beach Morning Glory are to do. Picked by Claude to cover warm and cold shores, with shapes and colours the other plants don't have. The three to do are tiny: the user's first Beach Grass had thin, fine leaves and broke up, and a second one in very large blocks, nearly at game size, shrank cleanly. So ask for that: "Drawn as a very small sprite, about 32 pixels wide, with very large square pixels, a one-pixel dark outline and only two or three shades per colour." Sizes and prices of those to do are Claude's guesses. They go under Nature > Modern > Coastal.
 
 ### Monterey Cypress
 
-Monterey Cypress: the big tree of the set: a windswept crown in flat layers. About 84 px, 3x1, $300.
+Monterey Cypress: the big tree of the set: a windswept crown in flat layers. Done: 84 px, 3x1, $300.
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
@@ -36,7 +36,7 @@ A single old Monterey cypress tree, bent by sea wind. It has a short, thick, twi
 
 ### Screw Pine
 
-Screw Pine: Pandanus, a small tropical beach tree on stilt roots. About 60 px, 2x1, $180. Keep it clear of the Mangrove (round crown) and the Weichselia (hand-shaped leaves).
+Screw Pine: Pandanus, a small tropical beach tree on stilt roots. Done: 76 px (smaller, the leaves turn to fuzz), 2x1, $180. Keep it clear of the Mangrove (round crown) and the Weichselia (hand-shaped leaves).
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
@@ -48,7 +48,7 @@ A single screw pine, a small tropical beach tree. It has a thin, pale grey trunk
 
 ### Beach Grass
 
-Beach Grass: the everyday dune filler. About 24 px, 1x1, $40. Lower and plainer than the Pampas Grass and the reeds.
+Beach Grass: the everyday dune filler. Done: 32 px, 1x1, $40. Lower and plainer than the Pampas Grass and the reeds.
 
 ```
 Use the attached picture only for the art style: pixel size, outline, shading and colours. Do not copy the shape of the tree in it.
