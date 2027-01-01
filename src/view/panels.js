@@ -70,8 +70,8 @@ const needRow = (a, k) => need(NEED[k][0], k === "hunger" ? foodIcon(a.sp) : NEE
 
 // A little view of a biome: its ground, and clutter from its row of the ground sheet.
 const BIOME_IDS = Object.keys(BIOMES);
-const tuft = (biome, look, x, y) => `<svg class="tuft" style="left:${x}%;top:${y}%" width="64" height="64" viewBox="${look * 32} ${(BIOME_IDS.indexOf(biome) + 1) * 32} 32 32" aria-hidden="true"><image href="art/ground/details.png" width="384" height="352"/></svg>`;
-const scene = (biome, inner) => `<div class="scene" style="background-color:${BIOMES[biome].ground}">${tuft(biome, 0, 4, 8)}${tuft(biome, 2, 76, 52)}${tuft(biome, 4, 30, 0)}${tuft(biome, 1, 2, 60)}${inner}</div>`;
+const tuft = (biome, look, x, y) => `<svg class="tuft" style="left:${x}%;top:${y}%" width="64" height="64" viewBox="${look * 32} ${(BIOME_IDS.indexOf(biome) + 1) * 32} 32 32" aria-hidden="true"><image href="art/ground/details.png" width="384" height="576"/></svg>`;
+const scene = (biome, inner) => `<div class="scene" style="background-color:${BIOMES[biome].ground}">${tuft(biome, 0, 4, 8)}${tuft(biome, 2, 76, 52)}${tuft(biome, 4, 19, 0)}${tuft(biome, 1, 2, 60)}${inner}</div>`;
 
 const tankRows = (s, derived, e) => { if (!isTank(e)) return ""; const l = waterLoad(s, derived, e); return row("Dirt", `${Math.round(l.dirt)} a day`) + row("Filters clean", `${Math.round(l.cleans)} a day`); };
 export function exhibitPanel(ui, e) {

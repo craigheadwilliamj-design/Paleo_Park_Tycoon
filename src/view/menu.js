@@ -41,7 +41,7 @@ const ICON = {
   shallow: patch(2, true), deep: patch(2, true, true),
   fence: fencePic,
   building: b => !b.sprite ? box(`<rect x="4" y="${b.h > 1 ? 8 : 14}" width="32" height="${b.h > 1 ? 24 : 16}" fill="${b.color}"/>`) : b.frames ? box(crop(artUrl(b.sprite), 16 * b.w * b.frames, b.high, 32 * b.w, 0, 16 * b.w, b.high, 4, b.w > 2 ? 20 - 16 * b.high / (16 * b.w) : b.w > 1 ? 7 : 2, 32)) : "",   // the rest are whole pictures (card)
-  decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 352, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
+  decor: d => d.sprites ? "" : box(crop("art/ground/details.png", 384, 576, d.looks[0] * 32, (Object.keys(BIOMES).indexOf(d.from) + 1) * 32 + 4, 32, 28, 2, 3, 36)),   // rows: the park, then the biomes
   staffpath: patch(1),
 };
 const svg = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
