@@ -9,7 +9,8 @@ import { slob, binsNear, dropLitter, binIt, overflowing, grimeOf, braves, isShut
 import { mess, filthy, dockPen } from "../src/sim/dung.js";
 import { serialize, deserialize as load, growMap } from "../src/sim/save.js";
 import { pathsBeside, exhibitDraw, ticketPull } from "../src/sim/guests.js";
-import { partyOf } from "../src/sim/parties.js";
+import { partyOf, blankGuest } from "../src/sim/parties.js";
+import { byId } from "../src/sim/byid.js";
 import { warmth, degrees, seasonOn, tempNow, comfortOf, airFor, feels } from "../src/sim/weather.js";
 import { eating, priceOf, mostFor, fancy, passing, pairs, hasUmbrella, inSight } from "../src/sim/shops.js";
 import { freeSeats, seatOf, spotOf } from "../src/sim/seats.js";
@@ -4627,4 +4628,21 @@ test("an animal has a favorite biome and at most one more it likes", () => {
   for (const [id, s] of Object.entries(SPECIES)) assert.ok(s.biomes.length >= 1 && s.biomes.length <= 2 && new Set(s.biomes).size === s.biomes.length && s.biomes.every(b => BIOMES[b]), id);
   const at = k => Object.keys(SPECIES).filter(id => SPECIES[id].biomes[k] === "coastal").sort();
   assert.deepEqual([at(0), at(1)], [["comp", "gauk", "kent", "noth", "tany"], ["ambu", "cnot", "dodo", "scel", "spin"]]);
+});
+
+test("guests are all laid out alike: nothing in a day gives one a field blankGuest doesn't have", () => {
+  const { w, e } = buildPark(), s = w.state, known = new Set(Object.keys(blankGuest())), fields = new Set(); let most = 0;
+  w.setBiome(e.id, "desert"); for (let k = 0; k < 4; k++) w.spawn("lyst", e.id); w.hire("keeper");
+  for (let n = 0; n < 2 * DAY_MIN; n += 5) { w.advance(5); most = Math.max(most, s.guests.length); for (const m of s.guests) for (const k in m) if (!known.has(k)) fields.add(k); }
+  assert.ok(most > 5, "people came");
+  assert.deepEqual([...fields], []);
+});
+
+test("byId finds what's in a list now: after one is added, taken out, or the list is a new one", () => {
+  let list = [{ id: 3 }, { id: 7 }];
+  assert.equal(byId(list, 7), list[1]); assert.equal(byId(list, 9), undefined);
+  list.push({ id: 9 }); assert.equal(byId(list, 9), list[2]);
+  list.splice(0, 1); assert.equal(byId(list, 3), undefined); assert.equal(byId(list, 7), list[0]);
+  list.splice(1, 1); list.push({ id: 12 }); assert.equal(byId(list, 9), undefined); assert.equal(byId(list, 12), list[1]);   // one out, one in: as long as before
+  list = list.filter(x => x.id !== 7); assert.equal(byId(list, 7), undefined);
 });

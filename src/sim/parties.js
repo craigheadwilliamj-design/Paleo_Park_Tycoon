@@ -4,6 +4,15 @@
 import { GUESTS, CROWD } from "./config.js";
 import { rand } from "./rng.js";
 
+// A guest before anything is known about them: every field one may ever have, in one order. Guests who pick their fields up along the way each end up laid out
+// differently in memory, and a full park then reads them several times slower. Give a new field a place here too. Unset ones aren't saved.
+const __ = undefined;
+export const blankGuest = () => ({
+  id: 0, party: 0, kid: 0, seed: 0, x: __, y: __, face: 1, fx: 0, fy: 0, hx: __, hy: __, path: __, spot: __, look: __, going: __, hurry: __, tight: __, gate: __, plan: "", at: 0, t: __, tries: __, stayed: __, until: __, panic: __, fright: __,
+  hunger: __, thirst: __, bladder: __, tired: __, wet: __, litter: __, rub: __, cup: __, had: __, own: __, gift: __, sob: __, fun: __, seen: __, saw: __, miss: __, loved: __, buzz: __, studied: __, outrage: __, crush: __, grot: __, yuck: __,
+  passed: __, reads: __, way: __, fidget: __, sit: __, use: __, shop: __, buys: __, stage: __, waited: __, sought: __, shun: __, rode: __, caught: __, wow: __, kill: __, shows: __, backs: __, protested: __,
+});
+
 // The next party through the gates: a list of what each is (0 grown up, 1 big kid, 2 little one).
 export function newParty(state) {
   const all = GUESTS.parties.reduce((n, p) => n + p[0], 0);

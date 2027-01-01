@@ -2,6 +2,7 @@
 // for their distance, do it, and free it. Nobody else tells staff what to do. With no work they keep busy: a keeper
 // goes to see an animal, a mechanic looks over the fences, a guard stands with the guests, a janitor waits near the food. A scientist has no jobs: they go from pen to pen and study.
 // An aquarist does what has to be done inside a tank: up the ladder and into the water. Keepers stay out of tanks. Who they are is people.js.
+import { byId } from "./byid.js";
 import { takeOut, putBack } from "./stores.js";
 import { effect, bestStudy, scientistStudies } from "./science.js";
 import { SPEED, FOOD, COND, STAFF, PLAY, WATER, RIDES, CROWD, DUNG, S_PATH, S_STAFF, W_DEEP, DAY_MIN, LITTER } from "./config.js";
@@ -60,7 +61,7 @@ function planFeed(state, derived, e) {
 // The food put out for a pen to play with (BUILDINGS hangs), nearly gone: more of it, once they've been fed, while anyone in there still cares for it.
 function planHangs(state, derived) {
   const low = b => { const h = BUILDINGS[b.type].hangs, ex = h && derived.exOf[idx(state.grid, b.x, b.y)]; return ex && (b.left || 0) <= h.n * PLAY.restock && animalsIn(state, ex).some(a => canPlay(a.sp, b.type) && !tiredOf(a, b.type)) ? ex : 0; };
-  for (const j of state.jobs.filter(j => j.kind === "hang" && !j.by)) { const b = state.buildings.find(b => b.id === j.bld); if (!b || low(b) !== j.ex) dropJob(state, j); }
+  for (const j of state.jobs.filter(j => j.kind === "hang" && !j.by)) { const b = byId(state.buildings, j.bld); if (!b || low(b) !== j.ex) dropJob(state, j); }
   for (const b of state.buildings) { const ex = low(b); if (ex) postJob(state, { key: `hang:${b.id}`, kind: "hang", role: feederOf(state, ex), ex, bld: b.id, type: BUILDINGS[b.type].hangs.type, pri: 1 }); }
 }
 
@@ -135,7 +136,7 @@ function goals(state, derived, stage, job) {
     }
     return beside;
   }
-  if (["unclog", "service", "empty", "wash"].includes(job.kind)) { const b = state.buildings.find(b => b.id === job.bld); return b ? besideBuilding(state, b).filter(j => !derived.exOf[j]) : []; }
+  if (["unclog", "service", "empty", "wash"].includes(job.kind)) { const b = byId(state.buildings, job.bld); return b ? besideBuilding(state, b).filter(j => !derived.exOf[j]) : []; }
   if (job.kind === "scrub" || job.kind === "clean") {   // the glass from the inside, or all through the water
     const t = derived.ex.get(job.ex), open = t ? t.tiles.filter(i => walkable(g, i, "dive")) : [];
     return spread(job.kind === "clean" ? open : open.filter(i => neighbours(g, i).some(j => isFence(g, j))), job);
@@ -145,7 +146,7 @@ function goals(state, derived, stage, job) {
   if (job.kind === "sweep") return patch(state, derived, job.cell).map(p => tileOf(g, p));   // piece to piece
   if (job.kind === "repair") return neighbours(g, job.tile).filter(j => walkable(g, j, "staff"));
   if (job.kind === "haul") {
-    const a = state.animals.find(a => a.id === job.animal);
+    const a = byId(state.animals, job.animal);
     if (!a || a.escaped) return [];
     const near = i => [i, ...neighbours(g, i)].filter(j => walkable(g, j, "staff"));
     if (stage === "fetch") {   // to the animal or its crate; a dangerous pen is worked from outside its gate
@@ -156,7 +157,7 @@ function goals(state, derived, stage, job) {
     return near(job.tile).filter(j => derived.exOf[j] === job.ex);
   }
   if (job.kind === "catch") {
-    const a = state.animals.find(a => a.id === job.animal);
+    const a = byId(state.animals, job.animal);
     if (!a || !a.escaped) return [];
     const i = tileOf(g, a);
     if (g.water[i]) return banksOf(state, derived, i);   // in the water: darted from the bank
@@ -190,10 +191,10 @@ function whyNot(state, derived, stage, job) {
     const t = derived.ex.get(job.ex);
     if (!job.bld && t && !t.feeders.length) return "No feeder.";
     if (byChute(state, derived, job.ex)) return "Can't reach the chute.";
-    return t && t.gates.length ? (job.bld ? `Can't reach the ${BUILDINGS[state.buildings.find(b => b.id === job.bld)?.type]?.name || "spot"}.` : "Can't reach the feeder.") : noWay(state, job.ex);
+    return t && t.gates.length ? (job.bld ? `Can't reach the ${BUILDINGS[byId(state.buildings, job.bld)?.type]?.name || "spot"}.` : "Can't reach the feeder.") : noWay(state, job.ex);
   }
   if (job.kind === "haul") {
-    const a = state.animals.find(a => a.id === job.animal), ex = stage === "fetch" ? a && a.ex : job.ex, t = ex && derived.ex.get(ex);
+    const a = byId(state.animals, job.animal), ex = stage === "fetch" ? a && a.ex : job.ex, t = ex && derived.ex.get(ex);
     if (t && !t.gates.length) return noWay(state, ex);
     return stage === "fetch" ? (a && a.crated ? "Can't reach the crate." : "Can't reach it.") : "Can't reach the spot.";
   }
@@ -329,13 +330,13 @@ function arrive(state, derived, bus, s, job) {
     const shed = state.buildings.find(b => b.type === "shed" && (b.stock[job.type] || 0) > 0 && besideBuilding(state, b).includes(here));
     if (!shed) { s.stage = "fetch"; return startStage(state, derived, s, job); }
     if (s.stage === "fetch") { s.stage = "fill"; s.t = takes(state, s, job, STAFF.fillMin); return; }
-    const b = job.kind === "hang" && state.buildings.find(b => b.id === job.bld), room = b ? BUILDINGS[b.type].hangs.n - (b.left || 0) : Infinity;   // no more than fits on it
+    const b = job.kind === "hang" && byId(state.buildings, job.bld), room = b ? BUILDINGS[b.type].hangs.n - (b.left || 0) : Infinity;   // no more than fits on it
     const n = Math.min(carries(s, FOOD.carry * (1 + effect(state, "foodTrip"))), shed.stock[job.type], room);
     takeOut(shed, job.type, n); s.carry = { type: job.type, n }; s.stage = "deliver";
     return startStage(state, derived, s, job);
   }
   if (job.kind === "hang") {
-    const b = state.buildings.find(b => b.id === job.bld);
+    const b = byId(state.buildings, job.bld);
     if (!b || !s.carry) { giveUp(state, derived, s, job, ""); return; }
     if (s.stage === "deliver") { s.stage = "pour"; s.t = takes(state, s, job, STAFF.pourMin); return; }
     b.left = Math.min(BUILDINGS[b.type].hangs.n, (b.left || 0) + s.carry.n); s.carry.n = 0; setDown(state, derived, s);
@@ -352,14 +353,14 @@ function arrive(state, derived, bus, s, job) {
     finish(state, bus, s, job); planFeed(state, derived, e); scoopToo(state, derived, s, job.ex); return;   // still low: there's another trip in it
   }
   if (job.kind === "catch") {
-    const a = state.animals.find(a => a.id === job.animal);
+    const a = byId(state.animals, job.animal);
     if (!a || !a.escaped) { s.job = 0; dropJob(state, job); return; }
     if (g.water[tileOf(g, a)] ? !banksOf(state, derived, tileOf(g, a)).includes(tileOf(g, s)) : Math.hypot(a.x - s.x, a.y - s.y) > 1.6) { s.stage = "go"; return startStage(state, derived, s, job); }   // it moved: follow
     if (s.stage !== "dart") { s.stage = "dart"; s.t = takes(state, s, job, STAFF.dartMin); a.act = "held"; a.t = s.t + 1; a.path = []; return; }
     bus.emit("caught", { animal: a.id }); finish(state, bus, s, job); return;
   }
   if (job.kind === "unclog" || job.kind === "scrub" || job.kind === "clean") {
-    const b = state.buildings.find(b => b.id === job.bld), e = state.exhibits.find(e => e.id === job.ex);
+    const b = byId(state.buildings, job.bld), e = state.exhibits.find(e => e.id === job.ex);
     if (job.kind === "unclog" ? !b : !e) { s.job = 0; dropJob(state, job); return; }
     if (s.stage === "go") { s.stage = "work"; s.t = takes(state, s, job, job.kind === "unclog" ? WATER.unclogMin : job.kind === "clean" ? WATER.hand.mins : WATER.scrubMin); return; }
     if (job.kind === "unclog") b.clog = 0; else if (job.kind === "clean") handClean(state, derived, e); else e.water.slime = 0;
@@ -386,7 +387,7 @@ function arrive(state, derived, bus, s, job) {
     finish(state, bus, s, job); return;
   }
   if (job.kind === "empty" || job.kind === "wash") {
-    const b = state.buildings.find(b => b.id === job.bld);
+    const b = byId(state.buildings, job.bld);
     if (!b) { s.job = 0; dropJob(state, job); return; }
     if (job.kind === "wash" && s.stage === "go") { s.stage = "wait"; s.t = 0; return; }   // nobody else goes in from now (shutTick, litter.js)
     if (s.stage === "wait" && b.desks.some(Boolean)) { s.t = 0; return; }
@@ -395,7 +396,7 @@ function arrive(state, derived, bus, s, job) {
     finish(state, bus, s, job); return;
   }
   if (job.kind === "service") {
-    const b = state.buildings.find(b => b.id === job.bld);
+    const b = byId(state.buildings, job.bld);
     if (!b) { s.job = 0; dropJob(state, job); return; }
     if (s.stage === "go") { s.stage = "wait"; s.t = 0; return; }   // nobody else gets on from now (rides.js)
     if (s.stage === "wait") { if (b.ride.on || b.desks.some(Boolean)) { s.t = 0; return; } s.stage = "work"; s.t = takes(state, s, job, b.ride.broken ? RIDES.mendMin : RIDES.serviceMin); return; }
@@ -414,7 +415,7 @@ function arrive(state, derived, bus, s, job) {
 // Haul: walk to the animal, crate it (or pick up its crate), carry it to the spot and set it down. Into an
 // exhibit, it comes out there; outside one, the crate waits where it was put.
 function haul(state, derived, bus, s, job) {
-  const g = state.grid, a = state.animals.find(a => a.id === job.animal);
+  const g = state.grid, a = byId(state.animals, job.animal);
   if (!a || a.escaped) { setDown(state, derived, s); s.job = 0; dropJob(state, job); return; }
   if (s.stage === "fetch") {
     const fromGate = haulFromGate(state, a.ex, a, tileOf(g, a));
@@ -446,7 +447,7 @@ function haul(state, derived, bus, s, job) {
 // Put down what they carry: a crate on tile, or where they stand; food goes back to the nearest shed with room.
 export function setDown(state, derived, s, tile = -1) {
   if (s.carry && s.carry.n > 0) putBack(state, s.x, s.y, s.carry.type, s.carry.n);
-  const a = s.carry && s.carry.crate && state.animals.find(a => a.id === s.carry.crate);
+  const a = s.carry && s.carry.crate && byId(state.animals, s.carry.crate);
   s.carry = null;
   if (!a) return;
   a.carried = 0;
@@ -502,7 +503,7 @@ export function staffTick(state, derived, bus, dt) {
       continue;
     }
     const done = walk(g, s, speedOf(state, s), dt);
-    if (s.carry && s.carry.crate) { const a = state.animals.find(a => a.id === s.carry.crate); if (a) { a.x = s.x; a.y = s.y; } }
+    if (s.carry && s.carry.crate) { const a = byId(state.animals, s.carry.crate); if (a) { a.x = s.x; a.y = s.y; } }
     if (!done || (s.t -= dt) > 0) continue;
     arrive(state, derived, bus, s, job);
   }

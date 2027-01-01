@@ -1,6 +1,7 @@
 // The ground: lawn, biome fills with their details, water with its banks, and paths. Painted once at one pixel a pixel onto
-// a canvas the size of the map, and again only after the tiles change. Sheets from tools/sprites/ground.py, which has the layout.
+// a canvas the size of the map, and again only where the tiles change. Sheets from tools/sprites/ground.py, which has the layout.
 import { TILE } from "./display.js";
+import { changedBox, groundLayers } from "./changes.js";
 import { S_PATH, S_STAFF, S_FENCE, W_NONE, W_DEEP } from "../sim/config.js";
 import { BIOMES, DECOR, PARK_GROUND, PARK_WATER } from "../sim/data.js";
 import { hash, placedDecor, wildDecor } from "../sim/decor.js";
@@ -16,8 +17,12 @@ const maps = new WeakMap();   // world -> its painted ground
 export function groundCanvas(world) {
   art = art || { terrain: load("terrain"), details: load("details"), patches: load("patches"), shore: load("shore") };
   let m = maps.get(world);
-  if (!m) { m = { canvas: document.createElement("canvas"), version: -1 }; maps.set(world, m); world.bus.on("tilesChanged", () => { m.version = -1; }); }
-  if (m.version !== version) { m.version = version; paint(m, world); }
+  if (!m) { m = { canvas: document.createElement("canvas"), version: -1, shore: [], open: [] }; maps.set(world, m); world.bus.on("tilesChanged", () => { m.dirty = true; }); }
+  if (m.version !== version || m.dirty) {
+    if (m.version !== version) m.seen = null;   // a sheet arrived: all of it
+    m.version = version; m.dirty = false;
+    const box = changedBox(m, world.state.grid, groundLayers(world)); if (box) paint(m, world, box);
+  }
   return m.canvas;
 }
 
@@ -31,12 +36,17 @@ function owner(g, exOf, x, y, dx, dy) {
   return y * g.w + x;
 }
 
-function paint(m, world) {
-  const canvas = m.canvas; m.shore = []; m.open = [];
+// Paint the box of tiles that changed, and as far past it as a tile's look reaches: three for the water's edge round a fence, two for clutter.
+const REACH = 3;
+function paint(m, world, box) {
+  const canvas = m.canvas;
   const { state, derived: { exOf } } = world, g = state.grid, { terrain, patches } = art;
-  canvas.width = g.w * TILE; canvas.height = g.h * TILE;
+  const x0 = Math.max(0, box.x0 - REACH), y0 = Math.max(0, box.y0 - REACH), x1 = Math.min(g.w, box.x1 + REACH), y1 = Math.min(g.h, box.y1 + REACH), kept = s => s.x < x0 || s.y < y0 || s.x >= x1 || s.y >= y1;
+  if (canvas.width !== g.w * TILE || canvas.height !== g.h * TILE) { canvas.width = g.w * TILE; canvas.height = g.h * TILE; }
+  m.shore = m.shore.filter(kept); m.open = m.open.filter(kept);
   const ctx = canvas.getContext("2d"), kindOf = new Map([[0, 0], ...state.exhibits.map(e => [e.id, KIND[e.biome]])]);
   const at = (x, y) => Math.max(0, Math.min(g.h - 1, y)) * g.w + Math.max(0, Math.min(g.w - 1, x));
+  ctx.save(); ctx.beginPath(); ctx.rect(x0 * TILE, y0 * TILE, (x1 - x0) * TILE, (y1 - y0) * TILE); ctx.clip();
   ctx.fillStyle = PARK_GROUND; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#0000000a"; for (let y = 2; y < g.h; y += 4) ctx.fillRect(0, y * TILE, canvas.width, 2 * TILE);   // mowed stripes
   // Is this tile water at least `deep`, for exhibit `ex`? A fence beside its water counts, so the water runs in under it.
@@ -53,7 +63,7 @@ function paint(m, world) {
       && [at(x - 1, y - 1), at(x + 1, y - 1), at(x - 1, y + 1), at(x + 1, y + 1)].some(ok);
   };
   // Pens and water, a quarter tile at a time. A quarter lies in the 16 px cell centred on its own corner of the tile.
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) for (let q = 0; q < 4; q++) {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let q = 0; q < 4; q++) {
     const right = q & 1, low = q >> 1, i = owner(g, exOf, x, y, right ? 1 : -1, low ? 1 : -1), ex = exOf[i], kind = kindOf.get(ex) || 0;
     const X = x * TILE + right * HALF, Y = y * TILE + low * HALF, cx = x - 1 + right, cy = y - 1 + low;   // the cell's top left tile
     if (kind) {
@@ -64,24 +74,25 @@ function paint(m, world) {
     for (const deep of [0, 1]) {
       const n = corners.reduce((n, j) => n * 2 + (wet(j, ex, deep) ? 0 : 1), 0);
       if (n === 15) break;
-      if (!deep && n && g.struct[y * g.w + x] !== S_FENCE) m.shore.push({ X, Y, sx: n * TILE + (right ? 0 : HALF), sy: low ? 0 : HALF, kind, off: hash(cx * 7 + 3, cy * 13 + 5) });
+      if (!deep && n && g.struct[y * g.w + x] !== S_FENCE) m.shore.push({ x, y, X, Y, sx: n * TILE + (right ? 0 : HALF), sy: low ? 0 : HALF, kind, off: hash(cx * 7 + 3, cy * 13 + 5) });
       if (terrain.ready) ctx.drawImage(terrain, n * TILE + (right ? 0 : HALF), (2 + 2 * kind + deep) * TILE + (low ? 0 : HALF), HALF, HALF, X, Y, HALF, HALF);
       else if (wet(i, ex, deep)) { ctx.fillStyle = KINDS[kind].water[deep]; ctx.fillRect(X, Y, HALF, HALF); }
     }
   }
   // Water with water on both sides has room for a ripple.
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = y * g.w + x;
     if (g.water[i] !== W_NONE && g.water[at(x - 1, y)] !== W_NONE && g.water[at(x + 1, y)] !== W_NONE) m.open.push({ x, y, kind: kindOf.get(exOf[i]) || 0, deep: g.water[i] === W_DEEP ? 1 : 0 });
   }
   // Clutter: what the player placed, and what grows by itself elsewhere.
-  clutter(ctx, world, 0, 0, Math.max(canvas.width, canvas.height));
+  if (art.details.ready) for (const { x, y, row, col } of clutterOf(world, Math.max(0, x0 - 2), Math.max(0, y0 - 2), Math.min(g.w, x1 + 2), Math.min(g.h, y1 + 2))) drawDetail(ctx, row, col, x * TILE, y * TILE, 1);
   // Paths go on last: their kerbs lie a little outside their tiles.
-  for (const [struct, row, flat] of PATH_ROW) for (let y = -1; y < g.h; y++) for (let x = -1; x < g.w; x++) {
+  for (const [struct, row, flat] of PATH_ROW) for (let y = y0 - 1; y < y1; y++) for (let x = x0 - 1; x < x1; x++) {
     const n = [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)].reduce((n, j) => n * 2 + ((world.derived.paved.get(j) || g.struct[j]) === struct ? 1 : 0), 0);
     if (n && terrain.ready) ctx.drawImage(terrain, n * TILE, row * TILE, TILE, TILE, x * TILE + HALF, y * TILE + HALF, TILE, TILE);
     else if (n & 8 && x >= 0 && y >= 0) { ctx.fillStyle = flat; ctx.fillRect(x * TILE, y * TILE, TILE, TILE); }
   }
+  ctx.restore();
 }
 
 // Paths not laid yet (on: a set of tiles) as they'd look, joined to what's there. sx, sy: map pixels to screen.

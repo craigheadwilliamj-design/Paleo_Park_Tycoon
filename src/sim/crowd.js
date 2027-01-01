@@ -15,23 +15,32 @@ function clear(g, x0, y0, x1, y1) {
   return true;
 }
 
-// Who is where, by tile: made once a tick, so looking round for a neighbour stays cheap in a packed park.
+// Who is where, by tile: made once a tick, so looking round for a neighbour stays cheap in a packed park. first[tile] is the first guest there,
+// next[guest] the one after them on the same tile (places in `all`, -1 for nobody). The lists are used again every tick.
+const seats = { first: new Int32Array(0), next: new Int32Array(0), tiles: [], all: [] };
 export function crowdMap(state) {
-  const at = new Map(), g = state.grid;
-  for (const m of state.guests) { const i = tileOf(g, m); if (at.has(i)) at.get(i).push(m); else at.set(i, [m]); }
-  return at;
+  const g = state.grid, n = g.w * g.h, all = state.guests, c = seats;
+  if (c.first.length !== n) c.first = new Int32Array(n).fill(-1); else for (const i of c.tiles) c.first[i] = -1;
+  if (c.next.length < all.length) c.next = new Int32Array(all.length * 2);
+  c.tiles.length = 0; c.all = all.slice();
+  for (let k = all.length - 1; k >= 0; k--) { const i = tileOf(g, all[k]); if (!(i >= 0 && i < n)) continue; if (c.first[i] < 0) c.tiles.push(i); c.next[k] = c.first[i]; c.first[i] = k; }
+  return c;
 }
-// How many are standing on each tile, or on their way to.
+// How many are standing on each tile, or on their way to. One list, filled again at every call: use it before the next.
+let spots = new Uint16Array(0), marked = [];
 function taken(state, but) {
-  const n = new Map(), g = state.grid;
-  for (const m of state.guests) if (m !== but && m.spot) { const i = Math.floor(m.spot[1]) * g.w + Math.floor(m.spot[0]); n.set(i, (n.get(i) || 0) + 1); }
-  return n;
+  const g = state.grid, n = g.w * g.h;
+  if (spots.length !== n) spots = new Uint16Array(n); else for (const i of marked) spots[i] = 0;
+  marked.length = 0;
+  for (const m of state.guests) if (m !== but && m.spot) { const i = Math.floor(m.spot[1]) * g.w + Math.floor(m.spot[0]); spots[i]++; marked.push(i); }
+  return spots;
 }
 
 // The way from here to a tile. Everyone likes a slightly different line, and nobody likes pushing through people standing about.
 export function wayTo(state, gst, goals) {
   const g = state.grid, full = taken(state, gst), who = gst.party || gst.id, a = who * 1.7, b = who * 2.9;   // a party agrees on the way
-  const cost = i => 1 + CROWD.wander * (2 + Math.sin(i % g.w * 0.55 + a) + Math.sin(((i / g.w) | 0) * 0.55 + b)) + CROWD.push * Math.min(4, full.get(i) || 0);
+  const across = Float64Array.from({ length: g.w }, (_, x) => Math.sin(x * 0.55 + a)), down = Float64Array.from({ length: g.h }, (_, y) => Math.sin(y * 0.55 + b));
+  const cost = i => 1 + CROWD.wander * (2 + across[i % g.w] + down[(i / g.w) | 0]) + CROWD.push * Math.min(4, full[i]);
   return route(g, tileOf(g, gst), goals, "guest", null, true, cost);
 }
 
@@ -75,7 +84,7 @@ export function goWatch(state, derived, gst, exId, squeeze, by) {
   for (const s of stands) {
     if (dist[s.i] < 0) continue;
     reach = true;
-    const n = full.get(s.i) || 0;
+    const n = full[s.i];
     if (n >= CROWD.tile && !squeeze) continue;
     const near = by && by.spot && Math.abs(s.i % g.w + 0.5 - by.spot[0]) + Math.abs(((s.i / g.w) | 0) + 0.5 - by.spot[1]);
     const c = (by && by.spot ? near * CROWD.beside + rand(gst) : dist[s.i] * CROWD.far + rand(gst) * CROWD.whim) + n * CROWD.packed + s.row * CROWD.behind * (gst.kid ? 2 : by ? 0.4 : 1);
@@ -93,7 +102,7 @@ function stand(state, gst, s) {
 // Set off for one of these tiles (a stand's front, the way out), to a spot of their own on the emptiest of them. False if there's no way.
 export function goTo(state, gst, tiles, by) {
   const g = state.grid, dist = flood(g, tileOf(g, gst), "guest"), full = taken(state, gst);
-  const list = tiles.filter(i => dist[i] >= 0).map(i => [i, (by && by.spot ? Math.hypot(i % g.w + 0.5 - by.spot[0], ((i / g.w) | 0) + 0.5 - by.spot[1]) * CROWD.beside : dist[i] * 0.5) + (full.get(i) || 0) * 3 + rand(gst)]).sort((a, b) => a[1] - b[1]);
+  const list = tiles.filter(i => dist[i] >= 0).map(i => [i, (by && by.spot ? Math.hypot(i % g.w + 0.5 - by.spot[0], ((i / g.w) | 0) + 0.5 - by.spot[1]) * CROWD.beside : dist[i] * 0.5) + full[i] * 3 + rand(gst)]).sort((a, b) => a[1] - b[1]);
   if (!list.length) return false;
   gst.path = wayTo(state, gst, [list[0][0]]) || []; gst.spot = roomOn(state, gst, list[0][0]); gst.look = null;
   return true;
@@ -116,7 +125,7 @@ export function fidget(state, derived, gst, animals, dt) {
   gst.look = ly && Math.abs(dx) > Math.abs(dy) * 1.5 ? [Math.sign(dx), 0] : lx && Math.abs(dy) > Math.abs(dx) * 1.5 ? [0, Math.sign(dy)] : here.look;
   if (rand(gst) > CROWD.shuffle) return;
   const side = ly ? Math.sign(dx) : Math.sign(dy) * g.w, next = t.stands.find(s => s.i === here.i + side && s.row === here.row);
-  if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && (taken(state, gst).get(next.i) || 0) < CROWD.tile) { const look = gst.look; stand(state, gst, next); gst.look = look; }
+  if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && taken(state, gst)[next.i] < CROWD.tile) { const look = gst.look; stand(state, gst, next); gst.look = look; }
 }
 
 // Protesters walk up and down a little, always facing whoever is coming.
@@ -126,7 +135,7 @@ export function picket(state, derived, gst, dt) {
   const g = state.grid, t = derived.ex.get(gst.at), here = t && standsOf(g, t, gst.at, derived.exOf).find(s => s.i === tileOf(g, gst));
   if (!here) return;
   const step = here.look[1] ? 1 : g.w, side = rand(gst) < 0.5 ? step : -step, next = t.stands.find(s => s.i === here.i + side && s.row === here.row) || t.stands.find(s => s.i === here.i - side && s.row === here.row);
-  if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && (taken(state, gst).get(next.i) || 0) < CROWD.tile) stand(state, gst, next);
+  if (next && clear(g, gst.x, gst.y, next.i % g.w + 0.5, ((next.i / g.w) | 0) + 0.5) && taken(state, gst)[next.i] < CROWD.tile) stand(state, gst, next);
   gst.look = here.look.map(n => -n);
 }
 
@@ -167,8 +176,9 @@ function stepAside(g, crowd, gst, hx, hy) {
   let px = 0, py = 0;
   const X = Math.floor(gst.x), Y = Math.floor(gst.y);
   for (let y = Y - 1; y <= Y + 1; y++) for (let x = X - 1; x <= X + 1; x++) {
-    const here = crowd.get(y * g.w + x); if (!here) continue;
-    for (const m of here) {
+    if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
+    for (let n = crowd.first[y * g.w + x]; n >= 0; n = crowd.next[n]) {
+      const m = crowd.all[n];
       const ox = gst.x - m.x, oy = gst.y - m.y, rr = ox * ox + oy * oy, room = gst.party && m.party === gst.party ? CROWD.room * 0.6 : CROWD.room;
       if (rr > room * room || m === gst || ox * hx + oy * hy > 0.1) continue;   // behind them: not in the way
       const side = ox * -hy + oy * hx || (gst.id > m.id ? 1 : -1), k = Math.sign(side) * (1 - Math.sqrt(rr) / room);

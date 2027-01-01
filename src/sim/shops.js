@@ -2,6 +2,7 @@
 // Each shop sells one thing at a price the player sets, for that shop or for every one of its kind (state.prices).
 // A shop keeps b.line (guest ids, the next one first), b.desks (who is at each counter, 0 for nobody), b.till (what it made)
 // and b.lost (who walked off today over the price or the line).
+import { byId } from "./byid.js";
 import { effect } from "./science.js";
 import { hourOf } from "./day.js";
 import { SHOPS, S_PATH, DAY_MIN, GUESTS, RIDES, LITTER } from "./config.js";
@@ -186,7 +187,7 @@ export function tidyLines(state) {
 }
 // One buyer's turn: up to the line, along it, at the counter, out of the way. True once they're done here.
 export function buying(state, derived, crowd, m, speed, dt) {
-  const b = state.buildings.find(b => b.id === m.shop), L = b && lineOf(state, derived, b), def = b && BUILDINGS[b.type];
+  const b = byId(state.buildings, m.shop), L = b && lineOf(state, derived, b), def = b && BUILDINGS[b.type];
   if (!L) { m.plan = ""; m.path = []; m.t = 0; return false; }
   const there = amble(state, crowd, m, speed, dt); if (!m.plan) return false;
   if (broken(b) && (m.stage === "go" || m.stage === "line")) { b.line = b.line.filter(id => id !== m.id); shun(state, m, b); return aside(state, m, L); }   // it broke down: nothing to wait for
@@ -237,7 +238,7 @@ export function inSight(state, derived, b) {
 }
 function sell(state, derived, m, b, def) {
   const net = sells(def) ? priceOf(state, b) - def.cost : def.sale - def.cost;
-  if (m.use === "gift") { m.gift = false; delete m.buzz; } else if (m[m.use]) m[m.use] = Math.max(0, needs(m, def) - (def.fills ?? 100));
+  if (m.use === "gift") { m.gift = false; m.buzz = undefined; } else if (m[m.use]) m[m.use] = Math.max(0, needs(m, def) - (def.fills ?? 100));
   for (const [k, n] of Object.entries(def.gives || {})) m[k] = Math.max(0, Math.min(100, (m[k] || 0) + n));
   if (def.share && m.party) for (const x of state.guests) if (x !== m && x.party === m.party) x[def.serves] = Math.max(0, needs(x, def) - def.share);
   if (def.keep) m.own = { ...m.own, [def.keep]: def.keep === "plush" ? (favorite(m) || {}).sp || state.animals.find(a => !a.crated)?.sp || Object.keys(SPECIES)[0] : 1 };

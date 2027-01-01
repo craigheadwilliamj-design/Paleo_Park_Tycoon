@@ -4,6 +4,7 @@
 // cond: 100 to 0, less with every run; fail: the minute of this run it breaks down at, 0 if it won't; broken: it has, till a mechanic mends it;
 // held: a mechanic is there, so nobody gets on }.
 // A rider's m.t counts down from twice `climb` to it, stays there till the ride is over (m.rode), and then runs out.
+import { byId } from "./byid.js";
 import { BUILDINGS } from "./data.js";
 import { RIDES, SPEED } from "./config.js";
 import { rand } from "./rng.js";
@@ -22,7 +23,7 @@ export function rideWait(b) {
 export function ridesTick(state, bus, dt) {
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type], r = def.ride; if (!r) continue;
-    const at = b.ride, on = b.desks.map(id => id && state.guests.find(m => m.id === id)).filter(Boolean);
+    const at = b.ride, on = b.desks.map(id => id && byId(state.guests, id)).filter(Boolean);
     at.held = state.jobs.some(j => j.kind === "service" && j.bld === b.id && state.staff.some(s => s.id === j.by && s.job === j.id && (s.stage === "wait" || s.stage === "work")));
     if (at.on) {
       const end = at.fail || r.run;
@@ -53,7 +54,7 @@ export function rideSeat(b, k) {
 // seat, deck: up on the ride (it draws them itself), walk: how far they've come }.
 export function rideOf(state, m) {
   if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
-  const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.ride) return null;
+  const b = byId(state.buildings, m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.ride) return null;
   const k = b.desks.indexOf(m.id); if (k < 0) return null;
   // From the side, they go round in front of the booth: down the path to the corner first.
   const r = def.ride, s = rideSeat(b, k), turn = b.rot & 1 ? { x: m.x, y: Math.max(m.y, b.y + def.h - 0.6) } : m, first = Math.hypot(turn.x - m.x, turn.y - m.y);

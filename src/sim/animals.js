@@ -1,6 +1,7 @@
 // Animals: needs that drain, and a utility picker that does whatever fixes the most urgent one.
 // Every species runs the same ACTIONS table; data (moves, danger, foodType, water, active, drain) decides what each one means.
 // Hourly, updateWellbeing turns needs and the habitat score into stress, health and happiness.
+import { byId } from "./byid.js";
 import { isDay, isOpen } from "./day.js";
 import { SPEED, WEAR, W_NONE, ANIMAL, DUNG, PLAY, SCENERY, SHORE, SOCIAL, WEATHER, HEAT, DAY_MIN } from "./config.js";
 import { SPECIES, BUILDINGS, BIOMES, DANGEROUS, gaitOf } from "./data.js";
@@ -448,12 +449,12 @@ const ACTIONS = {
     },
     arrived(a, c) {   // what goes all at once goes a little before its time is up
       if (a.had || a.t > PLAY.savor) return;
-      const b = c.state.buildings.find(b => b.id === a.toy), h = b && BUILDINGS[b.type].hangs;
+      const b = byId(c.state.buildings, a.toy), h = b && BUILDINGS[b.type].hangs;
       if (h && h.whole && b.left > 0) { const got = hadGo(c.state, a, b); if (got) { fed(a, got); a.had = true; } }
     },
     finish(a, c) {
       if (a.had) return;
-      const b = c.state.buildings.find(b => b.id === a.toy), got = b && hadGo(c.state, a, b);
+      const b = byId(c.state.buildings, a.toy), got = b && hadGo(c.state, a, b);
       if (!got) return;
       if (BUILDINGS[b.type].hangs) fed(a, got);
       if (BUILDINGS[b.type].rolls && !c.state.animals.some(o => o !== a && o.act === "play" && o.toy === b.id)) c.bus.emit("rolled", { id: b.id });
@@ -603,7 +604,7 @@ const ACTIONS = {
       return true;
     },
     arrived(a, c) {   // once they're both standing face to face
-      const b = c.state.animals.find(b => b.id === a.spat.with);
+      const b = byId(c.state.animals, a.spat.with);
       if (!b || b.crated || b.act !== "spat" || b.spat.with !== a.id) { a.t = 0; return; }   // the other has gone
       if (a.spat.on) { if (badBlood(a, b, feeling(c.state, a, b)) && a.t < SOCIAL.spat.mins / 2) scrap(c.state, a, b, "fight"); return; }
       if (!a.path.length && !b.path.length && Math.abs(a.x - b.x) <= (c.s.body[0] + SPECIES[b.sp].body[0]) / 2 + 1 && Math.abs(a.y - b.y) < 0.5) { a.spat.on = b.spat.on = true; a.t = b.t = SOCIAL.spat.mins; }

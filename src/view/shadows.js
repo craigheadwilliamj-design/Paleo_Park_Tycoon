@@ -1,6 +1,7 @@
 // Shadows on the ground: every prop, building, wall, animal and person throws one to the lower right, shaped from its own
 // picture. They all go on one see-through sheet between the ground and what stands on it, so two that cross don't get darker.
 import { TILE } from "./display.js";
+import { changedBox, groundLayers } from "./changes.js";
 import { BIOMES, BUILDINGS, DECOR, FENCES } from "../sim/data.js";
 import { S_FENCE, W_NONE, F_GATE } from "../sim/config.js";
 import { bldSize, fenceId, posed } from "../sim/grid.js";
@@ -139,6 +140,13 @@ function thick(path, im) {
   if (!widths.has(path)) { const runs = runsOf(pixels(im, [5 * TILE, 28, TILE, 8], TILE, 8), TILE, 8).flat(); widths.set(path, runs.length ? [Math.min(...runs.map(r => r[0])), Math.max(...runs.map(r => r[1]))] : [5, 11]); }
   return widths.get(path);
 }
+// Has anything that throws one of these shadows changed since the last look?
+function moved(m, world) {
+  const { state, derived } = world, g = state.grid;
+  const now = state.buildings.map(b => [b.id, b.type, b.x, b.y, b.rot, BUILDINGS[b.type].cleans ? JSON.stringify(filterWall(state, derived, b)) : ""].join()).join(";") + "|" + lampsOf(world).map(l => l.x + "," + l.y).join(";");
+  const box = changedBox(m, g, [...groundLayers(world), g.fence, g.flags]), same = now === m.now; m.now = now;
+  return !!box || !same;
+}
 function paintSheet(m, world, img, skip) {
   const { state } = world, g = state.grid, c = m.c; m.missing = false;
   c.width = g.w * TILE; c.height = g.h * TILE;
@@ -224,7 +232,13 @@ export function castAnimal(q, { key, im, src, off, w, h, anchor, scale }, fx, fy
   lay(q, castOf(key, im, [...src, off[0] * kx, off[1] * ky, src[2] * kx, src[3] * ky], W, H, foot, 13, false), fx - ax * z, fy - foot * z, z);
 }
 const PERSON = [[-5, -2, 10], [-6, -1, 14], [-6, 0, 18], [-5, 1, 20], [-2, 2, 18], [4, 3, 11]];   // [x, y, width] a row
-export function castPerson(q, fx, fy, z, kid = 0) { q.fillStyle = INK; for (const [x, y, w] of PERSON) q.fillRect(fx + x * z, fy + y * z, Math.round(w * (kid ? 0.75 : 1)) * z, z); }
+const people = [null, null];   // a grown up's and a kid's, each one picture
+function personShade(kid) {
+  const c = document.createElement("canvas"); c.width = 22; c.height = 6; const q = c.getContext("2d"); q.fillStyle = INK;
+  for (const [x, y, w] of PERSON) q.fillRect(x + 6, y + 2, Math.round(w * (kid ? 0.75 : 1)), 1);
+  return c;
+}
+export function castPerson(q, fx, fy, z, kid = 0) { const k = kid ? 1 : 0, c = people[k] || (people[k] = personShade(k)); q.drawImage(c, fx - 6 * z, fy - 2 * z, 22 * z, 6 * z); }
 // A ball: a plain oval. Its picture's corner at x, y.
 export function castBall(q, path, im, x, y, z) { const w = im.naturalWidth, h = im.naturalHeight; lay(q, castOf(path, im, [0, 0, w, h], w, h, h, 44, false), x, y, z); }
 // A crate or cart w px wide and h tall.
@@ -241,7 +255,11 @@ let view = null;
 export function drawShadows(ctx, world, cam, img, dark, skip, movers) {
   let m = sheets.get(world);
   if (!m) { m = { c: document.createElement("canvas"), dirty: true }; sheets.set(world, m); world.bus.on("tilesChanged", () => { m.dirty = true; }); }
-  if (m.dirty || (m.missing && performance.now() - m.at > 300) || m.state !== world.state || m.skip !== skip) { m.dirty = false; m.state = world.state; m.skip = skip; paintSheet(m, world, img, skip); m.at = performance.now(); }
+  const again = m.missing && performance.now() - m.at > 300 || m.skip !== skip;
+  if (m.dirty || again || m.state !== world.state) {
+    m.dirty = false; m.state = world.state; m.skip = skip;
+    if (moved(m, world) || again) { paintSheet(m, world, img, skip); m.at = performance.now(); }
+  }
   const W = ctx.canvas.width, H = ctx.canvas.height, z = cam.zoom;
   view = view || document.createElement("canvas");
   if (view.width !== W || view.height !== H) { view.width = W; view.height = H; }

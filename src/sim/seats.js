@@ -2,6 +2,7 @@
 // Sitting down. A building with `seats` (the bench) takes that many guests at a time. gst.sit { b, k, at }: which one, which seat, and
 // when they sat (0 while still walking over). It counts only while they're there to rest. In the sim they stay on the path in front;
 // seatOf says where to draw them.
+import { byId } from "./byid.js";
 import { BUILDINGS } from "./data.js";
 import { DAY_MIN, SPEED } from "./config.js";
 import { bldSize, posed } from "./grid.js";
@@ -15,7 +16,7 @@ const takenAt = (state, b) => state.guests.filter(m => holds(m) && m.sit.b === b
 // gone: inside, out of sight }. Null: not in one.
 function doorOf(state, m) {
   if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
-  const b = state.buildings.find(b => b.id === m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.doors) return null;
+  const b = byId(state.buildings, m.shop), def = b && BUILDINGS[b.type]; if (!def || !def.doors) return null;
   const r = b.rot & 3, [w, h] = bldSize(def, r), up = r === 0 || r === 2, mid = up ? b.x + w / 2 : b.y + h / 2, near = def.doors.map(d => mid + d).sort((p, q) => Math.abs(p - (up ? m.x : m.y)) - Math.abs(q - (up ? m.x : m.y)))[0];
   const [x, y] = up ? [near, r === 0 ? b.y + h + 0.02 : b.y - 0.1] : [r === 1 ? b.x + 0.1 : b.x + w - 0.1, near + 0.4], k = Math.min(1, Math.max(0, Math.min(def.stay - m.t, m.t) / RISE));
   return { x: m.x + (x - m.x) * k, y: m.y + (y - m.y) * k, z: up ? m.y + (y - m.y) * k : b.y - 0.01, look: m.t < RISE ? [[0, 1], [-1, 0], [0, -1], [1, 0]][r] : m.look, up: 0, gone: k >= 1 };
@@ -37,7 +38,7 @@ function wayIn(b, def, from, to) {
 const HOLDS = 1.6;   // park minutes they show it off
 function pitOf(state, m) {
   if (m.stage !== "desk" || m.plan !== "use" || m.going || !m.spot || Math.hypot(m.spot[0] - m.x, m.spot[1] - m.y) > 0.3) return null;
-  const b = state.buildings.find(b => b.id === m.shop), def = b && posed(BUILDINGS[b.type], b.rot); if (!def || !(def.pits || def.spots)) return null;
+  const b = byId(state.buildings, m.shop), def = b && posed(BUILDINGS[b.type], b.rot); if (!def || !(def.pits || def.spots)) return null;
   const pit = b.desks.indexOf(m.id); if (pit < 0) return null;
   const [px, py, face] = (def.pits || def.spots)[pit], way = wayIn(b, def, m, { x: b.x + px / 16, y: b.y + py / 16 }), legs = way.slice(1).map((p, i) => Math.hypot(p.x - way[i].x, p.y - way[i].y)), far = legs.reduce((n, l) => n + l, 0), walk = Math.min(def.stay / 3, far / SPEED.guest), since = def.stay - m.t;
   const k = Math.max(0, Math.min(1, since / walk, m.t / walk)), out = m.t < walk, to = out ? -1 : 1; let on = far * k, n = 0; while (n < legs.length - 1 && on > legs[n]) on -= legs[n++];
@@ -65,7 +66,7 @@ export function benches(state, gst, n, near = Infinity) {
   const far = b => Math.hypot(b.x + 0.5 - gst.x, b.y + 0.5 - gst.y), room = b => Math.min(n, freeSeats(state, b).length);
   return state.buildings.filter(b => BUILDINGS[b.type].seats && far(b) <= near && room(b) && pathsBeside(state, b).length).sort((a, b) => room(b) - room(a) || far(a) - far(b));
 }
-export const benchOf = (state, m) => holds(m) && state.buildings.find(b => b.id === m.sit.b) || null;
+export const benchOf = (state, m) => holds(m) && byId(state.buildings, m.sit.b) || null;
 // { x, y, z, look, up }: where they are in tiles, what they sort by, which way they face, and 0 to 1 how far onto the seat. Null: on their feet.
 export function seatOf(state, m) {
   const b = m.sit && m.sit.at && benchOf(state, m); if (!b) return null;
