@@ -58,7 +58,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
   ```bash
   python3 tools/sprites/shrink_outline.py pic.webp art/plants/tigerlotus.png 28 .25 --line 2b1814 --flat
   ```
-- **Sunken Tree (`sunkentree`): built on `claude/exciting-carson-d46msr`, not merged; its picture, size, wording, $450 and animations approved (2027-01-01).** 112x53 px, 7x1 tiles, the 2 under the trunk open. Jaekelopterus swims under it on purpose (`use: "thread"`). Whoever goes under is drawn behind the trunk (`goUnder`, sea.js; the Sea Arch gets it too). Its roots may show above the rail of a shallow tank. Rhizodus is too big and goes around. `shrink_outline.py` lost the dark underside of the trunk. From the user's picture (1774x887, transparent):
+- **Sunken Tree (`sunkentree`): built, its picture, size, wording, $450 and animations approved (2027-01-01); on `main`, not in the preview.** 112x53 px, 7x1 tiles, the 2 under the trunk open. Jaekelopterus swims under it on purpose (`use: "thread"`). Whoever goes under is drawn behind the trunk (`goUnder`, sea.js; the Sea Arch gets it too). Its roots may show above the rail of a shallow tank. Rhizodus is too big and goes around. `shrink_outline.py` lost the dark underside of the trunk. From the user's picture (1774x887, transparent):
   ```bash
   python3 tools/sprites/shrink_art.py pic.webp art/rocks/sunken-tree.png 53 --colours 12 --rare 2 --line
   ```
