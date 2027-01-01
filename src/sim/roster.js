@@ -24,8 +24,11 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 16, s: 2 },
                     box: { east: [32, 25, 192, 102], west: [32, 25, 192, 102] } } },
   mosc: { name: "Moschops", plush: "lizard", wallows: true, herd: true, size: 3, active: "day", period: "Permian", stars: 1, len: 2.7, danger: 2, biomes: ["grassland", "desert"], water: 0.05,
-          body: [4, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 15, appeal: 6, price: 6800, moves: "land", color: "#7d5a45",
-          tall: 0.55, provisional: BUT_V1 },
+          body: [5, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 15, appeal: 6, price: 6800, moves: "land", color: "#57523e",
+          provisional: DRAWN,
+          sprite: { name: "moschops", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.6,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 13, s: 1.7 },
+                    box: { east: [88, 15, 232, 102], west: [88, 15, 232, 102] } } },
   prio: { name: "Prionosuchus", size: 4, active: "day", period: "Permian", stars: 2.5, len: 9, danger: 4, biomes: ["wetland", "tropical"], water: 0.6, life: { land: 0.15, shallow: 0.3, deep: 0.55 }, lurks: true, weather: { rain: -1 },
           body: [8, 2], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 22, appeal: 10, price: 15300, moves: "both", color: "#ae8630",
           provisional: DRAWN,
