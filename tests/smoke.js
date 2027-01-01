@@ -533,15 +533,19 @@ const sketch = await page.evaluate(async () => {
   // Dragged back to where it began, it turns red and letting go builds nothing; out again and it builds; a plain tap lays one tile.
   const now = () => g.struct.join(), spent = () => w.state.books.today.build || 0;
   out.cancel = [];
-  for (const tool of ["path", "staffpath", "fence:hedge"]) {
-    ui.setTool(tool); const was = now(), paid = spent(); send("pointerdown", 20, 73); const tap = !!ui.sketch.back; send("pointermove", 23, 75); send("pointermove", 20, 73);
-    const red = ui.sketch.back && !ui.sketch.ok; await frame(); send("pointerup", 20, 73); out.cancel.push(!tap && red && now() === was && spent() === paid && !ui.preview && !ui.drag);
+  for (const tool of ["path", "staffpath", "fence:hedge", "water:shallow"]) {
+    ui.setTool(tool); const was = now() + g.water.join(), paid = spent(); send("pointerdown", 20, 73); const tap = !!ui.view.back; send("pointermove", 23, 75); send("pointermove", 20, 73);
+    const red = !!ui.view.back && !(tool.startsWith("water") ? ui.previewOk : ui.sketch.ok); await frame(); send("pointerup", 20, 73); out.cancel.push(!tap && red && now() + g.water.join() === was && spent() === paid && !ui.preview && !ui.drag);
   }
   ui.setTool("path"); send("pointerdown", 20, 73); send("pointermove", 22, 73); send("pointermove", 20, 73); send("pointermove", 21, 73); send("pointerup", 21, 73); out.again = [20, 21, 22].map(x => g.struct[73 * g.w + x]).join();
   send("pointerdown", 20, 75); send("pointerup", 20, 75); out.tap = g.struct[75 * g.w + 20];
+  // Bulldoze the same: back to the start keeps it all, a tap takes one tile.
+  const two = () => [20, 21].map(x => g.struct[73 * g.w + x]).join();
+  ui.setTool("bulldoze"); send("pointerdown", 20, 73); send("pointermove", 21, 73); const marked = ui.preview.length; send("pointermove", 20, 73); const white = !!ui.view.back && ui.previewOk === true; await frame(); send("pointerup", 20, 73);
+  out.spared = [marked, white, two(), !!ui.asking].join(); send("pointerdown", 20, 73); send("pointerup", 20, 73); out.razed = two();
   ui.setTool("select"); out.gone = ui.preview === null; return out;
 });
-if (sketch.hover !== 1 || sketch.quiet || !sketch.price || sketch.price !== sketch.paid || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || sketch.cancel.some(ok => !ok) || sketch.again !== "1,1,0" || sketch.tap !== 1 || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
+if (sketch.hover !== 1 || sketch.quiet || !sketch.price || sketch.price !== sketch.paid || sketch.path[0] !== 2 || !sketch.kept || sketch.wall !== 2 || sketch.hedge !== 16 || sketch.lagoon !== 16 || sketch.cancel.some(ok => !ok) || sketch.again !== "1,1,0" || sketch.tap !== 1 || sketch.spared !== "2,true,1,1,false" || sketch.razed !== "0,1" || !sketch.gone) fails.push("fence and path ghosts: " + JSON.stringify(sketch));
 
 await browser.close(); server.close();
 if (fails.length) { console.log(fails.join("\n")); process.exit(1); }

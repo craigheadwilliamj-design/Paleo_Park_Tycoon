@@ -338,6 +338,10 @@ export function draw(ctx, world, cam, ui) {
     if (def.cleans) drawFilter(ctx, def, px, py, z, filterWall(state, derived, gh), 0, gh.rot); else drawBuilding(ctx, def, px, py, T, z, gh.rot); ctx.restore();
     ctx.strokeStyle = gh.ok ? "#ffffffcc" : "#ff4040"; ctx.lineWidth = Math.max(1, z / 2); ctx.strokeRect(px + 0.5, py + 0.5, bw * T - 1, bh * T - 1);
   }
+  if (ui.back) {   // a drag back where it began: said above the finger that hides the tile
+    const dpr = window.devicePixelRatio || 1, px = sx(ui.back[0]), py = sy(ui.back[1]), up = py - 36 * dpr;
+    drawLabel(ctx, "Cancel", px + Math.round(T / 2), up > 90 * dpr ? up : py + T + 60 * dpr, Math.max(z, 3 * dpr), "#ff8a78");
+  }
   if (ui.hover && !ui.preview && !ui.ghost) { ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1; ctx.strokeRect(sx(ui.hover[0]) + 0.5, sy(ui.hover[1]) + 0.5, T - 1, T - 1); }
   const bld = ui.selectedBld && state.buildings.find(b => b.id === ui.selectedBld);
   if (bld) {
@@ -373,10 +377,6 @@ function drawSketch(ctx, world, sk, cam, T, z, floorAt) {
     ctx.save(); ctx.globalAlpha = 0.6; ctx.drawImage(sheer, 0, 0); ctx.restore();
   }
   ctx.fillStyle = "#ff404066"; for (const i of sk.blocked) ctx.fillRect(...at(i), T, T);
-  if (sk.back) {   // back where the drag began: said above the finger that hides the tile
-    const dpr = window.devicePixelRatio || 1, [px, py] = at(sk.tiles[0][1] * g.w + sk.tiles[0][0]), up = py - 36 * dpr;
-    drawLabel(ctx, "Cancel", px + Math.round(T / 2), up > 90 * dpr ? up : py + T + 60 * dpr, Math.max(z, 3 * dpr), "#ff8a78");
-  }
   if (sk.price) {   // what it costs, in the middle of the part in view
     const mid = (k, off, full) => { const v = sk.tiles.map(t => t[k]), lo = (Math.min(...v) * TILE - off) * z, hi = ((Math.max(...v) + 1) * TILE - off) * z; return Math.round((Math.max(0, Math.min(full, lo)) + Math.max(0, Math.min(full, hi))) / 2); };
     const big = Math.max(z, 3 * (window.devicePixelRatio || 1)), half = 7.5 * Math.max(1, Math.round(big / 2));

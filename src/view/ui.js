@@ -48,7 +48,7 @@ export class UI {
   get small() { return window.innerWidth <= 760; }
   // How much of the map's right side the open board covers (on a phone it comes up from the bottom instead).
   sideWidth() { return this.small || !this.lastPanel ? 0 : $("side").offsetWidth + 16; }
-  get view() { return { preview: this.preview, previewOk: this.previewOk, sketch: this.sketch, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
+  get view() { return { back: this.drag && this.drag.back && this.drag.from, preview: this.preview, previewOk: this.previewOk, sketch: this.sketch, ghost: this.ghost, hover: this.hover, selected: this.ringOn ? null : this.selected, selectedEx: this.selectedEx, selectedBld: this.selectedBld, staff: this.person, guest: this.guest }; }
 
   say(why) { $("why").textContent = why || ""; clearTimeout(this.whyT); if (why) this.whyT = setTimeout(() => ($("why").textContent = ""), 2500); }
 
@@ -178,14 +178,19 @@ export class UI {
     $("stat").textContent = why || this.world.frontProblem(type, x, y, rot);
   }
   // Fences and paths: what the tiles under the cursor or the drag would become, and the ones it can't go on. The renderer
-  // draws ui.sketch only while its tiles are the preview. Back on the tile the drag began on (drag.back) it's all red: letting go there
-  // builds nothing.
+  // draws ui.sketch only while its tiles are the preview.
   sketchTiles(tiles) {
-    const w = this.world, plan = w.paintPlan(this.tool, tiles), broke = plan.ops.size && !afford(w.state, plan.cost), back = !!this.drag && !!this.drag.back;
+    const w = this.world, plan = w.paintPlan(this.tool, tiles), broke = plan.ops.size && !afford(w.state, plan.cost);
     this.preview = tiles; this.previewOk = true;
-    if (back) { this.sketch = { tiles, tool: this.tool, back, ok: false, on: new Set(plan.ops.keys()), blocked: new Set(tiles.map(([x, y]) => y * w.state.grid.w + x)), price: "" }; $("stat").textContent = "Let go to cancel."; return; }
     this.sketch = { tiles, tool: this.tool, ok: !broke, on: new Set(plan.ops.keys()), blocked: plan.blocked, price: this.drag && plan.cost ? fmtMoney(plan.cost) : "" };
     $("stat").textContent = broke ? "Not enough money." : plan.ops.size ? "" : plan.why;
+  }
+  // A drag back on the tile it began on (drag.back): letting go there does nothing. What it would build turns red; for Bulldoze,
+  // whose marks are red already, the tile turns white.
+  cancelTile(tiles) {
+    if (SKETCHED(this.tool)) { this.sketchTiles(tiles); Object.assign(this.sketch, { ok: false, blocked: new Set(tiles.map(([x, y]) => y * this.world.state.grid.w + x)), price: "" }); }
+    else { this.preview = tiles; this.previewOk = this.tool === "bulldoze"; }
+    $("stat").textContent = "Let go to cancel.";
   }
   // Clutter: the piece follows the cursor. Its look varies from tile to tile until the player picks one.
   decorGhost(t) {
@@ -312,8 +317,8 @@ export class UI {
       else if (this.tool === "move") this.moveHover(this.hover, this.mapAt(e));
       else if (this.drag) {
         const d = this.drag, tiles = this.dragTiles(d.from, this.hover, d.kind), home = this.hover[0] === d.from[0] && this.hover[1] === d.from[1];
-        d.left = d.left || !home; d.back = d.left && home && SKETCHED(this.tool);
-        if (this.tool === "bulldoze") this.doomed(tiles); else if (SKETCHED(this.tool)) this.sketchTiles(tiles); else this.preview = tiles;
+        d.left = d.left || !home; d.back = d.left && home && d.kind !== "tile";   // one-tile tools (gates, chutes) just follow the finger
+        if (d.back) this.cancelTile(tiles); else if (this.tool === "bulldoze") this.doomed(tiles); else if (SKETCHED(this.tool)) this.sketchTiles(tiles); else { this.preview = tiles; this.previewOk = true; $("stat").textContent = ""; }
       } else if (this.tool === "bulldoze" && !this.asking) this.doomed([this.hover]);
       else if (SKETCHED(this.tool) && !this.asking) this.sketchTiles([this.hover]);
       else if (this.preview && !this.asking) this.preview = null;
@@ -326,7 +331,7 @@ export class UI {
       if (this.moving) this.putDown();
       if (this.drag) {
         const tiles = this.dragTiles(this.drag.from, this.hover || this.drag.from, this.drag.kind);
-        if (this.tool === "bulldoze") this.bulldoze(tiles); else if (!this.drag.back) this.say(this.world.paint(this.tool, this.preview));
+        if (this.drag.back) this.say(""); else if (this.tool === "bulldoze") this.bulldoze(tiles); else this.say(this.world.paint(this.tool, this.preview));
         this.drag = null; if (!this.asking) { this.preview = null; $("stat").textContent = ""; }
       }
       this.pan = null;
