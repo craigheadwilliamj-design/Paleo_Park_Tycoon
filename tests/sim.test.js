@@ -4535,13 +4535,13 @@ test("a park with no janitor hears about it once a day, and someone eaten leaves
   s.trash = []; remains(s, w.derived, guest(9003, { x: ex - 11.5, y: 33.5 })); assert.equal(s.trash.length, 0, "nobody sweeps in a pen");
 });
 
-test("tape grass grows only in a freshwater tank, keeps salt water out, and survives a save", () => {
+for (const [id, name] of [["tapegrass", "tape grass"], ["stonewort", "stonewort"]]) test(`${name} grows only in a freshwater tank, keeps salt water out, and survives a save`, () => {
   const { w, e } = tank(), s = w.state, g = s.grid, i = w.derived.ex.get(e.id).tiles.find(i => g.water[i] === W_DEEP && !g.struct[i]), x = i % g.w, y = (i / g.w) | 0;
-  assert.equal(w.decorate("tapegrass", x, y), "Needs fresh water."); assert.equal(placedDecor(g, i), null);
+  assert.equal(w.decorate(id, x, y), "Needs fresh water."); assert.equal(placedDecor(g, i), null);
   assert.equal(w.setSea(e.id, "fresh"), ""); w.advance(DAY_MIN + 15);
-  assert.equal(w.decorate("tapegrass", x, y, 1), ""); assert.ok(walkable(g, i, "swim"));
+  assert.equal(w.decorate(id, x, y, 1), ""); assert.ok(walkable(g, i, "swim"));
   const money = s.money; assert.equal(w.setSea(e.id, "modern"), "Freshwater plants grow here."); assert.equal(e.water.sea, "fresh"); assert.equal(s.money, money, "nothing spent");
-  const back = deserialize(serialize(s)); assert.deepEqual(placedDecor(back.grid, i), placedDecor(g, i)); assert.equal(placedDecor(back.grid, i).type, "tapegrass"); assert.equal(back.exhibits[0].water.sea, "fresh");
+  const back = deserialize(serialize(s)); assert.deepEqual(placedDecor(back.grid, i), placedDecor(g, i)); assert.equal(placedDecor(back.grid, i).type, id); assert.equal(back.exhibits[0].water.sea, "fresh");
   w.bulldoze([[x, y]]); w.paint("water:deep", [[x, y]]); assert.equal(w.setSea(e.id, "modern"), "", "once it's gone");
 });
 
