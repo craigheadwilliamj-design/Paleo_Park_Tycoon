@@ -42,7 +42,7 @@ export function flipFrames(im, w) {
 // null while its sheet loads, or if it has no such clip.
 export function clipFrame(name, clip, n, west, W) {
   const at = CLIPS[name]?.[clip], im = at && sheet(name); if (!im) return null;
-  const [l, t, w, h] = CLIPS[name].box, src = [at[0] + n * w, at[1], w, h];
+  const [l, t, w, h] = CLIPS[name].box, row = at[2] ? Math.floor(n / at[2]) : 0, src = [at[0] + (n - row * (at[2] || 0)) * w, at[1] + row * h, w, h];
   if (!west) return { im, src, off: [l, t] };
   if (!mirrored.has(name)) mirrored.set(name, flipFrames(im, w));
   return { im: mirrored.get(name), src, off: [W - l - w, t] };

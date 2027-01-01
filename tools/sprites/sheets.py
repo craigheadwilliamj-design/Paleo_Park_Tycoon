@@ -12,6 +12,7 @@ import glob,hashlib,json,os,sys
 from PIL import Image,ImageChops
 OUT="art/sheets"; INDEX="src/view/sheets.js"; WIDE=1024
 PAD=2   # clear px kept round an animal: one drawn smaller than its pixels blends its edges with them
+LONG=8192  # some phones can't load a picture wider than this: an animal that would pass it has its clips wrapped over several rows
 GRID=4  # and cut on multiples of this: shrinking averages pixels in pairs, so an odd shift would pair them differently
 listed=lambda d:sorted(p.replace(os.sep,"/") for p in glob.glob(f"art/{d}/*.png"))
 load=lambda p:Image.open(p).convert("RGBA")
@@ -44,12 +45,15 @@ def animal(name,clips):
     l,t,r,b=min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes)
     l,t=(max(0,v-PAD)//GRID*GRID for v in(l,t)); w,h=(-(-(v+PAD)//GRID)*GRID for v in(r-l,b-t)); r,b=l+w,t+h
     runs={k:s.width//W for k,s in strips.items()}; most=max(runs.values())
-    cols=min(range(most,2*most+1),key=lambda c:(c*grid(runs,c)[1],c)); at,rows=grid(runs,cols)
+    cols=min(range(most,2*most+1),key=lambda c:(c*grid(runs,c)[1],c)); at,rows=grid(runs,cols); wrap=0
+    if cols*w>LONG:
+        cols=wrap=min(most,LONG//w); at,rows={},0
+        for k,n in runs.items(): at[k]=(0,rows); rows+=-(-n//wrap)
     s=Image.new("RGBA",(cols*w,rows*h))
     for k,(c,row) in at.items():
-        for n in range(runs[k]): s.paste(strips[k].crop((n*W+l,t,n*W+r,b)),((c+n)*w,row*h))
+        for n in range(runs[k]): s.paste(strips[k].crop((n*W+l,t,n*W+r,b)),((n%wrap*w,(row+n//wrap)*h) if wrap else ((c+n)*w,row*h)))
     save(s,f"{OUT}/{name}.png")
-    return {"box":[l,t,w,h],**{k:[c*w,row*h] for k,(c,row) in sorted(at.items())}}
+    return {"box":[l,t,w,h],**{k:[c*w,row*h]+([wrap] if wrap else []) for k,(c,row) in sorted(at.items())}}
 def sources(): return sorted(sum((listed(d) for d in("animals","buildings","plants","rocks")),[]))
 def made_from():
     h=hashlib.sha256()
@@ -69,7 +73,7 @@ def build():
     line=lambda d:"".join(f"  {json.dumps(k)}: {json.dumps(v)},\n" for k,v in sorted(d.items()))
     open(INDEX,"w").write("// Where every picture sits in art/sheets/. Written by tools/sprites/sheets.py: never by hand.\n"
         f'export const MADE_FROM = "{made_from()}";\n// A picture: [its sheet, x, y, width, height].\nexport const CUTS = {{\n{line(cuts)}}};\n'
-        f"// An animal's own sheet: box, the part of its whole frame that is kept [x, y, width, height], and where each clip's first frame is.\nexport const CLIPS = {{\n{line(clips)}}};\n")
+        f"// An animal's own sheet: box, the part of its whole frame that is kept [x, y, width, height], and where each clip's first frame is (then, if its clips wrap, how many frames a row).\nexport const CLIPS = {{\n{line(clips)}}};\n")
 def check():
     t=open(INDEX).read(); part=lambda n:json.loads(t.split(f"export const {n} = ")[1].split(";\n")[0].replace(",\n}","\n}"))
     cuts,clips,bad,n=part("CUTS"),part("CLIPS"),[],0; sheet={}
@@ -80,9 +84,9 @@ def check():
         s=load(f"{OUT}/{name}.png"); W,H=Image.open(c["stand"]).size; l,t0,w,h=clips[name]["box"]
         for k,p in c.items():
             if k=="stand": continue
-            a=load(p); x,y=clips[name][k]
+            a=load(p); x,y,*wrap=clips[name][k]; wrap=wrap[0] if wrap else 10**6
             for f in range(a.width//W):
-                o=Image.new("RGBA",(W,H)); o.paste(s.crop((x+f*w,y,x+f*w+w,y+h)),(l,t0)); n+=1
+                o=Image.new("RGBA",(W,H)); o.paste(s.crop((x+f%wrap*w,y+f//wrap*h,x+f%wrap*w+w,y+f//wrap*h+h)),(l,t0)); n+=1
                 if not same(o,a.crop((f*W,0,f*W+W,H))): bad.append(f"{p} frame {f}")
     missing=[p for p in sources() if p not in cuts and p.rsplit("/",1)[1].rsplit("-",2)[0] not in clips]
     print(f"{n} pictures and frames checked, {len(bad)} differ, {len(missing)} missing",*bad[:9],*missing[:9]); return bad or missing

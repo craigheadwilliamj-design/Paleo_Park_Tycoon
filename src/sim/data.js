@@ -53,6 +53,9 @@ export const PARK_WATER = ["#5c94a6", "#3d7186"];
 // basks (optional): a land animal that lies in the sun on a basking rock, and how keen it is, 0 to 1 (those with a life bask by its land).
 // lurks (optional, with life): it lies in the water with only its eyes and back showing, and hunts from there.
 // seabed (optional): it crawls on the bottom of its tank instead of swimming up in the water (view/sea.js).
+// darts (optional): it moves by kicks instead of at one speed: dart, float, settle (movers.js). tiles: the longest kick; mins: park minutes one takes; share: how much of
+// the way is covered, evenly spaced over the kick; rests: the chance of a rest on the bottom after one, and rest, its minutes. Its walk strip is one kick, and the sprite's
+// kick says how its frames are spread over it: [frames, park minutes], in turn.
 // backward (optional): it swims backward, facing away from where it's going, except on a hunt; it turns round to eat, play or attack.
 // size: class 1 tiny, 2 small, 3 medium, 4 large, 5 huge (bored big animals attack fences, small ones get sick; later prey and fights).
 // legs: "many" for the crawly ones. active: "day" or "night", when it is awake (it lies down more the rest of the time). drain: per-need multipliers on ANIMAL.fullDays (config.js).

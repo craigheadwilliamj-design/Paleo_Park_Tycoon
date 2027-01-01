@@ -19,6 +19,7 @@ import { SPEED, DUNG, CROWD, FOOD, FINES, SHOPS, SHOW, GUESTS, LITTER, PRESTIGE,
 import { boardPens, readBoard, wayfinding } from "../src/sim/signs.js";
 import { habitatScore } from "../src/sim/habitat.js";
 import { placedDecor, wildDecor } from "../src/sim/decor.js";
+import { dart, kickShare, kickTime } from "../src/sim/movers.js";
 import { SITES, FENCES, BUILDINGS, DECOR, SPECIES, ANIMAL_TRAITS, BIOMES, PERIODS } from "../src/sim/data.js";
 import { deliver, putBack, heldIn, shedRoom } from "../src/sim/stores.js";
 import { treat, hadGo, playTick, meltTick, canPlay } from "../src/sim/play.js";
@@ -1301,6 +1302,20 @@ test("a group of Carcinosoma lives in a shallow aquarium: eats and plays from th
   assert.equal(f.length, 4);
   assert.ok(acts.has("eat") && acts.has("play"), "reaches its feeder and toys: " + [...acts]);
   assert.ok(f.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_SHALLOW), "healthy, home and in the water");
+});
+
+test("a Carcinosoma goes by kicks: fast, then floating, and it ends each way settled where it was going", () => {
+  const w = newPark(3), g = w.state.grid, D = SPECIES.csom.darts, m = { x: 20.5, y: 20.5, path: line(21, 20, 27, 20).map(([x, y]) => y * g.w + x) };
+  const steps = []; let t = 0, rests = 0;
+  for (; t < 60; t += 0.1) { const x = m.x; if (dart(g, m, D, 0.1, 1, () => !rests++)) break; steps.push(m.x - x); }
+  assert.equal(m.x, 27.5); assert.equal(m.path.length, 0); assert.ok(!m.kick, "settled");
+  assert.ok(Math.abs(t - (3 * D.mins + D.rest)) < 0.3, "7 tiles are 3 kicks, and the one rest: " + t);
+  assert.ok(Math.max(...steps) > 5 * (7 / t) * 0.1, "the kick is far faster than the average");
+  assert.ok(steps.filter(s => s < 0.01).length > steps.length / 3, "and it hangs there for a good part of the time");
+  for (const s of [0.1, 0.5, 0.9]) assert.ok(Math.abs(kickShare(D, kickTime(D, s)) - s) < 1e-6);
+  m.path = [20 * g.w + 28, 20 * g.w + 29]; dart(g, m, D, 1, 1, () => false); m.path = [];
+  assert.ok(!dart(g, m, D, 1, 1, () => false), "called off in mid kick it still has to settle"); assert.ok(dart(g, m, D, 9, 1, () => false));
+  const far = { x: 20.5, y: 20.5, path: line(21, 20, 27, 20).map(([x, y]) => y * g.w + x) }; assert.ok(dart(g, far, D, 30, 1, () => false)); assert.equal(far.x, 27.5, "one long step gets there too");
 });
 
 test("a herd of Hallucigenia lives in a shallow Slime Sea aquarium: eats, plays and lies down to sleep, healthy and in the water", () => {

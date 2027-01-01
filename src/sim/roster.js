@@ -265,9 +265,11 @@ export const ROSTER = {
   csom: { name: "Carcinosoma", plush: "bug", legs: "many", size: 2, active: "day", rests: false, period: "Silurian", stars: 1.5, len: 2.2, danger: 2, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [4, 1], room: 3, group: [1, 4], foodType: "fish", toys: ["jet", "fishice"], food: 5, appeal: 7, price: 6800, moves: "swim", sea: true, seabed: true, seas: ["lime", "dark"], scenery: ["nose"], color: "#67577a",
           provisional: ALL.filter(k => k !== "tall"),
-          sprite: { name: "carcinosoma", frame: [320, 96], frames: 16, anchor: [160, 90], scale: 0.25, cycle: 0.6,   // box: without the lunge or the claws thrown up
-                    idle: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.2 }, attack: { frames: 16, s: 1.7 },
-                    box: { east: [32, 30, 289, 91], west: [31, 30, 288, 91] } } },
+          darts: { tiles: 3.2, mins: 5.4, rests: 0.35, rest: 4,
+                   share: [0, 0.001, 0.001, 0.065, 0.257, 0.423, 0.549, 0.647, 0.724, 0.783, 0.829, 0.866, 0.895, 0.917, 0.935, 0.949, 0.961, 0.969, 0.976, 0.982, 0.986, 0.99, 0.993, 0.995, 0.997, 0.998, 0.999, 1] },
+          sprite: { name: "carcinosoma", frame: [384, 144], frames: 36, anchor: [192, 133], scale: 0.25, cycle: 3.2, kick: [[13, 1], [15, 2.6], [8, 1.8]],   // box: resting on the bottom
+                    idle: { frames: 16, s: 4.0, from: 5 }, eat: { frames: 20, s: 3.4 }, attack: { frames: 26, s: 2.6 },
+                    box: { east: [67, 46, 321, 134], west: [63, 46, 317, 134] } } },
   hall: { name: "Hallucigenia", plush: "bug", legs: "many", herd: true, size: 1, active: "day", period: "Cambrian", stars: 0.5, len: 0.03, danger: 1, biomes: ["sea"], water: 0.9, waterKind: "shallow",
           body: [2, 1], room: 1, group: [4, 12], foodType: "greens", toys: ["jet"], food: 1, appeal: 5, price: 2550, moves: "swim", sea: true, seabed: true, seas: ["slime", "lime"], scenery: ["hide", "nose"], color: "#914883",
           provisional: ALL.filter(k => k !== "tall"),
