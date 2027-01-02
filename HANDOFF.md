@@ -25,7 +25,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Compsognathus, the 69th | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
 | A hungry Postosuchus hunts Desmatosuchus | ✅ on `main`, not in the preview yet; the user said yes to the idea, tested in pens only |
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
-| Stegosaurus, the 70th | ✅ on `claude/blissful-thompson-3tzag2`, not merged or in the preview; drawing and all six clips approved from the GIFs |
+| Stegosaurus, the 70th | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
 | The other 30 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
@@ -169,4 +169,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2027-01-02: `tests/sim.test.js` 361/361, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2027-01-02: `tests/sim.test.js` 364/364, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
