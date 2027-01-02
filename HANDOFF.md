@@ -27,6 +27,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Grid button while placing, and with Move: arrows walk the building a tile at a time, and turn it (the playtester's idea) | ✅ on `main`, not in the preview yet; tested on an emulated phone only. Claude's choices: after Place the next step lands right beside the last one, and it stays on until turned off |
 | A day the shops lose money shows as -$11 in red, not +-$11; it no longer pays the park through upkeep, and the Money board's bars hold up | ✅ on `claude/dreamy-hypatia-12k96z`, not merged or in the preview |
 | Speed in a big park (the user: it chugs at 4 stars with 700 to 800 guests, worst in rain and snow) | ✅ on `claude/cool-noether-l0r7uz`, not merged or in the preview. Same park, same pictures, less work: what it rests on is in `docs/architecture.md` "Keeping it fast". Only measured without a graphics card, so ❓ how it feels on the user's machine |
+| What guests say after an attack on a person: three plain lines shared by every attack, in place of a set for each (the user didn't like those) | ✅ on `claude/brave-thompson-mbg00u`, not merged or in the preview. The wording is Claude's |
 | Plants | ✅ every one redrawn in the new style, plus the prehistoric set |
 | Research, time travel, stars, upkeep, protests, going broke | ✅ built; the user is playing it, numbers still open |
 | Temperature in the top bar (°F, tap for °C), smaller phone and tablet toolbar | ✅ on `main` and in the preview. Around 770 px wide the right-hand buttons still run off the edge |

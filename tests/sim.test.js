@@ -2510,15 +2510,15 @@ test("a loose mammoth that's stressed slams whoever comes too near: it kills the
   const { s, a, run, on } = park(80); run(200, on); const c = on(), m = c && s.guests.find(m => m.id === c.who); assert.ok(m && a.act === "snatch" && m.caught === a.id); a.stress = 80;
   const full = a.need.hunger; run(shot.mins, () => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.act === "snatch"); assert.ok(a.stress < 60 && a.noHunt > 0 && a.need.hunger >= full);   // it's not eating them
   assert.ok(s.bell.some(n => /killed a guest\. Fined/.test(n.text))); run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length);
-  assert.equal(review(s, Object.assign({ ...m }, { fright: "slam", panic: true })).about, "slam");
+  assert.equal(review(s, Object.assign({ ...m }, { fright: true, panic: true })).about, "death");
 });
 test("a loose Ankylosaurus that's stressed walks up to whoever comes too near, turns round and swats them: gone as the club lands", () => {
   const { s, a, run } = loosePark("anky", 5), shot = SPECIES.anky.snatch, on = () => { a.stress = 80; return s.scraps.find(c => c.stage === "snatch"); }; assert.ok(Math.abs(swatLasts * 2 - shot.mins) < 1e-6 && Math.abs(swatHits * 2 - shot.down) < 1e-6);
   let was = a.x, back = 0; run(200, () => { const c = s.scraps.find(c => c.to); if (c) back = Math.max(back, (was - a.x) * c.to[2]); was = a.x; return on(); });
   const c = on(), m = c && s.guests.find(m => m.id === c.who); assert.ok(m && a.act === "snatch" && m.caught === a.id && !m.backs);
   const way = a.face; assert.ok(back < 0.01, "it never steps backwards"); assert.ok(Math.abs(m.x - a.x - way * 4) < 0.01 && Math.abs(m.y - a.y - 0.25) < 0.01);   // it walks up face to face
-  run(shot.mins, () => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.stress < 60 && a.noHunt > 0); assert.ok(s.guests.some(o => o.fright === "swat"));
-  run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length && a.face === -way); assert.equal(review(s, Object.assign({ ...m }, { fright: "swat", panic: true })).about, "swat");
+  run(shot.mins, () => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.stress < 60 && a.noHunt > 0); assert.ok(s.guests.some(o => o.fright));
+  run(shot.mins, () => a.act !== "snatch"); assert.ok(!s.scraps.length && a.face === -way); assert.equal(review(s, Object.assign({ ...m }, { fright: true, panic: true })).about, "death");
 });
 test("a loose Carnotaurus runs them down without ever stopping, walks on to where they land and eats them: gone at the bite, and moving as the picture does", () => {
   const S = SPECIES.cnot.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(buttLasts * 2, S.mins); near(buttBites * 2, S.down);
@@ -2532,7 +2532,6 @@ test("a loose Carnotaurus runs them down without ever stopping, walks on to wher
     const step = (stop) => { for (let k = 0; k < 400 && !stop(); k++) w.advance(0.05); }; step(() => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.need.hunger < 95 && a.noHunt > 0);
     step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); near((a.x - c.x) * way, 1.2 + 0.8 + 2.625);
   }
-  assert.equal(review(loosePark("cnot", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "butt" }).about, "butt");
 });
 test("a loose Utahraptor leaps on them without breaking stride, grabs them and trots off with them as far as there's room", () => {
   const S = SPECIES.utah.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(pounceLasts * 2, S.mins); near(pounceGone * 2, S.down);
@@ -2551,7 +2550,6 @@ test("a loose Utahraptor leaps on them without breaking stride, grabs them and t
     step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); const went = (a.x - c.x) * way;
     if (!wall) near(went, needs + 7); else assert.ok(went >= needs - 1e-6 && went < needs + 7 && a.x < 48 + wall, `${wall} ${went}`);
   }
-  assert.equal(review(loosePark("utah", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "pounce" }).about, "pounce");
 });
 test("a loose Daeodon plows them along without breaking stride and eats them: gone at the last gulp, and moving as the picture does", () => {
   const S = SPECIES.daeo.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(plowLasts * 2, S.mins); near(plowGone * 2, S.down); assert.equal(S.steps.length, plowSteps.length);
@@ -2567,7 +2565,6 @@ test("a loose Daeodon plows them along without breaking stride and eats them: go
     const step = stop => { for (let k = 0; k < 500 && !stop(); k++) w.advance(0.05); }; step(() => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.need.hunger < 95 && a.noHunt > 0);
     step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); near((a.x - c.x) * way, 3.4 + 5 + 0.8 + 2.2);
   }
-  assert.equal(review(loosePark("daeo", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "plow" }).about, "plow");
 });
 test("a loose Andrewsarchus takes them on the run, beats them on the ground and eats them: gone at the last gulp, and moving as the picture does", () => {
   const S = SPECIES.andr.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(threshLasts * 2, S.mins); near(threshGone * 2, S.down); assert.equal(S.steps.length, threshSteps.length);
@@ -2583,7 +2580,6 @@ test("a loose Andrewsarchus takes them on the run, beats them on the ground and 
     const step = stop => { for (let k = 0; k < 500 && !stop(); k++) w.advance(0.05); }; step(() => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.need.hunger < 95 && a.noHunt > 0);
     step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); near((a.x - c.x) * way, 3.4 + 1.6);
   }
-  assert.equal(review(loosePark("andr", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "thresh" }).about, "thresh");
 });
 test("a loose Hyaenodon gets them by the ankle, drags them backward and eats them: gone at the last gulp, and moving as the picture does", () => {
   const S = SPECIES.hyae.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(dragLasts * 2, S.mins); near(dragGone * 2, S.down); assert.equal(S.steps.length, dragSteps.length);
@@ -2599,7 +2595,6 @@ test("a loose Hyaenodon gets them by the ankle, drags them backward and eats the
     const step = stop => { for (let k = 0; k < 500 && !stop(); k++) w.advance(0.05); }; step(() => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.need.hunger < 95 && a.noHunt > 0);
     step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); near((a.x - c.x) * way, 3.4 + 1.2 - 2.4 + 1.6);
   }
-  assert.equal(review(loosePark("hyae", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "drag" }).about, "drag");
 });
 test("a loose Kelenken strikes them down with one blow and eats them: gone in the dust, and moving as the picture does", () => {
   const S = SPECIES.kele.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(strikeLasts * 2, S.mins); near(strikeGone * 2, S.down); assert.equal(S.steps.length, strikeSteps.length);
@@ -2615,7 +2610,6 @@ test("a loose Kelenken strikes them down with one blow and eats them: gone in th
     const step = stop => { for (let k = 0; k < 500 && !stop(); k++) w.advance(0.05); }; step(() => c.victim); assert.ok(!s.guests.includes(m) && s.books.today.killed === 1 && a.need.hunger < 95 && a.noHunt > 0);
     step(() => a.act !== "snatch"); assert.ok(!s.scraps.length); near((a.x - c.x) * way, 3.4);
   }
-  assert.equal(review(loosePark("kele", 5).s, { id: 1, saw: [], miss: [], panic: true, fright: "strike" }).about, "strike");
 });
 test("a Carnotaurus with something in the way of its run gets them the plain way instead", () => {
   const { w, s, a, run } = loosePark("cnot", 95, { crowd: 1 }), m = s.guests[0]; s.science.done = ["fence:stone", "fence:glass", "fence:concrete"]; Object.assign(m, { x: 50.5, y: 34.5, t: 999, plan: "watch" }); Object.assign(a, { x: 47.5, y: 34.5, act: "hunt", hunt: { who: m.id, run: true, wind: 9, look: 0 } });
@@ -4389,7 +4383,7 @@ test("a stressed animal draws the same crowd, circles the diver first, and nobod
   for (let k = 0; k < 40 && !(out && died); k++) {
     const { w, s, a, dive, diver, glass } = divePark(90, k), here = s.guests[0]; s.seed += k * 977; Object.assign(diver, { traits: ["clumsy"], xp: 0 }); let circled = 0, ran = 0;
     dive(() => { if (!diver.show) here.t = 2; if (a.act === "hunt") { if (a.hunt.run) ran++; else if (a.hunt.circle > 0 && !ran) circled++; } return !s.staff.length || here.miss.includes("attack") || here.shows; });
-    if (!s.staff.length) { died++; assert.ok(circled > 0); assert.ok(here.fright === "crunch" && review(s, here).about === "crunch", "its own scene, in their own words"); w.advance(0.25); assert.ok(here.panic, "everyone at the glass runs"); }
+    if (!s.staff.length) { died++; assert.ok(circled > 0); assert.ok(here.fright && review(s, here).about === "death"); w.advance(0.25); assert.ok(here.panic, "everyone at the glass runs"); }
     else if (here.miss.includes("attack")) { out++; assert.ok(circled > 0 && here.fun < 30 && !here.panic && !here.fright); assert.ok(s.guests.includes(here)); assert.equal(grumbleInfo("attack").text, "Saw a diver attacked."); }
   }
   assert.ok(out && died, `got out ${out}, died ${died}`);
@@ -4692,4 +4686,8 @@ test("byId finds what's in a list now: after one is added, taken out, or the lis
   list.splice(0, 1); assert.equal(byId(list, 3), undefined); assert.equal(byId(list, 7), list[0]);
   list.splice(1, 1); list.push({ id: 12 }); assert.equal(byId(list, 9), undefined); assert.equal(byId(list, 12), list[1]);   // one out, one in: as long as before
   list = list.filter(x => x.id !== 7); assert.equal(byId(list, 7), undefined);
+});
+test("a save with a review in an attack's own words, from when each had some, reads like any other", () => {
+  const s = JSON.parse(serialize(newPark(5).state)); s.opinion.reviews = ["slam", "hunger far", "loved"].map((about, id) => ({ id, stars: 1, about, sp: "dodo", kid: 0, at: 0 }));
+  const r = deserialize(JSON.stringify(s)).opinion.reviews; assert.deepEqual(r.map(x => x.about), ["death", "hunger far", "loved"]); assert.ok(r.every(x => words(x)));
 });

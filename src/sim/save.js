@@ -13,7 +13,7 @@ import { newOpinion } from "./opinions.js";
 import { newHr, newPerson, newFaces } from "./people.js";
 import { newSelf } from "./quirks.js";
 import { crateBeside } from "./animals.js";
-import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES, FENCES, BIOMES } from "./data.js";
+import { FENCE_IDS, BUILDINGS, SITES, PERIODS, SPECIES, FENCES, BIOMES, GRUMBLES, SAYS } from "./data.js";
 import { TECHS, BUILD_TECH, FENCE_TECH, TOOL_TECH, PLANTS } from "./progress.js";
 import { S_BUILDING, S_PATH } from "./config.js";
 import { rebuildExhibits } from "./exhibits.js";
@@ -91,6 +91,7 @@ export function migrate(s, w = MAP_W, h = MAP_H) {
   s.sandbox = !!s.sandbox;
   s.debt = s.debt || 0; s.closed = s.closed || 0; s.upkept = !!s.upkept;
   s.opinion = s.opinion || newOpinion();
+  for (const r of s.opinion.reviews || []) if (!SAYS[r.about] && !GRUMBLES[r.about.split(" ")[0]]) r.about = "death";   // from when every attack had lines of its own
   if (!s.prestige) {   // v8 -> v9: stars are prestige now, not what guests thought on the way out. Whatever those opened stays open.
     const o = s.opinion, tally = d => { d.stars = d.happy * 4.5 + d.fine * 3.2 + d.upset * 1.5; return { visits: d.happy + d.fine + d.upset, stars: d.stars, grumbles: { ...d.grumbles } }; };
     s.prestige = { ...newPrestige(), stars: -1, best: s.rating ?? 0 }; tally(o.today);
