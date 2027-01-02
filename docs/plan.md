@@ -129,12 +129,12 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 42. Megatherium (built early, at the user's request)
 43. Dire Wolf
 44. Erythrosuchus (built early, at the user's request)
-45. Ornitholestes
+45. Guanlong (took Ornitholestes' place)
 46. Arctodus (built early, at the user's request)
 47. Postosuchus (built early, at the user's request)
 48. Paraceratherium
 49. Scelidosaurus (built early, at the user's request)
-50. Kentrosaurus
+50. Brachiosaurus (took Kentrosaurus' place)
 51. Apatosaurus
 52. Argentinosaurus
 53. Diplodocus (built early, at the user's request)
@@ -185,6 +185,8 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 98. Purussaurus (Neogene; built early, at the user's request)
 99. Stethacanthus (Carboniferous; built early, at the user's request)
 100. Xiphactinus (Late Cretaceous)
+
+**Later, for an expansion:** Kentrosaurus (the user's idea: too close to the Stegosaurus to hold a launch place).
 
 ## Open questions
 - Medicine (vets, illness, genome therapy) and breeding and aging are on the back burner until after v2.0.

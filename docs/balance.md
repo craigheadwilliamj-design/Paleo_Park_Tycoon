@@ -218,9 +218,9 @@ Lived: years ago. Rarity: 1 common DNA to 5 rare. Research: 1 to 10. Lagoon and 
 | Compsognathus | Jurassic | 151.5M to 149.2M | 3 | 6 | 0.5 |
 | Allosaurus | Jurassic | 155M to 148M | 4 | 3 | 4 |
 | Stegosaurus | Jurassic | 155M to 149.2M | 2 | 3 | 3.5 |
-| Ornitholestes | Jurassic | 154.5M to 150M | 3 | 5 | 0 |
+| Guanlong | Jurassic | 161M to 158M | 3 | 6 | 0 |
 | Scelidosaurus | Jurassic | 197M to 185M | 2 | 6 | 1.5 |
-| Kentrosaurus | Jurassic | 155M to 148M | 3 | 4 | 2 |
+| Brachiosaurus | Jurassic | 154M to 150M | 3 | 4 | 4.5 |
 | Apatosaurus | Jurassic | 155M to 149.5M | 2 | 3 | 4 |
 | Ichthyosaurus (sea) | Jurassic | 201M to 182M | 1 | 5 | 1.5 |
 | Ceratosaurus | Jurassic | 154M to 149M | 4 | 4 | 3.5 |

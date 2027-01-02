@@ -70,9 +70,30 @@ const OLD_STARS = { glass: 1, stone: 1, aquarium: 2, electric: 2.5, concrete: 3,
 // What the species that need more stars since version 21 needed before.
 const OLD_SPECIES_STARS = { este: 1, scel: 1, desm: 1, coel: 1, csom: 1, anom: 1, dime: 1, noth: 1, hyae: 1.5, para: 2, eryt: 2, post: 2, kele: 2, inos: 2, rhiz: 2, daeo: 1.5, velo: 2.5, andr: 2.5, igua: 2.5, came: 2.5, heli: 2.5, gpit: 2.5, stel: 2.5, steg: 2.5, dunk: 2.5, utah: 3, smil: 3, cera: 3, elsm: 3, amar: 3, tric: 3.5, cnot: 3.5, allo: 3.5, pcer: 3.5, liop: 3.5, shon: 3.5 };
 
+// v35 -> v36: two species left the roster: [what each became, the name it had]. Whatever a park knew of one or owned goes to the other.
+const SWAPPED = { orni: ["guan", "Ornitholestes"], kent: ["steg", "Kentrosaurus"] };
+function swapSpecies(s) {
+  const now = sp => Object.hasOwn(SWAPPED, sp) ? SWAPPED[sp][0] : sp, most = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.max(a, b) : a || b), gone = new Set();
+  const walk = o => {   // renames every species, and every list kept by species
+    if (!o || typeof o !== "object") return;
+    for (const k of ["sp", "by"]) if (typeof o[k] === "string") o[k] = now(o[k]);   // by: who did a kill a guest saw
+    for (const id of Object.keys(SWAPPED)) if (Object.hasOwn(o, id)) { const v = o[id], to = now(id); delete o[id]; o[to] = Object.hasOwn(o, to) ? most(o[to], v) : v; }
+    for (const v of Object.values(o)) walk(v);
+  };
+  if (s.science && s.science.early) for (const id of Object.keys(SWAPPED)) delete s.science.early[id];   // the one it became needs its own stars
+  for (const a of s.animals || []) if (Object.hasOwn(SWAPPED, a.sp)) {
+    const [to, was] = SWAPPED[a.sp], name = SPECIES[to].name; gone.add(a.sp); a.sp = to;
+    if (a.name && a.name.startsWith(was + " ")) { s.named = s.named || {}; s.named[to] = (s.named[to] || 0) + 1; a.name = `${name} ${s.named[to]}`; }   // a name the player gave it stays
+  }
+  for (const id of Object.keys(SWAPPED)) if (s.named) delete s.named[id];
+  for (const k of ["science", "guests", "staff", "opinion"]) walk(s[k]);
+  for (const id of gone) s.bell = [{ text: `${SWAPPED[id][1]} has left the roster. Yours are ${SPECIES[now(id)].name} now.`, day: s.day, clock: s.clock }, ...(s.bell || [])];
+}
+
 // Older saves get their missing fields here. Add a step for each new SAVE_VERSION.
 export function migrate(s, w = MAP_W, h = MAP_H) {
   if (!s.version || s.version > SAVE_VERSION) throw new Error("Unknown save version.");
+  if (s.version < 36) swapSpecies(s);   // first: everything below looks species up
   if (s.version < 7) {   // v6 -> v7: the Snack Stand became the Burger Stand, at a burger's price
     for (const b of s.buildings || []) if (b.type === "snack") { b.type = "burger"; delete b.price; }
     if (s.prices) delete s.prices.snack;

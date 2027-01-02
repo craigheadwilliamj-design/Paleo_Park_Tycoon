@@ -3975,7 +3975,7 @@ test("a Scutosaurus wallows in the small wallow, never the big one; a Mammoth an
   assert.equal(w.place("wallow", ex - 28, 10), "");
   live(600, () => { assert.ok(scut.act !== "wallow"); return false; });
 });
-for (const [type, kinds] of Object.entries({ wallow_small: ["scut", "lyst", "arct", "mosc", "desm", "kent", "scel"], wallow: ["mglo", "daeo", "andr", "tric", "mast", "steg"], wallow_giant: ["dipl", "apat", "argt", "amar", "dche"] })) test(`who comes out of a ${type} muddy: ${kinds.join(", ")}`, () => {
+for (const [type, kinds] of Object.entries({ wallow_small: ["scut", "lyst", "arct", "mosc", "desm", "scel"], wallow: ["mglo", "daeo", "andr", "tric", "mast", "steg"], wallow_giant: ["dipl", "apat", "brac", "argt", "amar", "dche"] })) test(`who comes out of a ${type} muddy: ${kinds.join(", ")}`, () => {
   for (const sp of kinds) {
     const { w, ex } = buildPark(), s = w.state, g = s.grid; s.sandbox = true; s.day = 35;
     assert.equal(w.paint("fence:concrete", ring(ex - 40, 2, ex - 6, 26)), "");
@@ -4689,7 +4689,7 @@ test("Coastal is a land biome: it makes no tank, holds land animals and no sea o
 test("Beach Morning Glory lies flat: animals of any size and keepers walk over it", () => {
   const w = rich(); assert.equal(w.paint("fence:stone", ring(20, 20, 37, 32)), ""); const s = w.state, g = s.grid, [e] = s.exhibits; w.setBiome(e.id, "coastal");
   for (let x = 21; x < 37; x += 4) assert.equal(w.place("morningglory", x, 26), "");
-  const auk = w.spawn("gauk", e.id), big = w.spawn("kent", e.id); w.hire("keeper");
+  const auk = w.spawn("gauk", e.id), big = w.spawn("scel", e.id); w.hire("keeper");
   const side = { [auk.id]: new Set(), [big.id]: new Set() }; for (const a of [auk, big]) { a.x = 28.5; a.y = 23.5; a.path = []; }
   for (let n = 0; n < 6000 && ![auk, big].every(a => side[a.id].has(-1) && side[a.id].has(0) && side[a.id].has(1)); n++) {
     w.advance(1); for (const a of [auk, big]) { for (const k in a.need) a.need[k] = 0; a.health = 100; a.stress = 0; side[a.id].add(Math.sign(Math.floor(a.y) - 26)); }
@@ -4726,10 +4726,26 @@ test("the Nothosaurus is a coast animal that needs a lot of water, and one in an
   assert.ok(!a.crated && a.ex === pen.id, "the aquarist brings it over to the beach");
 });
 
+test("an older park's Ornitholestes become Guanlong and its Kentrosaurus Stegosaurus, with all that was known of them", () => {
+  const { w, e } = buildPark(), pet = w.spawn("scel", e.id), own = w.spawn("dryo", e.id), steg = w.spawn("steg", e.id), s = JSON.parse(serialize(w.state)), at = id => s.animals.find(a => a.id === id); s.version = 35;
+  Object.assign(at(pet.id), { sp: "kent", name: "Kentrosaurus 1" }); Object.assign(at(own.id), { sp: "orni", name: "Biscuit" });
+  Object.assign(s.named, { kent: 1, orni: 1 }); const sc = s.science;
+  Object.assign(sc.found, { kent: true, orni: true }); Object.assign(sc.genome, { kent: 60, steg: 20, orni: 100 }); sc.early = { kent: 1 }; sc.studied = { orni: 5 };
+  sc.clones = [{ id: 9001, sp: "orni", slot: 0, start: 0, end: 1e9 }]; sc.trips = [{ id: 9002, iv: "Jurassic", sp: "kent", slot: 0, start: 0, end: 1e9 }];
+  s.guests = [{ ...blankGuest(), id: 9003, seed: 1, x: 1, y: 1, saw: [{ ex: e.id, sp: "orni", how: "heart" }], kill: { by: "orni", how: "love" }, miss: [], studied: { kent: 1 } }];
+  const text = JSON.stringify(s), back = new World(deserialize(text)), b = back.state, now = id => b.animals.find(a => a.id === id);
+  assert.deepEqual([now(pet.id).sp, now(pet.id).name, now(own.id).sp, now(own.id).name, now(steg.id).name], ["steg", "Stegosaurus 2", "guan", "Biscuit", "Stegosaurus 1"]);
+  assert.deepEqual([b.science.genome.steg, b.science.genome.guan, b.science.found.guan, b.science.found.steg], [60, 100, true, true]);
+  assert.deepEqual([b.science.clones[0].sp, b.science.trips[0].sp, b.guests[0].saw[0].sp, b.guests[0].kill.by], ["guan", "steg", "guan", "guan"]);
+  const { grid, bell, ...rest } = b; assert.ok(!/"(orni|kent)"/.test(JSON.stringify(rest)), "nothing still has an old id");
+  assert.ok(bell.some(n => /Ornitholestes has left/.test(n.text)) && bell.some(n => /Kentrosaurus has left/.test(n.text)));
+  back.advance(600);
+});
+
 test("an animal has a favorite biome and at most one more it likes", () => {
   for (const [id, s] of Object.entries(SPECIES)) assert.ok(s.biomes.length >= 1 && s.biomes.length <= 2 && new Set(s.biomes).size === s.biomes.length && s.biomes.every(b => BIOMES[b]), id);
   const at = k => Object.keys(SPECIES).filter(id => SPECIES[id].biomes[k] === "coastal").sort();
-  assert.deepEqual([at(0), at(1)], [["comp", "gauk", "kent", "noth", "tany"], ["ambu", "cnot", "dodo", "scel", "spin"]]);
+  assert.deepEqual([at(0), at(1)], [["comp", "gauk", "noth", "tany"], ["ambu", "cnot", "dodo", "scel", "spin"]]);
 });
 
 test("guests are all laid out alike: nothing in a day gives one a field blankGuest doesn't have", () => {

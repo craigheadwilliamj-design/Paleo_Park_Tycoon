@@ -90,4 +90,4 @@ Only when the user asks for it by name; don't offer it. Say "updated the preview
 4. `list_files` and the diff once more.
 
 ## What's left
-30 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Kentrosaurus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+30 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Guanlong, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take; Brachiosaurus the tallest), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
