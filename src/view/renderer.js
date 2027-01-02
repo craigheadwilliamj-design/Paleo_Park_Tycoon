@@ -922,6 +922,21 @@ function walkFrame(a, sp, w) {
   w.d += Math.hypot(a.x - w.x, a.y - w.y); w.x = a.x; w.y = a.y;
   return Math.floor((w.d / sp.cycle) * sp.frames) % sp.frames;
 }
+// One that walks on two legs as well as four (sprite.upright): its strip of walking upright has as many frames and the same cycle as `walk`, so the
+// legs carry on in step when it changes over on the move. It's up for `share` of its walks, whenever it runs something down or runs away, and in
+// `clips`. Standing still or setting off it goes through `rise`, backward to get down again. Takes and gives back [strip, frame].
+function onLegs(a, sp, w, moving, [strip, frame]) {
+  const U = sp.upright; if (!U) return [strip, frame];
+  if (moving && !w.going) w.trip = (w.trip || 0) + 1;
+  const went = w.going, walks = strip === "walk", runs = a.from || a.hunt && a.hunt.run, up = walks ? !!runs || moving && (a.id * 0.37 + (w.trip || 0) * 0.618) % 1 < U.share : U.clips.includes(strip);
+  w.going = moving;
+  if (w.up === undefined) w.up = up;
+  if (w.up !== up) { w.up = up; w.turn = moving && went || (strip === "lie" || strip === "rest") && frame > 1 ? undefined : animT; }
+  const p = w.turn === undefined ? 1 : (animT - w.turn) / (U.rise.s * (moving ? 0.5 : 1));   // quicker on the move, or its feet slide
+  if (p < 1) { const n = Math.floor(p * U.rise.frames); return ["rise", up ? n : U.rise.frames - 1 - n]; }
+  w.turn = undefined;
+  return [walks && up ? U.strip : strip, frame];
+}
 // One that goes by kicks (data darts): the frame for so many minutes into one.
 function kickFrame(sp, t) {
   let f = 0;
@@ -954,7 +969,7 @@ function poseOf(a, sp, wet) {
   const D = SPECIES[a.sp].darts, run = a.hunt || a.from, kick = D && sp.kick && !run && a.kick, going = D && sp.kick && (kick ? kick.t >= 0 && (moving || !D.glide) : moving), stroke = going && kickFrame(sp, kick ? kick.t : run ? kickTime(D, (w.d / sp.cycle) % 1) : D.from || 0);
   if (going) { w.calm = animT; w.stroke = stroke; }   // hanging still starts from the pose the kick leaves it in
   const calm = () => Math.floor(((animT - (w.calm || 0)) / sp.idle.s * sp.idle.frames + (sp.idle.into ? sp.idle.into[w.stroke || 0] : sp.idle.from)) % sp.idle.frames), still = () => { const s = stillFrame(a, sp, w); return s[0] === "idle" && D && w.calm !== undefined ? ["idle", calm()] : s; };
-  const [strip, frame] = going ? ["walk", stroke] : kick && !D.glide ? ["idle", calm()] : !moving ? still() : wet && sp.swim ? ["swim", swimFrame(sp, w)] : ["walk", f];
+  const [strip, frame] = onLegs(a, sp, w, moving, going ? ["walk", stroke] : kick && !D.glide ? ["idle", calm()] : !moving ? still() : wet && sp.swim ? ["swim", swimFrame(sp, w)] : ["walk", f]);
   w.fresh = false;
   const [W, H] = frameSize(sp), clip = strip !== "stand" && clipFrame(sp.name, strip, frame, facing === "west", W), path = `art/animals/${sp.name}-${clip ? strip : "stand"}-${facing}.png`;
   return { ...clip || { im: rawImg(path), src: [0, 0, W, H], off: [0, 0] }, key: path + (clip ? frame : 0), facing, down: !clip ? 0 : strip === "rest" ? 1 : strip === "lie" ? frame / (sp.lie.frames - 1) : 0 };

@@ -130,8 +130,11 @@ export const ROSTER = {
           body: [3, 1], group: [2, 6], foodType: "meat", toys: ["shank", "forage"], food: 4, appeal: 4, price: 4250, moves: "land", color: "#5d7a4d",
           tall: 0.45, provisional: BUT_V1 },
   post: { name: "Postosuchus", plush: "biter", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Triassic", stars: 2.5, len: 4.5, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
-          body: [5, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 15, appeal: 9, price: 11900, moves: "land", color: "#6d4a35",
-          tall: 0.38, provisional: BUT_V1 },
+          body: [6, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], food: 15, appeal: 9, price: 11900, moves: "land", color: "#b96139",
+          provisional: DRAWN,
+          sprite: { name: "postosuchus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2, upright: { strip: "stride", share: 0.25, clips: ["attack"], rise: { frames: 6, s: 0.5 } },   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 11, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.7 }, attack: { frames: 12, s: 1.5 },
+                    box: { east: [64, 47, 256, 102], west: [64, 47, 256, 102] } } },
   pcer: { name: "Paraceratherium", plush: "tusks", size: 5, active: "day", period: "Paleogene", stars: 4, len: 7.5, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
           body: [8, 2], group: [1, 4], foodType: "greens", toys: ["scratcher", "melon"], food: 58, appeal: 17, price: 34000, moves: "land", color: "#8f8576",
           tall: 0.75, provisional: BUT_V1 },

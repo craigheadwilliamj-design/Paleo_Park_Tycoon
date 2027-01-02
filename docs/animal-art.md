@@ -29,6 +29,8 @@ sprite: { name: "scelidosaurus", frame: [320, 112], frames: 16, anchor: [160, 10
           idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 14, s: 1.9 },
           box: { east: [58, 11, 264, 103], west: [56, 11, 262, 103] } }
 ```
+One that walks on four legs and on two (Postosuchus) also has `upright`: a `stride` strip with the frames and cycle of `walk`, and a short `rise` from one to the other (`docs/architecture.md`, "Drawing").
+
 `cycle` is tiles walked per loop: set it so planted feet don't skate. Swimmers also have `swim` and `float`; copy the Ambulocetus (half scale) or Purussaurus (1:1).
 
 ## Prompts that work
@@ -82,4 +84,4 @@ Only when the user asks for it by name; don't offer it. Say "updated the preview
 4. `list_files` and the diff once more.
 
 ## What's left
-35 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Desmatosuchus, Kentrosaurus, Postosuchus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+34 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Desmatosuchus, Kentrosaurus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Compsognathus, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
