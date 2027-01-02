@@ -178,7 +178,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 91. Steller's Sea Cow (Quaternary)
 92. Carcinosoma (Silurian; built early, at the user's request)
 93. Hallucigenia (Cambrian; built early, at the user's request)
-94. Helicoprion (Permian)
+94. Helicoprion (Permian; built early, at the user's request)
 95. Shonisaurus (Triassic)
 96. Liopleurodon (Late Jurassic)
 97. Gastornis (Paleogene)
