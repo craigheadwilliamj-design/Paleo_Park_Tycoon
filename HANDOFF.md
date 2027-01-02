@@ -17,7 +17,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Estemmenosuchus, the 61st | ✅ on `main`, not in the preview yet; clips approved from the GIFs |
 | Moschops, the 62nd | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
 | Platyhystrix, the 63rd | ✅ on `main`, not in the preview yet; drawing and all seven clips approved from the GIFs |
-| Helicoprion, the 64th | ✅ on `claude/dazzling-carson-whxa6t`, not merged or in the preview; drawing and all four clips approved from the GIFs. No scene for eating an aquarist yet, just the dust cloud: offered, not answered |
+| Helicoprion, the 64th | ✅ on `main`, not in the preview yet; drawing and all four clips approved from the GIFs. No scene for eating an aquarist yet, just the dust cloud: one is being drafted, the user said yes to the idea |
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
 | The other 36 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
