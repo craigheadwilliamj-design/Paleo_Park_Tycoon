@@ -146,10 +146,10 @@ export class World {
 
   // What bulldozing these tiles would take, and what it gives back. Read only, so the view can show it first.
   // A single tile on a gate, chute or water plant takes just that, and leaves the fence or water; otherwise everything on the tiles goes,
-  // whole buildings included. ask is set when it needs a yes first: a pen with animals would open, or a building asks.
+  // whole buildings included, but for a tank's water when a wall or building goes. ask is set when it needs a yes first: a pen with animals would open, or a building asks.
   bulldozePlan(tiles) {
     const g = this.state.grid, plan = { clear: [], flags: [], water: [], decor: [], blds: [], under: [], refund: 0, ask: "", why: "" };
-    const blds = new Set();
+    const blds = new Set(), tank = [];   // tank: water in a tank
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
       const i = idx(g, x, y), s = g.struct[i], lies = this.derived.slabs.get(i), own = placedDecor(g, i), fl = g.flags[i] & (F_GATE | F_CHUTE);
@@ -164,10 +164,11 @@ export class World {
       else if (s === S_FENCE) { plan.clear.push(i); plan.refund += (FENCES[fenceId(g, i)]?.price || 0) + (fl ? PRICE[fl & F_GATE ? "gate" : "chute"] : 0); }
       else if (s === S_PATH) { plan.clear.push(i); plan.refund += PRICE.path; }
       else if (s === S_STAFF) { plan.clear.push(i); plan.refund += PRICE.staffpath; }
-      else if (g.water[i]) { plan.water.push(i); if (!isTank(this.state.exhibits.find(e => e.id === this.derived.exOf[i]))) plan.refund += PRICE.water; }   // a tank fills for free
+      else if (g.water[i]) { if (isTank(this.state.exhibits.find(e => e.id === this.derived.exOf[i]))) tank.push(i); else { plan.water.push(i); plan.refund += PRICE.water; } }   // a tank fills for free
       else if (wildDecor(g, this.derived.exOf, i) >= 0) plan.decor.push(i);   // grew there by itself: nothing back
     }
     plan.blds = [...blds];
+    if (!plan.clear.length && !plan.blds.length) plan.water.push(...tank);   // a box over a tank's wall or a building in it leaves the water: only one over water alone makes a beach
     for (const b of plan.blds) plan.refund += BUILDINGS[b.type].price;
     plan.refund = Math.round(plan.refund * REFUND);
     const opens = this.opensPens(plan.clear);

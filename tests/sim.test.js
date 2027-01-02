@@ -4178,6 +4178,15 @@ test("a tank keeps what's painted in it, through a hole in its wall and a reload
   assert.equal(w.state.exhibits.length, 1); same(); assert.deepEqual([at(31, 25), at(34, 25), at(36, 28)], [W_DEEP, W_DEEP, W_DEEP], "where the wall was, and the ground behind it");
 });
 
+test("a Bulldoze box over the wall between two tanks makes them one and leaves the water; one over water alone still makes a beach", () => {
+  const w = rich(), s = w.state, g = s.grid, at = (x, y) => g.water[idx(g, x, y)]; assert.equal(w.paint("fence:aquarium", ring(20, 20, 31, 29)), "");
+  assert.equal(w.paint("fence:aquarium", ring(31, 18, 44, 32).filter(([x, y]) => x > 31 || y < 20 || y > 29)), ""); assert.equal(s.exhibits.length, 2);
+  for (const e of s.exhibits) assert.equal(e.biome, "sea"); const fish = s.exhibits.map(e => w.spawn("saca", e.id));
+  const box = line(29, 21, 36, 28), plan = w.bulldozePlan(box); assert.deepEqual([plan.clear.length, plan.water.length, plan.ask], [8, 0, ""]);
+  assert.equal(w.bulldoze(box), ""); assert.equal(s.exhibits.length, 1); assert.deepEqual(waterOf(w, s.exhibits[0]), [W_DEEP]); assert.ok(fish.every(a => !a.crated && a.ex === s.exhibits[0].id));
+  assert.equal(w.bulldoze(line(22, 27, 24, 28)), ""); assert.deepEqual([at(22, 27), at(24, 28), at(25, 27)], [0, 0, W_DEEP]);
+});
+
 test("a hole in a tank empties it at once and crates its animals; the wall back fills it again, as it was", () => {
   const w = rich(), g = w.state.grid, s = w.state, at = (x, y) => g.water[idx(g, x, y)]; assert.equal(w.paint("fence:aquarium", ring(20, 20, 31, 29)), "");
   const e = s.exhibits[0]; w.rename(e.id, "Reef"); s.science.waters.lime = true; assert.equal(w.setSea(e.id, "lime"), ""); e.water.murk = 60;
