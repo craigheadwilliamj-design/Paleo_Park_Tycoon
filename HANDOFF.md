@@ -19,7 +19,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Platyhystrix, the 63rd | ✅ on `main`, not in the preview yet; drawing and all seven clips approved from the GIFs |
 | Helicoprion, the 64th | ✅ on `main`, not in the preview yet; drawing and all four clips approved from the GIFs. His scene for eating an aquarist (`view/hook.js`) is approved and on `main`, not in the preview |
 | Nothosaurus, the 65th | ✅ on `main`, not in the preview yet; drawing and all seven clips approved from the GIFs |
-| Postosuchus, the 66th, and the first to walk on both four legs and two | ✅ on `claude/nifty-bardeen-ibcg3b`, not merged or in the preview; drawing and all eight clips approved from the GIFs |
+| Postosuchus, the 66th, and the first to walk on both four legs and two | ✅ on `main`, not in the preview yet; drawing and all eight clips approved from the GIFs |
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
 | The other 34 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
