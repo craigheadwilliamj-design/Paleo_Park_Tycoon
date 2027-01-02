@@ -552,7 +552,7 @@ export const SITES = [
   { id: "dorset", name: "Dorset Coast", where: "Lyme Regis, England", period: "Jurassic", from: 199e6, to: 190e6, at: { "jurassic-early": [133, 32] }, fauna: ["scel", "ichy"] },
   { id: "kayenta", name: "Kayenta Formation", where: "Arizona, USA", period: "Jurassic", from: 196e6, to: 183e6, at: { "jurassic-early": [92, 46] }, fauna: ["dilo"] },
   { id: "kimmeridge", name: "Kimmeridge Clay", where: "Dorset, England", period: "Jurassic", from: 157e6, to: 152e6, at: { "jurassic-late": [134, 28] }, fauna: ["liop"] },
-  { id: "shishugou", name: "Shishugou Formation", where: "Xinjiang, China", period: "Jurassic", from: 161e6, to: 158.7e6, at: { "jurassic-late": [178, 30] }, fauna: ["guan"] },
+  { id: "shishugou", name: "Shishugou Formation", where: "Xinjiang, China", period: "Jurassic", from: 161e6, to: 158.7e6, at: { "jurassic-late": [182, 26] }, fauna: ["guan"] },
   { id: "morrison",  name: "Morrison Formation", where: "Utah, USA", period: "Jurassic", from: 154e6, to: 150e6, at: { "jurassic-late": [94, 36] }, fauna: ["dipl", "dryo", "allo", "steg", "cera", "apat", "brac"] },
   { id: "solnhofen", name: "Solnhofen Limestone", where: "Bavaria, Germany", period: "Jurassic", from: 151e6, to: 150e6, at: { "jurassic-late": [141, 29] }, fauna: ["comp"] },
   { id: "cedarmtn", name: "Cedar Mountain Formation", where: "Utah, USA", period: "Cretaceous", from: 135e6, to: 125e6, at: { "cretaceous-early": [90, 30] }, fauna: ["utah"] },
