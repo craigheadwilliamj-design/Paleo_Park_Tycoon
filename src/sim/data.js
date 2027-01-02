@@ -698,6 +698,7 @@ export const GRUMBLES = {
   costly: { text: "Pricey shops.", icon: "coin", say: ["For THAT much? I'll starve.", "Everything costs a fortune in there."] },
   line: { text: "Long lines.", icon: "guest", say: ["I spent the whole day in line.", "That line never moved."] },
   crowd: { text: "Too crowded.", icon: "guest", say: ["I saw a lot of the backs of heads.", "You couldn't move in there."] },
+  // Every attack on a person uses these lines. A new animal's attack gets none of its own: the user wants them few and plain.
   death: { text: "Saw someone killed.", icon: "alert", say: ["That was horrible!", "I think I'm going to be sick.", "Get me out of here!"] },
   loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
 };
