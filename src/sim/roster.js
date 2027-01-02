@@ -292,8 +292,11 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [31, 35, 145, 91], west: [31, 35, 145, 91] } } },
   heli: { name: "Helicoprion", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Permian", stars: 3, len: 7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [7, 2], group: [1, 3], foodType: "fish", toys: ["ball", "fishice"], food: 22, appeal: 12, price: 18700, moves: "swim", sea: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#56708a",
-          tall: 0.28, provisional: BUT_V1 },
+          body: [7, 2], group: [1, 3], foodType: "fish", toys: ["ball", "fishice"], food: 22, appeal: 12, price: 18700, moves: "swim", sea: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#34507c",
+          provisional: DRAWN,
+          sprite: { name: "helicoprion", frame: [320, 128], frames: 16, anchor: [160, 99], scale: 0.5, cycle: 1.8,   // box: without the lunge
+                    idle: { frames: 16, s: 4 }, eat: { frames: 16, s: 2.6 }, attack: { frames: 16, s: 1.7 },
+                    box: { east: [46, 22, 272, 101], west: [48, 22, 274, 101] } } },
   shon: { name: "Shonisaurus", size: 5, active: "day", period: "Triassic", stars: 4, len: 15, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [10, 2], group: [1, 3], foodType: "fish", toys: ["jet", "ball"], food: 44, appeal: 18, price: 40800, moves: "swim", sea: true, seas: ["lime", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#3c5a70",
           tall: 0.3, provisional: BUT_V1 },

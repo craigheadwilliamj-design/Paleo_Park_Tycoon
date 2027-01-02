@@ -2,7 +2,7 @@
 
 A snapshot of where the project stands, for whoever picks it up next. Edit it in place to keep it true; it is not a change log. Protocol: `AGENTS.md` section 0. **Keep it short:** when something is finished, move its details to `docs/history.md` and leave at most a line here.
 
-**Last updated:** 2027-01-01. Everything below is on `main` and in the preview Artifact unless it says otherwise.
+**Last updated:** 2027-01-02. Everything below is on `main` and in the preview Artifact unless it says otherwise.
 Legend: ✅ confirmed (checked in the repo or by running it) · ❓ unverified / assumption.
 
 - How a system works: `docs/architecture.md`. Every open number: `docs/balance.md`.
@@ -13,12 +13,13 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 63 animals, all animations | ✅ done, all in the look that matches the plants. |
+| 64 animals, all animations | ✅ done, all in the look that matches the plants. |
 | Estemmenosuchus, the 61st | ✅ on `main`, not in the preview yet; clips approved from the GIFs |
 | Moschops, the 62nd | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
 | Platyhystrix, the 63rd | ✅ on `main`, not in the preview yet; drawing and all seven clips approved from the GIFs |
+| Helicoprion, the 64th | ✅ on `claude/dazzling-carson-whxa6t`, not merged or in the preview; drawing and all four clips approved from the GIFs. No scene for eating an aquarist yet, just the dust cloud: offered, not answered |
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
-| The other 37 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| The other 36 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Paths no longer take fences down (the user hit it), and fences and paths have a see-through ghost like buildings, with the price on it during a drag | ✅ on `main` and in the preview |
@@ -90,7 +91,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **The Sacabambaspis's new art is approved, on `main` and in the preview** (from the user's updated picture, 32 px).
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
-- **PixelLab: 1,106 of 6,426 (17%) left on 2027-01-01, after the Platyhystrix (8), the Moschops (8), the Estemmenosuchus (12) and one 10-generation run for Coastal ground clumps (the user's ask; 12 picked, approved and on `main`, not in the preview; for sale in the build menu: offered, not asked for). Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
+- **PixelLab: 1,100 of 6,426 (17%) left on 2027-01-02, after the Helicoprion (6), the Platyhystrix (8), the Moschops (8), the Estemmenosuchus (12) and one 10-generation run for Coastal ground clumps (the user's ask; 12 picked, approved and on `main`, not in the preview; for sale in the build menu: offered, not asked for). Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: "dynamic idles"** (the user's idea): something more interesting an animal does now and then, on top of the plain idle. The plain idle is only standing and breathing, made by code (`docs/animal-art.md`). Most finished animals still have busier idles; the user hasn't said whether to redo those.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
@@ -114,7 +115,7 @@ Don't settle these without them.
 - **Water and path icons in the build menu** came out scrambled once Coastal made the terrain sheet taller (`menu.js` had its old height typed in). Fixed on `main`, not in the preview; the height now follows the biome list, and the smoke test checks every menu icon's sheet size.
 - **Nothosaurus** is a Coastal animal, not a tank one (the user's call: "hauled out on the sand", "massive water need"): on `main`, not in the preview. Water 75%, the most of any shore animal; over six days he was 20% on land, nearly all of it basking, 25% shallow, 55% deep. Save v35 crates any in an older park's tank. ❓ Claude's numbers. His art, still to make, needs walk, swim and a float line; hauled out with his mouth open is how the user sees him.
 - **Freshwater tanks with land in them** (a slice through a river behind glass; the fully flooded Freshwater tank is a different thing and wanted): dropped. Don't bring them back unless asked. Big animals wade and only swim in deep water: keep that.
-- **Fish** never lie down or sleep. The Anomalocaris never sleeps; the Arthropleura sleeps with his eyes open; the Sacabambaspis has no jaws and his mouth never shuts; the Megalodon's stays open; everyone else's shuts except to eat and attack.
+- **Fish** never lie down or sleep. The Anomalocaris never sleeps; the Arthropleura sleeps with his eyes open; the Sacabambaspis has no jaws and his mouth never shuts; the Megalodon's, the Rhizodus's and the Helicoprion's stay open; everyone else's shuts except to eat and attack.
 - **Raptors attack Dryosaurus** and **Anomalocaris hunt Trilobites** (`hunts`), but not Opabinia: the user said no for now, to make mixed Cambrian tanks. The Eryops is Carboniferous and the Trilobite Silurian. The Arctodus's site is Riverbluff Cave, Springfield, Missouri. The Mammoth likes tundra first, grassland second.
 - **Interface:** no Play button; favorites aren't marked on the Biome tab.
 - `claude/gifted-meitner-bae3jt` (an alternate Cotylorhynchus walk) is dead.
@@ -154,4 +155,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2027-01-01: `tests/sim.test.js` 355/355, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2027-01-02: `tests/sim.test.js` 357/357, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
