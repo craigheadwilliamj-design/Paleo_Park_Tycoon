@@ -115,12 +115,12 @@ function startManhunt(state, derived, bus, a, within = 0) {
 export const charging = a => !!(a.act === "hunt" && a.hunt && a.hunt.who && a.hunt.run);
 export const panicFrom = a => STAFF.panicTiles + (charging(a) ? lunge(a, {}) : 0);
 // Got them. Everyone who saw it runs.
-function killPerson(state, bus, a, m, sight = true) {
+function killPerson(state, bus, a, m) {
   const P = HUNT.people, S = HUNT.sour, mad = hasTemper(a), upset = !a.escaped && swims(a.sp);
   a.act = "idle"; a.t = HUNT.pant / 4; a.noHunt = now(state) + range(state, ...(mad ? HUNT.temper : upset ? S : P).every);
   if (upset) a.stress = Math.max(0, a.stress - S.calm);
   if (mad) a.stress = Math.max(0, a.stress - HUNT.temper.calm); else a.need.hunger = Math.max(0, a.need.hunger - 100 * P.meat / SPECIES[a.sp].food); a.need.enrich = Math.max(0, a.need.enrich - P.fun);
-  for (const o of state.guests) if (o !== m && (gap(o, m) < P.seen || upset && o.plan === "watch" && o.at === a.ex && !o.path.length)) o.fright = sight;   // all along the glass
+  for (const o of state.guests) if (o !== m && (gap(o, m) < P.seen || upset && o.plan === "watch" && o.at === a.ex && !o.path.length)) o.fright = true;   // all along the glass
   bus.emit("personDied", { id: m.id, by: a.id });
 }
 
@@ -276,7 +276,7 @@ function snatching(state, bus, c, dt) {
     if (!dt) return;
   }
   c.t -= dt; if (SPECIES[a.sp].snatch.steps) a.x = c.x + a.face * strideOf(SPECIES[a.sp].snatch, SPECIES[a.sp].snatch.mins - Math.max(0, c.t), c.last) * (c.leap || 1);
-  if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; const { scene } = SPECIES[a.sp].snatch; killPerson(state, bus, a, m, scene === "eat" || scene); a.act = "snatch"; }
+  if (!c.victim && c.t <= SPECIES[a.sp].snatch.mins - SPECIES[a.sp].snatch.down) { c.victim = { id: m.id, role: m.role || "", look: m.look || 0 }; c.who = 0; killPerson(state, bus, a, m); a.act = "snatch"; }
   if (c.t <= 0) { const { after, turns } = SPECIES[a.sp].snatch; a.act = "idle"; a.t = 1; if (after) { c.stage = "after"; c.t += after; } else c.done = true; if (turns) a.face = -a.face; }
 }
 // How far one that moves about in its scene (snatch.steps) has come, tiles, so many park minutes in. stops: that step slows to a halt. last: how much of the last step there's room for.
