@@ -155,8 +155,10 @@ export const ROSTER = {
           provisional: DRAWN,
           sprite: { name: "scelidosaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2, idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 14, s: 1.9 }, box: { east: [58, 11, 264, 103], west: [56, 11, 262, 103] } } },
   brac: { name: "Brachiosaurus", plush: "neck", herd: true, size: 5, active: "day", period: "Jurassic", stars: 4.5, len: 22, danger: 4, biomes: ["temperate", "tropical"], water: 0.05,
-          body: [13, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 75, appeal: 25, price: 60000, moves: "land", color: "#6b7350",
-          tall: 0.75, provisional: ALL },
+          body: [18, 2], group: [1, 3], foodType: "greens", toys: ["scratcher", "melon"], food: 75, appeal: 25, price: 60000, moves: "land", color: "#3b4d5c",
+          sprite: { name: "brachiosaurus", frame: [416, 256], frames: 16, anchor: [208, 250], cycle: 4.5,   // box: standing
+                    idle: { frames: 16, s: 4.6 }, lie: { frames: 16, min: 6 }, rest: { frames: 16, s: 5 }, eat: { frames: 16, s: 4.6 }, attack: { frames: 16, s: 2.3 },
+                    box: { east: [88, 29, 328, 251], west: [88, 29, 328, 251] } }, provisional: DRAWN },
   apat: { name: "Apatosaurus", plush: "neck", herd: true, size: 5, active: "day", period: "Jurassic", stars: 4, len: 22, danger: 4, biomes: ["temperate", "wetland"], water: 0.05,
           body: [16, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 62, appeal: 18, price: 39950, moves: "land", color: "#5a6757",
           tall: 0.3, provisional: BUT_V1 },

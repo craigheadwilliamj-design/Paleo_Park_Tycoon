@@ -13,7 +13,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 
 | Piece | State |
 |---|---|
-| 71 animals, all animations | ✅ done, all in the look that matches the plants. |
+| 72 animals, all animations | ✅ done, all in the look that matches the plants. |
 | Estemmenosuchus, the 61st | ✅ on `main`, not in the preview yet; clips approved from the GIFs |
 | Moschops, the 62nd | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
 | Platyhystrix, the 63rd | ✅ on `main`, not in the preview yet; drawing and all seven clips approved from the GIFs |
@@ -27,8 +27,9 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
 | Stegosaurus, the 70th | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
 | Guanlong, the 71st | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs. The user had said to add him as a 101st species, before seeing that `main` already had him in Ornitholestes' place; he keeps that place and the roster stays at 100 |
-| Roster swap: Guanlong for Ornitholestes, Brachiosaurus for Kentrosaurus (the user's picks; Kentrosaurus may return in an expansion) | ✅ on `main`, not in the preview yet. Brachiosaurus is a block until it has a picture. Old saves (v36): Ornitholestes become Guanlong, Kentrosaurus become Stegosaurus. ❓ Every number is Claude's. Diplodocus and Apatosaurus keep their numbers: the user turned down a rebalance, so don't offer it again |
-| The other 29 of the roster | ✅ playable as labelled blocks; art to come (below) |
+| Brachiosaurus, the 72nd | ✅ on branch `claude/ecstatic-edison-35c8cu`, waiting for the user's yes to merge; not in the preview. Drawing (four legs, 240 px) and all six clips approved from the GIFs. His body went from 13 to 18 tiles to fit the art, so he needs more room than before |
+| Roster swap: Guanlong for Ornitholestes, Brachiosaurus for Kentrosaurus (the user's picks; Kentrosaurus may return in an expansion) | ✅ on `main`, not in the preview yet. Old saves (v36): Ornitholestes become Guanlong, Kentrosaurus become Stegosaurus. ❓ Every number is Claude's. Diplodocus and Apatosaurus keep their numbers: the user turned down a rebalance, so don't offer it again |
+| The other 28 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
 | Touch Pool, Playground, Observation Tower | ✅ on `main` and in the preview. The Touch Pool's and the Tower's art are approved; the Playground's art and animation are in, but the user wants another pass ("Needs a little work but I'll take it for now"): ask what to change. Numbers are guesses (`docs/balance.md`) |
 | Paths no longer take fences down (the user hit it), and fences and paths have a see-through ghost like buildings, with the price on it during a drag | ✅ on `main` and in the preview |
@@ -107,7 +108,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 - **The Iguanodon's new art is approved, on `main` and in the preview.** It replaces the art the user had called "a fuckin mess"; only his `sprite` entry changed.
 - **The Sacabambaspis's new art is approved, on `main` and in the preview** (from the user's updated picture, 32 px).
 - **Animal art. Follow `docs/animal-art.md`**: steps, prompts, everything the user has turned down, updating the preview, what's left. The user makes the pictures and has a few more ready; after those they want to talk over which animals to do before PixelLab resets.
-- **PixelLab: 1,018 of 6,426 (16%) left on 2027-01-02, after the Guanlong (8), the Stegosaurus (12, and 8 lost to a run Claude started before the user had said yes), the Compsognathus (8), the Shonisaurus (12), the Desmatosuchus (8), the Postosuchus (10), the Nothosaurus (16), the Helicoprion (6), the Platyhystrix (8), the Moschops (8), the Estemmenosuchus (12) and one 10-generation run for Coastal ground clumps (the user's ask; 12 picked, approved and on `main`, not in the preview; for sale in the build menu: offered, not asked for). Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
+- **PixelLab: 1,002 of 6,426 (15.6%) left on 2027-01-02, after the Brachiosaurus (16), the Guanlong (8), the Stegosaurus (12, and 8 lost to a run Claude started before the user had said yes), the Compsognathus (8), the Shonisaurus (12), the Desmatosuchus (8), the Postosuchus (10), the Nothosaurus (16), the Helicoprion (6), the Platyhystrix (8), the Moschops (8), the Estemmenosuchus (12) and one 10-generation run for Coastal ground clumps (the user's ask; 12 picked, approved and on `main`, not in the preview; for sale in the build menu: offered, not asked for). Resets January 6 (2027), per the user.** They can't buy more before then. Generations are for the animals only, and only with the user's yes: an earlier session spent 260 on plants without asking and they were not happy. Tell them the share left after every batch.
 - **Later, with more PixelLab usage: "dynamic idles"** (the user's idea): something more interesting an animal does now and then, on top of the plain idle. The plain idle is only standing and breathing, made by code (`docs/animal-art.md`). Most finished animals still have busier idles; the user hasn't said whether to redo those.
 - **Later, with more PixelLab usage: real wallowing clips** (rolling and squirming) for the animals that use the wallows. Until then they lie in the mud with the resting loop. A `wallow` strip would go in where `stillFrame` (renderer.js) picks `rest`.
 - **Later, with proper path decorations** (the user's call): scenery along the paths raises guest satisfaction. Until then plants and rocks don't count toward stars.
@@ -171,4 +172,4 @@ Don't settle these without them.
 - **GitHub Pages (proposed):** the `chatgpt/github-pages-launch` branch adds a deployment workflow. To use it: review, merge, pick GitHub Actions under Settings > Pages. Not verified; browser saves there are separate from the Artifact's.
 
 ## Tests
-- ✅ 2027-01-02: `tests/sim.test.js` 364/364, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
+- ✅ 2027-01-02: `tests/sim.test.js` 365/365, `tests/roster/` 100/100, `tests/smoke.js` ok (4 days, 0 escapes, 0 starving). Once, with several browsers running at the same time, the smoke test failed on "damaged fence mark"; it has passed every time since.
