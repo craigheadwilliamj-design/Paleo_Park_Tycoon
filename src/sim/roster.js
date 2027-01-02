@@ -136,8 +136,11 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 16, s: 1.9 },
                     box: { east: [40, 43, 280, 102], west: [40, 43, 280, 102] } } },
   guan: { name: "Guanlong", plush: "biter", herd: true, size: 2, active: "day", period: "Jurassic", stars: 0, len: 3, danger: 2, biomes: ["temperate", "desert"], water: 0.05,
-          body: [4, 1], group: [2, 5], foodType: "meat", toys: ["shank", "forage"], food: 5, appeal: 5, price: 4250, moves: "land", color: "#8a5a34",
-          tall: 0.45, provisional: ALL },
+          body: [5, 1], room: 4, group: [2, 5], foodType: "meat", toys: ["shank", "forage"], food: 5, appeal: 5, price: 4250, moves: "land", color: "#c56125",
+          provisional: ALL.filter(k => k !== "tall"),
+          sprite: { name: "guanlong", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.95,   // box: standing
+                    idle: { frames: 16, s: 3.6 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3 }, attack: { frames: 16, s: 1.6 },
+                    box: { east: [80, 26, 240, 102], west: [80, 26, 240, 102] } } },
   post: { name: "Postosuchus", plush: "biter", size: 3, active: "day", drain: { enrich: 1.5 }, period: "Triassic", stars: 2.5, len: 4.5, danger: 4, biomes: ["desert", "grassland"], water: 0.05,
           body: [6, 1], group: [1, 3], foodType: "meat", toys: ["carcass", "shank"], hunts: ["desm"], food: 15, appeal: 9, price: 11900, moves: "land", color: "#b96139",
           provisional: DRAWN,

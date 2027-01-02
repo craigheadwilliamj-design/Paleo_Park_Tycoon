@@ -129,7 +129,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 42. Megatherium (built early, at the user's request)
 43. Dire Wolf
 44. Erythrosuchus (built early, at the user's request)
-45. Guanlong (took Ornitholestes' place)
+45. Guanlong (took Ornitholestes' place; built early, at the user's request)
 46. Arctodus (built early, at the user's request)
 47. Postosuchus (built early, at the user's request)
 48. Paraceratherium
