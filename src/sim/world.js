@@ -152,8 +152,10 @@ export class World {
     const blds = new Set();
     for (const [x, y] of tiles) {
       if (!inside(g, x, y)) continue;
-      const i = idx(g, x, y), s = g.struct[i], lies = this.buildingOn(i), own = placedDecor(g, i), fl = g.flags[i] & (F_GATE | F_CHUTE);
+      const i = idx(g, x, y), s = g.struct[i], lies = this.derived.slabs.get(i), own = placedDecor(g, i), fl = g.flags[i] & (F_GATE | F_CHUTE);
       if (own) { plan.decor.push(i); plan.refund += decorPrice(own.type); if (tiles.length === 1) continue; }   // one tap leaves the water under it
+      const vines = this.derived.vines.get(i);
+      if (vines) { for (const b of vines) blds.add(b); if (tiles.length === 1) continue; }   // and whatever a vine lies over
       if (s === S_BUILDING) {
         const b = this.state.buildings.find(b => b.id === g.bld[i]);
         if (b && BUILDINGS[b.type].fixed) plan.why = "Can't remove that."; else if (b) { blds.add(b); if (b.under && b.under[i] && tiles.length > 1) { plan.under.push(i); plan.refund += PRICE.path; } }   // one tap leaves the path it stands on
@@ -174,12 +176,12 @@ export class World {
     else { const b = plan.blds.find(b => BUILDINGS[b.type].ask); if (b) plan.ask = `Bulldoze ${BUILDINGS[b.type].name}?`; }
     return plan;
   }
-  // The building on tile i, if any, the open part of a basking rock or a wallow included.
-  buildingOn(i) { const id = this.state.grid.bld[i]; return id ? this.state.buildings.find(b => b.id === id) : this.derived.slabs.get(i); }
+  // The building on tile i, if any, the open part of a basking rock or a wallow included, and a vine lying there.
+  buildingOn(i) { const id = this.state.grid.bld[i]; return id ? this.state.buildings.find(b => b.id === id) : this.derived.slabs.get(i) || this.derived.vines.get(i)?.at(-1); }
   // Every tile a plan takes, for the view to mark.
   planTiles(plan) {
     const g = this.state.grid, out = [...plan.clear, ...plan.flags, ...plan.water, ...plan.decor.filter(i => !plan.water.includes(i))];
-    for (const b of plan.blds) { const def = BUILDINGS[b.type]; out.push(...bldTiles(g, b.x, b.y, def, b.rot)); if (def.top) out.push(...bldTiles(g, b.x, b.y, def, b.rot, true)); }
+    for (const b of plan.blds) { const def = BUILDINGS[b.type]; out.push(...bldTiles(g, b.x, b.y, def, b.rot)); if (def.top || def.flat) out.push(...bldTiles(g, b.x, b.y, def, b.rot, true)); }
     return out.map(i => xy(g, i));
   }
   // The exhibits holding animals that would open to the park if these fence tiles went.

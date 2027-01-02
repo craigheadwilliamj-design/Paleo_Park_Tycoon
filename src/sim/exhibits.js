@@ -32,10 +32,10 @@ export function rebuildExhibits(state, derived) {
   derived.paved = new Map();   // tile -> the path that runs on under a building (its `under`)
   for (const b of state.buildings) for (const [i, kind] of Object.entries(b.under || {})) derived.paved.set(+i, kind);
   for (const b of state.buildings) if (BUILDINGS[b.type].gate) for (const i of gateTiles(state.grid, b)) derived.paved.set(i, S_PATH);
-  derived.gaps = new Map(); derived.slabs = new Map(); derived.shade = shadeIn(state);   // (shade: tiles by a tree) tile -> the biggest size that fits through there, and tile -> the basking rock or wallow it can lie on there
+  derived.gaps = new Map(); derived.slabs = new Map(); derived.vines = new Map(); derived.shade = shadeIn(state);   // (shade: tiles by a tree) tile -> the biggest size that fits through there, and tile -> the basking rock or wallow it can lie on there; vines: tile -> the flat plants lying over it, which the grid knows nothing of
   for (const b of state.buildings) {
     const def = BUILDINGS[b.type]; if (!def.gap && !def.open) continue;
-    for (const i of bldTiles(state.grid, b.x, b.y, def, b.rot, true)) { derived.gaps.set(i, def.flat ? 9 : ANIMAL.gapSize); if (def.top) derived.slabs.set(i, b); }
+    for (const i of bldTiles(state.grid, b.x, b.y, def, b.rot, true)) { derived.gaps.set(i, def.flat ? 9 : ANIMAL.gapSize); if (def.top) derived.slabs.set(i, b); else if (def.flat) derived.vines.set(i, [...derived.vines.get(i) || [], b]); }
   }
   const g = state.grid, { region, list } = findRegions(g), prev = g.ex, n = g.w * g.h;
   const old = new Map([...state.exhibits, ...(state.openPens || [])].map(e => [e.id, e])), claimed = new Set(), next = [];
