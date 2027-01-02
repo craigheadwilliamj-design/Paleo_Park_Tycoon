@@ -58,8 +58,10 @@ export const ROSTER = {
                     idle: { frames: 16, s: 3.8 }, lie: { frames: 7, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 17, s: 2.9 }, attack: { frames: 16, s: 1.5 },
                     box: { east: [36, 53, 156, 86], west: [36, 53, 156, 86] } } },
   steg: { name: "Stegosaurus", plush: "sail", herd: true, size: 4, active: "day", period: "Jurassic", stars: 3.5, len: 7, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
-          body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 28, appeal: 12, price: 18700, moves: "land", color: "#7f7a3a",
-          tall: 0.55, provisional: BUT_V1 },
+          body: [7, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 28, appeal: 12, price: 18700, moves: "land", color: "#8fba88",
+          sprite: { name: "stegosaurus", frame: [320, 176], frames: 16, anchor: [160, 165], scale: 0.5, cycle: 2.05,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 9, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 14, s: 1.9 },
+                    box: { east: [48, 53, 272, 166], west: [48, 53, 272, 166] } }, provisional: DRAWN },
   gauk: { name: "Great Auk", plush: "bird", herd: true, size: 1, active: "day", period: "Quaternary", stars: 1, len: 0.8, danger: 1, biomes: ["coastal", "tundra"], comfort: [-20, 60], water: 0.4, life: { land: 0.4, shallow: 0.15, deep: 0.45 }, weather: { snow: -1 },
           body: [2, 1], group: [4, 12], foodType: "fish", toys: ["jet", "fishice"], food: 3, appeal: 5, price: 5100, moves: "both", color: "#3a2729",
           sprite: { name: "greatauk", frame: [128, 80], frames: 9, anchor: [64, 69], scale: 0.5, cycle: 0.85, swim: { frames: 16, cycle: 1.6 }, float: { swim: 54, still: 48, rest: 63 },   // box: standing

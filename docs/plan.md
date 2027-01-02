@@ -108,7 +108,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 21. Chalicotherium
 22. Ichthyostega
 23. Sacabambaspis
-24. Stegosaurus
+24. Stegosaurus (built early, at the user's request)
 25. Megalodon (built early, at the user's request)
 26. Basilosaurus (built early, at the user's request)
 27. Great Auk (built early, at the user's request)

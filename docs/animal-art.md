@@ -38,6 +38,7 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 
 - **Walk:** a full slow heavy walk cycle on the spot, all four legs step in turn lifting each foot clearly and setting it down flat, diagonal pairs, two full steps, legs under the body, back, head and tail stay level.
 - **Idle:** no prompt and no generations. Standing still and breathing, made by code from the still: the back rises and settles a pixel or two, the head and tail follow a beat later, the feet never move. It loops over and over, so nothing in it may stand out (no looking around, sniffing or shifting weight). The user's rule, 2026-12-30. Livelier "dynamic idles" come later (`HANDOFF.md`).
+- **Attack (a tail swing, Stegosaurus):** braces on planted legs and leans the hips, swings the spiked tail away in a wind-up, then whips the whole tail hard in one big fast sweep with the spikes leading, the body twisting with the blow, then back to rest. It comes all the way round past the head. Expect a smeared frame at the strike and count the spikes in every frame.
 - **Eat (grazer):** leans forward over bent front legs, the neck reaches down in one smooth natural curve from the shoulders with the head tilted in line with it, snout at the ground, crops twice with small movements, then comes smoothly back up. "Empty mouth."
 - **Attack:** one big move with the whole body, e.g. rears up with both front legs high, slams both feet down, head and shoulders drop with it, pushes back up. Hind feet planted.
 - **Attack (theropod):** a bite, never a headbutt: draws the head back and up while the jaws open very wide, lunges forward with them gaping, snaps them shut at full reach, recovers with the mouth shut. "The lower jaw swings down from the hinge at the back of the head."
@@ -66,6 +67,8 @@ Subject: the look in one sentence (build, colors, markings, "small round black e
 ## What the user has turned down
 - **Eyes:** big white eyes ("anime girl eyes"); flashes and squints between frames.
 - **Mouth:** permanently open, except on a fish whose picture has it open (the Megalodon, the Helicoprion, the Rhizodus: "He does NOT need his mouth closed"); a jaw that looks pasted on; food, meat or a red tongue in it, ever.
+- **Claude's touch-ups on a picture they're happy with** (Stegosaurus): thinned outlines and cleaned colors got "just use the one i sent". Shrink it, show it, and only name what you'd change.
+- **Taking a comment for a yes** (the same animal): "other than this it's fine" wasn't a go for PixelLab, and the run was wasted.
 - **Redrawing a mouth PixelLab got right** (Estemmenosuchus): Claude replaced its open jaw to follow the see-through and no-red-tongue rules, and the user was furious ("The pixellab generations were fine!"). Show the take as it came first; change only specks unless they ask. His red tongue stays.
 - **A swim remade by code when PixelLab's first take was bad** (Shonisaurus): "use pixellab dude". Reword the prompt and ask about another take instead.
 - **A grazer that eats with its mouth shut** (the same animal): ask for the mouth to open wide.
@@ -87,4 +90,4 @@ Only when the user asks for it by name; don't offer it. Say "updated the preview
 4. `list_files` and the diff once more.
 
 ## What's left
-31 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Kentrosaurus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
+30 of 100, at about 10 generations each. Cheap now (land walkers up to about 7 tiles, low enough for the 1-generation window): Kentrosaurus, Doedicurus, Protoceratops, Hypsilophodon, Oviraptor, Ornitholestes, Dire Wolf, Amphicyon. Better after PixelLab resets on January 6, 2027: tall ones (2 generations a take), swimmers and half-swimmers (an extra clip, and swims take retries), and the very long ones. This is Claude's sorting; the user has more pictures ready and wants to talk the list over after those.
