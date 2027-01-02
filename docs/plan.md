@@ -140,7 +140,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 53. Diplodocus (built early, at the user's request)
 54. Therizinosaurus
 55. Jaekelopterus (built early, at the user's request)
-56. Nothosaurus
+56. Nothosaurus (built early, at the user's request)
 57. Ichthyosaurus (built early, at the user's request)
 58. Elasmosaurus
 59. Ceratosaurus
