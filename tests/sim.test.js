@@ -4661,6 +4661,21 @@ test("Beach Morning Glory lies flat: animals of any size and keepers walk over i
   for (let x = 21; x < 37; x++) assert.ok(walkable(g, 26 * g.w + x, "staff"));
 });
 
+test("Beach Morning Glory can be bulldozed and moved, though the grid doesn't know it's there", () => {
+  const w = rich(), s = w.state, g = s.grid, vines = () => s.buildings.filter(b => b.type === "morningglory"), c = g.w >> 1, x = c + 8, y = 26;
+  assert.equal(w.place("morningglory", x, y), ""); const [b] = vines();
+  for (let u = 0; u < 4; u++) assert.equal(w.buildingOn(y * g.w + x + u), b);
+  assert.equal(w.moveBuilding(b.id, x + 1, y + 2), ""); assert.equal(w.buildingOn(y * g.w + x), undefined); assert.equal(w.buildingOn((y + 2) * g.w + x + 4), b);
+  const plan = w.bulldozePlan([[x + 3, y + 2]]); assert.equal(plan.refund, 15); assert.equal(w.planTiles(plan).length, 4, "the whole vine is marked");
+  assert.equal(w.bulldoze([[x + 3, y + 2]]), ""); assert.equal(vines().length, 0); assert.equal(w.buildingOn((y + 2) * g.w + x + 4), undefined);
+  // Over a path: one tap takes the vine and leaves the path, a box takes both.
+  for (const tiles of [[[x, y]], [[x, y], [x + 1, y]]]) {
+    assert.equal(w.paint("path", [[x, y]]) || "", ""); assert.equal(w.place("morningglory", x, y), "");
+    assert.equal(w.bulldoze(tiles), ""); assert.equal(vines().length, 0); assert.equal(g.struct[y * g.w + x] === S_PATH, tiles.length === 1);
+    if (tiles.length === 1) w.bulldoze([[x, y]]);
+  }
+});
+
 test("the Nothosaurus is a coast animal that needs a lot of water, and one in an older park's tank waits in a crate", () => {
   const { w, e } = tank(), n = w.spawn("noth", e.id), t = w.derived.ex.get(e.id); w.spawn("anom", e.id);
   assert.equal(penProblem(w.state, w.derived, "noth", e.id), "Not an aquatic animal.");
