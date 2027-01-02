@@ -294,6 +294,12 @@ const labs = await page.evaluate(async () => {
   const genes = () => { const s = document.getElementById("side"); return [s.querySelector('[data-gene-tab][aria-selected="true"]').textContent, s.querySelectorAll(".gene-card").length, s.querySelector(".tally").textContent].join(" "); };
   out.genes = [genes()]; document.querySelector('[data-gene-tab="Triassic"]').click(); ui.lastPanel = ""; ui.refresh(); out.genes.push(genes());
   document.querySelector('[data-gene-tab=""]').click(); ui.refresh(); out.genes.push(genes()); out.genes = out.genes.join("|");
+  // Every animal's picture stays inside its card, above its name, and no period's tab is left on a row of its own.
+  const was = w.state.science, all = Object.fromEntries([...document.querySelectorAll('[data-genome], [data-tool^="buy:"]')].map(x => [x.dataset.genome || x.dataset.tool.slice(4), 100]));
+  w.state.science = { ...was, genome: all, found: all }; ui.lastPanel = ""; ui.refresh();
+  const at = el => el.getBoundingClientRect(), tabRows = {}; for (const t of document.querySelectorAll("[data-gene-tab]")) { const y = Math.round(at(t).top); tabRows[y] = (tabRows[y] || 0) + 1; }
+  out.geneFit = [...document.querySelectorAll(".gene-card")].filter(c => { const p = c.querySelector(".pic"), r = p && at(p), b = at(c); return p && (r.top < b.top + 4 || r.left < b.left + 4 || r.right > b.right - 4 || r.bottom > at(c.children[1]).top + 2); }).map(c => c.children[1].textContent).concat(Object.values(tabRows).includes(1) ? ["a period's tab is on its own"] : []).join(", ");
+  out.genePics = document.querySelectorAll(".gene-card .pic").length; w.state.science = was; ui.lastPanel = ""; ui.refresh();
   // Its two tabs: to the park's crates and back.
   const page = k => { document.querySelector(`#side [data-tab="gn"][data-k="${k}"]`).click(); ui.refresh(); const s = document.getElementById("side"); return [s.querySelector(".pages [aria-selected=true]").textContent.replace(/ \d+$/, ""), s.querySelectorAll(".gene-card").length].join(" "); };
   out.pages = [page("storage"), page("genomes")].join("|");
@@ -352,6 +358,7 @@ if (!/Time Travel/.test(labs.research) || !/Habitats/.test(labs.research)) fails
 for (const k of ["earns", "locked", "about", "bought", "calibrated", "fromLabs", "shut", "once"]) if (!labs[k]) fails.push("research and time travel: " + k);
 if (!/[\d.,]+ (million )?years ago/.test(labs.timetravel) || !/Drone 1/.test(labs.timetravel)) fails.push("time travel panel: " + labs.timetravel.slice(0, 120));
 if (!/^All 100 \d+ of 100\|Triassic 8 \d+ of 8\|All 100 /.test(labs.genes)) fails.push("genome tabs: " + labs.genes);
+if (labs.geneFit || labs.genePics < 50) fails.push(`genome cards: ${labs.genePics} pictures, ` + labs.geneFit);
 if (!/Geneticists/.test(labs.genetics) || !/Genomes/.test(labs.genetics) || labs.pages !== "Storage 0|Genomes 100") fails.push(`genetics panel: ${labs.pages} ` + labs.genetics.slice(0, 120));
 if (labs.epoch !== "Cisuralian" || !midDrag || !labs.stillFocused) fails.push(`time ribbon: at ${labs.epoch}, focused mid-drag ${midDrag}, after ${labs.stillFocused}`);
 if (!labs.mapOk || !labs.marks) fails.push(`time travel map: loaded ${labs.mapOk}, ${labs.marks} dots in the Cisuralian (Dimetrodon's)`);
