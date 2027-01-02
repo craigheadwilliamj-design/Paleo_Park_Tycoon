@@ -41,7 +41,7 @@ export const ROSTER = {
   comp: { name: "Compsognathus", plush: "biter", herd: true, size: 1, active: "day", period: "Jurassic", stars: 0.5, len: 1, danger: 1, biomes: ["coastal", "desert"], comfort: [40, 110], water: 0.05,
           body: [2, 1], group: [4, 12], foodType: "meat", toys: ["shank", "forage"], food: 2, appeal: 4, price: 4250, moves: "land", color: "#7a8a3c",
           tall: 0.45, provisional: BUT_V1 },
-  allo: { name: "Allosaurus", plush: "biter", size: 5, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Jurassic", stars: 4, len: 8.5, danger: 5, biomes: ["grassland", "desert"], water: 0.05,
+  allo: { name: "Allosaurus", plush: "biter", size: 5, den: 4, active: "day", drain: { enrich: 1.5 }, speed: 2, period: "Jurassic", stars: 4, len: 8.5, danger: 5, biomes: ["grassland", "desert"], water: 0.05,
           body: [8, 2], group: [1, 3], foodType: "meat", toys: ["carcass", "ball"], food: 46, appeal: 17, price: 34000, moves: "land", color: "#ae7240",
           provisional: DRAWN, sprite: { name: "allosaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.65, idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.4 }, attack: { frames: 16, s: 1.9 }, box: { east: [39, 20, 290, 106], west: [30, 20, 281, 106] } } },
   chal: { name: "Chalicotherium", plush: "furry", wallows: false, size: 4, active: "day", period: "Neogene", stars: 2, len: 2.6, danger: 3, biomes: ["temperate", "tropical"], water: 0.05,
@@ -161,7 +161,7 @@ export const ROSTER = {
           sprite: { name: "jaekelopterus", frame: [240, 128], frames: 34, anchor: [120, 96], scale: 0.5, cycle: 2.7, kick: [[16, 2.2], [18, 4.2]],   // box: swimming and hanging still
                     idle: { frames: 20, s: 4.0, into: [14, 19, 0, 0, 1, 1, 1, 3, 3, 3, 3, 1, 13, 13, 13, 13, 13, 14, 13, 13, 11, 11, 11, 3, 3, 3, 3, 3, 3, 1, 0, 14, 15, 15] }, eat: { frames: 26, s: 3.6 }, attack: { frames: 30, s: 2.6 },
                     box: { east: [34, 36, 202, 104], west: [38, 36, 206, 104] } } },
-  noth: { name: "Nothosaurus", basks: 0.9, size: 3, active: "day", period: "Triassic", stars: 2, len: 4, danger: 3, biomes: ["coastal", "tropical"], water: 0.75, life: { land: 0.2, shallow: 0.35, deep: 0.45 }, lurks: true, weather: { rain: -1 },
+  noth: { name: "Nothosaurus", basks: 0.9, size: 3, den: 2, active: "day", period: "Triassic", stars: 2, len: 4, danger: 3, biomes: ["coastal", "tropical"], water: 0.75, life: { land: 0.2, shallow: 0.35, deep: 0.45 }, lurks: true, weather: { rain: -1 },
           body: [5, 1], group: [2, 6], foodType: "fish", toys: ["jet", "fishice"], food: 12, appeal: 7, price: 7650, moves: "both", color: "#cb5036",
           provisional: DRAWN,
           sprite: { name: "nothosaurus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2, swim: { frames: 16, cycle: 1.8 }, float: { swim: 81, still: 84, rest: 95, lurk: 64 },   // box: standing
@@ -197,7 +197,7 @@ export const ROSTER = {
   tric: { name: "Triceratops", plush: "horns", herd: true, size: 5, active: "day", period: "Cretaceous", stars: 4, len: 8.5, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [8, 2], group: [1, 5], foodType: "greens", toys: ["scratcher", "melon"], food: 48, appeal: 16, price: 29750, moves: "land", color: "#7c5e4c",
           tall: 0.4, provisional: BUT_V1 },
-  ambu: { name: "Ambulocetus", plush: "furry", size: 3, active: "day", period: "Paleogene", stars: 2, len: 3, danger: 3, biomes: ["wetland", "coastal"], water: 0.5, life: { land: 0.35, shallow: 0.35, deep: 0.3 }, lurks: true, weather: { rain: -1 },
+  ambu: { name: "Ambulocetus", plush: "furry", size: 3, den: 2, active: "day", period: "Paleogene", stars: 2, len: 3, danger: 3, biomes: ["wetland", "coastal"], water: 0.5, life: { land: 0.35, shallow: 0.35, deep: 0.3 }, lurks: true, weather: { rain: -1 },
           body: [4, 1], group: [1, 3], foodType: "fish", toys: ["jet", "fishice"], food: 11, appeal: 8, price: 10200, moves: "both", color: "#7a5639",
           provisional: DRAWN,
           sprite: { name: "ambulocetus", frame: [224, 96], frames: 16, anchor: [112, 85], scale: 0.5, cycle: 1.5, swim: { frames: 16, cycle: 1.6 }, float: { swim: 59, still: 64, rest: 77, lurk: 57 },   // box: standing
@@ -253,7 +253,7 @@ export const ROSTER = {
   bron: { name: "Brontotherium", plush: "horns", herd: true, size: 4, active: "day", period: "Paleogene", stars: 2.5, len: 4.6, danger: 4, biomes: ["grassland", "temperate"], water: 0.05,
           body: [6, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "melon"], food: 30, appeal: 11, price: 17850, moves: "land", color: "#6e6660",
           tall: 0.52, provisional: ALL },
-  hyae: { name: "Hyaenodon", plush: "furry", herd: true, size: 3, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 2, len: 2.5, danger: 3, biomes: ["grassland", "desert"], water: 0.05,
+  hyae: { name: "Hyaenodon", plush: "furry", herd: true, size: 3, den: 2, active: "day", drain: { enrich: 1.5 }, period: "Paleogene", stars: 2, len: 2.5, danger: 3, biomes: ["grassland", "desert"], water: 0.05,
           body: [5, 1], group: [3, 8], foodType: "meat", toys: ["shank", "carcass"], food: 10, appeal: 7, price: 7650, moves: "land", color: "#ca5e35", snatch: { scene: "drag", mins: 17.46, down: 14.82, reach: 2.75, run: 4.75, surge: 5, ahead: 5.8, steps: [[0, 0.84, 3.4], [0.84, 1.56, 1.2, true], [2.16, 2.84, -0.8, true], [3.16, 3.84, -0.8, true], [4.16, 4.84, -0.8, true], [9.06, 9.44, 1.6]] },
           provisional: DRAWN,
           sprite: { name: "hyaenodon", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 2.2,   // box: standing
@@ -312,7 +312,7 @@ export const ROSTER = {
   gast: { name: "Gastornis", plush: "bird", size: 3, active: "day", period: "Paleogene", stars: 1.5, len: 1.5, danger: 3, biomes: ["tropical", "temperate"], water: 0.05,
           body: [3, 1], group: [2, 5], foodType: "greens", toys: ["forage", "fruitice"], food: 10, appeal: 8, price: 11050, moves: "land", color: "#4b7a6d",
           tall: 1.2, provisional: ALL },
-  puru: { name: "Purussaurus", size: 5, active: "day", drain: { enrich: 1.5 }, period: "Neogene", stars: 4, len: 10.5, danger: 5, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.2, shallow: 0.25, deep: 0.55 }, lurks: true, weather: { rain: -1 },
+  puru: { name: "Purussaurus", size: 5, den: 4, active: "day", drain: { enrich: 1.5 }, period: "Neogene", stars: 4, len: 10.5, danger: 5, biomes: ["wetland", "tropical"], water: 0.5, life: { land: 0.2, shallow: 0.25, deep: 0.55 }, lurks: true, weather: { rain: -1 },
           body: [10, 2], group: [1, 2], foodType: "fish", toys: ["jet", "fishice"], food: 44, appeal: 20, price: 49300, moves: "both", color: "#34332f",
           provisional: ALL.filter(k => k !== "tall"),
           sprite: { name: "purussaurus", frame: [240, 96], frames: 16, anchor: [120, 85], cycle: 2.9, swim: { frames: 16, cycle: 2.6 }, float: { swim: 63, still: 64, rest: 77, lurk: 55 },   // box: standing

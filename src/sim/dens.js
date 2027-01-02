@@ -16,7 +16,7 @@ export const hidden = a => a.within >= 1;       // out of sight
 export const seen = a => (hidden(a) ? 0 : a.view ?? 1);
 
 const denOf = (state, id) => { const b = byId(state.buildings, id); return b && BUILDINGS[b.type].den ? b : undefined; };
-const fitsIn = (b, sp) => BUILDINGS[b.type].den.size >= SPECIES[sp].size;
+const fitsIn = (b, sp) => BUILDINGS[b.type].den.size >= (SPECIES[sp].den ?? SPECIES[sp].size);   // den: it's built low, and gets into a smaller one than its size says
 const densIn = (state, t) => state.buildings.filter(b => t.shelters.includes(b.id));
 // Is there a shelter in the pen that takes this species at all? And room in them all for n animals?
 export const hasShelter = (state, t, sp) => densIn(state, t).some(b => fitsIn(b, sp));
