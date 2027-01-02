@@ -115,8 +115,11 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4 }, lie: { frames: 8, min: 4 }, rest: { frames: 16, s: 4.2 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [56, 15, 248, 166], west: [24, 15, 216, 166] } } },
   desm: { name: "Desmatosuchus", plush: "horns", wallows: true, herd: true, size: 3, active: "day", period: "Triassic", stars: 1.5, len: 4.6, danger: 2, biomes: ["desert", "grassland"], water: 0.05,
-          body: [5, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 15, appeal: 6, price: 7650, moves: "land", color: "#7f6d50",
-          tall: 0.35, provisional: BUT_V1 },
+          body: [6, 2], group: [2, 6], foodType: "greens", toys: ["scratcher", "forage"], food: 15, appeal: 6, price: 7650, moves: "land", color: "#a8522c",
+          provisional: DRAWN,
+          sprite: { name: "desmatosuchus", frame: [320, 112], frames: 16, anchor: [160, 101], scale: 0.5, cycle: 1.5,   // box: standing
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.4 }, eat: { frames: 16, s: 3.8 }, attack: { frames: 14, s: 1.9 },
+                    box: { east: [64, 41, 256, 102], west: [64, 41, 256, 102] } } },
   dire: { name: "Dire Wolf", plush: "furry", herd: true, size: 2, active: "day", drain: { enrich: 1.5 }, speed: 1.5, period: "Quaternary", stars: 2, len: 1.6, danger: 3, biomes: ["grassland", "boreal"], comfort: [-10, 80], water: 0.05, weather: { snow: -1 },
           body: [3, 1], group: [3, 8], foodType: "meat", toys: ["ball", "shank"], food: 7, appeal: 8, price: 9350, moves: "land", color: "#7d7a75",
           tall: 0.6, provisional: BUT_V1 },
