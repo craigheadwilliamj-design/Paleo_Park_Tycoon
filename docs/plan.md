@@ -103,7 +103,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 16. Carcharodontosaurus (built early, at the user's request)
 17. Spinosaurus (built early, at the user's request)
 18. Dryosaurus (built early, at the user's request)
-19. Compsognathus
+19. Compsognathus (built early, at the user's request)
 20. Allosaurus (built early, at the user's request)
 21. Chalicotherium
 22. Ichthyostega
