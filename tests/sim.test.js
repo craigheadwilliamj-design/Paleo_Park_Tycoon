@@ -2981,6 +2981,18 @@ test("a pair of Basilosaurus lives in deep Modern Sea water: eats, plays, and li
   assert.ok(w.state.animals.length === 2 && w.state.animals.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_DEEP), JSON.stringify(w.state.animals.map(a => [a.health, a.need])));
 });
 
+test("a pair of Shonisaurus lives in a deep Lime Sea tank: eats, plays, and lies down to sleep", () => {
+  const { w, e, ex, top } = tank(), g = w.state.grid, acts = new Set();
+  for (let k = 0; k < 5; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
+  w.state.science.waters.lime = true; assert.equal(w.setSea(e.id, "lime"), "");
+  assert.equal(w.place("ball", ex - 14, 34), ""); assert.equal(w.place("jet", ex - 9, 30), ""); w.hire("mechanic");
+  w.spawn("shon", e.id); w.spawn("shon", e.id);
+  for (let m = 0; m < DAY_MIN * 5; m += 5) { w.advance(5); for (const a of w.state.animals) acts.add(a.act); }
+  assert.equal(homeRank(e, "shon"), 0);
+  assert.ok(["eat", "play", "rest"].every(k => acts.has(k)), [...acts].join());
+  assert.ok(w.state.animals.length === 2 && w.state.animals.every(a => !a.escaped && a.health > 90 && g.water[Math.floor(a.y) * g.w + Math.floor(a.x)] === W_DEEP), JSON.stringify(w.state.animals.map(a => [a.health, a.need])));
+});
+
 test("a Cameroceras swims backward, turns arms first for its food and toys, and hunts arms first", () => {
   const { w, e, ex, top } = tank(), g = w.state.grid, acts = new Set(), way = { back: 0, on: 0 };
   for (let k = 0; k < 4; k++) assert.equal(w.place("filter", ex - 16 + k * 3, top - 2), "");
