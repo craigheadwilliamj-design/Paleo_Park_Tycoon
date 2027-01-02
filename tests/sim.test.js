@@ -2446,12 +2446,12 @@ const huntPark = (hunter, prey, n, each = () => {}) => {
 };
 
 test("who hunts whom: smaller size classes, what the data adds, and never a plant eater", () => {
-  assert.ok(preysOn("dime", "lyst") && preysOn("trex", "dime") && preysOn("mosa", "dunk") && preysOn("anom", "saca") && preysOn("anom", "tril") && preysOn("velo", "dryo") && preysOn("smil", "macr"));
-  assert.ok(!preysOn("dryo", "velo") && !preysOn("macr", "smil") && !preysOn("smil", "mglo") && !preysOn("coty", "lyst") && !preysOn("dime", "coty") && !preysOn("trex", "trex") && !preysOn("saca", "anom") && !preysOn("tril", "anom"));
+  assert.ok(preysOn("dime", "lyst") && preysOn("trex", "dime") && preysOn("mosa", "dunk") && preysOn("anom", "saca") && preysOn("anom", "tril") && preysOn("velo", "dryo") && preysOn("smil", "macr") && preysOn("post", "desm"));
+  assert.ok(!preysOn("dryo", "velo") && !preysOn("macr", "smil") && !preysOn("desm", "post") && !preysOn("smil", "mglo") && !preysOn("coty", "lyst") && !preysOn("dime", "coty") && !preysOn("trex", "trex") && !preysOn("saca", "anom") && !preysOn("tril", "anom"));
 });
 
 test("a hungry, bored hunter runs one down, and eats what's left of it", () => {
-  for (const [h, p] of [["dime", "lyst"], ["trex", "coty"], ["mosa", "dunk"], ["anom", "saca"], ["anom", "tril"]]) {
+  for (const [h, p] of [["dime", "lyst"], ["trex", "coty"], ["mosa", "dunk"], ["anom", "saca"], ["anom", "tril"], ["post", "desm"]]) {
     const { w, a, run } = huntPark(h, p, 3), s = w.state; let ran = false, cloud = false;
     run(6, () => { ran = ran || !!(a.hunt && a.hunt.run && s.animals.some(b => b.act === "flee")); cloud = cloud || s.scraps.some(c => c.stage === "cloud"); return s.animals.length < 4; });
     assert.equal(s.animals.length, 3, h + " made a kill"); assert.ok(ran && cloud);
