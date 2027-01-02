@@ -20,6 +20,7 @@ import { drawChomp, chompReady, chompStart } from "./chomp.js";
 import { drawThrash, thrashReady, thrashStart, thrashSpit, drawAirTank } from "./thrash.js";
 import { drawCrunch, crunchReady, crunchStart } from "./crunch.js";
 import { drawRoll, rollReady, rollStart } from "./roll.js";
+import { drawFish, fishReady } from "./fish.js";
 import { drawHook, hookReady, hookStart } from "./hook.js";
 import { drawSlam, SLAM } from "./slam.js";
 import { drawSwat, swatReady } from "./swat.js";
@@ -1046,7 +1047,7 @@ function drawAnimal(ctx, a, fx, fy, z, sel, wet) {
 }
 
 // An animal with a scene of its own, and whoever it has (a species' snatch.scene). False until the pictures are in.
-const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], pounce: [pounceReady, drawPounce], plow: [plowReady, drawPlow], thresh: [threshReady, drawThresh], drag: [dragReady, drawDrag], strike: [strikeReady, drawStrike], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart], roll: [rollReady, drawRoll, rollStart], hook: [hookReady, drawHook, hookStart] };
+const SCENES = { eat: [name => rawImg(snatchSheet(name)), drawSnatch], slam: [() => rawImg(SLAM.path), drawSlam], swat: [swatReady, drawSwat], butt: [buttReady, drawButt], pounce: [pounceReady, drawPounce], plow: [plowReady, drawPlow], thresh: [threshReady, drawThresh], drag: [dragReady, drawDrag], strike: [strikeReady, drawStrike], fish: [fishReady, drawFish], chomp: [chompReady, drawChomp, chompStart], thrash: [thrashReady, drawThrash, thrashStart], crunch: [crunchReady, drawCrunch, crunchStart], roll: [rollReady, drawRoll, rollStart], hook: [hookReady, drawHook, hookStart] };
 const sceneOf = sp => { const [ready, draw] = SCENES[SPECIES[sp].snatch.scene], name = spriteOf(sp).name; return [() => ready(name), draw]; };
 function drawEating(ctx, state, c, a, fx, fy, z) {
   const name = spriteOf(a.sp).name, who = c.victim || [...state.guests, ...state.staff].find(m => m.id === c.who), [ready, draw] = sceneOf(a.sp), im = ready(), sheet = who && (who.role ? "staff" : "guests"), people = who && rawImg(`art/people/${sheet}.png`);
