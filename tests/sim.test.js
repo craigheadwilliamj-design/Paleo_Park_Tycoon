@@ -2289,6 +2289,15 @@ test("a shelter is solid with a doorway at one end, goes in a pen, and takes ani
   const dens = Object.values(BUILDINGS).filter(d => d.den); assert.equal(dens.length, 9);
   for (const d of dens) { assert.ok(existsSync(d.sprite), d.sprite); const same = dens.filter(o => o.den.size === d.den.size); assert.ok(same.every(o => o.price === d.price && o.den.holds === d.den.holds), "looks are only looks"); if (d.den.mask) assert.ok(existsSync(d.den.mask)); }
 });
+test("an animal built low uses a smaller shelter than its size class says, if it clears the doorway and isn't too long", () => {
+  const { w, s, e, roofed, fine } = stormPark("noth", 2, [["shelter_rock_s", 28, 20]], "coastal"), t = w.derived.ex.get(e.id); s.bonds = {};
+  assert.ok(hasShelter(s, t, "noth") && !hasShelter(s, t, "scut")); under({ kind: "storm", amount: 1 }, () => fine(300)); assert.equal(roofed(), 2);
+  const dens = [[2, 31, 7], [4, 86, 14]];   // size, the lowest doorway in px (tools/sprites/shelters.py prints it), the shortest front in tiles
+  for (const [k, sp] of Object.entries(SPECIES)) if (sp.moves !== "swim" && sp.size > 2 && sp.sprite) {
+    const c = sp.sprite.scale || 1, [l, top, r, foot] = sp.sprite.box.east, fit = dens.find(([, tall, long]) => (foot - top) * c <= tall && (r - l) * c <= long * 16 * 0.8);
+    assert.equal(sp.den ?? sp.size, Math.min(sp.size, fit?.[0] ?? 5), k);
+  }
+});
 test("a shelter turns: end-on it is as long as its front, and animals walk in and out on the side its doorway is", () => {
   for (const type of Object.keys(BUILDINGS).filter(k => BUILDINGS[k].den)) for (const rot of [0, 1, 2, 3]) {
     const p = stormPark("lyst", 0), { w, s } = p, def = BUILDINGS[type], side = rot === 0 || rot === 3 ? 1 : -1, y = 12; s.bonds = {};
