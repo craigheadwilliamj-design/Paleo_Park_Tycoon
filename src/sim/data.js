@@ -691,7 +691,7 @@ export const GRUMBLES = {
   gift: { text: "No souvenirs.", far: "Can't reach the souvenirs.", icon: "bag", say: ["I wanted a souvenir.", "Nothing to take home for the kids."] },
   sad: { text: "Unhappy animals.", icon: "meh", say: ["Those poor animals.", "The animals looked miserable."] },
   protest: { text: "Protesters.", icon: "sad", say: ["I came to see animals, not a protest.", "They had signs. They had a point.", "Had to explain a picket line to a six year old."] },
-  kill: { text: "Saw a kill.", icon: "sad", say: ["It ATE him. In front of my kids!", "I came for the cute ones. I left in tears.", "Why would you put those two together?!", "We don't talk about what we saw."] },
+  kill: { text: "Saw a kill.", icon: "sad", say: ["That was horrible!", "That poor animal!", "My kids saw that!"] },
   attack: { text: "Saw a diver attacked.", icon: "alert", say: ["That was horrible!", "That poor diver!"] },
   few: { text: "Not much to see.", icon: "meh", say: ["Is that all of it?", "I'd seen it all in no time."] },
   price: { text: "Pricey tickets.", icon: "ticket", say: ["They want how much for this?", "Not worth the ticket."] },
@@ -700,13 +700,13 @@ export const GRUMBLES = {
   crowd: { text: "Too crowded.", icon: "guest", say: ["I saw a lot of the backs of heads.", "You couldn't move in there."] },
   // Every attack on a person uses these lines. A new animal's attack gets none of its own: the user wants them few and plain.
   death: { text: "Saw someone killed.", icon: "alert", say: ["That was horrible!", "I think I'm going to be sick.", "Get me out of here!"] },
-  loose: { text: "An animal got loose!", icon: "alert", say: ["IT GOT OUT!", "Never. Again."] },
+  loose: { text: "An animal got loose!", icon: "alert", say: ["It got out!", "Run!", "I'm never coming back!"] },
 };
 // Everything else they say. {a}: the animal they liked best.
 export const SAYS = {
   loved: ["I could watch the {a} all day!", "The {a} was the best part.", "Worth it for the {a} alone.", "Did you SEE the {a}?!", "I'm telling everyone about the {a}."],
-  hunt: ["I saw a {a} hunt! For REAL!", "The {a} got one right in front of us!", "There was a cloud of dust, then just bones. TEN OUT OF TEN.", "Go at feeding time. Trust me."],
-  gasp: ["Did that just HAPPEN?", "I can't look. I'm looking.", "Whoa. WHOA."],
+  hunt: ["That was awesome!", "I saw a {a} hunt!"],
+  gasp: ["Did that just happen?", "I can't look!"],
   liked: ["The {a} was pretty neat.", "Never seen a {a} before.", "A nice day out."],
   fine: ["It was all right.", "A nice walk, anyway."],
   new: ["Just got here!", "Where should I go first?", "What's that smell?"],
