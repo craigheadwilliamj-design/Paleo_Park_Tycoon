@@ -141,7 +141,7 @@ export const sellBtn = (a, price) => `<button data-sell="${a.id}">Sell $${price.
 const tank = c => `<div class="tank"><i class="lid"></i><div class="glass">${c ? `<i class="goo" data-level="clone:${c.id}"></i>${animalPic(c.sp, 164, 120, 8)}` : ""}<i class="shine"></i></div><i class="foot"></i><span>${c ? esc(SPECIES[c.sp].name) : "Empty"}</span><small${c ? ` data-left="clone:${c.id}"` : ""}>${c ? "" : "Ready"}</small></div>`;
 function genomeCard(state, sp) {
   const g = genomeOf(state, sp), as = knownAs(state, sp), known = as === 2, ready = g >= 100, why = ready ? cloneProblem(state, sp) : "";
-  return `<div class="in gene-card${ready ? " ready" : ""}"><span class="art">${as && (known || SPECIES[sp].sprite) ? genomePic(sp, 168, 88, g, 8) : ico("ask", 56)}</span><span>${known ? esc(SPECIES[sp].name) : "?"}</span>${ready
+  return `<div class="in gene-card${ready ? " ready" : ""}"><span class="art">${as && (known || SPECIES[sp].sprite) ? genomePic(sp, 168, 88, g, 8, 0.5) : ico("ask", 56)}</span><span>${known ? esc(SPECIES[sp].name) : "?"}</span>${ready
     ? `<small>${ico("sun", 20)}${span(cloneMinutes(state, sp) / DAY_MIN)}</small>${btn(`Clone ${money(clonePrice(state, sp))}`, `data-clone="${sp}"`, why)}`
     : `<span class="gene">${known ? `${ico("dna", 24)}${Math.floor(g)}%` : ico("lock", 24)}</span>`}</div>`;
 }

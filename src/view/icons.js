@@ -27,16 +27,16 @@ export const pips = (icon, share, px = 24) => {
 };
 
 // A species standing side-on, fitted into w x h in whole pixels where it can. k: never bigger than this many px a map pixel;
-// exact: just that big, to stand beside something else.
-export function animalPic(sp, w, h, k = 2, exact = false) {
+// exact: just that big, to stand beside something else. step: 0.5 lets it stop at half sizes too, so one just short of double isn't left tiny.
+export function animalPic(sp, w, h, k = 2, exact = false, step = 1) {
   const s = spriteOf(sp), [FW, FH] = Array.isArray(s.frame) ? s.frame : [s.frame, s.frame], [l, t, r, b] = s.box.east;
-  const bw = r - l, bh = b - t, fit = Math.min(w / bw, h / bh, k * (s.scale || 1)), z = fit > 1 && !exact ? Math.floor(fit) : fit;
+  const bw = r - l, bh = b - t, fit = Math.min(w / bw, h / bh, k * (s.scale || 1)), z = fit > 1 && !exact ? Math.floor(fit / step) * step : fit;
   return `<svg class="pic" width="${Math.round(bw * z)}" height="${Math.round(bh * z)}" viewBox="${l} ${t} ${bw} ${bh}" aria-hidden="true">${isPlaceholder(sp) ? placeholderSvg(sp) : `<image href="${artUrl(`art/animals/${s.name}-stand-east.png`)}" width="${FW}" height="${FH}"/>`}</svg>`;
 }
 
 // A species as its genome fills in: a shadow, colored from the feet up as far as the genome (0 to 100) goes.
-export const genomePic = (sp, w, h, g, k = 2) => g >= 100 ? animalPic(sp, w, h, k)
-  : `<span class="genome"><span class="shade">${animalPic(sp, w, h, k)}</span>${g > 0 ? `<span class="known" style="clip-path:inset(${100 - g}% 0 0 0)">${animalPic(sp, w, h, k)}</span>` : ""}</span>`;
+export const genomePic = (sp, w, h, g, k = 2, step = 1, pic = animalPic(sp, w, h, k, false, step)) => g >= 100 ? pic
+  : `<span class="genome"><span class="shade">${pic}</span>${g > 0 ? `<span class="known" style="clip-path:inset(${100 - g}% 0 0 0)">${pic}</span>` : ""}</span>`;
 
 // The same for a plant, shrunk to stand in a w x h box.
 export function plantPic(id, w, h, g) {
