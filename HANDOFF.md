@@ -21,6 +21,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Nothosaurus, the 65th | ✅ on `main`, not in the preview yet; drawing and all seven clips approved from the GIFs |
 | Postosuchus, the 66th, and the first to walk on both four legs and two | ✅ on `main`, not in the preview yet; drawing and all eight clips approved from the GIFs |
 | Desmatosuchus, the 67th | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
+| A hungry Postosuchus hunts Desmatosuchus | ✅ on `main`, not in the preview yet; the user said yes to the idea, tested in pens only |
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
 | The other 33 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
