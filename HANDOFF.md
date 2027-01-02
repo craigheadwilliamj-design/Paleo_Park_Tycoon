@@ -27,7 +27,7 @@ The user set a beta as the finish line so the project stops feeling endless: 10 
 | Eryops recolored as an American bullfrog | ✅ on `main`, not in the preview yet; approved from the GIFs |
 | Stegosaurus, the 70th | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs |
 | Guanlong, the 71st | ✅ on `main`, not in the preview yet; drawing and all six clips approved from the GIFs. The user had said to add him as a 101st species, before seeing that `main` already had him in Ornitholestes' place; he keeps that place and the roster stays at 100 |
-| Brachiosaurus, the 72nd | ✅ on branch `claude/ecstatic-edison-35c8cu`, waiting for the user's yes to merge; not in the preview. Drawing (four legs, 240 px) and all six clips approved from the GIFs. His body went from 13 to 18 tiles to fit the art, so he needs more room than before |
+| Brachiosaurus, the 72nd | ✅ on `main`, not in the preview yet. Drawing (four legs, 240 px) and all six clips approved from the GIFs. His body went from 13 to 18 tiles to fit the art, so he needs more room than before |
 | Roster swap: Guanlong for Ornitholestes, Brachiosaurus for Kentrosaurus (the user's picks; Kentrosaurus may return in an expansion) | ✅ on `main`, not in the preview yet. Old saves (v36): Ornitholestes become Guanlong, Kentrosaurus become Stegosaurus. ❓ Every number is Claude's. Diplodocus and Apatosaurus keep their numbers: the user turned down a rebalance, so don't offer it again |
 | The other 28 of the roster | ✅ playable as labelled blocks; art to come (below) |
 | Fences, buildings, labs, people, shops, carts, enrichment, wallows, the Dino Carousel, the Floating Log | ✅ done |
