@@ -125,7 +125,7 @@ All 100 are in the game and playable. Those with art are in `src/sim/data.js`; t
 38. Gigantopithecus
 39. Macrauchenia (built early, at the user's request)
 40. Megaloceros (built early, at the user's request)
-41. Desmatosuchus
+41. Desmatosuchus (built early, at the user's request)
 42. Megatherium (built early, at the user's request)
 43. Dire Wolf
 44. Erythrosuchus (built early, at the user's request)
