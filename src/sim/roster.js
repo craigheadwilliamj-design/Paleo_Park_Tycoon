@@ -307,8 +307,11 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4 }, eat: { frames: 16, s: 2.6 }, attack: { frames: 16, s: 1.7 },
                     box: { east: [46, 22, 272, 101], west: [48, 22, 274, 101] } } },
   shon: { name: "Shonisaurus", size: 5, active: "day", period: "Triassic", stars: 4, len: 15, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [10, 2], group: [1, 3], foodType: "fish", toys: ["jet", "ball"], food: 44, appeal: 18, price: 40800, moves: "swim", sea: true, seas: ["lime", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#3c5a70",
-          tall: 0.3, provisional: BUT_V1 },
+          body: [10, 2], group: [1, 3], foodType: "fish", toys: ["jet", "ball"], food: 44, appeal: 18, price: 40800, moves: "swim", sea: true, seas: ["lime", "dark"], breathes: true, scenery: ["nose"], cruise: true, color: "#465762",
+          provisional: DRAWN,
+          sprite: { name: "shonisaurus", frame: [256, 112], frames: 16, anchor: [128, 84], cycle: 2.8,   // two beats of the tail a loop; box: without the lunge
+                    idle: { frames: 16, s: 4.2 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.6 }, eat: { frames: 16, s: 2.8 }, attack: { frames: 16, s: 1.8 },
+                    box: { east: [34, 25, 220, 89], west: [36, 25, 222, 89] } } },
   liop: { name: "Liopleurodon", size: 4, active: "day", drain: { enrich: 1.5 }, period: "Jurassic", stars: 4, len: 6.4, danger: 5, biomes: ["sea"], water: 0.9, waterKind: "deep",
           body: [7, 2], group: [1, 2], foodType: "fish", toys: ["ball", "fishice"], food: 28, appeal: 17, price: 35700, moves: "swim", sea: true, seas: ["dark", "lime"], breathes: true, scenery: ["nose"], cruise: true, color: "#44505c",
           tall: 0.3, provisional: ALL },
