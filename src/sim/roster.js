@@ -292,7 +292,7 @@ export const ROSTER = {
                     idle: { frames: 16, s: 4.0 }, lie: { frames: 10, min: 4 }, rest: { frames: 16, s: 4.0 }, eat: { frames: 16, s: 3.6 }, attack: { frames: 16, s: 1.6 },
                     box: { east: [31, 35, 145, 91], west: [31, 35, 145, 91] } } },
   heli: { name: "Helicoprion", size: 4, active: "day", rests: false, drain: { enrich: 1.5 }, period: "Permian", stars: 3, len: 7, danger: 4, biomes: ["sea"], water: 0.9, waterKind: "deep",
-          body: [7, 2], group: [1, 3], foodType: "fish", toys: ["ball", "fishice"], food: 22, appeal: 12, price: 18700, moves: "swim", sea: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#34507c",
+          body: [7, 2], group: [1, 3], foodType: "fish", toys: ["ball", "fishice"], food: 22, appeal: 12, price: 18700, moves: "swim", sea: true, seas: ["lime", "dark"], scenery: ["nose"], cruise: true, color: "#34507c", snatch: { scene: "hook", mins: 14, down: 9.52, reach: 5.875, surge: 3.5, leaps: [4, 3.25, 2.5], under: -0.125, open: 5, steps: [[0, 2.2, 0.25], [2.2, 3.4, 0.65], [3.4, 4.2, 0.1, true]] },
           provisional: DRAWN,
           sprite: { name: "helicoprion", frame: [320, 128], frames: 16, anchor: [160, 99], scale: 0.5, cycle: 1.8,   // box: without the lunge
                     idle: { frames: 16, s: 4 }, eat: { frames: 16, s: 2.6 }, attack: { frames: 16, s: 1.7 },

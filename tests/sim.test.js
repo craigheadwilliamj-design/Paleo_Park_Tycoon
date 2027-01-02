@@ -33,6 +33,7 @@ import { chompLasts, chompGone, chompSteps } from "../src/view/chomp.js";
 import { thrashLasts, thrashGone, thrashAfter, thrashSteps, thrashPart } from "../src/view/thrash.js";
 import { crunchLasts, crunchGone, crunchParts } from "../src/view/crunch.js";
 import { rollLasts, rollGone, rollParts } from "../src/view/roll.js";
+import { hookLasts, hookGone, hookParts } from "../src/view/hook.js";
 import { slamLasts } from "../src/view/slam.js";
 import { swatLasts, swatHits } from "../src/view/swat.js";
 import { buttLasts, buttBites, buttSteps } from "../src/view/butt.js";
@@ -4326,6 +4327,22 @@ test("the Dunkleosteus bites a diver across the middle in a scene of its own, as
   S.steps.forEach(([from, to, by], k) => { near(crunchParts[k][0] * 2, from); near(crunchParts[k][1] * 2, to); near(crunchParts[k][2], by); }); near(S.steps.reduce((n, s) => n + s[2], 0), 1);
   for (const way of [1, -1]) {
     const { w, e, ex } = tank(), s = w.state, m = s.staff[0], a = w.spawn("dunk", e.id); s.guests = []; s.clock = 400; a.stress = 90;
+    Object.assign(m, { x: ex - 9.5, y: 36.5, path: [], fx: 0, fy: 0 }); Object.assign(a, { x: m.x - way * 3, y: 36.5, act: "hunt", path: [], hunt: { who: m.id, run: true, wind: 10, look: 0 } });
+    w.advance(0.02); const c = s.scraps[0]; assert.ok(c && c.kind === "snatch" && c.leap && m.caught === a.id && a.face === way);
+    for (let k = 0; k < 400 && c.stage === "strike"; k++) w.advance(0.02);
+    assert.equal(c.stage, "snatch"); assert.ok(Math.abs((m.x - a.x) * way - S.reach) < 0.01 && Math.abs(a.y - m.y - S.under) < 0.01);
+    const from = c.x; for (let k = 0; k < 800 && !c.victim; k++) { a.stress = 90; w.advance(0.02); }
+    assert.equal(c.victim.id, m.id); assert.ok(!s.staff.length && s.books.today.killed === 1 && a.act === "snatch"); near((a.x - from) * way, c.leap);
+    for (let k = 0; k < 800 && a.act === "snatch"; k++) w.advance(0.02);
+    assert.ok(!s.scraps.length && a.act !== "snatch"); assert.equal(w.derived.exOf[Math.floor(a.y) * s.grid.w + Math.floor(a.x)], e.id);
+  }
+});
+
+test("the Helicoprion hauls a diver in bite by bite in a scene of its own, as long as the picture", () => {
+  const S = SPECIES.heli.snatch, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`); near(hookLasts * 2, S.mins); near(hookGone * 2, S.down);
+  S.steps.forEach(([from, to, by], k) => { near(hookParts[k][0] * 2, from); near(hookParts[k][1] * 2, to); near(hookParts[k][2], by); }); near(S.steps.reduce((n, s) => n + s[2], 0), 1);
+  for (const way of [1, -1]) {
+    const { w, e, ex } = tank(), s = w.state, m = s.staff[0], a = w.spawn("heli", e.id); s.guests = []; s.clock = 400; a.stress = 90;
     Object.assign(m, { x: ex - 9.5, y: 36.5, path: [], fx: 0, fy: 0 }); Object.assign(a, { x: m.x - way * 3, y: 36.5, act: "hunt", path: [], hunt: { who: m.id, run: true, wind: 10, look: 0 } });
     w.advance(0.02); const c = s.scraps[0]; assert.ok(c && c.kind === "snatch" && c.leap && m.caught === a.id && a.face === way);
     for (let k = 0; k < 400 && c.stage === "strike"; k++) w.advance(0.02);
